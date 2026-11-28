@@ -1,24 +1,116 @@
-# Isac · Busca colaborativa com TurtleBot 4
+# Isac · TurtleBot 4
 
-O desafio usa **três TurtleBots 4 em um mapa previamente construído**, com controle e supervisão na mesma tela. A missão completa vai da saída das docas à busca de até quatro objetos por descrição, confirmação independente por outro robô e reacoplamento dos três em até 10 minutos. [Enunciado](../nova%20task.png)
+A primeira prova é **navegar com três TurtleBots 4 no mesmo mundo e mapa, vistos numa tela**. A busca coordenada, visão e LLM vêm depois de demonstrarmos essa base. [Enunciado](../nova%20task.png).
+
+**Estado:** a imagem e o launch ainda não passaram por uma execução completa neste notebook. O repositório oficial registra [cuidados com namespace e com o Play do Gazebo](https://github.com/turtlebot/turtlebot4_simulator/issues/48) e [limitações relatadas ao simular vários robôs](https://github.com/turtlebot/turtlebot4_simulator/issues/60). O primeiro caso foi resolvido no próprio relato; o segundo pede teste na nossa máquina. Cada etapa abaixo tem um resultado verificável; avance apenas quando ele aparecer.
+
+## 1. Preparar o notebook Linux
+
+Abra um terminal **na sessão gráfica** e execute no host:
+
+```bash
+cd /home/isac-ls/physical_ai/isac
+docker version
+docker info
+command -v xauth
+printf 'DISPLAY=%s\n' "$DISPLAY"
+ls /tmp/.X11-unix/
+```
+
+Espere Docker cliente e servidor respondendo, um caminho para `xauth`, `DISPLAY` preenchido e um socket `X...`. Neste notebook, Docker, `xauth` e a sessão gráfica já foram encontrados. Se `docker info` responder `permission denied`, confira `sudo docker info` e [configure o acesso ao daemon](https://docs.docker.com/engine/install/linux-postinstall/). Se `xauth` não existir, instale com `sudo apt-get update && sudo apt-get install -y xauth`. Se `DISPLAY` estiver vazio, abra um terminal na sessão gráfica.
+
+O Ubuntu 26 do host não precisa receber ROS Humble ou Fortress: o Dockerfile usa Ubuntu 22.04, conforme o [manual TurtleBot 4](https://turtlebot.github.io/turtlebot4-user-manual/software/overview.html). O caminho nativo para o PC do laboratório está no [guia](docs/simulacao.md).
+
+## 2. Construir a imagem — etapa em andamento
+
+Na raiz de `isac`:
+
+```bash
+docker build --pull -t isac-tb4:humble docker/
+```
+
+**Este comando só constrói a imagem.** Ele baixa a base ROS Humble/Jammy e instala Ignition Fortress, simulador, navegação e RViz. `apt-get update` e a instalação podem demorar. Espere terminar; não inicie outro build em paralelo. Confira a linha final de sucesso e depois:
+
+```bash
+docker image ls isac-tb4:humble
+```
+
+Se falhar, guarde as últimas linhas do terminal e pare nesta etapa. Se funcionar, alterações em `sim/` e `docs/` não exigem novo build, pois a pasta é montada no container.
+
+Há **um Dockerfile** porque Gazebo, ROS, Nav2 e RViz formam a pilha desta primeira prova. Separar imagens para SLAM ou LLM agora criaria mais pontos de integração antes de termos navegação comprovada. Se uma etapa posterior exigir serviços separados, faremos isso com base no ensaio. Referências: [simulador oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html) e [tutoriais Humble](https://github.com/turtlebot/turtlebot4_tutorials/tree/humble).
+
+## 3. Conferir a imagem sem abrir janelas
+
+Só depois do build terminar com sucesso:
+
+```bash
+docker run --rm isac-tb4:humble bash -c '
+  set -e
+  cat /etc/os-release
+  printenv ROS_DISTRO
+  ign gazebo --versions
+  ros2 pkg prefix turtlebot4_ignition_bringup
+  ros2 pkg prefix turtlebot4_navigation
+  ros2 pkg prefix rviz2
+'
+```
+
+Espere Ubuntu 22.04, `humble`, a versão do Ignition e três caminhos de pacotes. Se algo falhar, registre o comando e a saída antes de abrir a simulação.
+
+## 4. Abrir o container gráfico
+
+Este bloco passa a autorização X11 da sessão atual e monta `isac` em `/work`. Execute no host:
+
+```bash
+cd /home/isac-ls/physical_ai/isac
+(
+  set -euo pipefail
+  : "${DISPLAY:?Abra um terminal na sessão gráfica Linux}"
+  cookie=$(xauth nlist "$DISPLAY")
+  if [[ -z "$cookie" ]]; then
+    echo 'Sem cookie X11: confira xauth e XAUTHORITY.' >&2
+    exit 1
+  fi
+  isac_xauth=$(mktemp)
+  trap 'rm -f "$isac_xauth"' EXIT
+  printf '%s\n' "$cookie" | sed 's/^..../ffff/' | xauth -f "$isac_xauth" nmerge -
+  mkdir -p logs
+  docker run --rm -it --name isac-sim \
+    --user "$(id -u):$(id -g)" \
+    -e DISPLAY -e XAUTHORITY=/tmp/isac.xauth -e QT_X11_NO_MITSHM=1 \
+    -e HOME=/tmp -e ROS_LOG_DIR=/work/logs/ros \
+    --mount "type=bind,src=$PWD,dst=/work" \
+    --mount 'type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly' \
+    --mount "type=bind,src=$isac_xauth,dst=/tmp/isac.xauth,readonly" \
+    isac-tb4:humble bash
+)
+```
+
+Espere um prompt dentro do container no diretório `/work`. Se fechar, guarde a mensagem. Para abrir outros terminais ROS no **mesmo** container, use `docker exec -it isac-sim /ros_entrypoint.sh bash` no host.
+
+## 5. Primeira simulação: um robô pelo tutorial oficial
+
+No shell do container:
+
+```bash
+source /opt/ros/humble/setup.bash
+unset ROS_DISCOVERY_SERVER ROS_SUPER_CLIENT
+export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1
+ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
+  nav2:=true localization:=true slam:=false rviz:=true
+```
+
+Espere **um** TurtleBot no mundo `warehouse`, Gazebo e RViz abertos. Quando carregar, clique em Play, indique a pose inicial no RViz e envie uma meta curta em área livre, seguindo o [tutorial oficial de navegação para Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Registre se a meta terminou. A primeira abertura pode baixar modelos. Encerre esse launch antes do próximo ensaio.
+
+O [guia de simulação](docs/simulacao.md) contém os diagnósticos e o ensaio de **um, dois e três** robôs com `sim/sim.launch.py`. O launch de Isac continua experimental até passar nesse Linux.
 
 ## Onde está cada coisa
 
-| Pasta | Conteúdo |
+| Caminho | Uso |
 | --- | --- |
-| `docker/` | Uma imagem Jammy/Humble/Fortress para o notebook Linux 26. O PC do laboratório pode rodar nativamente se a pilha instalada conferir. |
-| `sim/` | Um launch a partir dos pacotes oficiais e uma configuração RViz. |
-| `mapas/` | `mapa_lab_novo.yaml` e `mapa_lab_novo.pgm`, copiados do mapa que vocês fizeram na sala. |
-| `docs/` | [Como executar e depurar](docs/simulacao.md) e [o que aprendemos com Roberto e Vidal](docs/roberto-vidal.md). |
-
-## Primeira prova
-
-1. No [guia](docs/simulacao.md), confira o ambiente e rode o tutorial oficial com **um** robô. A prova é uma meta aceita e concluída.
-2. Use o mesmo mundo e mapa no launch de Isac. Repita com **um, dois e três**. Em um RViz, mande uma meta para robot2 e confira que os outros ficam parados. Depois envie as três metas e registre o intervalo em que os três navegam.
-3. Com essa prova registrada, acrescente um coordenador com uma fila por robô e clientes de ação independentes. Comece com três rotas disjuntas. Teste uma passagem compartilhada e uma observação simulada que outro robô confirma enquanto o terceiro segue buscando.
-
-**Estado:** imagem Docker e simulação ainda aguardam execução no Linux. O ensaio inicial usa o par oficial `warehouse` porque o cenário Gazebo da sala não foi encontrado no material local. O mapa da sala já está disponível para testar localização com o LiDAR dos robôs físicos.
-
-## Entrega completa
-
-Um coordenador e um agente por robô usam a mesma LLM central. O coordenador reserva rotas, valida decisões, registra observações e garante orçamento para o retorno. A tela mostra mapa, robôs, objetos, tempo e decisões. A evidência final inclui código e instruções, diagrama, demonstração, registro da rodada e relatório. Para visão, a hipótese é detectar classe e checar atributos do recorte sem treino com fotos dos alvos específicos. Modelo, execução na Raspberry Pi e tolerância da confirmação serão avaliados depois da prova de navegação.
+| [`docker/Dockerfile`](docker/Dockerfile) | Imagem Jammy/Humble/Fortress. |
+| [`sim/`](sim/) | Launch experimental e RViz da frota. |
+| [`mapas/`](mapas/) | `mapa_lab_novo.yaml` e `.pgm` da equipe, para a sala física. A simulação começa com o par oficial `warehouse`. |
+| [`docs/simulacao.md`](docs/simulacao.md) | Diagnóstico e ensaio de um a três robôs. |
+| [`docs/roberto-vidal.md`](docs/roberto-vidal.md) | Comparação dos projetos anteriores. |
+| [`AGENTS.md`](AGENTS.md) | Orientações para continuar o trabalho com IA. |

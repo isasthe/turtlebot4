@@ -71,11 +71,11 @@ ros2 launch turtlebot4_navigation nav2.launch.py --show-args
 
 ## Subir
 
-1. Prove um robô pelo [tutorial oficial de navegação](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Use a aba Humble com `warehouse`, namespace `/robot1`, localizador, Nav2 e RViz. Localize pelo laser e finalize uma meta curta. Encerre o launch antes de abrir Isac.
+1. Prove um robô pelo [tutorial oficial de navegação](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Use a aba Humble com `warehouse`, sem namespace nesta primeira prova, com localização, Nav2 e RViz. Localize pelo laser e finalize uma meta curta. Encerre o launch antes de abrir Isac. Depois, teste namespace `robot1` separadamente antes de adicionar mais robôs; veja [o relato e sua resolução no repositório oficial](https://github.com/turtlebot/turtlebot4_simulator/issues/48).
 
    ```bash
    ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
-     namespace:=/robot1 nav2:=true localization:=true slam:=false rviz:=true
+     nav2:=true localization:=true slam:=false rviz:=true
    ```
 
 2. O launch de Isac abre um mundo, uma pilha oficial por robô e um RViz. Para a primeira rodada, rode com `robos:=1`, depois `robos:=2` e por fim com o padrão de três. Reinicie o launch entre ensaios.
