@@ -5,6 +5,7 @@ build/
 install/
 log/
 logs/
+.cache/
 .env
 .env.*
 !.env.example

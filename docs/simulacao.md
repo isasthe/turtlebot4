@@ -35,19 +35,21 @@ Esse primeiro teste verifica a imagem e os pacotes sem depender da abertura de j
   isac_xauth=$(mktemp)
   trap 'rm -f "$isac_xauth"' EXIT
   printf '%s\n' "$cookie" | sed 's/^..../ffff/' | xauth -f "$isac_xauth" nmerge -
-  mkdir -p logs
+  mkdir -p logs .cache/ignition
   docker run --rm -it --name isac-sim \
+    --network host \
     --user "$(id -u):$(id -g)" \
     -e DISPLAY -e XAUTHORITY=/tmp/isac.xauth -e QT_X11_NO_MITSHM=1 \
     -e HOME=/tmp -e ROS_LOG_DIR=/work/logs/ros \
     --mount "type=bind,src=$PWD,dst=/work" \
+    --mount "type=bind,src=$PWD/.cache/ignition,dst=/tmp/.ignition" \
     --mount 'type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly' \
     --mount "type=bind,src=$isac_xauth,dst=/tmp/isac.xauth,readonly" \
     isac-tb4:humble bash
 )
 ```
 
-Em outro terminal Linux, abra um shell no mesmo container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Use esse shell para as checagens e os comandos da prova. A primeira abertura de `warehouse` pode baixar modelos do Gazebo Fuel. Se o pacote responde e a janela falha, verifique X11. Se a janela abre e o relógio fica lento, compare renderização e carga do PC antes de ajustar o Nav2. O Docker usa o kernel e o hardware do host.
+Em outro terminal Linux, abra um shell no mesmo container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Use esse shell para as checagens e os comandos da prova. Neste notebook, a rede bridge padrão impediu a descoberta dos serviços do Gazebo; um teste isolado com `--network host` e `maze` conectou GUI e servidor. A primeira abertura de `warehouse` baixa modelos do Gazebo Fuel para `.cache/ignition`, que persiste entre containers. Se o pacote responde e a janela falha, verifique X11 e `ign service -l` com o servidor ativo. Se a janela abre e o relógio fica lento, compare renderização e carga do PC antes de ajustar o Nav2. O Docker usa o kernel e o hardware do host.
 
 ### Ambiente ROS nos dois caminhos
 
@@ -71,11 +73,12 @@ ros2 launch turtlebot4_navigation nav2.launch.py --show-args
 
 ## Subir
 
-1. Prove um robô pelo [tutorial oficial de navegação](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Use a aba Humble com `warehouse`, sem namespace nesta primeira prova, com localização, Nav2 e RViz. Localize pelo laser e finalize uma meta curta. Encerre o launch antes de abrir Isac. Depois, teste namespace `robot1` separadamente antes de adicionar mais robôs; veja [o relato e sua resolução no repositório oficial](https://github.com/turtlebot/turtlebot4_simulator/issues/48).
+1. Prove um robô pelo [tutorial oficial de navegação](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Comece com o par oficial `maze`/`maze.yaml` para evitar downloads de modelos durante o diagnóstico. Use a aba Humble, sem namespace nesta primeira prova, com localização, Nav2 e RViz. Localize pelo laser e finalize uma meta curta. Encerre o launch antes de abrir Isac. Depois, teste namespace `robot1` separadamente antes de adicionar mais robôs; veja [o relato e sua resolução no repositório oficial](https://github.com/turtlebot/turtlebot4_simulator/issues/48).
 
    ```bash
    ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
-     nav2:=true localization:=true slam:=false rviz:=true
+     nav2:=true localization:=true slam:=false rviz:=true \
+     world:=maze map:=/opt/ros/humble/share/turtlebot4_navigation/maps/maze.yaml
    ```
 
 2. O launch de Isac abre um mundo, uma pilha oficial por robô e um RViz. Para a primeira rodada, rode com `robos:=1`, depois `robos:=2` e por fim com o padrão de três. Reinicie o launch entre ensaios.

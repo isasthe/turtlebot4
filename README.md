@@ -2,7 +2,7 @@
 
 A primeira prova é **navegar com três TurtleBots 4 no mesmo mundo e mapa, vistos numa tela**. A busca coordenada, visão e LLM vêm depois de demonstrarmos essa base. [Enunciado](../nova%20task.png).
 
-**Estado:** a imagem e o launch ainda não passaram por uma execução completa neste notebook. O repositório oficial registra [cuidados com namespace e com o Play do Gazebo](https://github.com/turtlebot/turtlebot4_simulator/issues/48) e [limitações relatadas ao simular vários robôs](https://github.com/turtlebot/turtlebot4_simulator/issues/60). O primeiro caso foi resolvido no próprio relato; o segundo pede teste na nossa máquina. Cada etapa abaixo tem um resultado verificável; avance apenas quando ele aparecer.
+**Estado:** a imagem foi construída e os pacotes respondem. O Gazebo abriu o mundo oficial `maze` em um teste isolado com `--network host`; ainda falta executar um TurtleBot completo. O `warehouse` baixa modelos externos na primeira abertura, e o launch de três robôs ainda não foi testado. O repositório oficial registra [cuidados com namespace e Play](https://github.com/turtlebot/turtlebot4_simulator/issues/48) e [limitações relatadas com vários robôs](https://github.com/turtlebot/turtlebot4_simulator/issues/60). Cada etapa abaixo tem um resultado verificável.
 
 ## 1. Preparar o notebook Linux
 
@@ -74,7 +74,7 @@ Espere Ubuntu 22.04, `humble`, a versão do Ignition e três caminhos de pacotes
 
 ## 4. Abrir o container gráfico
 
-Este bloco passa a autorização X11 da sessão atual e monta `isac` em `/work`. Execute no host:
+Se o container anterior `isac-sim` ainda estiver aberto, digite `exit` no prompt `/work$` e aguarde a volta ao terminal do host. O modo de rede só é definido quando o container inicia; a imagem construída continua válida. Este bloco passa a autorização X11 da sessão atual e monta `isac` em `/work`. Execute no host:
 
 ```bash
 cd /home/isac-ls/physical_ai/isac
@@ -89,33 +89,44 @@ cd /home/isac-ls/physical_ai/isac
   isac_xauth=$(mktemp)
   trap 'rm -f "$isac_xauth"' EXIT
   printf '%s\n' "$cookie" | sed 's/^..../ffff/' | xauth -f "$isac_xauth" nmerge -
-  mkdir -p logs
+  mkdir -p logs .cache/ignition
   docker run --rm -it --name isac-sim \
+    --network host \
     --user "$(id -u):$(id -g)" \
     -e DISPLAY -e XAUTHORITY=/tmp/isac.xauth -e QT_X11_NO_MITSHM=1 \
     -e HOME=/tmp -e ROS_LOG_DIR=/work/logs/ros \
     --mount "type=bind,src=$PWD,dst=/work" \
+    --mount "type=bind,src=$PWD/.cache/ignition,dst=/tmp/.ignition" \
     --mount 'type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly' \
     --mount "type=bind,src=$isac_xauth,dst=/tmp/isac.xauth,readonly" \
     isac-tb4:humble bash
 )
 ```
 
-Espere um prompt dentro do container no diretório `/work`. Se aparecer `groups: cannot find name for group ID 1000` ou `I have no name!`, o shell ainda pode funcionar: o UID/GID do host foi mantido para permitir escrita nos arquivos, mas não há um nome correspondente em `/etc/passwd` e `/etc/group` da imagem. Confirmamos que ROS Humble e os pacotes TurtleBot, navegação e RViz são acessíveis nesse container. Se fechar, guarde a mensagem. Para abrir outros terminais ROS no **mesmo** container, use `docker exec -it isac-sim /ros_entrypoint.sh bash` no host.
+Espere um prompt dentro do container no diretório `/work`. `--network host` é necessário neste notebook: no teste, a rede padrão do Docker impediu a GUI de encontrar o servidor do Gazebo, enquanto a rede do host permitiu a conexão. `.cache/ignition` conserva os modelos do Gazebo Fuel entre execuções. Se aparecer `groups: cannot find name for group ID 1000` ou `I have no name!`, o shell ainda pode funcionar: o UID/GID do host foi mantido para permitir escrita, mas não há nomes correspondentes na imagem. ROS Humble e os pacotes TurtleBot, navegação e RViz responderam nesse container. Para abrir outros terminais ROS no **mesmo** container, use `docker exec -it isac-sim /ros_entrypoint.sh bash` no host.
 
-## 5. Primeira simulação: um robô pelo tutorial oficial
+## 5. Primeiro Gazebo, depois um robô
 
-No shell do container:
+No shell do container, abra primeiro o mundo oficial `maze`, que já vem no pacote e não precisa baixar modelos externos:
+
+```bash
+ign gazebo -v 3 /opt/ros/humble/share/turtlebot4_ignition_bringup/worlds/maze.sdf
+```
+
+O esperado é a janela do Gazebo com o labirinto. Neste notebook, o mesmo teste com `--network host` carregou a cena e os plugins. Use Ctrl+C no terminal antes de prosseguir. Se a janela ainda não aparecer, registre as mensagens desse comando; não inicie Nav2 para depurar a interface.
+
+Depois, execute no mesmo shell do container o exemplo oficial com **um robô**, usando o mapa correspondente ao mundo `maze`:
 
 ```bash
 source /opt/ros/humble/setup.bash
 unset ROS_DISCOVERY_SERVER ROS_SUPER_CLIENT
 export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1
 ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
-  nav2:=true localization:=true slam:=false rviz:=true
+  nav2:=true localization:=true slam:=false rviz:=true \
+  world:=maze map:=/opt/ros/humble/share/turtlebot4_navigation/maps/maze.yaml
 ```
 
-Espere **um** TurtleBot no mundo `warehouse`, Gazebo e RViz abertos. Quando carregar, clique em Play, indique a pose inicial no RViz e envie uma meta curta em área livre, seguindo o [tutorial oficial de navegação para Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Registre se a meta terminou. A primeira abertura pode baixar modelos. Encerre esse launch antes do próximo ensaio.
+Espere **um** TurtleBot no mundo `maze`, Gazebo e RViz abertos. Quando carregar, clique em Play, indique a pose inicial no RViz e envie uma meta curta em área livre, seguindo o [tutorial oficial de navegação para Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Registre se a meta terminou. Encerre esse launch antes do próximo ensaio. O `warehouse` continua sendo o cenário escolhido para os ensaios seguintes; sua primeira abertura pode demorar porque o Gazebo precisa baixar os modelos do Fuel para o cache persistente.
 
 O [guia de simulação](docs/simulacao.md) contém os diagnósticos e o ensaio de **um, dois e três** robôs com `sim/sim.launch.py`. O launch de Isac continua experimental até passar nesse Linux.
 
