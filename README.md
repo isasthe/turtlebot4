@@ -39,6 +39,19 @@ Se falhar, guarde as últimas linhas do terminal e pare nesta etapa. Se funciona
 
 Há **um Dockerfile** porque Gazebo, ROS, Nav2 e RViz formam a pilha desta primeira prova. Separar imagens para SLAM ou LLM agora criaria mais pontos de integração antes de termos navegação comprovada. Se uma etapa posterior exigir serviços separados, faremos isso com base no ensaio. Referências: [simulador oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html) e [tutoriais Humble](https://github.com/turtlebot/turtlebot4_tutorials/tree/humble).
 
+### Até onde esta imagem serve para a task?
+
+| Parte do desafio | Situação nesta imagem |
+| --- | --- |
+| Mundo `warehouse`, robôs simulados, docas, localização, Nav2 e RViz | Pacotes oficiais instalados pelo Dockerfile; ainda dependem de build e ensaio bem-sucedidos. |
+| Três robôs no mesmo mapa e na mesma tela | O launch em `sim/` é uma tentativa inicial, ainda sem prova de execução. |
+| Busca coordenada, memória, confirmação cruzada e limite de dez minutos | Código ainda precisa ser construído e testado. |
+| Detecção visual, interpretação da descrição e LLM | Modelo e integração ainda não foram escolhidos ou instalados. |
+| Objetos específicos no Gazebo | O mundo e os modelos dos alvos ainda precisam ser preparados para os ensaios. |
+| Três TurtleBots físicos | Exige conferir ROS/Ubuntu de cada robô, rede e namespaces. A receita abaixo usa `ROS_LOCALHOST_ONLY=1` **somente para simulação dentro do container** e não comunica com robôs na rede. |
+
+A imagem pode ser **estendida** com bibliotecas e nós quando essas partes estiverem definidas; os arquivos do projeto são montados em `/work`, então editar código não exige reconstrução. Instalar novas dependências na imagem exige novo build, normalmente com aproveitamento de camadas já baixadas. A imagem construída neste notebook também não deve ser presumida executável nas Raspberry Pi: confirme arquitetura e versão de ROS dos robôs antes de preparar a implantação física. O [manual oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/overview.html) exige compatibilidade de versão entre PC e robôs.
+
 ## 3. Conferir a imagem sem abrir janelas
 
 Só depois do build terminar com sucesso:
