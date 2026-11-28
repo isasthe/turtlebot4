@@ -101,7 +101,7 @@ cd /home/isac-ls/physical_ai/isac
 )
 ```
 
-Espere um prompt dentro do container no diretório `/work`. Se fechar, guarde a mensagem. Para abrir outros terminais ROS no **mesmo** container, use `docker exec -it isac-sim /ros_entrypoint.sh bash` no host.
+Espere um prompt dentro do container no diretório `/work`. Se aparecer `groups: cannot find name for group ID 1000` ou `I have no name!`, o shell ainda pode funcionar: o UID/GID do host foi mantido para permitir escrita nos arquivos, mas não há um nome correspondente em `/etc/passwd` e `/etc/group` da imagem. Confirmamos que ROS Humble e os pacotes TurtleBot, navegação e RViz são acessíveis nesse container. Se fechar, guarde a mensagem. Para abrir outros terminais ROS no **mesmo** container, use `docker exec -it isac-sim /ros_entrypoint.sh bash` no host.
 
 ## 5. Primeira simulação: um robô pelo tutorial oficial
 
