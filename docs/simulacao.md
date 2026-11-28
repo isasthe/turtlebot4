@@ -2,14 +2,14 @@
 
 ## Preparar
 
-Use Ubuntu 22.04 com ROS 2 Humble e Ignition Fortress. No Linux 26 do notebook, use o [Dockerfile](../Dockerfile). No PC do laboratório, confira `cat /etc/os-release` e `ros2 doctor --report`. Se já estiver em Jammy/Humble, faça a primeira execução nativa. Siga a instalação Humble do [simulador oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html#installation), incluindo os pacotes Debian do TurtleBot e do Create 3. Para RViz, veja [TurtleBot 4 Desktop](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_desktop.html).
+Use Ubuntu 22.04 com ROS 2 Humble e Ignition Fortress. No Linux 26 do notebook, use o [Dockerfile](../docker/Dockerfile). No PC do laboratório, confira `cat /etc/os-release` e `ros2 doctor --report`. Se já estiver em Jammy/Humble, faça a primeira execução nativa. Siga a instalação Humble do [simulador oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html#installation), incluindo os pacotes Debian do TurtleBot e do Create 3. Para RViz, veja [TurtleBot 4 Desktop](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_desktop.html).
 
 ### Notebook Linux 26 com Docker Engine
 
 No terminal gráfico da máquina, na raiz de Isac:
 
 ```bash
-docker build --pull -t isac-tb4:humble .
+docker build --pull -t isac-tb4:humble docker/
 docker run --rm isac-tb4:humble bash -c '
   set -e
   cat /etc/os-release
@@ -72,18 +72,29 @@ ros2 launch turtlebot4_navigation nav2.launch.py --show-args
 ## Subir
 
 1. Prove um robô pelo [tutorial oficial de navegação](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Use a aba Humble com `warehouse`, namespace `/robot1`, localizador, Nav2 e RViz. Localize pelo laser e finalize uma meta curta. Encerre o launch antes de abrir Isac.
+
+   ```bash
+   ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
+     namespace:=/robot1 nav2:=true localization:=true slam:=false rviz:=true
+   ```
+
 2. O launch de Isac abre um mundo, uma pilha oficial por robô e um RViz. Para a primeira rodada, rode com `robos:=1`, depois `robos:=2` e por fim com o padrão de três. Reinicie o launch entre ensaios.
 
    ```bash
-   ros2 launch ./sim.launch.py --show-args
-   ros2 launch ./sim.launch.py robos:=1
-   # Após encerrar e passar pelo ensaio com robos:=2:
-   ros2 launch ./sim.launch.py 2>&1 | tee logs/simulacao.log
+   ros2 launch ./sim/sim.launch.py --show-args
+   ros2 launch ./sim/sim.launch.py robos:=1
+   # Encerre antes de repetir com robos:=2 e, depois, robos:=3.
+   ros2 launch ./sim/sim.launch.py robos:=3 2>&1 | tee logs/simulacao.log
    ```
 
 3. No Gazebo, confirme que a simulação está rodando e os robôs e docas estão em locais separados. Os spawns de partida no mundo são `(0,0)`, `(0,1)` e `(0,2)`, com yaw 0 rad. São pontos candidatos. Confira folga e correspondência com o mapa no primeiro ensaio. Se necessário, passe `x1:=...`, `y1:=...`, `yaw1:=...` e os equivalentes dos demais robôs.
 4. No RViz, deixe o `Fixed Frame` em `map`. Em **Tool Properties → 2D Pose Estimate → Topic**, selecione `/robot1/initialpose`, clique e arraste para indicar a pose e orientação no mapa. Repita com `/robot2/initialpose` e `/robot3/initialpose`. As setas mostram estimativas do AMCL. Confira cada uma com a posição do Gazebo e com a cadeia TF do robô. Com apenas um ou dois robôs, os displays dos demais ficam sem dados.
-5. Para usar o mapa da equipe, siga [Generating a map](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/generate_map.html#saving-the-map). Salve YAML e imagem juntos. Passe `world:=<mundo>` e `map:=<caminho-absoluto-do-yaml>`. Todos os localizadores leem aquele YAML. Para um mundo próprio, siga o procedimento do manual para instalá-lo no pacote do simulador. As coordenadas de spawn são do Gazebo. As poses iniciais, rotas e docas de navegação são do mapa. Compare origem, orientação e pelo menos dois pontos bem separados antes de usar os mesmos números nos dois referenciais.
+
+### Qual mapa usar
+
+- **Para testar a frota agora:** mantenha `warehouse` com o YAML oficial correspondente. Todos os localizadores leem o mesmo arquivo.
+- **Na sala física:** use [o mapa original da equipe](../mapas/mapa_lab_novo.yaml). Os arquivos já são suficientes para fornecer o mapa de ocupação ao Nav2. Confira alinhamento do laser no RViz, cobertura da rota e aproximação da doca antes de reutilizar coordenadas.
+- **Para simular a sala:** precisamos também de um mundo Gazebo com a geometria correspondente, tipicamente um `.sdf` com seus modelos. Depois de localizar ou construir esse mundo, use `world:=<mundo>` e `map:=<caminho-absoluto-do-yaml>`. Compare origem, orientação e pelo menos dois pontos da sala. As coordenadas de spawn são do mundo. As poses iniciais e metas de navegação são do mapa. [Mundo próprio na aba Humble do manual](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html).
 
 ## Verificar antes de mover
 

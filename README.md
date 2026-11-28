@@ -1,27 +1,24 @@
 # Isac · Busca colaborativa com TurtleBot 4
 
-Três TurtleBots no mesmo mapa, numa única tela de supervisão, procurando e verificando alvos em paralelo. Trabalho em trio. O mapa será construído previamente.
+O desafio usa **três TurtleBots 4 em um mapa previamente construído**, com controle e supervisão na mesma tela. A missão completa vai da saída das docas à busca de até quatro objetos por descrição, confirmação independente por outro robô e reacoplamento dos três em até 10 minutos. [Enunciado](../nova%20task.png)
 
-| Arquivo | Para que serve |
+## Onde está cada coisa
+
+| Pasta | Conteúdo |
 | --- | --- |
-| [AGENTS.md](AGENTS.md) | Instruções de trabalho para quem retomar com IA |
-| [Desafio](docs/desafio.md) | Regras, entregáveis e hipóteses para a segunda semana |
-| [Roberto e Vidal](docs/roberto-vidal.md) | Revisão dos projetos anteriores e decisões que ela fundamenta |
-| [Semana 1](docs/semana-1.md) | Plano de execução, divisão do trio e critérios de aceite |
-| [Simulação](docs/simulacao.md) | Comandos para subir, localizar e comandar os robôs |
-| [Referências](docs/referencias.md) | Upstream e demonstrações semelhantes, com aplicação no projeto |
+| `docker/` | Uma imagem Jammy/Humble/Fortress para o notebook Linux 26. O PC do laboratório pode rodar nativamente se a pilha instalada conferir. |
+| `sim/` | Um launch a partir dos pacotes oficiais e uma configuração RViz. |
+| `mapas/` | `mapa_lab_novo.yaml` e `mapa_lab_novo.pgm`, copiados do mapa que vocês fizeram na sala. |
+| `docs/` | [Como executar e depurar](docs/simulacao.md) e [o que aprendemos com Roberto e Vidal](docs/roberto-vidal.md). |
 
-## Estado atual
+## Primeira prova
 
-O ponto de partida é um launch que chama os pacotes oficiais do Humble e uma configuração RViz com mapa e poses AMCL. O ensaio inicial usa o mapa oficial do mundo `warehouse`, antes da troca pelo mapa da equipe. A sequência reproduzível no PC do laboratório está em [Simulação](docs/simulacao.md).
+1. No [guia](docs/simulacao.md), confira o ambiente e rode o tutorial oficial com **um** robô. A prova é uma meta aceita e concluída.
+2. Use o mesmo mundo e mapa no launch de Isac. Repita com **um, dois e três**. Em um RViz, mande uma meta para robot2 e confira que os outros ficam parados. Depois envie as três metas e registre o intervalo em que os três navegam.
+3. Com essa prova registrada, acrescente um coordenador com uma fila por robô e clientes de ação independentes. Comece com três rotas disjuntas. Teste uma passagem compartilhada e uma observação simulada que outro robô confirma enquanto o terceiro segue buscando.
 
-No notebook com Linux 26, o [Dockerfile](Dockerfile) fornece Jammy, Humble e Fortress. No PC do laboratório, confirme a versão instalada e compare com a execução nativa usando o mesmo launch e mapa.
+**Estado:** imagem Docker e simulação ainda aguardam execução no Linux. O ensaio inicial usa o par oficial `warehouse` porque o cenário Gazebo da sala não foi encontrado no material local. O mapa da sala já está disponível para testar localização com o LiDAR dos robôs físicos.
 
-| Evidência | Situação |
-| --- | --- |
-| Referências locais Roberto `08526b5` e Vidal `1c6b344` | Revisão estática; histórico e limitações registrados |
-| Launch e configuração RViz de Isac | Preparados para o Humble; execução no laboratório pendente |
-| Dockerfile para o notebook | Preparado para Linux; build da imagem e teste gráfico pendentes |
-| Coordenação, rotas e reconhecimento em movimento | Critérios e provas definidos para a semana 1 |
+## Entrega completa
 
-Após cada ensaio, atualize o estado com data, commit, máquina, versões, cenário e resultado observável. Ao reportar uma falha, registre o primeiro sintoma, o comando e o trecho do log que o demonstra.
+Um coordenador e um agente por robô usam a mesma LLM central. O coordenador reserva rotas, valida decisões, registra observações e garante orçamento para o retorno. A tela mostra mapa, robôs, objetos, tempo e decisões. A evidência final inclui código e instruções, diagrama, demonstração, registro da rodada e relatório. Para visão, a hipótese é detectar classe e checar atributos do recorte sem treino com fotos dos alvos específicos. Modelo, execução na Raspberry Pi e tolerância da confirmação serão avaliados depois da prova de navegação.
