@@ -8,6 +8,8 @@ A primeira prova é **navegar com três TurtleBots 4 no mesmo mundo e mapa, vist
 
 Abra um terminal **na sessão gráfica** e execute no host:
 
+Se você já iniciou ou concluiu o `docker build`, pode fazer estas conferências **agora, sem interromper nem repetir o build**. Elas apenas verificam o ambiente; não instalam nada nem alteram a imagem.
+
 ```bash
 cd /home/isac-ls/physical_ai/isac
 docker version
@@ -17,7 +19,7 @@ printf 'DISPLAY=%s\n' "$DISPLAY"
 ls /tmp/.X11-unix/
 ```
 
-Espere Docker cliente e servidor respondendo, um caminho para `xauth`, `DISPLAY` preenchido e um socket `X...`. Neste notebook, Docker, `xauth` e a sessão gráfica já foram encontrados. Se `docker info` responder `permission denied`, confira `sudo docker info` e [configure o acesso ao daemon](https://docs.docker.com/engine/install/linux-postinstall/). Se `xauth` não existir, instale com `sudo apt-get update && sudo apt-get install -y xauth`. Se `DISPLAY` estiver vazio, abra um terminal na sessão gráfica.
+Espere Docker cliente e servidor respondendo, um caminho para `xauth`, `DISPLAY` preenchido e um socket `X...`. Neste notebook, Docker, `xauth` e a sessão gráfica já foram encontrados. Se `docker info` responder `permission denied`, confira `sudo docker info` e [configure o acesso ao daemon](https://docs.docker.com/engine/install/linux-postinstall/). Se `xauth` não existir, instale com `sudo apt-get update && sudo apt-get install -y xauth` **antes da etapa gráfica**. Se `DISPLAY` estiver vazio, abra um terminal na sessão gráfica **antes da etapa gráfica**.
 
 O Ubuntu 26 do host não precisa receber ROS Humble ou Fortress: o Dockerfile usa Ubuntu 22.04, conforme o [manual TurtleBot 4](https://turtlebot.github.io/turtlebot4-user-manual/software/overview.html). O caminho nativo para o PC do laboratório está no [guia](docs/simulacao.md).
 
