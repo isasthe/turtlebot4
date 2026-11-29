@@ -14,6 +14,8 @@ Gire a câmera e confira se o labirinto é visível. Encerre o teste com Ctrl+C.
 | --- | --- |
 | Sem janela ou erro de X11 | Confira `DISPLAY`, `xauth` e a sessão gráfica no host. |
 | Janela preta ou travada | Confira `ls -l /dev/dri` e `id` no container. O script passa os dispositivos e grupos da GPU no Linux testado. |
+| Tela preta com ROS aguardando vários serviços | Rode `docker exec isac-sim df -h /dev/shm` no Linux. O ensaio com dois robôs chegou a 99% do limite padrão de 64 MiB e o Fast DDS falhou ao abrir uma porta de memória compartilhada. O script agora inicia a simulação com limite de 512 MiB. Para aplicar, saia do container antigo e rode `./scripts/sim.sh` novamente. [Limite de memória compartilhada do Docker](https://docs.docker.com/engine/containers/run/) |
+| `OGRE EXCEPTION` com `sun already exists` e `/clock` parado | Confira se a imagem foi reconstruída depois da [correção do sistema de sensores](simulacao.md). Na frota, apenas `robot1` carrega o plugin que renderiza os sensores de todos. |
 | `GUI requesting list of world names` | Com o Gazebo ativo, abra um segundo shell no container e rode `ign service -l`. Em `maze`, procure `/gazebo/worlds`. No notebook, a rede padrão falhou e `--network host` funcionou. |
 | Só `warehouse` demora | Confira o download dos modelos no log do servidor. A primeira abertura usa o Fuel. O cache em `.cache/ignition` sobrevive ao container. |
 

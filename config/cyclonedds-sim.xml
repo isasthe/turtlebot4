@@ -1,0 +1,13 @@
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain Id="any">
+    <General>
+      <Interfaces><NetworkInterface name="lo" multicast="true"/></Interfaces>
+      <AllowMulticast>spdp</AllowMulticast>
+    </General>
+    <Discovery>
+      <ParticipantIndex>none</ParticipantIndex>
+      <SPDPInterval>1s</SPDPInterval>
+    </Discovery>
+    <Internal><SocketReceiveBufferSize min="2MB"/></Internal>
+  </Domain>
+</CycloneDDS>

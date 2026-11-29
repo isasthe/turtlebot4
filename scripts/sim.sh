@@ -6,8 +6,11 @@ cd "$repo"
 
 image=isac-tb4:humble
 container=isac-sim
-ros_env=(-e ROS_DOMAIN_ID=42 -e ROS_LOCALHOST_ONLY=1 -e IGN_PARTITION=isac_sim)
-fuel_cache=(--mount "type=bind,src=$repo/.cache/ignition,dst=/home/isac/.ignition")
+ros_env=(-e ROS_DOMAIN_ID=42 -e ROS_LOCALHOST_ONLY=0 -e IGN_PARTITION=isac_sim
+  -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e CYCLONEDDS_URI=/work/config/cyclonedds-sim.xml)
+# Keep additional shared memory available to the simulation processes.
+sim_options=(--shm-size=512m
+  --mount "type=bind,src=$repo/.cache/ignition,dst=/home/isac/.ignition")
 if [[ ${1:-} == --lab ]]; then
   shift
   : "${ROS_DOMAIN_ID:?Informe o domínio ROS do robô físico}"
@@ -23,7 +26,7 @@ if [[ ${1:-} == --lab ]]; then
   container=isac-lab
   ros_env=(-e ISAC_LAB=1 -e "ROS_DOMAIN_ID=$ROS_DOMAIN_ID" -e "TB4_NS=$TB4_NS" -e ROS_LOCALHOST_ONLY=0
     -e RMW_IMPLEMENTATION -e ROS_DISCOVERY_SERVER -e ROS_SUPER_CLIENT)
-  fuel_cache=()
+  sim_options=()
 fi
 docker image inspect "$image" >/dev/null || {
   echo 'Construa a imagem com ./scripts/build.sh.' >&2
@@ -66,7 +69,7 @@ docker run --rm --init -it --name "$container" \
   -e HOME=/home/isac -e ROS_LOG_DIR=/work/logs/ros \
   "${ros_env[@]}" \
   --mount "type=bind,src=$repo,dst=/work" \
-  "${fuel_cache[@]}" \
+  "${sim_options[@]}" \
   --mount 'type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly' \
   --mount "type=bind,src=$isac_xauth,dst=/tmp/isac.xauth,readonly" \
   "$image" "$@"

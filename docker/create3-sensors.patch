@@ -1,0 +1,15 @@
+--- create3.urdf.xacro
++++ create3.urdf.xacro
+@@ -299,5 +299,7 @@
+-    <gazebo>
+-      <plugin filename="libignition-gazebo-sensors-system.so" name="ignition::gazebo::systems::Sensors">
+-        <render_engine>ogre</render_engine>
+-      </plugin>
+-    </gazebo>
++    <xacro:unless value="${'$(arg namespace)'.strip('/') in ['robot2', 'robot3']}">
++      <gazebo>
++        <plugin filename="libignition-gazebo-sensors-system.so" name="ignition::gazebo::systems::Sensors">
++          <render_engine>ogre</render_engine>
++        </plugin>
++      </gazebo>
++    </xacro:unless>

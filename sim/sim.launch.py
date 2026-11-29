@@ -1,10 +1,16 @@
 """Bringup local de Isac sobre os launches oficiais do TurtleBot 4 Humble."""
 
+import sys
 from pathlib import Path
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import (
+    DeclareLaunchArgument, EmitEvent, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
+    RegisterEventHandler,
+)
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit, OnProcessStart
+from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -45,7 +51,23 @@ def launch_robots(context):
                   for axis in ('x', 'y', 'yaw')],
             ],
         ))
-    return robots
+    actions = []
+    for index, (robot, next_robot) in enumerate(zip(robots, robots[1:]), start=1):
+        wait = ExecuteProcess(
+            cmd=[sys.executable, str(Path(__file__).with_name('esperar_robo.py')), f'robot{index}'],
+            output='screen',
+        )
+
+        def next_on_ready(event, _context, following=next_robot, previous=index):
+            if event.returncode == 0:
+                return [following]
+            return [EmitEvent(event=Shutdown(reason=f'robot{previous} não ficou pronto.'))]
+
+        actions.extend([
+            RegisterEventHandler(OnProcessExit(target_action=wait, on_exit=next_on_ready)),
+            RegisterEventHandler(OnProcessStart(target_action=robot, on_start=[wait])),
+        ])
+    return [*actions, robots[0]]
 
 
 def generate_launch_description():

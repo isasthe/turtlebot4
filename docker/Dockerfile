@@ -16,6 +16,18 @@ RUN apt-get update \
         ros-humble-turtlebot4-simulator \
     && rm -rf /var/lib/apt/lists/*
 
+# ROS discovery for the local simulated fleet.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends patch ros-humble-rmw-cyclonedds-cpp \
+    && rm -rf /var/lib/apt/lists/*
+
+# One Gazebo Sensors system renders every lidar and camera in the world.
+COPY create3-sensors.patch /tmp/create3-sensors.patch
+RUN patch --batch --forward \
+        /opt/ros/humble/share/irobot_create_description/urdf/create3.urdf.xacro \
+        /tmp/create3-sensors.patch \
+    && rm /tmp/create3-sensors.patch
+
 # Match the host user's file ownership without an anonymous UID in the shell.
 ARG HOST_UID=1000
 ARG HOST_GID=1000
