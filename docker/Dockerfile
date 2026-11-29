@@ -16,4 +16,15 @@ RUN apt-get update \
         ros-humble-turtlebot4-simulator \
     && rm -rf /var/lib/apt/lists/*
 
+# Match the host user's file ownership without an anonymous UID in the shell.
+ARG HOST_UID=1000
+ARG HOST_GID=1000
+ARG HOST_RENDER_GID=990
+RUN groupadd --gid "${HOST_GID}" isac \
+    && useradd --uid "${HOST_UID}" --gid "${HOST_GID}" \
+        --create-home --shell /bin/bash isac \
+    && if ! getent group "${HOST_RENDER_GID}" >/dev/null; then \
+         groupadd --gid "${HOST_RENDER_GID}" host_render; \
+       fi
+
 WORKDIR /work

@@ -23,15 +23,19 @@ Espere Docker cliente e servidor respondendo, um caminho para `xauth`, `DISPLAY`
 
 O Ubuntu 26 do host não precisa receber ROS Humble ou Fortress: o Dockerfile usa Ubuntu 22.04, conforme o [manual TurtleBot 4](https://turtlebot.github.io/turtlebot4-user-manual/software/overview.html). O caminho nativo para o PC do laboratório está no [guia](docs/simulacao.md).
 
-## 2. Construir a imagem — etapa em andamento
+## 2. Construir a imagem
 
 Na raiz de `isac`:
 
 ```bash
-docker build --pull -t isac-tb4:humble docker/
+docker build --pull \
+  --build-arg HOST_UID="$(id -u)" \
+  --build-arg HOST_GID="$(id -g)" \
+  --build-arg HOST_RENDER_GID="$(stat -c %g /dev/dri/renderD128)" \
+  -t isac-tb4:humble docker/
 ```
 
-**Este comando só constrói a imagem.** Ele baixa a base ROS Humble/Jammy e instala Ignition Fortress, simulador, navegação e RViz. `apt-get update` e a instalação podem demorar. Espere terminar; não inicie outro build em paralelo. Confira a linha final de sucesso e depois:
+**Este comando só constrói a imagem.** Ele baixa a base ROS Humble/Jammy, instala Ignition Fortress, simulador, navegação e RViz, e registra o UID/GID do notebook para que o shell tenha um nome. `apt-get update` e a instalação podem demorar no primeiro build; uma alteração só no registro do usuário aproveita a camada dos pacotes. A imagem deste notebook já foi reconstruída e verificada após essa correção. Confira a linha final de sucesso e depois:
 
 ```bash
 docker image ls isac-tb4:humble
@@ -39,7 +43,7 @@ docker image ls isac-tb4:humble
 
 Se falhar, guarde as últimas linhas do terminal e pare nesta etapa. Se funcionar, alterações em `sim/` e `docs/` não exigem novo build, pois a pasta é montada no container.
 
-Há **um Dockerfile** porque Gazebo, ROS, Nav2 e RViz formam a pilha desta primeira prova. Separar imagens para SLAM ou LLM agora criaria mais pontos de integração antes de termos navegação comprovada. Se uma etapa posterior exigir serviços separados, faremos isso com base no ensaio. Referências: [simulador oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html) e [tutoriais Humble](https://github.com/turtlebot/turtlebot4_tutorials/tree/humble).
+Vidal usa imagens em camadas para navegação, RViz, SLAM e LLM de um **robô físico**; sua imagem base não contém Gazebo. Isac usa, por enquanto, **um Dockerfile de simulação** com Fortress, ROS, Nav2 e RViz. O padrão que adotamos dele é um script curto de execução, `--network host` e verificações antes de subir a missão. Se uma etapa posterior exigir serviços separados, criaremos as imagens correspondentes. Referências: [simulador oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html) e [tutoriais Humble](https://github.com/turtlebot/turtlebot4_tutorials/tree/humble).
 
 ### Até onde esta imagem serve para a task?
 
@@ -74,36 +78,14 @@ Espere Ubuntu 22.04, `humble`, a versão do Ignition e três caminhos de pacotes
 
 ## 4. Abrir o container gráfico
 
-Se o container anterior `isac-sim` ainda estiver aberto, digite `exit` no prompt `/work$` e aguarde a volta ao terminal do host. O modo de rede só é definido quando o container inicia; a imagem construída continua válida. Este bloco passa a autorização X11 da sessão atual e monta `isac` em `/work`. Execute no host:
+Se o container anterior `isac-sim` ainda estiver aberto, digite `exit` no prompt `/work$` e aguarde a volta ao terminal do host. O modo de rede e o acesso à GPU só são definidos quando o container inicia. No terminal gráfico do host, execute:
 
 ```bash
 cd /home/isac-ls/physical_ai/isac
-(
-  set -euo pipefail
-  : "${DISPLAY:?Abra um terminal na sessão gráfica Linux}"
-  cookie=$(xauth nlist "$DISPLAY")
-  if [[ -z "$cookie" ]]; then
-    echo 'Sem cookie X11: confira xauth e XAUTHORITY.' >&2
-    exit 1
-  fi
-  isac_xauth=$(mktemp)
-  trap 'rm -f "$isac_xauth"' EXIT
-  printf '%s\n' "$cookie" | sed 's/^..../ffff/' | xauth -f "$isac_xauth" nmerge -
-  mkdir -p logs .cache/ignition
-  docker run --rm -it --name isac-sim \
-    --network host \
-    --user "$(id -u):$(id -g)" \
-    -e DISPLAY -e XAUTHORITY=/tmp/isac.xauth -e QT_X11_NO_MITSHM=1 \
-    -e HOME=/tmp -e ROS_LOG_DIR=/work/logs/ros \
-    --mount "type=bind,src=$PWD,dst=/work" \
-    --mount "type=bind,src=$PWD/.cache/ignition,dst=/tmp/.ignition" \
-    --mount 'type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly' \
-    --mount "type=bind,src=$isac_xauth,dst=/tmp/isac.xauth,readonly" \
-    isac-tb4:humble bash
-)
+./scripts/sim.sh
 ```
 
-Espere um prompt dentro do container no diretório `/work`. `--network host` é necessário neste notebook: no teste, a rede padrão do Docker impediu a GUI de encontrar o servidor do Gazebo, enquanto a rede do host permitiu a conexão. `.cache/ignition` conserva os modelos do Gazebo Fuel entre execuções. Se aparecer `groups: cannot find name for group ID 1000` ou `I have no name!`, o shell ainda pode funcionar: o UID/GID do host foi mantido para permitir escrita, mas não há nomes correspondentes na imagem. ROS Humble e os pacotes TurtleBot, navegação e RViz responderam nesse container. Para abrir outros terminais ROS no **mesmo** container, use `docker exec -it isac-sim /ros_entrypoint.sh bash` no host.
+Espere um prompt dentro do container no diretório `/work`. O script segue o padrão de comandos curtos usado por Vidal: verifica imagem e tela, usa `--network host`, passa `/dev/dri` e os grupos de acesso à GPU, monta o projeto e conserva os modelos do Gazebo Fuel em `.cache/ignition`. A imagem atual registrou `isac` no UID/GID 1000; `whoami`, `groups` e acesso a `/dev/dri/renderD128` foram verificados. Para abrir outros terminais ROS no **mesmo** container, use `docker exec -it isac-sim /ros_entrypoint.sh bash` no host.
 
 ## 5. Primeiro Gazebo, depois um robô
 

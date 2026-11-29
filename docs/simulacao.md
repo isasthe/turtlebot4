@@ -6,50 +6,14 @@ Use Ubuntu 22.04 com ROS 2 Humble e Ignition Fortress. No Linux 26 do notebook, 
 
 ### Notebook Linux 26 com Docker Engine
 
-No terminal gráfico da máquina, na raiz de Isac:
+Siga a construção e a checagem da imagem no [README](../README.md). Para abrir o container, no terminal gráfico do host:
 
 ```bash
-docker build --pull -t isac-tb4:humble docker/
-docker run --rm isac-tb4:humble bash -c '
-  set -e
-  cat /etc/os-release
-  printenv ROS_DISTRO
-  ign gazebo --versions
-  ros2 pkg prefix turtlebot4_ignition_bringup
-  ros2 pkg prefix turtlebot4_navigation
-  ros2 pkg prefix rviz2
-'
+cd /home/isac-ls/physical_ai/isac
+./scripts/sim.sh
 ```
 
-Esse primeiro teste verifica a imagem e os pacotes sem depender da abertura de janelas. Para Gazebo e RViz, use uma sessão X11/XWayland local com `DISPLAY`, socket X11 e `xauth` no host. O bloco abaixo fornece só o cookie da sessão atual. O projeto é montado em `/work`. Simulador, RViz e CLI ficam dentro do mesmo container na rede bridge padrão do Docker.
-
-```bash
-(
-  set -euo pipefail
-  : "${DISPLAY:?Abra um terminal na sessão gráfica Linux}"
-  cookie=$(xauth nlist "$DISPLAY")
-  if [[ -z "$cookie" ]]; then
-    echo 'Sem cookie X11 para DISPLAY. Confira xauth e XAUTHORITY na sessão gráfica.' >&2
-    exit 1
-  fi
-  isac_xauth=$(mktemp)
-  trap 'rm -f "$isac_xauth"' EXIT
-  printf '%s\n' "$cookie" | sed 's/^..../ffff/' | xauth -f "$isac_xauth" nmerge -
-  mkdir -p logs .cache/ignition
-  docker run --rm -it --name isac-sim \
-    --network host \
-    --user "$(id -u):$(id -g)" \
-    -e DISPLAY -e XAUTHORITY=/tmp/isac.xauth -e QT_X11_NO_MITSHM=1 \
-    -e HOME=/tmp -e ROS_LOG_DIR=/work/logs/ros \
-    --mount "type=bind,src=$PWD,dst=/work" \
-    --mount "type=bind,src=$PWD/.cache/ignition,dst=/tmp/.ignition" \
-    --mount 'type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly' \
-    --mount "type=bind,src=$isac_xauth,dst=/tmp/isac.xauth,readonly" \
-    isac-tb4:humble bash
-)
-```
-
-Em outro terminal Linux, abra um shell no mesmo container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Use esse shell para as checagens e os comandos da prova. Neste notebook, a rede bridge padrão impediu a descoberta dos serviços do Gazebo; um teste isolado com `--network host` e `maze` conectou GUI e servidor. A primeira abertura de `warehouse` baixa modelos do Gazebo Fuel para `.cache/ignition`, que persiste entre containers. Se o pacote responde e a janela falha, verifique X11 e `ign service -l` com o servidor ativo. Se a janela abre e o relógio fica lento, compare renderização e carga do PC antes de ajustar o Nav2. O Docker usa o kernel e o hardware do host.
+O script usa `--network host` porque a rede padrão impediu a descoberta dos serviços do Gazebo neste notebook. Também passa `/dev/dri` e os grupos da GPU, fornece X11 e mantém o cache Fuel em `.cache/ignition`. No primeiro teste com GPU, o usuário do container não tinha acesso a `/dev/dri`; o comando novo foi verificado com leitura e escrita no dispositivo. Em outro terminal Linux, abra um shell no mesmo container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Se a janela abrir preta, confira o log do Gazebo e o acesso ao dispositivo antes de iniciar Nav2. O mundo `maze` vem instalado; `warehouse` baixa modelos na primeira abertura.
 
 ### Ambiente ROS nos dois caminhos
 
