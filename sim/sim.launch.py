@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
@@ -28,20 +28,23 @@ def launch_robots(context):
     count = int(LaunchConfiguration('robos').perform(context))
     robots = []
     for index in range(1, count + 1):
-        namespace = f'/robot{index}'
-        pose = {axis: LaunchConfiguration(f'{axis}{index}') for axis in ('x', 'y', 'yaw')}
-        robots.append(GroupAction([
-            official_launch(
-                SIM, 'turtlebot4_spawn.launch.py', namespace=namespace,
-                model=LaunchConfiguration('model'), use_sim_time='true',
-                localization='false', nav2='false', slam='false', rviz='false', **pose,
-            ),
-            official_launch(
-                NAV, 'localization.launch.py', namespace=namespace,
-                use_sim_time='true', map=LaunchConfiguration('map'),
-            ),
-            official_launch(NAV, 'nav2.launch.py', namespace=namespace, use_sim_time='true'),
-        ]))
+        # Create 3 starts the wheel controller in an OnProcessExit handler.
+        # A separate launch retains this robot's arguments until that handler runs.
+        robots.append(ExecuteProcess(
+            name=f'robot{index}', output='screen',
+            cmd=[
+                'ros2', 'launch', SIM, 'turtlebot4_spawn.launch.py',
+                # ROS adds the slash. Gazebo also uses this value in model names.
+                f'namespace:=robot{index}',
+                ['model:=', LaunchConfiguration('model')],
+                ['world:=', LaunchConfiguration('world')],
+                ['map:=', LaunchConfiguration('map')],
+                'use_sim_time:=true', 'localization:=true', 'nav2:=true',
+                'slam:=false', 'rviz:=false',
+                *[[f'{axis}:=', LaunchConfiguration(f'{axis}{index}')]
+                  for axis in ('x', 'y', 'yaw')],
+            ],
+        ))
     return robots
 
 
