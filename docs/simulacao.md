@@ -4,7 +4,7 @@ Use o ambiente que passou no [ensaio com um robô](navegacao.md). O objetivo é 
 
 Cada spawn oficial roda em um processo de launch próprio. Isso mantém o `namespace` disponível quando o Create 3 inicia o controlador de rodas após o controlador de juntas. O argumento de spawn usa `robot1`, sem barra inicial, para o Gazebo formar `robot1/turtlebot4`. Os tópicos ROS ficam em `/robot1/...`.
 
-O segundo e o terceiro spawn aguardam o AMCL e o controlador de rodas do anterior ficarem ativos. A imagem aplica [uma correção ao modelo Create 3](../docker/create3-sensors.patch) para que uma única instância do sistema de sensores do Gazebo publique os sensores da frota. Com uma instância por robô, o servidor Fortress chegou a encerrar com `Ogre::ItemIdentityException` ao recriar a luz `sun`. O script de simulação usa Cyclone DDS pela interface `lo` para a descoberta entre os processos no mesmo computador. Para aplicar as mudanças, recrie a imagem com `./scripts/build.sh` e abra um container novo. [Configuração oficial do Cyclone DDS](https://cyclonedds.io/docs/cyclonedds/latest/config/config_file_reference.html)
+O segundo e o terceiro spawn aguardam o AMCL e o controlador de rodas do anterior ficarem ativos. A imagem aplica [uma correção ao modelo Create 3](../docker/create3-sensors.patch) para que uma única instância do sistema de sensores do Gazebo publique os sensores da frota. Com uma instância por robô, o servidor Fortress chegou a encerrar com `Ogre::ItemIdentityException` ao recriar a luz `sun`. No notebook, Ogre 1 publicou todos os feixes do laser na distância mínima de 0,164 m. Ogre 2 publicou distâncias variadas nos dois robôs. O script de simulação usa Cyclone DDS pela interface `lo` para a descoberta entre os processos no mesmo computador. Para aplicar as mudanças em outro computador, construa a imagem com `./scripts/build.sh` e abra um container novo. [Configuração oficial do Cyclone DDS](https://cyclonedds.io/docs/cyclonedds/latest/config/config_file_reference.html)
 
 ## Subir
 
@@ -137,8 +137,9 @@ Em 29/11/2026, o ensaio sequencial com Cyclone DDS e uma instância do sistema d
 
 - Meta enviada só a `/robot2/navigate_to_pose`. A primeira tentativa, com `robot2` apontado para leste, girou no lugar e falhou no monitor de progresso. Com `robot2` já voltado para oeste, a mesma meta `(-3,4 m, 0 m)` retornou `SUCCEEDED`.
 - Posição medida no Gazebo. `robot1` variou menos de 1 mm. `robot2` foi de aproximadamente `(-2,50 m, 0 m)` a `(-3,18 m, -0,07 m)`.
-- A aproximação de `robot2` pelo Gazebo não produziu diferença conclusiva nos setores de laser e nas células do costmap amostrados. Ainda precisamos confirmar quais partes do segundo modelo entram no plano de varredura do laser e observar o costmap correspondente.
+- No ensaio inicial, Ogre 1 deixou todos os feixes no mínimo do sensor. Com Ogre 2 e a subida automática, a meta de `robot2` retornou `SUCCEEDED` de novo. `robot2` terminou em aproximadamente `(-3,18 m, 0,01 m)` e `robot1` ficou em `(-4,30 m, 1,00 m)`.
+- Com `robot2` a 1 m de `robot1`, 11 dos 640 feixes de `/robot1/scan` passaram a medir de 0,92 a 1,07 m nos pontos que antes estavam livres nessa distância. As leituras voltaram ao padrão inicial após afastar `robot2`. O costmap local apresentou 7 células letais na região medida enquanto `robot2` estava perto e zero antes e depois.
 
-Os registros locais estão em `logs/semana1-robot2-sequencial-corrigido-probe.log`, `logs/semana1-robot2-meta-oeste.log` e `logs/semana1-robot2-obstaculo-lateral.log`.
+Os registros locais estão em `logs/semana1-robot2-ogre2-meta.log` e nas três amostras `logs/ogre2-scan-*.json`. A imagem com Ogre 2 preparada no notebook para repetir a prova tem ID `sha256:ceb19dc20112fcdc08e255c814ffba2c5dc0b3b543132dc3854f174ec4412b81`.
 
 O launch atualizado também foi exercitado com `world:=maze robos:=2 x2:=0.6 y2:=-0.75` e uma imagem derivada localmente da base já ensaiada. O log `logs/semana1-robot2-validacao-probe.log` registra AMCL, laser e controlador de rodas ativos nos dois após a subida automática.
