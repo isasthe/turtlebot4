@@ -5,12 +5,32 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo"
 
 image=isac-tb4:humble
+container=isac-sim
+ros_env=(-e ROS_DOMAIN_ID=42 -e ROS_LOCALHOST_ONLY=1 -e IGN_PARTITION=isac_sim)
+fuel_cache=(--mount "type=bind,src=$repo/.cache/ignition,dst=/home/isac/.ignition")
+if [[ ${1:-} == --lab ]]; then
+  shift
+  : "${ROS_DOMAIN_ID:?Informe o domínio ROS do robô físico}"
+  : "${TB4_NS:?Informe o namespace do robô físico, por exemplo /robot1}"
+  if [[ ! $ROS_DOMAIN_ID =~ ^[0-9]+$ ]]; then
+    echo 'ROS_DOMAIN_ID deve ser o número configurado no robô.' >&2
+    exit 1
+  fi
+  if [[ ! $TB4_NS =~ ^(/[a-zA-Z_][a-zA-Z0-9_]*)+$ ]]; then
+    echo 'Use o namespace do robô com barra inicial e sem barra final.' >&2
+    exit 1
+  fi
+  container=isac-lab
+  ros_env=(-e ISAC_LAB=1 -e "ROS_DOMAIN_ID=$ROS_DOMAIN_ID" -e "TB4_NS=$TB4_NS" -e ROS_LOCALHOST_ONLY=0
+    -e RMW_IMPLEMENTATION -e ROS_DISCOVERY_SERVER -e ROS_SUPER_CLIENT)
+  fuel_cache=()
+fi
 docker image inspect "$image" >/dev/null || {
   echo 'Construa a imagem com ./scripts/build.sh.' >&2
   exit 1
 }
-if docker ps --format '{{.Names}}' | grep -qx isac-sim; then
-  echo 'O container isac-sim já está aberto. Digite exit no shell antigo.' >&2
+if docker ps --format '{{.Names}}' | grep -Fxq "$container"; then
+  echo "O container $container já está aberto. Encerre-o antes de reabrir." >&2
   exit 1
 fi
 : "${DISPLAY:?Abra um terminal na sessão gráfica Linux}"
@@ -38,15 +58,15 @@ printf '%s\n' "$cookie" | sed 's/^..../ffff/' | xauth -f "$isac_xauth" nmerge -
 
 mkdir -p logs .cache/ignition
 if (($# == 0)); then set -- bash; fi
-docker run --rm --init -it --name isac-sim \
+docker run --rm --init -it --name "$container" \
   --network host \
   --user "$(id -u):$(id -g)" \
   "${graphics[@]}" \
   -e DISPLAY -e XAUTHORITY=/tmp/isac.xauth -e QT_X11_NO_MITSHM=1 \
   -e HOME=/home/isac -e ROS_LOG_DIR=/work/logs/ros \
-  -e ROS_DOMAIN_ID=42 -e ROS_LOCALHOST_ONLY=1 -e IGN_PARTITION=isac_sim \
+  "${ros_env[@]}" \
   --mount "type=bind,src=$repo,dst=/work" \
-  --mount "type=bind,src=$repo/.cache/ignition,dst=/home/isac/.ignition" \
+  "${fuel_cache[@]}" \
   --mount 'type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly' \
   --mount "type=bind,src=$isac_xauth,dst=/tmp/isac.xauth,readonly" \
   "$image" "$@"

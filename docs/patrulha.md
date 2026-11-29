@@ -4,7 +4,17 @@ O [tutorial Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials
 
 ## Testar sem modelo
 
-Siga o [ensaio de navegação](navegacao.md) até o Nav2 ficar `active` e o tópico `dock_status` publicar `is_docked: false`. Com a simulação rodando, abra um segundo terminal ROS no mesmo container:
+Faça os passos 1 e 2 da [subida por etapas](navegacao.md). Antes do passo 3, coloque o robô simulado em uma área livre. No shell de `isac-sim`, com o Gazebo rodando, use:
+
+```bash
+ign service -s /world/maze/set_pose \
+  --reqtype ignition.msgs.Pose --reptype ignition.msgs.Boolean --timeout 3500 \
+  --req 'name: "turtlebot4", position: {x: -2.5, y: 0, z: 0.01}, orientation: {w: 1}'
+```
+
+Espere `data: true`. Retome nos passos 3 e 4. Indique `(-2,5 m, 0 m)` no mapa com **2D Pose Estimate**, apontando na direção positiva de X. Confira o Nav2 `active` e `is_docked: false`. Essa preparação separa o ensaio da patrulha do teste de desacoplamento na doca.
+
+Com a simulação rodando, abra mais um shell no mesmo container:
 
 ```bash
 python3 scripts/patrulha.py --rota curta --voltas 2
@@ -16,13 +26,10 @@ Espere dois registros `Volta … concluída`. Quando passar, rode o mesmo comand
 
 No terminal Linux do host, inicie o servidor oficial em primeiro plano. O modelo Qwen é baixado no primeiro uso e fica no volume `isac-llama-cache`. A requisição acontece localmente, sem API paga nem chave de um provedor. O servidor escuta na porta 8080 do host, apenas em loopback. [Docker do llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md) · [Modelo Qwen](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
 
+`llama.cpp` executa o modelo e o `llama-server` atende os pedidos. Isac usa Qwen2.5-1.5B-Instruct Q4_K_M. Roberto usava a variante geral de 1,5B pelo Ollama. Vidal usa o mesmo tipo de servidor de Isac com os pesos Qwen2.5-**Coder**, voltados a código. Os três executam o modelo localmente. Isac pede um nome de rota em JSON. [Modelo em Roberto](../../roberto/docs/guias/llm-linguagem-natural.md) · [Servidor e modelo em Vidal](../../vidal/scripts/llm.sh)
+
 ```bash
-docker run --rm --name isac-llm \
-  -p 127.0.0.1:8080:8080 -e LLAMA_CACHE=/models \
-  -v isac-llama-cache:/models \
-  ghcr.io/ggml-org/llama.cpp@sha256:d69b6baeb6a14f7a40a87154ab98dd76bf043656321c533121d6bd6e9f515cf3 \
-  -hf Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M --alias isac -c 2048 -t 4 \
-  --host 0.0.0.0 --port 8080
+./scripts/llm.sh
 ```
 
 Quando `curl -fsS http://127.0.0.1:8080/health` retornar `{"status":"ok"}`, confira no host ou no container ROS:
@@ -41,15 +48,8 @@ O modelo seleciona um nome cadastrado ou `recusar`. O programa valida o pedido d
 
 ## Resultados no notebook
 
-Em 29/11/2026, a frase acima iniciou a patrulha no `maze`. Duas voltas e quatro metas terminaram com sucesso. Um teste separado no modo contínuo confirmou o cancelamento de uma meta ativa por SIGINT (`CANCELED`). O ensaio usou Gazebo aberto, RViz desativado, a imagem Humble `sha256:9a6fc959da1240c342f888ec4c20970c2c4f0834215e611bc202f918f389cae0` e o servidor local Qwen. Os registros ficam em `logs/ensaio-patrulha.log` e `logs/ensaio-patrulha-cancelamento-corrigido.log` no notebook.
+Em 29/11/2026, com o `maze` iniciado por etapas, Gazebo e RViz abertos, o loop contínuo concluiu duas voltas e cancelou a primeira meta da terceira com SIGINT (`CANCELED`). A frase acima iniciou outra execução que concluiu uma volta. Antes dessa execução, a primeira consulta ao estado do Nav2 expirou apesar de ele estar ativo. Acrescentamos uma segunda tentativa dessa consulta de leitura. Cada meta continua a ser enviada uma única vez. Image ID `sha256:9a6fc959da1240c342f888ec4c20970c2c4f0834215e611bc202f918f389cae0`. Logs locais `logs/base-area-livre-patrulha.log` e `logs/base-area-livre-llm.log`.
 
 ## Reusar no laboratório
 
-O nó usa nomes ROS relativos e aceita o remapeamento padrão de namespace. Com o robô autorizado, confirme mapa, pose, comunicação ROS, Nav2 ativo e doca liberada. Prepare um JSON com pontos livres medidos no mapa do laboratório e ensaie uma volta supervisionada antes do modo contínuo:
-
-```bash
-python3 scripts/patrulha.py --fisico --arquivo /caminho/rotas-lab.json \
-  --rota curta --voltas 1 --ros-args -r __ns:=/robot1
-```
-
-Use o mesmo ROS do robô, pelo caminho nativo ou pelo ambiente ROS da equipe. O launcher `sim.sh` restringe ROS a processos locais. Confira o Discovery Server ou o modo de descoberta do laboratório conforme o [manual de rede](https://turtlebot.github.io/turtlebot4-user-manual/setup/networking.html). No modo físico, o script exige telemetria recente e bateria de pelo menos 20%. A patrulha cancela a meta se perder essa condição. Desacoplar, recarregar e voltar à doca são etapas separadas. O modo físico ainda precisa de ensaio no laboratório.
+Siga o [procedimento para um TurtleBot físico](laboratorio.md) para configurar a rede, usar o mapa do laboratório e testar a mesma patrulha com o namespace do robô.

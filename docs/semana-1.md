@@ -2,6 +2,8 @@
 
 Entregar uma execução reproduzível com **três TurtleBots simulados em um mundo, no mesmo mapa e em um RViz**. A evidência precisa mostrar controle individual e as três navegações sobrepostas no tempo. Use `maze` para o ensaio principal. O `warehouse` é a opção de cenário seguinte quando os modelos do Fuel estiverem preparados.
 
+Antes da frota, feche a prova de um robô. Use a [subida por etapas](navegacao.md), confirme o loop contínuo e o cancelamento e repita uma volta iniciada pela [LLM local](patrulha.md). Registre o desacoplamento à parte. O ensaio da patrulha parte de uma área livre no Gazebo. Depois, repita a navegação com namespace antes de adicionar o segundo robô.
+
 | Dia | Fazer | Critério para avançar |
 | --- | --- | --- |
 | 1 | Fixar a imagem já ensaiada e repetir uma volta. Rodar o launch de Isac com `robos:=1`, namespace `/robot1` e pose conhecida. | Há `/robot1/scan`, TF `map → base_link`, AMCL ativo e uma meta concluída. Guardar o comando, o ID da imagem e o log. |

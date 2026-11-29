@@ -1,23 +1,34 @@
 # Teste de navegação com um robô
 
-Use o ambiente que passou no [teste do Gazebo](gazebo.md). O ensaio começa com o launch do [tutorial oficial de navegação, aba Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html) e o par `maze`/`maze.yaml`. O objetivo é mandar uma meta curta e obter `SUCCEEDED`.
+Use o ambiente que passou no [teste do Gazebo](gazebo.md). O ensaio usa os launches do tutorial oficial e o par `maze`/`maze.yaml`. A sequência separa Gazebo, localização, pose e Nav2, como no procedimento de Vidal. O objetivo é mandar uma meta curta e obter `SUCCEEDED`. [Tutorial de navegação Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html)
 
-## Iniciar
+## Iniciar por etapas
 
-No container, depois de fechar o Gazebo isolado:
+Nos comandos abaixo, o primeiro terminal é o do host. Para cada etapa seguinte, abra outro terminal do host e entre no mesmo container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Na instalação nativa, carregue `/opt/ros/humble/setup.bash` e exporte `ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1` nos terminais do ensaio.
 
-```bash
-ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
-  nav2:=true localization:=true slam:=false rviz:=true \
-  world:=maze map:="$(ros2 pkg prefix --share turtlebot4_navigation)/maps/maze.yaml"
-```
+1. No host, na raiz de Isac, abra o simulador:
 
-Em Ubuntu 22.04 nativo, carregue `/opt/ros/humble/setup.bash` e use `export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1` nos terminais do ensaio. No Docker, `sim.sh` já define essas variáveis e o entrypoint carrega ROS.
+   ```bash
+   ./scripts/sim.sh ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
+     world:=maze nav2:=false localization:=false slam:=false rviz:=false
+   ```
 
-1. Confira um robô e uma doca no Gazebo. Se a simulação estiver pausada, dê Play. Abra um [segundo terminal ROS](ambiente.md#abrir-o-container-no-notebook) e confirme `timeout 10 ros2 topic echo /scan --once --field header --qos-reliability best_effort`.
-2. No RViz, use **2D Pose Estimate**. Indique a posição e a direção do robô conforme a cena do Gazebo. No lançamento acima o spawn é `(0, 0, 0 rad)`. O Nav2 pode aguardar a pose para ativar. Confira `ros2 lifecycle get /amcl` e `ros2 lifecycle get /bt_navigator`. Ambos devem ficar `active [3]`.
-3. Confira `timeout 10 ros2 topic echo /dock_status --once --qos-reliability best_effort`. Se estiver acoplado, execute `ros2 action send_goal /undock irobot_create_msgs/action/Undock '{}'`. Confira novamente `is_docked: false` e guarde o resultado da ação.
-4. Envie pelo RViz uma **2D Goal Pose** em trecho livre próximo e observe o trajeto. Para registrar o resultado por CLI, escolha as coordenadas reais no mapa e use o bloco abaixo em uma tentativa separada.
+   Confira um robô e uma doca no Gazebo. Dê Play se estiver pausado. Em outro shell do container, confirme `timeout 10 ros2 topic echo /scan --once --field header --qos-reliability best_effort`.
+2. Pelo shell do container, carregue o mapa e inicie o AMCL:
+
+   ```bash
+   ros2 launch turtlebot4_navigation localization.launch.py use_sim_time:=true \
+     map:="$(ros2 pkg prefix --share turtlebot4_navigation)/maps/maze.yaml"
+   ```
+
+3. Em outro shell, rode `ros2 launch turtlebot4_viz view_robot.launch.py use_sim_time:=true`. Use **2D Pose Estimate** no RViz para a posição e direção observadas no Gazebo. O spawn padrão deste ensaio é `(0, 0, 0 rad)`. Confira se o laser se alinha ao mapa. Se precisar verificar a publicação da pose pela CLI, use `timeout 10 ros2 topic echo /amcl_pose --once --field header --qos-durability transient_local --qos-reliability reliable`.
+4. Em outro shell, rode `ros2 launch turtlebot4_navigation nav2.launch.py use_sim_time:=true`. `ros2 lifecycle get /amcl` e `ros2 lifecycle get /bt_navigator` devem retornar `active [3]`. Use o shell em que iniciou esse launch para guardar a primeira linha de erro caso o Nav2 fique inativo.
+
+## Enviar uma meta
+
+Consulte a doca com `timeout 10 ros2 topic echo /dock_status --once --qos-reliability best_effort`. Se estiver acoplado, execute `ros2 action send_goal /undock irobot_create_msgs/action/Undock '{}'`. Depois, confirme que o robô se afastou da doca e que o tópico publica `is_docked: false`. Guarde o estado final da ação. Em simulação já observamos `CANCELED` mesmo após o desacoplamento. Se o robô permaneceu na doca ou tocando nela, encerre o ensaio e analise os logs. [Relato no repositório do simulador](https://github.com/turtlebot/turtlebot4_simulator/issues/38)
+
+Envie uma **2D Goal Pose** em trecho livre próximo e observe o trajeto. Para registrar o resultado formal, escolha as coordenadas no mapa e use a ação pela CLI em uma tentativa separada:
 
 ```bash
 read -r x y  # Digite x e y, em metros, separados por um espaço.
@@ -25,8 +36,10 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
   "{pose: {header: {frame_id: map}, pose: {position: {x: $x, y: $y}, orientation: {w: 1.0}}}}"
 ```
 
-Encerre com Ctrl+C no terminal do launch. Registre mundo, pose, meta, resultado e `docker image inspect isac-tb4:humble --format '{{.Id}}'` no host. Uma meta concluída libera o ensaio de namespaces e da [frota](simulacao.md).
+Encerre com Ctrl+C em cada terminal do launch. Registre mundo, pose, meta, resultado e `docker image inspect isac-tb4:humble --format '{{.Id}}'` no host. Siga para o [teste de patrulha e LLM](patrulha.md) após uma meta concluída.
 
 ## Resultado observado no notebook
 
 Em 28/11/2026, o launch carregou `maze`, publicou laser, recebeu a pose inicial e ativou localização e Nav2. Na segunda execução, com Gazebo aberto e RViz desabilitado, uma meta enviada pela ação `NavigateToPose` para `(-0,8 m, 0 m)` terminou como `SUCCEEDED` após recuperações do Nav2. O desacoplamento devolveu `is_docked: false` com ação `CANCELED`, resultado a investigar antes de automatizar a saída da doca. Os logs estão em `logs/ensaio-um-robo.log` e `logs/ensaio-meta.log` na máquina do ensaio. A navegação usou Humble, Gazebo Sim 6.18.0 e a imagem de ID `sha256:c2f12af0673c6a8d39cd1c8813878cc4ff80420e02906afcda281130653ca264`.
+
+Em 29/11/2026, uma inicialização conjunta ficou em `unconfigured`. Na subida por etapas, Nav2 ficou ativo e o RViz recebeu o mapa. O `/undock` voltou a reportar `CANCELED`, com `Reached backup limit` no simulador. A tentativa de navegar a partir da doca falhou. Para demonstrar a patrulha, o procedimento parte de uma área livre. O RViz registrou um aviso de shader no primeiro mapa e permaneceu em execução. Os logs estão em `logs/base-etapas-*.log`. [Relato do shader no RViz](https://github.com/ros2/rviz/issues/463)

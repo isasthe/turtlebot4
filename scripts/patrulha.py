@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+import os
 import re
 import signal
 import sys
@@ -164,14 +165,27 @@ def patrulhar(pontos, args, ros_args):
     # The signal handler must not interrupt a native ROS callback mid-conversion.
     handlers = {s: signal.signal(s, pedir_parada) for s in (signal.SIGINT, signal.SIGTERM)}
     try:
+        alvo = os.getenv('TB4_NS')
+        if args.fisico and alvo and node.get_namespace() != alvo:
+            raise RuntimeError(f'Use --ros-args -r __ns:={alvo} para este robô.')
         node.create_subscription(DockStatus, 'dock_status', receber_doca, qos_profile_sensor_data)
         if args.fisico:
             node.create_subscription(BatteryState, 'battery_state', receber_bateria, qos_profile_sensor_data)
         estado = node.create_client(GetState, 'bt_navigator/get_state')
         if not estado.wait_for_service(timeout_sec=10) or not nav.wait_for_server(timeout_sec=10):
             raise RuntimeError('Nav2 indisponível. Confira o namespace e a inicialização.')
-        consulta = estado.call_async(GetState.Request())
-        aguardar(consulta.done, 5, 'estado do Nav2')
+        # Fast DDS may discover the service before its response channel is ready.
+        for tentativa in (1, 2):
+            consulta = estado.call_async(GetState.Request())
+            try:
+                aguardar(consulta.done, 5, 'estado do Nav2')
+            except RuntimeError:
+                estado.remove_pending_request(consulta)
+                if tentativa == 2:
+                    raise
+                log.warn('Sem resposta do Nav2. Repetindo a consulta de estado.')
+            else:
+                break
         if consulta.result().current_state.label != 'active':
             raise RuntimeError('Nav2 ainda inativo. Confirme a pose inicial e o estado active.')
         aguardar(lambda: doca is not None, 10, 'dock_status')
@@ -215,6 +229,8 @@ def main():
     args = parser.parse_args(cli[:inicio_ros])
     if args.voltas < 0 or args.timeout < 1:
         parser.error('--voltas deve ser ≥ 0 e --timeout deve ser ≥ 1.')
+    if os.getenv('ISAC_LAB') == '1' and (args.rota or args.executar) and not args.fisico:
+        parser.error('Use --fisico e um arquivo de rotas do laboratório para enviar metas aqui.')
     if args.fisico and args.arquivo.resolve() == MAZE:
         parser.error('Para o robô físico, indique --arquivo com rotas do mapa do laboratório.')
     try:

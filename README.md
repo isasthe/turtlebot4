@@ -12,6 +12,7 @@ Demonstrar três robôs simulados no mesmo mapa, com poses visíveis e metas ind
 | [Gazebo e vídeo](docs/gazebo.md) | O mundo `maze` abre e a cena responde. |
 | [Navegação com um robô](docs/navegacao.md) | Localização, desacoplamento e conclusão de uma meta pelo Nav2. |
 | [Patrulha e LLM local](docs/patrulha.md) | Repetição de uma rota cadastrada e escolha da rota por uma frase em português. |
+| [Um robô no laboratório](docs/laboratorio.md) | Preparação da rede, localização, Nav2, patrulha e LLM no mesmo ambiente do PC. |
 | [Simulação da frota](docs/simulacao.md) | Isolamento de metas e navegação simultânea com três robôs. |
 
 O [plano da primeira semana](docs/semana-1.md) traz os marcos diários, a divisão no trio e as evidências para a entrega.
