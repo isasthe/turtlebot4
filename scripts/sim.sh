@@ -6,7 +6,8 @@ cd "$repo"
 
 image=isac-tb4:humble
 container=isac-sim
-ros_env=(-e ROS_DOMAIN_ID=42 -e ROS_LOCALHOST_ONLY=0 -e IGN_PARTITION=isac_sim
+ros_env=(-e "ROS_DOMAIN_ID=${ISAC_SIM_DOMAIN_ID:-42}" -e ROS_LOCALHOST_ONLY=0
+  -e "IGN_PARTITION=${ISAC_SIM_PARTITION:-isac_sim}"
   -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e CYCLONEDDS_URI=/work/config/cyclonedds-sim.xml)
 # Keep additional shared memory available to the simulation processes.
 sim_options=(--shm-size=512m

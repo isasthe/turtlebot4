@@ -14,6 +14,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 | Repetir uma rota ou iniciar por uma frase em português | [4. Testar patrulha e LLM local](docs/patrulha.md) |
 | Usar o robô físico com o mapa da sala | [Preparar e testar no laboratório](docs/laboratorio.md) |
 | Testar um namespace e avançar até três robôs | [Simulação da frota](docs/simulacao.md) |
+| Ensaiar reserva de passagem e confirmação por outro robô | [Busca e confirmação em simulação](docs/coordenacao.md) |
 
 ## Projeto
 
@@ -22,7 +23,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 - [Roberto e Vidal](docs/roberto-vidal.md) compara as duas referências locais.
 - [Trabalhar com o Codex](docs/codex.md) mostra quando usar scripts, o subagente leve ou o agente principal.
 
-Já demonstramos patrulha contínua, início pela LLM e uma meta de `robot1` pelo launch da frota no `maze`. A primeira entrega exige chegar a três robôs no mapa, com metas individuais e simultâneas, em uma tela. A próxima prova usa dois robôs. O desacoplamento completo segue em ensaio separado.
+Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas no mesmo mapa em um RViz. O ensaio de coordenação exercita a reserva da passagem e a confirmação por outro robô com observações simuladas. O reacoplamento dos três dentro do prazo segue em ensaio separado.
 
 ## Estrutura
 
