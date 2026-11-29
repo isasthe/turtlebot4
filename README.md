@@ -22,7 +22,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 - [Roberto e Vidal](docs/roberto-vidal.md) compara as duas referências locais.
 - [Trabalhar com o Codex](docs/codex.md) mostra quando usar scripts, o subagente leve ou o agente principal.
 
-Já demonstramos patrulha contínua e início pela LLM com um robô no `maze`. A primeira entrega exige chegar a três robôs no mapa, com metas individuais e simultâneas, em uma tela. A frota e o desacoplamento completo ainda têm ensaios pendentes.
+Já demonstramos patrulha contínua, início pela LLM e uma meta de `robot1` pelo launch da frota no `maze`. A primeira entrega exige chegar a três robôs no mapa, com metas individuais e simultâneas, em uma tela. A próxima prova usa dois robôs. O desacoplamento completo segue em ensaio separado.
 
 ## Estrutura
 

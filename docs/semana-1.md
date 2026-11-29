@@ -2,15 +2,17 @@
 
 Entregar uma execução reproduzível com **três TurtleBots simulados em um mundo, no mesmo mapa e em um RViz**. A evidência precisa mostrar controle individual e as três navegações sobrepostas no tempo. Use `maze` para o ensaio principal. O `warehouse` é a opção de cenário seguinte quando os modelos do Fuel estiverem preparados.
 
-Antes da frota, feche a prova de um robô. Use a [subida por etapas](navegacao.md), confirme o loop contínuo e o cancelamento e repita uma volta iniciada pela [LLM local](patrulha.md). Registre o desacoplamento à parte. O ensaio da patrulha parte de uma área livre no Gazebo. Depois, repita a navegação com namespace antes de adicionar o segundo robô.
+A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pela LLM](patrulha.md). A próxima prova usa o launch da frota com namespace e a mesma área livre do `maze`. Depois, avance para dois e três robôs. O desacoplamento tem um ensaio separado porque a ação já foi cancelada pelo simulador perto da doca.
 
 | Dia | Fazer | Critério para avançar |
 | --- | --- | --- |
-| 1 | Fixar a imagem já ensaiada e repetir uma volta. Rodar o launch de Isac com `robos:=1`, namespace `/robot1` e pose conhecida. | Há `/robot1/scan`, TF `map → base_link`, AMCL ativo e uma meta concluída. Guardar o comando, o ID da imagem e o log. |
-| 2 | Subir dois robôs no mesmo `maze`. Definir poses iniciais e destinos em regiões separadas. | As duas poses aparecem no mapa. Uma meta para `robot2` move somente `robot2`. O segundo robô não recebe comandos por acidente. |
+| 1 | Usar a imagem já ensaiada. Rodar o launch de Isac com `robos:=1`, namespace `/robot1` e pose conhecida. | Há `/robot1/scan`, TF `map → base_link`, AMCL ativo e uma meta concluída. Guardar o comando, o ID da imagem e o log. |
+| 2 | Subir dois robôs no mesmo `maze`. Definir poses iniciais e destinos em regiões separadas. Em outro ensaio, verificar detecção no laser e no costmap. | As duas poses aparecem no mapa. Uma meta para `robot2` move somente `robot2`. Registrar separadamente a identificação visual e a detecção de um robô como obstáculo pelo outro. |
 | 3 | Subir três robôs. Enviar metas independentes com rotas disjuntas. Controlar os três pelo mesmo RViz e registrar os resultados por ação. | As três ações são aceitas, têm um intervalo comum em andamento e terminam. Confirmar que cada ação usa o namespace esperado. |
 | 4 | Exercitar coordenação com rotas conhecidas. Atribuir uma região por robô. Fazer um teste de passagem compartilhada e simular uma observação. | O robô que encontrou o alvo indica a posição, outro é encaminhado para conferir e o terceiro continua a rota. Se a passagem for estreita, apenas um cruza por vez. |
 | 5 | Repetir a demo do zero com outra pessoa do trio, usando os guias. Gravar a execução e fechar as decisões da semana 2. | Vídeo com mundo e RViz, logs com timestamps e três metas, ID da imagem, commit, comandos e limitações observadas. |
+
+**Dia 1 concluído em 29/11/2026.** `robot1` publicou laser e odometria, localizou no mapa e concluiu uma meta no próprio namespace. O [registro do ensaio](simulacao.md#ensaio-registrado-com-robot1) traz as coordenadas, a imagem e os logs. A próxima prova é mover somente `robot2` em um mundo com dois robôs.
 
 ## Divisão sugerida
 

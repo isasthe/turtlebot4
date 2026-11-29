@@ -2,6 +2,8 @@
 
 Use o ambiente que passou no [ensaio com um robô](navegacao.md). O objetivo é ver três poses no mesmo mapa e comprovar metas independentes. A base é a aba Humble do [manual de múltiplos robôs](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/multiple_robots.html), que usa um mundo Gazebo e um namespace por robô. O launch de Isac reúne os launches oficiais e acrescenta o RViz comum.
 
+Cada spawn oficial roda em um processo de launch próprio. Isso mantém o `namespace` disponível quando o Create 3 inicia o controlador de rodas após o controlador de juntas. O argumento de spawn usa `robot1`, sem barra inicial, para o Gazebo formar `robot1/turtlebot4`. Os tópicos ROS ficam em `/robot1/...`.
+
 ## Subir
 
 Faça este ensaio no notebook, na raiz de Isac. Encerre o teste anterior, depois rode `./scripts/sim.sh` no terminal do Linux. Use o shell `/work$` para iniciar o launch. Abra um segundo terminal Linux com `docker exec -it isac-sim /ros_entrypoint.sh bash` para as checagens. O primeiro terminal fica ocupado pelo launch.
@@ -19,6 +21,18 @@ Faça este ensaio no notebook, na raiz de Isac. Encerre o teste anterior, depois
 
 2. No Gazebo, confirme que a simulação está rodando e os robôs e docas aparecem em locais separados. Os spawns padrão no mundo são `(0,0)`, `(0,1)` e `(0,2)`, com yaw de 0 rad. Verifique a folga e a correspondência com o mapa antes de mover. Para ajustar, passe `x1:=...`, `y1:=...`, `yaw1:=...` e os equivalentes dos demais robôs.
 3. No RViz, deixe o `Fixed Frame` em `map`. Em **Tool Properties → 2D Pose Estimate → Topic**, selecione `/robot1/initialpose`, clique e arraste para indicar a pose e orientação no mapa. Repita para cada robô em execução. Confira as setas do AMCL com as posições do Gazebo. Com menos de três robôs, os displays dos demais ficam sem dados.
+
+### Preparar o primeiro ensaio em área livre
+
+Com um robô no `maze`, confirme que `ign model --list` mostra `robot1/turtlebot4`. Antes de dar a pose inicial, use este comando no shell de `isac-sim`:
+
+```bash
+ign service -s /world/maze/set_pose \
+  --reqtype ignition.msgs.Pose --reptype ignition.msgs.Boolean --timeout 3500 \
+  --req 'name: "robot1/turtlebot4", position: {x: -2.5, y: 0, z: 0.01}, orientation: {w: 1}'
+```
+
+Espere `data: true`. Marque `(-2,5 m, 0 m)` no RViz, com a seta na direção positiva de X. O procedimento posiciona apenas o robô simulado. Após confirmar TF, Nav2 ativo e doca livre, envie a meta `(-3,4 m, 0 m)` a `/robot1/navigate_to_pose`. A checagem de desacoplamento fica em outro ensaio.
 
 ### Qual mapa usar
 
@@ -100,3 +114,17 @@ Compare o mesmo comando oficial com um robô no Jammy nativo e no container. Use
 2. Se só a abertura de janelas falhar, registre `DISPLAY`, backend gráfico e erro de X11/OpenGL. Se faltarem modelos, examine as mensagens do Fuel.
 3. Se ambos abrirem, compare `/clock`, frequência de scan/odom, TF, lifecycle depois da estabilização e resultado da mesma meta. Anote o ID com `docker image inspect isac-tb4:humble --format '{{.Id}}'`.
 4. Com um robô passando, compare a mesma subida de 1 → 2 → 3. Preserve como referência o ambiente que reproduzir o ensaio completo.
+
+## Ensaio registrado com `robot1`
+
+Em 29/11/2026, no commit `479bc9b`, o launch abaixo abriu Gazebo e RViz da frota no notebook. Foram usados ROS 2 Humble, Gazebo Sim 6.18.0 e a imagem `sha256:9a6fc959da1240c342f888ec4c20970c2c4f0834215e611bc202f918f389cae0`.
+
+```bash
+./scripts/sim.sh ros2 launch /work/sim/sim.launch.py world:=maze robos:=1
+```
+
+- `/clock` avançou. O robô publicou `/robot1/scan` e `/robot1/odom`. O RViz assinou `/robot1/map` e `/robot1/amcl_pose`. O mapa recebido tinha 670 × 669 células.
+- Na área livre, AMCL recebeu a pose inicial e a árvore `/robot1/tf` forneceu `map → base_link` em aproximadamente `(-2,48 m, -0,01 m)`.
+- Depois de o `bt_navigator` confirmar `active`, `/robot1/navigate_to_pose` aceitou a meta `(-3,4 m, 0 m)` e retornou `SUCCEEDED`. O Gazebo mediu a posição final `(-3,29 m, -0,18 m)`.
+
+Os registros no notebook são `logs/semana1-robot1-launch-final.log`, `logs/semana1-robot1-evidencias.log` e `logs/semana1-robot1-meta.log`. Essa prova é de um robô com namespace. A separação entre dois robôs, a detecção mútua e a navegação simultânea são as próximas provas.
