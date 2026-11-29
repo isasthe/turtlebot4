@@ -18,6 +18,7 @@ exec docker run --rm --user "$(id -u):$(id -g)" "$image" bash -ec '
   sim=$(ros2 pkg prefix --share turtlebot4_ignition_bringup)
   nav=$(ros2 pkg prefix --share turtlebot4_navigation)
   ros2 pkg prefix rviz2
+  python3 -c "from nav2_msgs.action import NavigateToPose; from irobot_create_msgs.msg import DockStatus; from sensor_msgs.msg import BatteryState"
   for world in maze warehouse; do
     test -r "$sim/worlds/$world.sdf"
     test -r "$nav/maps/$world.yaml"
