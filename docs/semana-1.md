@@ -18,6 +18,8 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 
 **Dia 3 concluído em 29/11/2026.** Três metas retornaram `SUCCEEDED` com 42,70 s de sobreposição. A mesma janela do RViz também enviou uma meta bem-sucedida a cada robô. A subida precisou de recuperação de estados do Nav2 no notebook. O próximo marco é distribuir regiões, testar a reserva de passagem e simular a dupla verificação de um achado. [Registro com três robôs](simulacao.md#ensaio-registrado-com-três-robôs)
 
+**Dia 4 em andamento.** O [coordenador do ensaio](../sim/coordenar.py) distribui três rotas conhecidas sobre o `maze`. Reserva a passagem até o primeiro robô alcançar a área de recuo e encaminha o segundo depois do relato. A confirmação vem de uma segunda mensagem em `/ensaio/observacao`, enviada após a chegada, com a mesma descrição e posição a até 0,4 m do relato inicial. O terceiro robô mantém a rota até concluir o trecho em andamento após a confirmação. A prova visual no Gazebo e no RViz fica pendente.
+
 ## Divisão sugerida
 
 - **Ambiente e sensores** inicia a imagem, prepara o `maze`, verifica GPU, `/clock`, laser, TF e os spawns. Entrega uma execução que outro integrante consegue repetir.
