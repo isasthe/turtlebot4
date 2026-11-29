@@ -1,74 +1,34 @@
-# Simulação no Linux
+# Teste da frota em simulação
 
-## Preparar
-
-Use Ubuntu 22.04 com ROS 2 Humble e Ignition Fortress. No Linux 26 do notebook, use o [Dockerfile](../docker/Dockerfile). No PC do laboratório, confira `cat /etc/os-release` e `ros2 doctor --report`. Se já estiver em Jammy/Humble, faça a primeira execução nativa. Siga a instalação Humble do [simulador oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html#installation), incluindo os pacotes Debian do TurtleBot e do Create 3. Para RViz, veja [TurtleBot 4 Desktop](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_desktop.html).
-
-### Notebook Linux 26 com Docker Engine
-
-Siga a construção e a checagem da imagem no [README](../README.md). Para abrir o container, no terminal gráfico do host:
-
-```bash
-cd /home/isac-ls/physical_ai/isac
-./scripts/sim.sh
-```
-
-O script usa `--network host` porque a rede padrão impediu a descoberta dos serviços do Gazebo neste notebook. Também passa `/dev/dri` e os grupos da GPU, fornece X11 e mantém o cache Fuel em `.cache/ignition`. No primeiro teste com GPU, o usuário do container não tinha acesso a `/dev/dri`; o comando novo foi verificado com leitura e escrita no dispositivo. Em outro terminal Linux, abra um shell no mesmo container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Se a janela abrir preta, confira o log do Gazebo e o acesso ao dispositivo antes de iniciar Nav2. O mundo `maze` vem instalado; `warehouse` baixa modelos na primeira abertura.
-
-### Ambiente ROS nos dois caminhos
-
-Rode a partir da raiz de Isac em Bash, no sistema nativo ou no container. Em cada terminal usado no ensaio:
-
-```bash
-source /opt/ros/humble/setup.bash
-unset ROS_DISCOVERY_SERVER ROS_SUPER_CLIENT
-export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1
-mkdir -p logs
-```
-
-Registre `ros2 doctor --report` e as versões locais do TurtleBot, Create 3 e Nav2 com `dpkg-query -W 'ros-humble-turtlebot4-*' 'ros-humble-irobot-create-*' 'ros-humble-nav2-*'`. Confira o pacote e os parâmetros instalados antes de depurar o código de Isac:
-
-```bash
-ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py --show-args
-ros2 launch turtlebot4_ignition_bringup turtlebot4_spawn.launch.py --show-args
-ros2 launch turtlebot4_navigation localization.launch.py --show-args
-ros2 launch turtlebot4_navigation nav2.launch.py --show-args
-```
+Use o ambiente que passou no [ensaio com um robô](navegacao.md). O objetivo é ver três poses no mesmo mapa e comprovar metas independentes. A base é a aba Humble do [manual de múltiplos robôs](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/multiple_robots.html), que usa um mundo Gazebo e um namespace por robô. O launch de Isac reúne os launches oficiais e acrescenta o RViz comum.
 
 ## Subir
 
-1. Prove um robô pelo [tutorial oficial de navegação](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Comece com o par oficial `maze`/`maze.yaml` para evitar downloads de modelos durante o diagnóstico. Use a aba Humble, sem namespace nesta primeira prova, com localização, Nav2 e RViz. Localize pelo laser e finalize uma meta curta. Encerre o launch antes de abrir Isac. Depois, teste namespace `robot1` separadamente antes de adicionar mais robôs; veja [o relato e sua resolução no repositório oficial](https://github.com/turtlebot/turtlebot4_simulator/issues/48).
-
-   ```bash
-   ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
-     nav2:=true localization:=true slam:=false rviz:=true \
-     world:=maze map:=/opt/ros/humble/share/turtlebot4_navigation/maps/maze.yaml
-   ```
-
-2. O launch de Isac abre um mundo, uma pilha oficial por robô e um RViz. Para a primeira rodada, rode com `robos:=1`, depois `robos:=2` e por fim com o padrão de três. Reinicie o launch entre ensaios.
+1. Com o ensaio de um robô encerrado, rode o launch de Isac com `robos:=1` para testar `robot1`. Depois, repita com `robos:=2` e `robos:=3`. Encerre cada execução com Ctrl+C antes da próxima. Comece com `maze` para evitar o download inicial do `warehouse`. O argumento `world` escolhe também o YAML oficial de mesmo nome, salvo se você fornecer `map`.
 
    ```bash
    ros2 launch ./sim/sim.launch.py --show-args
-   ros2 launch ./sim/sim.launch.py robos:=1
-   # Encerre antes de repetir com robos:=2 e, depois, robos:=3.
-   ros2 launch ./sim/sim.launch.py robos:=3 2>&1 | tee logs/simulacao.log
+   ros2 launch ./sim/sim.launch.py world:=maze robos:=1
+   # Após encerrar e confirmar a etapa de dois robôs:
+   ros2 launch ./sim/sim.launch.py world:=maze robos:=3 2>&1 | tee logs/simulacao.log
    ```
 
-3. No Gazebo, confirme que a simulação está rodando e os robôs e docas estão em locais separados. Os spawns de partida no mundo são `(0,0)`, `(0,1)` e `(0,2)`, com yaw 0 rad. São pontos candidatos. Confira folga e correspondência com o mapa no primeiro ensaio. Se necessário, passe `x1:=...`, `y1:=...`, `yaw1:=...` e os equivalentes dos demais robôs.
-4. No RViz, deixe o `Fixed Frame` em `map`. Em **Tool Properties → 2D Pose Estimate → Topic**, selecione `/robot1/initialpose`, clique e arraste para indicar a pose e orientação no mapa. Repita com `/robot2/initialpose` e `/robot3/initialpose`. As setas mostram estimativas do AMCL. Confira cada uma com a posição do Gazebo e com a cadeia TF do robô. Com apenas um ou dois robôs, os displays dos demais ficam sem dados.
+2. No Gazebo, confirme que a simulação está rodando e os robôs e docas aparecem em locais separados. Os spawns padrão no mundo são `(0,0)`, `(0,1)` e `(0,2)`, com yaw de 0 rad. Verifique a folga e a correspondência com o mapa antes de mover. Para ajustar, passe `x1:=...`, `y1:=...`, `yaw1:=...` e os equivalentes dos demais robôs.
+3. No RViz, deixe o `Fixed Frame` em `map`. Em **Tool Properties → 2D Pose Estimate → Topic**, selecione `/robot1/initialpose`, clique e arraste para indicar a pose e orientação no mapa. Repita para cada robô em execução. Confira as setas do AMCL com as posições do Gazebo. Com menos de três robôs, os displays dos demais ficam sem dados.
 
 ### Qual mapa usar
 
-- **Para testar a frota agora:** mantenha `warehouse` com o YAML oficial correspondente. Todos os localizadores leem o mesmo arquivo.
+- **Para testar a frota agora:** comece com `maze`. Depois repita no `warehouse` com o YAML de mesmo nome. Todos os localizadores de um ensaio leem o mesmo arquivo.
 - **Na sala física:** use [o mapa original da equipe](../mapas/mapa_lab_novo.yaml). Os arquivos já são suficientes para fornecer o mapa de ocupação ao Nav2. Confira alinhamento do laser no RViz, cobertura da rota e aproximação da doca antes de reutilizar coordenadas.
 - **Para simular a sala:** precisamos também de um mundo Gazebo com a geometria correspondente, tipicamente um `.sdf` com seus modelos. Depois de localizar ou construir esse mundo, use `world:=<mundo>` e `map:=<caminho-absoluto-do-yaml>`. Compare origem, orientação e pelo menos dois pontos da sala. As coordenadas de spawn são do mundo. As poses iniciais e metas de navegação são do mapa. [Mundo próprio na aba Humble do manual](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html).
 
 ## Verificar antes de mover
 
 ```bash
-ros2 topic echo /clock --once
+timeout 10 ros2 topic echo /clock --once
 ros2 action list -t
-for n in 1 2 3; do
+quantos=3  # Use a quantidade de robôs neste ensaio.
+for n in $(seq "$quantos"); do
   ros2 lifecycle get "/robot$n/amcl"
   ros2 lifecycle get "/robot$n/bt_navigator"
   ros2 action info "/robot$n/navigate_to_pose"
@@ -86,10 +46,11 @@ ros2 run tf2_ros tf2_echo map base_link --ros-args -p use_sim_time:=true \
 
 ## Comandar e obter evidência
 
-Verifique `/$r/dock_status`. Se estiver acoplado, use a ação oficial de undock e confirme o resultado e `is_docked: false`. No teste individual, prepare os três e deixe todos parados antes de enviar a meta de um.
+Use `r=robot2` para o teste individual com dois ou três robôs. Na etapa com apenas um, use `r=robot1`. Verifique `/$r/dock_status`. Se estiver acoplado, use a ação oficial de undock e confirme o resultado e `is_docked: false`. No teste individual, prepare os três e deixe todos parados antes de enviar a meta de um.
 
 ```bash
-ros2 topic echo "/$r/dock_status" --once --qos-reliability best_effort
+r=robot2
+timeout 10 ros2 topic echo "/$r/dock_status" --once --qos-reliability best_effort
 ros2 action send_goal "/$r/undock" irobot_create_msgs/action/Undock '{}'
 ```
 
@@ -103,7 +64,7 @@ meta() {
     --feedback
 }
 read -r x y  # Digite dois números reais, em metros, de uma meta validada no mapa.
-meta robot2 "$x" "$y"
+meta "$r" "$x" "$y"
 ```
 
 Para concorrência, escolha três metas livres com rotas distintas. Na mesma tela, alterne o tópico da ferramenta e envie as três metas antes que a primeira termine. Para evidência por ação, execute a função em três terminais com as coordenadas de cada robô, gravando os resultados em arquivos separados, e registre o intervalo em que os três estiveram navegando. Envie uma meta de cada vez para o mesmo robô. Se precisar interromper a prova antes de ter cancelamento individual implementado, pause o Gazebo e encerre o launch inteiro. Para iniciar outro ensaio, abra um mundo novo.

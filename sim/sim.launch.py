@@ -46,12 +46,15 @@ def launch_robots(context):
 
 
 def generate_launch_description():
-    default_map = PathJoinSubstitution([FindPackageShare(NAV), 'maps', 'warehouse.yaml'])
+    default_map = PathJoinSubstitution([
+        FindPackageShare(NAV), 'maps', [LaunchConfiguration('world'), '.yaml'],
+    ])
     rviz_config = Path(__file__).with_name('frota.rviz')
     arguments = [
         DeclareLaunchArgument('robos', default_value='3', choices=['1', '2', '3']),
         DeclareLaunchArgument('world', default_value='warehouse'),
-        DeclareLaunchArgument('map', default_value=default_map),
+        DeclareLaunchArgument('map', default_value=default_map,
+                              description='YAML do mapa de ocupação do mundo escolhido.'),
         DeclareLaunchArgument('model', default_value='standard', choices=['standard', 'lite']),
         DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false']),
     ]

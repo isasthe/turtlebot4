@@ -1,124 +1,28 @@
-# Isac · TurtleBot 4
+# Isac · Busca colaborativa com TurtleBot 4
 
-A primeira prova é **navegar com três TurtleBots 4 no mesmo mundo e mapa, vistos numa tela**. A busca coordenada, visão e LLM vêm depois de demonstrarmos essa base. [Enunciado](../nova%20task.png).
+Três TurtleBots 4 buscam objetos descritos em linguagem natural. Eles operam no mesmo mapa e aparecem numa só tela. Um robô localiza o objeto, outro confirma a observação e os três voltam às docas em até dez minutos. O [enunciado](../nova%20task.png) fica na pasta `physical_ai`, acima deste repositório.
 
-**Estado:** a imagem foi construída e os pacotes respondem. O Gazebo abriu o mundo oficial `maze` em um teste isolado com `--network host`; ainda falta executar um TurtleBot completo. O `warehouse` baixa modelos externos na primeira abertura, e o launch de três robôs ainda não foi testado. O repositório oficial registra [cuidados com namespace e Play](https://github.com/turtlebot/turtlebot4_simulator/issues/48) e [limitações relatadas com vários robôs](https://github.com/turtlebot/turtlebot4_simulator/issues/60). Cada etapa abaixo tem um resultado verificável.
+## Primeira entrega
 
-## 1. Preparar o notebook Linux
+Demonstrar três robôs simulados no mesmo mapa, com poses visíveis e metas independentes. A demonstração precisa mostrar que uma meta pode mover apenas o robô escolhido e que os três conseguem navegar no mesmo intervalo. A imagem ROS passou na checagem, o `maze` abriu no notebook e um robô concluiu uma meta de navegação pela CLI. A prova da frota e a confirmação do estado final da ação de desacoplamento seguem pendentes.
 
-Abra um terminal **na sessão gráfica** e execute no host:
-
-Se você já iniciou ou concluiu o `docker build`, pode fazer estas conferências **agora, sem interromper nem repetir o build**. Elas apenas verificam o ambiente; não instalam nada nem alteram a imagem.
-
-```bash
-cd /home/isac-ls/physical_ai/isac
-docker version
-docker info
-command -v xauth
-printf 'DISPLAY=%s\n' "$DISPLAY"
-ls /tmp/.X11-unix/
-```
-
-Espere Docker cliente e servidor respondendo, um caminho para `xauth`, `DISPLAY` preenchido e um socket `X...`. Neste notebook, Docker, `xauth` e a sessão gráfica já foram encontrados. Se `docker info` responder `permission denied`, confira `sudo docker info` e [configure o acesso ao daemon](https://docs.docker.com/engine/install/linux-postinstall/). Se `xauth` não existir, instale com `sudo apt-get update && sudo apt-get install -y xauth` **antes da etapa gráfica**. Se `DISPLAY` estiver vazio, abra um terminal na sessão gráfica **antes da etapa gráfica**.
-
-O Ubuntu 26 do host não precisa receber ROS Humble ou Fortress: o Dockerfile usa Ubuntu 22.04, conforme o [manual TurtleBot 4](https://turtlebot.github.io/turtlebot4-user-manual/software/overview.html). O caminho nativo para o PC do laboratório está no [guia](docs/simulacao.md).
-
-## 2. Construir a imagem
-
-Na raiz de `isac`:
-
-```bash
-docker build --pull \
-  --build-arg HOST_UID="$(id -u)" \
-  --build-arg HOST_GID="$(id -g)" \
-  --build-arg HOST_RENDER_GID="$(stat -c %g /dev/dri/renderD128)" \
-  -t isac-tb4:humble docker/
-```
-
-**Este comando só constrói a imagem.** Ele baixa a base ROS Humble/Jammy, instala Ignition Fortress, simulador, navegação e RViz, e registra o UID/GID do notebook para que o shell tenha um nome. `apt-get update` e a instalação podem demorar no primeiro build; uma alteração só no registro do usuário aproveita a camada dos pacotes. A imagem deste notebook já foi reconstruída e verificada após essa correção. Confira a linha final de sucesso e depois:
-
-```bash
-docker image ls isac-tb4:humble
-```
-
-Se falhar, guarde as últimas linhas do terminal e pare nesta etapa. Se funcionar, alterações em `sim/` e `docs/` não exigem novo build, pois a pasta é montada no container.
-
-Vidal usa imagens em camadas para navegação, RViz, SLAM e LLM de um **robô físico**; sua imagem base não contém Gazebo. Isac usa, por enquanto, **um Dockerfile de simulação** com Fortress, ROS, Nav2 e RViz. O padrão que adotamos dele é um script curto de execução, `--network host` e verificações antes de subir a missão. Se uma etapa posterior exigir serviços separados, criaremos as imagens correspondentes. Referências: [simulador oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/turtlebot4_simulator.html) e [tutoriais Humble](https://github.com/turtlebot/turtlebot4_tutorials/tree/humble).
-
-### Até onde esta imagem serve para a task?
-
-| Parte do desafio | Situação nesta imagem |
+| Guia | O que comprova |
 | --- | --- |
-| Mundo `warehouse`, robôs simulados, docas, localização, Nav2 e RViz | Pacotes oficiais instalados pelo Dockerfile; ainda dependem de build e ensaio bem-sucedidos. |
-| Três robôs no mesmo mapa e na mesma tela | O launch em `sim/` é uma tentativa inicial, ainda sem prova de execução. |
-| Busca coordenada, memória, confirmação cruzada e limite de dez minutos | Código ainda precisa ser construído e testado. |
-| Detecção visual, interpretação da descrição e LLM | Modelo e integração ainda não foram escolhidos ou instalados. |
-| Objetos específicos no Gazebo | O mundo e os modelos dos alvos ainda precisam ser preparados para os ensaios. |
-| Três TurtleBots físicos | Exige conferir ROS/Ubuntu de cada robô, rede e namespaces. A receita abaixo usa `ROS_LOCALHOST_ONLY=1` **somente para simulação dentro do container** e não comunica com robôs na rede. |
+| [Ambiente e imagem Docker](docs/ambiente.md) | A imagem responde e tem as ferramentas, mundos e mapas esperados. |
+| [Gazebo e vídeo](docs/gazebo.md) | O mundo `maze` abre e a cena responde. |
+| [Navegação com um robô](docs/navegacao.md) | Localização, desacoplamento e conclusão de uma meta pelo Nav2. |
+| [Simulação da frota](docs/simulacao.md) | Isolamento de metas e navegação simultânea com três robôs. |
 
-A imagem pode ser **estendida** com bibliotecas e nós quando essas partes estiverem definidas; os arquivos do projeto são montados em `/work`, então editar código não exige reconstrução. Instalar novas dependências na imagem exige novo build, normalmente com aproveitamento de camadas já baixadas. A imagem construída neste notebook também não deve ser presumida executável nas Raspberry Pi: confirme arquitetura e versão de ROS dos robôs antes de preparar a implantação física. O [manual oficial](https://turtlebot.github.io/turtlebot4-user-manual/software/overview.html) exige compatibilidade de versão entre PC e robôs.
+## Estrutura
 
-## 3. Conferir a imagem sem abrir janelas
+- `docker/` guarda a receita do ambiente ROS Humble e Gazebo Fortress.
+- `scripts/` guarda os comandos de construir, conferir e abrir o ambiente.
+- `sim/` reúne o launch da frota e a configuração do RViz. Os launches de navegação, localização e simulação vêm dos pacotes oficiais.
+- `mapas/` guarda o mapa original do laboratório. Os testes do Gazebo usam pares de mundo e mapa do simulador oficial.
+- `docs/` reúne os procedimentos e a [comparação entre Roberto e Vidal](docs/roberto-vidal.md).
 
-Só depois do build terminar com sucesso:
+## Entrega completa
 
-```bash
-docker run --rm isac-tb4:humble bash -c '
-  set -e
-  cat /etc/os-release
-  printenv ROS_DISTRO
-  ign gazebo --versions
-  ros2 pkg prefix turtlebot4_ignition_bringup
-  ros2 pkg prefix turtlebot4_navigation
-  ros2 pkg prefix rviz2
-'
-```
+Depois da prova de navegação, o coordenador atribui rotas aos três robôs, registra o que cada um observou, encaminha a confirmação e calcula a hora de voltar às docas. A visão estima a posição dos alvos no mapa. A escolha do modelo e a execução na Raspberry Pi serão decididas com medições.
 
-Espere Ubuntu 22.04, `humble`, a versão do Ignition e três caminhos de pacotes. Se algo falhar, registre o comando e a saída antes de abrir a simulação.
-
-## 4. Abrir o container gráfico
-
-Se o container anterior `isac-sim` ainda estiver aberto, digite `exit` no prompt `/work$` e aguarde a volta ao terminal do host. O modo de rede e o acesso à GPU só são definidos quando o container inicia. No terminal gráfico do host, execute:
-
-```bash
-cd /home/isac-ls/physical_ai/isac
-./scripts/sim.sh
-```
-
-Espere um prompt dentro do container no diretório `/work`. O script segue o padrão de comandos curtos usado por Vidal: verifica imagem e tela, usa `--network host`, passa `/dev/dri` e os grupos de acesso à GPU, monta o projeto e conserva os modelos do Gazebo Fuel em `.cache/ignition`. A imagem atual registrou `isac` no UID/GID 1000; `whoami`, `groups` e acesso a `/dev/dri/renderD128` foram verificados. Para abrir outros terminais ROS no **mesmo** container, use `docker exec -it isac-sim /ros_entrypoint.sh bash` no host.
-
-## 5. Primeiro Gazebo, depois um robô
-
-No shell do container, abra primeiro o mundo oficial `maze`, que já vem no pacote e não precisa baixar modelos externos:
-
-```bash
-ign gazebo -v 3 /opt/ros/humble/share/turtlebot4_ignition_bringup/worlds/maze.sdf
-```
-
-O esperado é a janela do Gazebo com o labirinto. Neste notebook, o mesmo teste com `--network host` carregou a cena e os plugins. Use Ctrl+C no terminal antes de prosseguir. Se a janela ainda não aparecer, registre as mensagens desse comando; não inicie Nav2 para depurar a interface.
-
-Depois, execute no mesmo shell do container o exemplo oficial com **um robô**, usando o mapa correspondente ao mundo `maze`:
-
-```bash
-source /opt/ros/humble/setup.bash
-unset ROS_DISCOVERY_SERVER ROS_SUPER_CLIENT
-export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1
-ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \
-  nav2:=true localization:=true slam:=false rviz:=true \
-  world:=maze map:=/opt/ros/humble/share/turtlebot4_navigation/maps/maze.yaml
-```
-
-Espere **um** TurtleBot no mundo `maze`, Gazebo e RViz abertos. Quando carregar, clique em Play, indique a pose inicial no RViz e envie uma meta curta em área livre, seguindo o [tutorial oficial de navegação para Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html). Registre se a meta terminou. Encerre esse launch antes do próximo ensaio. O `warehouse` continua sendo o cenário escolhido para os ensaios seguintes; sua primeira abertura pode demorar porque o Gazebo precisa baixar os modelos do Fuel para o cache persistente.
-
-O [guia de simulação](docs/simulacao.md) contém os diagnósticos e o ensaio de **um, dois e três** robôs com `sim/sim.launch.py`. O launch de Isac continua experimental até passar nesse Linux.
-
-## Onde está cada coisa
-
-| Caminho | Uso |
-| --- | --- |
-| [`docker/Dockerfile`](docker/Dockerfile) | Imagem Jammy/Humble/Fortress. |
-| [`sim/`](sim/) | Launch experimental e RViz da frota. |
-| [`mapas/`](mapas/) | `mapa_lab_novo.yaml` e `.pgm` da equipe, para a sala física. A simulação começa com o par oficial `warehouse`. |
-| [`docs/simulacao.md`](docs/simulacao.md) | Diagnóstico e ensaio de um a três robôs. |
-| [`docs/roberto-vidal.md`](docs/roberto-vidal.md) | Comparação dos projetos anteriores. |
-| [`AGENTS.md`](AGENTS.md) | Orientações para continuar o trabalho com IA. |
+[Manual TurtleBot 4](https://turtlebot.github.io/turtlebot4-user-manual/software/overview.html) · [Resources](https://turtlebot.github.io/turtlebot4-user-manual/overview/resources.html) · [Tutoriais Humble](https://github.com/turtlebot/turtlebot4_tutorials/tree/humble) · [Orientações para o Codex](AGENTS.md)
