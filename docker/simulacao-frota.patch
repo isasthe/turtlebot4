@@ -1,0 +1,125 @@
+--- a/irobot_create_ignition_bringup/launch/create3_ros_ignition_bridge.launch.py
++++ b/irobot_create_ignition_bringup/launch/create3_ros_ignition_bridge.launch.py
+@@ -5 +5 @@
+-from launch.actions import DeclareLaunchArgument, GroupAction
++from launch.actions import DeclareLaunchArgument
+@@ -128,45 +128,19 @@
+-    # Cliff bridge
+-    cliff_bridges = GroupAction([
+-        Node(package='ros_gz_bridge', executable='parameter_bridge',
+-             name=cliff + '_bridge',
+-             output='screen',
+-             parameters=[{
+-                 'use_sim_time': use_sim_time,
+-                 'lazy': True
+-             }],
+-             arguments=[
+-                 ['/world/', world,
+-                  '/model/', robot_name,
+-                  '/link/base_link/sensor/' + cliff + '/scan' +
+-                  '@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan']
+-             ],
+-             remappings=[
+-                 (['/world/', world,
+-                     '/model/', robot_name,
+-                     '/link/base_link/sensor/' + cliff + '/scan'],
+-                     '_internal/' + cliff + '/scan')
+-             ]) for cliff in cliff_sensors
+-    ])
+-
+-    # IR intensity bridges
+-    ir_bridges = GroupAction([
+-        Node(package='ros_gz_bridge', executable='parameter_bridge',
+-             name=ir + '_bridge',
+-             output='screen',
+-             parameters=[{
+-                 'use_sim_time': use_sim_time,
+-                 'lazy': True
+-             }],
+-             arguments=[
+-                 ['/world/', world,
+-                  '/model/', robot_name,
+-                  '/link/' + ir + '/sensor/' + ir + '/scan' +
+-                  '@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan']
+-             ],
+-             remappings=[
+-                 (['/world/', world,
+-                     '/model/', robot_name,
+-                     '/link/' + ir + '/sensor/' + ir + '/scan'],
+-                  '_internal/' + ir + '/scan')
+-             ]) for ir in ir_intensity_sensors
+-    ])
++    # The sensors share the same clock and lazy subscription policy.
++    sensor_topics = [
++        (sensor, ['/world/', world, '/model/', robot_name,
++                  '/link/base_link/sensor/' + sensor + '/scan'])
++        for sensor in cliff_sensors
++    ] + [
++        (sensor, ['/world/', world, '/model/', robot_name,
++                  '/link/' + sensor + '/sensor/' + sensor + '/scan'])
++        for sensor in ir_intensity_sensors
++    ]
++    sensor_bridge = Node(
++        package='ros_gz_bridge', executable='parameter_bridge',
++        name='create3_sensor_bridge', output='screen',
++        parameters=[{'use_sim_time': use_sim_time, 'lazy': True}],
++        arguments=[topic + ['@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan']
++                   for _, topic in sensor_topics],
++        remappings=[(topic, '_internal/' + sensor + '/scan')
++                    for sensor, topic in sensor_topics],
++    )
+@@ -199,2 +173 @@
+-    ld.add_action(cliff_bridges)
+-    ld.add_action(ir_bridges)
++    ld.add_action(sensor_bridge)
+--- a/turtlebot4_description/urdf/sensors/oakd.urdf.xacro
++++ b/turtlebot4_description/urdf/sensors/oakd.urdf.xacro
+@@ -124,17 +124,19 @@
+-    <sensor name="rgbd_camera" type="rgbd_camera">
+-      <camera>
+-        <horizontal_fov>1.25</horizontal_fov>
+-        <image>
+-          <width>320</width>
+-          <height>240</height>
+-        </image>
+-        <clip>
+-          <near>0.3</near>
+-          <far>100</far>
+-        </clip>
+-        <optical_frame_id>${name}_rgb_camera_optical_frame</optical_frame_id>
+-      </camera>
+-      <always_on>1</always_on>
+-      <update_rate>30</update_rate>
+-      <visualize>true</visualize>
+-    </sensor>
++    <xacro:if value="$(optenv ISAC_SIM_CAMERA true)">
++      <sensor name="rgbd_camera" type="rgbd_camera">
++        <camera>
++          <horizontal_fov>1.25</horizontal_fov>
++          <image>
++            <width>320</width>
++            <height>240</height>
++          </image>
++          <clip>
++            <near>0.3</near>
++            <far>100</far>
++          </clip>
++          <optical_frame_id>${name}_rgb_camera_optical_frame</optical_frame_id>
++        </camera>
++        <always_on>1</always_on>
++        <update_rate>30</update_rate>
++        <visualize>true</visualize>
++      </sensor>
++    </xacro:if>
+--- a/nav2_bringup/launch/localization_launch.py
++++ b/nav2_bringup/launch/localization_launch.py
+@@ -141 +141,2 @@
+-                            {'node_names': lifecycle_nodes}])
++                            {'node_names': lifecycle_nodes},
++                            {'bond_timeout': float(os.getenv('ISAC_SIM_BOND_TIMEOUT', '4.0'))}])
+--- a/nav2_bringup/launch/navigation_launch.py
++++ b/nav2_bringup/launch/navigation_launch.py
+@@ -192 +192,2 @@
+-                            {'node_names': lifecycle_nodes}]),
++                            {'node_names': lifecycle_nodes},
++                            {'bond_timeout': float(os.getenv('ISAC_SIM_BOND_TIMEOUT', '4.0'))}]),

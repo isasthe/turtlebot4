@@ -38,6 +38,10 @@ def launch_robots(context):
         # A separate launch retains this robot's arguments until that handler runs.
         robots.append(ExecuteProcess(
             name=f'robot{index}', output='screen',
+            additional_env={
+                'ISAC_SIM_CAMERA': LaunchConfiguration('cameras'),
+                'ISAC_SIM_BOND_TIMEOUT': '25.0' if count == 3 else '4.0',
+            },
             cmd=[
                 'ros2', 'launch', SIM, 'turtlebot4_spawn.launch.py',
                 # ROS adds the slash. Gazebo also uses this value in model names.
@@ -82,6 +86,8 @@ def generate_launch_description():
                               description='YAML do mapa de ocupação do mundo escolhido.'),
         DeclareLaunchArgument('model', default_value='standard', choices=['standard', 'lite']),
         DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('cameras', default_value='true', choices=['true', 'false'],
+                              description='Habilita as câmeras RGB-D no Gazebo.'),
     ]
     for index, (x, y) in enumerate(SPAWNS, start=1):
         arguments.extend([

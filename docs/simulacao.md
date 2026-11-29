@@ -143,3 +143,28 @@ Em 29/11/2026, o ensaio sequencial com Cyclone DDS e uma instância do sistema d
 Os registros locais estão em `logs/semana1-robot2-ogre2-meta.log` e nas três amostras `logs/ogre2-scan-*.json`. A imagem com Ogre 2 preparada no notebook para repetir a prova tem ID `sha256:ceb19dc20112fcdc08e255c814ffba2c5dc0b3b543132dc3854f174ec4412b81`.
 
 O launch atualizado também foi exercitado com `world:=maze robos:=2 x2:=0.6 y2:=-0.75` e uma imagem derivada localmente da base já ensaiada. O log `logs/semana1-robot2-validacao-probe.log` registra AMCL, laser e controlador de rodas ativos nos dois após a subida automática.
+
+## Ensaio registrado com três robôs
+
+Em 29/11/2026, três TurtleBots Lite rodaram no mesmo `maze`, com uma janela RViz. Para aliviar a carga do notebook, o ensaio desativou as câmeras RGB-D e agrupou as pontes dos sensores de desnível e infravermelho do Create 3 em um processo por robô, mantendo os tópicos. A recuperação manual de estados de lifecycle foi necessária após uma falha de inicialização do Nav2 durante a subida do terceiro robô.
+
+As três ações aceitas a 0,01 s do envio retornaram `SUCCEEDED`. O feedback registrou **42,70 s** de sobreposição, em tempo de parede. Uma amostra do Gazebo durante o lote mostrou os três modelos deslocados das suas posições iniciais ao mesmo tempo.
+
+| Robô | Meta no mapa | Resultado e posição medida no Gazebo |
+| --- | --- | --- |
+| `robot1` | `(-2.4, 2.8)` | `SUCCEEDED` em 53,13 s, posição final `(-2.60, 2.80)` |
+| `robot2` | `(-4.1, 0.0)` | `SUCCEEDED` em 42,72 s, última posição registrada durante o lote `(-3.79, 0.02)` |
+| `robot3` | `(6.9, -2.75)` | `SUCCEEDED` em 58,13 s, posição final `(6.79, -2.81)` |
+
+Na segunda prova, as metas saíram da ferramenta **2D Goal Pose** da mesma janela do RViz. Cada mensagem chegou ao tópico `/robotN/goal_pose` selecionado, e cada `bt_navigator` registrou `Goal succeeded`. As posições finais no Gazebo foram `(-2.61, 2.81)`, `(-3.81, 0.01)` e `(6.73, -2.80)` para `robot1`, `robot2` e `robot3`, respectivamente.
+
+Para repetir com a imagem atualizada:
+
+```bash
+./scripts/sim.sh ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 model:=lite cameras:=false \
+  x2:=0.6 y2:=-0.75 x3:=1.7 y3:=0.2
+```
+
+Se houver `Aborting bringup` e os três modelos já estiverem no Gazebo, confirme que o controlador de rodas do robô afetado terminou a configuração. No container, `python3 /work/sim/retomar_nav2.py robot3 localizacao` completa a ativação dos nós de localização que faltarem. Depois de informar a pose inicial, use `python3 /work/sim/retomar_nav2.py robot3 navegacao` se os nós de navegação ainda estiverem inativos. Substitua `robot3` pelo namespace afetado. Faça essa recuperação com os robôs parados.
+
+Registros locais em `logs/marco3-prova.log`, `logs/marco3-em-movimento.log`, `logs/marco3-recuperacao.log`, `logs/marco3-rviz-robo*.log` e `logs/marco3-rviz-poses-finais.log`. A captura `logs/marco3-rviz-final.png` mostra a janela com o mapa e as três poses. A imagem atual foi preparada a partir da base local, com ID começando em `sha256:a24d4495754b`. As alterações empacotadas passaram pela checagem de argumentos do launch e pela geração do URDF sem RGB-D. A navegação acima foi exercitada com as alterações equivalentes montadas no container de ensaio.

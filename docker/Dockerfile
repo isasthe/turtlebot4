@@ -28,6 +28,10 @@ RUN patch --batch --forward \
         /tmp/create3-sensors.patch \
     && rm /tmp/create3-sensors.patch
 
+COPY simulacao-frota.patch /tmp/simulacao-frota.patch
+RUN patch --batch --forward -d /opt/ros/humble/share -p1 -i /tmp/simulacao-frota.patch \
+    && rm /tmp/simulacao-frota.patch
+
 # Match the host user's file ownership without an anonymous UID in the shell.
 ARG HOST_UID=1000
 ARG HOST_GID=1000
