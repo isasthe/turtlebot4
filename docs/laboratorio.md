@@ -23,7 +23,7 @@ Escolha o bloco que corresponde à configuração do laboratório:
 ./scripts/sim.sh --lab
 ```
 
-O shell deve abrir em `/work`, no container `isac-lab`. O modo `--lab` habilita a comunicação ROS na rede do PC, conserva a configuração de vídeo e mantém a mesma imagem. Abra outros shells com `docker exec -it isac-lab /ros_entrypoint.sh bash`. Eles recebem as variáveis que o launcher passou na abertura do container. A rede do host permite acessar o servidor local da LLM em `127.0.0.1:8080`.
+O shell deve abrir em `/work`, no container `isac-lab`. O launcher monta a pasta Isac inteira nesse caminho, incluindo `mapas/` e `config/`. O modo `--lab` habilita a comunicação ROS na rede do PC, conserva a configuração de vídeo e mantém a mesma imagem. Abra outros shells com `docker exec -it isac-lab /ros_entrypoint.sh bash`. Eles recebem as variáveis que o launcher passou na abertura do container. A rede do host permite acessar o servidor local da LLM em `127.0.0.1:8080`.
 
 No notebook, o teste local confirmou o usuário `isac`, a montagem do mapa, as variáveis nos shells e o acesso à LLM. Também confirmou que o modo `--lab` exige `--fisico` para a patrulha enviar metas. A comunicação com o TurtleBot do laboratório é a primeira checagem com hardware real.
 
@@ -68,7 +68,18 @@ timeout 12 ros2 topic echo "$TB4_NS/dock_status" --once --qos-reliability best_e
 
 Confirme sucesso da ação e `is_docked: false`. Se a ação falhar ou for cancelada, interrompa a sequência e confira a posição real e os logs. Use **2D Goal Pose** no RViz e confirme uma meta curta antes de iniciar um loop.
 
-Salve os pontos medidos no mapa em `config/rotas-lab.json`, com o formato do [exemplo de simulação](../config/rotas-maze.json). Com a rota `curta` cadastrada e verificada, faça primeiro uma volta supervisionada:
+No editor do PC, crie `isac/config/rotas-lab.json`. Escolha dois pontos livres próximos no RViz. No shell do container, rode `ros2 topic echo "$TB4_NS/clicked_point"` e use **Publish Point** no RViz para ver as coordenadas de cada clique. Encerre o `echo` com Ctrl+C. Cada linha da rota deve conter `[x, y, yaw]`, com metros para x e y e graus para yaw. Por exemplo, a estrutura é:
+
+```json
+{
+  "curta": [
+    ["x do ponto 1", "y do ponto 1", "orientação do ponto 1"],
+    ["x do ponto 2", "y do ponto 2", "orientação do ponto 2"]
+  ]
+}
+```
+
+Substitua os campos entre aspas pelos números medidos, sem aspas e com ponto decimal. Salve o arquivo e confira `python3 -m json.tool config/rotas-lab.json` no shell do container. Em seguida, confirme no RViz que os pontos estão livres e faça uma volta supervisionada:
 
 ```bash
 python3 scripts/patrulha.py --fisico --arquivo config/rotas-lab.json \

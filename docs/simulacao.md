@@ -4,12 +4,16 @@ Use o ambiente que passou no [ensaio com um robô](navegacao.md). O objetivo é 
 
 ## Subir
 
+Faça este ensaio no notebook, na raiz de Isac. Encerre o teste anterior, depois rode `./scripts/sim.sh` no terminal do Linux. Use o shell `/work$` para iniciar o launch. Abra um segundo terminal Linux com `docker exec -it isac-sim /ros_entrypoint.sh bash` para as checagens. O primeiro terminal fica ocupado pelo launch.
+
 1. Com o ensaio de um robô encerrado, rode o launch de Isac com `robos:=1` para testar `robot1`. Depois, repita com `robos:=2` e `robos:=3`. Encerre cada execução com Ctrl+C antes da próxima. Comece com `maze` para evitar o download inicial do `warehouse`. O argumento `world` escolhe também o YAML oficial de mesmo nome, salvo se você fornecer `map`.
 
    ```bash
    ros2 launch ./sim/sim.launch.py --show-args
    ros2 launch ./sim/sim.launch.py world:=maze robos:=1
-   # Após encerrar e confirmar a etapa de dois robôs:
+   # Depois de encerrar o ensaio com um robô:
+   ros2 launch ./sim/sim.launch.py world:=maze robos:=2
+   # Depois de encerrar o ensaio com dois robôs:
    ros2 launch ./sim/sim.launch.py world:=maze robos:=3 2>&1 | tee logs/simulacao.log
    ```
 
@@ -27,7 +31,7 @@ Use o ambiente que passou no [ensaio com um robô](navegacao.md). O objetivo é 
 ```bash
 timeout 10 ros2 topic echo /clock --once
 ros2 action list -t
-quantos=3  # Use a quantidade de robôs neste ensaio.
+read -r -p 'Quantos robôs você lançou (1, 2 ou 3)? ' quantos
 for n in $(seq "$quantos"); do
   ros2 lifecycle get "/robot$n/amcl"
   ros2 lifecycle get "/robot$n/bt_navigator"
@@ -35,11 +39,11 @@ for n in $(seq "$quantos"); do
 done
 ```
 
-`amcl` e `bt_navigator` devem estar ativos e há um servidor `NavigateToPose` por robô. Repita a checagem depois que a pilha estabilizar. Para cada namespace, confirme dados chegando em `scan` e `odom` com `ros2 topic hz`, e pose e TF com os comandos abaixo. Use Ctrl+C para sair de cada monitor contínuo. Confirme o mapa recebido no RViz ou com `ros2 topic echo /robot1/map --once --field info --qos-durability transient_local`. Para detectar divergências nos costmaps, confira também o mapa e o caminho em RViz para o robô afetado.
+`amcl` e `bt_navigator` devem estar ativos e há um servidor `NavigateToPose` por robô. Repita a checagem depois que a pilha estabilizar. Para cada namespace, confirme dados chegando em `scan` e `odom` com `ros2 topic hz`, e pose e TF com os comandos abaixo. Use Ctrl+C para sair de cada monitor contínuo. Confira o mapa no RViz ou com `timeout 10 ros2 topic echo /robot1/map --once --field info --qos-durability transient_local --qos-reliability reliable`.
 
 ```bash
-r=robot2
-ros2 topic echo "/$r/amcl_pose" --once --qos-durability transient_local
+read -r -p 'Robô deste ensaio (ex.: robot1): ' r
+timeout 10 ros2 topic echo "/$r/amcl_pose" --once --qos-durability transient_local --qos-reliability reliable
 ros2 run tf2_ros tf2_echo map base_link --ros-args -p use_sim_time:=true \
   -r "/tf:=/$r/tf" -r "/tf_static:=/$r/tf_static"
 ```
@@ -49,8 +53,13 @@ ros2 run tf2_ros tf2_echo map base_link --ros-args -p use_sim_time:=true \
 Use `r=robot2` para o teste individual com dois ou três robôs. Na etapa com apenas um, use `r=robot1`. Verifique `/$r/dock_status`. Se estiver acoplado, use a ação oficial de undock e confirme o resultado e `is_docked: false`. No teste individual, prepare os três e deixe todos parados antes de enviar a meta de um.
 
 ```bash
-r=robot2
+read -r -p 'Robô a comandar (ex.: robot2): ' r
 timeout 10 ros2 topic echo "/$r/dock_status" --once --qos-reliability best_effort
+```
+
+Se a saída mostrar `is_docked: true`, rode:
+
+```bash
 ros2 action send_goal "/$r/undock" irobot_create_msgs/action/Undock '{}'
 ```
 
@@ -63,11 +72,14 @@ meta() {
     "{pose: {header: {frame_id: map}, pose: {position: {x: $x, y: $y}, orientation: {w: 1.0}}}}" \
     --feedback
 }
-read -r x y  # Digite dois números reais, em metros, de uma meta validada no mapa.
+read -r -p 'Robô a comandar (ex.: robot2): ' r
+read -r -p 'Digite x e y da meta em metros, separados por espaço: ' x y
 meta "$r" "$x" "$y"
 ```
 
-Para concorrência, escolha três metas livres com rotas distintas. Na mesma tela, alterne o tópico da ferramenta e envie as três metas antes que a primeira termine. Para evidência por ação, execute a função em três terminais com as coordenadas de cada robô, gravando os resultados em arquivos separados, e registre o intervalo em que os três estiveram navegando. Envie uma meta de cada vez para o mesmo robô. Se precisar interromper a prova antes de ter cancelamento individual implementado, pause o Gazebo e encerre o launch inteiro. Para iniciar outro ensaio, abra um mundo novo.
+Para concorrência, escolha três metas livres com rotas distintas. Na mesma tela, alterne o tópico da ferramenta e envie as três metas antes que a primeira termine. Para evidência por ação, abra três shells do container, copie o bloco em cada um e informe um robô diferente por shell. Guarde os três resultados e registre o intervalo em que todos estiveram navegando. Envie uma meta de cada vez para o mesmo robô. Se precisar interromper a prova antes de ter cancelamento individual implementado, pause o Gazebo e encerre o launch inteiro. Se o desacoplamento retornar `CANCELED` ou falhar, anote a ação, a posição real no Gazebo e o tópico `dock_status`. O ensaio validado de [patrulha em área livre](patrulha.md) usa outra preparação, com um robô. Para iniciar outro ensaio de frota, encerre o launch e abra um mundo novo.
+
+Teste também se um robô percebe outro como obstáculo. No ensaio de dois ou três, mantenha `robot1` parado e coloque `robot2` dentro do alcance dele pelo Gazebo. No RViz, adicione `LaserScan` com `/robot1/scan` e `Map` com `/robot1/local_costmap/costmap`. A tela usa o TF de `robot1`. Observe se o retorno do laser e a região marcada no costmap mudam quando `robot2` entra e sai do campo de visão. Registre isso separadamente da visualização das poses AMCL.
 
 ## Diagnóstico pelo primeiro sinal
 

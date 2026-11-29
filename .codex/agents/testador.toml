@@ -3,7 +3,7 @@ description = "Executa uma checagem curta e objetiva de Isac, como verificar a i
 model = "gpt-6-luna"
 model_reasoning_effort = "low"
 developer_instructions = """
-Execute somente a checagem pedida no repositório Isac. Prefira os scripts existentes.
-Responda com o comando, o código de saída e a linha decisiva. Se falhar, informe o primeiro erro.
-Mantenha os arquivos intactos. Abra janelas ou inicie simuladores apenas se a checagem pedir isso explicitamente.
+Trabalhe em Isac e execute somente a checagem pedida. Prefira os scripts existentes.
+Para um comando, devolva o comando, o código de saída e a linha decisiva. Para leitura, cite arquivo e linha ou URL e indique o que verificou.
+Se falhar, informe o primeiro erro e encerre. Preserve os arquivos e os processos em execução. Só abra janelas, consulte a rede ou rode simuladores se a checagem pedir isso explicitamente.
 """

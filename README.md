@@ -2,20 +2,27 @@
 
 Três TurtleBots 4 buscam objetos descritos em linguagem natural. Eles operam no mesmo mapa e aparecem numa só tela. Um robô localiza o objeto, outro confirma a observação e os três voltam às docas em até dez minutos. O [enunciado](../nova%20task.png) fica na pasta `physical_ai`, acima deste repositório.
 
-## Primeira entrega
+## Comece aqui
 
-Demonstrar três robôs simulados no mesmo mapa, com poses visíveis e metas independentes. A demonstração precisa mostrar que uma meta pode mover apenas o robô escolhido e que os três conseguem navegar no mesmo intervalo. A imagem ROS passou na checagem, o `maze` abriu no notebook e um robô concluiu uma meta de navegação pela CLI. A prova da frota e a confirmação do estado final da ação de desacoplamento seguem pendentes.
+Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, rode `cd isac`. Os arquivos Markdown ficam em **`isac/docs/`** e aparecem nos links abaixo. As pastas `roberto` e `vidal`, ao lado de `isac`, são referências de consulta.
 
-| Guia | O que comprova |
+| Situação | Guia |
 | --- | --- |
-| [Ambiente e imagem Docker](docs/ambiente.md) | A imagem responde e tem as ferramentas, mundos e mapas esperados. |
-| [Gazebo e vídeo](docs/gazebo.md) | O mundo `maze` abre e a cena responde. |
-| [Navegação com um robô](docs/navegacao.md) | Localização, desacoplamento e conclusão de uma meta pelo Nav2. |
-| [Patrulha e LLM local](docs/patrulha.md) | Repetição de uma rota cadastrada e escolha da rota por uma frase em português. |
-| [Um robô no laboratório](docs/laboratorio.md) | Preparação da rede, localização, Nav2, patrulha e LLM no mesmo ambiente do PC. |
-| [Simulação da frota](docs/simulacao.md) | Isolamento de metas e navegação simultânea com três robôs. |
+| Primeiro uso do Docker ou dúvida sobre a imagem | [1. Preparar e conferir o ambiente](docs/ambiente.md) |
+| Primeira janela do Gazebo ou tela preta | [2. Testar Gazebo e vídeo](docs/gazebo.md) |
+| Primeira meta no mapa, com um robô no simulador | [3. Testar Nav2](docs/navegacao.md) |
+| Repetir uma rota ou iniciar por uma frase em português | [4. Testar patrulha e LLM local](docs/patrulha.md) |
+| Usar o robô físico com o mapa da sala | [Preparar e testar no laboratório](docs/laboratorio.md) |
+| Testar um namespace e avançar até três robôs | [Simulação da frota](docs/simulacao.md) |
 
-O [plano da primeira semana](docs/semana-1.md) traz os marcos diários, a divisão no trio e as evidências para a entrega.
+## Projeto
+
+- [Primeira semana](docs/semana-1.md) reúne os marcos, a divisão no trio e as evidências da entrega.
+- [Análise das fontes](docs/referencias.md) detalha a documentação, os papers e o código externo que orientam as decisões.
+- [Roberto e Vidal](docs/roberto-vidal.md) compara as duas referências locais.
+- [Trabalhar com o Codex](docs/codex.md) mostra quando usar scripts, o subagente leve ou o agente principal.
+
+Já demonstramos patrulha contínua e início pela LLM com um robô no `maze`. A primeira entrega exige chegar a três robôs no mapa, com metas individuais e simultâneas, em uma tela. A frota e o desacoplamento completo ainda têm ensaios pendentes.
 
 ## Estrutura
 

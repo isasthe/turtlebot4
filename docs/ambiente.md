@@ -4,7 +4,7 @@ O notebook Ubuntu 26.04 usa Docker para rodar Ubuntu 22.04 (Jammy), ROS 2 Humble
 
 ## Construir e conferir
 
-No terminal Linux, entre na raiz do repositório `isac`. Confirme que `docker info` responde. Em caso de erro de acesso ao daemon, siga o [guia do Docker Engine](https://docs.docker.com/engine/install/linux-postinstall/).
+Se partiu de `physical_ai`, rode `cd isac` no terminal Linux. `ls` deve mostrar `README.md`, `docker` e `scripts`. Confirme que `docker info` responde. Se o comando não existir, siga a [instalação do Docker Engine para Ubuntu](https://docs.docker.com/engine/install/ubuntu/). Em caso de erro de acesso ao daemon, consulte a [configuração de acesso do Docker](https://docs.docker.com/engine/install/linux-postinstall/).
 
 ```bash
 ./scripts/build.sh
@@ -14,6 +14,8 @@ No terminal Linux, entre na raiz do repositório `isac`. Confirme que `docker in
 `build.sh` cria a imagem `isac-tb4:humble` com os IDs de usuário do host e reaproveita as camadas existentes. Execute-o na primeira instalação e quando o Dockerfile mudar. A opção `--pull` atualiza a imagem base quando a equipe quiser testar uma atualização. O build pode ocorrer antes das checagens gráficas.
 
 `check.sh` abre um container temporário e confere Jammy/Humble, identidade do usuário, Gazebo, RViz e os pares de mundo e mapa de `maze` e `warehouse`. Espere as duas linhas `Mundo e mapa disponíveis`. Se falhar, guarde a mensagem e o ID da imagem, quando disponível. Esse teste termina sem abrir janelas.
+
+Se já construiu a imagem nesse PC, comece por `./scripts/check.sh`. Uma checagem bem-sucedida permite abrir o container com a imagem existente.
 
 ## Abrir o container no notebook
 
