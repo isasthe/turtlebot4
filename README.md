@@ -15,7 +15,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 | Usar o robô físico com o mapa da sala | [Preparar e testar no laboratório](docs/laboratorio.md) |
 | Testar um namespace e avançar até três robôs | [Simulação da frota](docs/simulacao.md) |
 | Ensaiar reserva de passagem e confirmação por outro robô | [Busca e confirmação em simulação](docs/coordenacao.md) |
-| Rodar a missão inteira: docas, busca, confirmação e retorno | [Missão completa](docs/missao.md) |
+| Rodar a missão inteira: docas, busca, confirmação e retorno | `./scripts/subir.sh --lidar-hz 10 --create3-hz 10` e `./scripts/rodada.sh '…'` · [Missão completa](docs/missao.md) |
 | Ver dois ou três robôs físicos a partir do PC e medir as docas | [Rede e docas da frota física](docs/rede-frota.md) |
 
 ## Projeto

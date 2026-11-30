@@ -20,33 +20,38 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 
 **Dia 4 concluído em 29/11/2026.** A imagem empacotada rodou a prova de coordenação de ponta a ponta no Gazebo. `robot2` aguardou a liberação da passagem e confirmou o achado simulado enquanto `robot3` mantinha a varredura. O ensaio concluiu em 216,9 s de tempo de parede após iniciar o coordenador. Na retomada, repita e grave a prova pelo [guia de coordenação](coordenacao.md).
 
-## Onde paramos (atualizado em 30/11/2026, fim da tarde)
+## Onde paramos (atualizado em 30/11/2026, à noite)
 
-O marco da semana 1 **ainda não foi fechado**. Falta uma rodada completa da versão atual até o acoplamento, e depois gravá-la. Os detalhes estão na [missão completa](missao.md), com os [erros e pontos a melhorar](missao.md#erros-e-pontos-a-melhorar).
+**A prova da semana 1 passou na simulação.** Rodada válida no Gazebo: três TurtleBots no mesmo mapa e no mesmo RViz, busca distribuída pelo coordenador, 4 de 4 objetos confirmados por outro robô e os três acoplados aos 475,6 s, com 124 s de sobra. Falta **gravar** uma rodada para fechar o marco. Detalhes em [missão completa](missao.md#rodada-válida-em-30112026-à-noite).
 
-**Pronto e verificado no Gazebo**
-- Prova de coordenação do dia 4 repetida do zero com o script consolidado ([coordenação](coordenacao.md)).
-- Undock e dock dos três ao mesmo tempo.
-- Rodada completa de 600 s (versão com linha reta): 4 de 4 objetos, os três acoplados aos 277 s.
-- Versão atual, com distâncias pelo mapa e Qwen3.5-4B, num script único (`missao/rodada_sim.sh`): 3 de 4 objetos concluídos aos 116,5 s e verificação da caixa em andamento quando a rede do notebook caiu (E1). Rodada interrompida.
+**Como repetir** (um comando por etapa, no estilo de Vidal)
+
+```bash
+./scripts/subir.sh --lidar-hz 10 --create3-hz 10
+./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
+./scripts/descer.sh --tudo
+```
+
+**O que mudou hoje**
+- Simulação de 11–26% para 85–96% do tempo real. Os sensores simulados da Create 3 rodavam a 62 Hz e eram o gargalo. Uma rodada caiu de 40–60 min para ~8 min de parede.
+- Simulação e LLM numa rede Docker própria, sem depender do Wi-Fi do notebook.
+- Coordenador mais leve: deixou de assinar o feedback de navegação, de que não precisa. Isso também reduz o tráfego no Wi-Fi do laboratório.
+- Fila de acoplamento entre docas vizinhas e nova tentativa com pausa. Corrige a falha de acoplamento vista numa rodada.
+- Subida que se recupera sozinha do `Aborting bringup`, em vez de derrubar a simulação.
+- Teste de docas repetível (`missao/testar_docas.sh`): 9/9 na simulação. Serve também para medir as docas no laboratório.
 
 **Decidido**
-- **LLM:** Qwen3.5-4B com raciocínio desligado, padrão do `scripts/llm.sh`. Acertou 10/10 pedidos, contra 8/10 do anterior, com 2,7 s e 1,6 GB.
-- **Estratégia:** `gulosa` com distâncias pelo mapa. No avaliador empata com `proxima` e supera `particao`.
-
-**Erros abertos, em ordem de prioridade** (detalhes em [missao.md](missao.md#erros-e-pontos-a-melhorar))
-1. **E1.** A simulação depende do Wi-Fi: o Ignition perdeu as pontes quando a rede caiu. Corrigir com o Ignition no loopback.
-2. **E2.** Simulação a 0,11–0,25× do tempo real, com GPU em uso e CPU saturada. Testar `gazebo_gui:=false` e `passo_fisica:=0.006`, já no launch.
-3. **E3.** O coordenador gastava ~40% de um núcleo. Corrigido no código, falta confirmar no Gazebo.
-4. **E4.** A ida do verificador demorou mais que o estimado. Medir na próxima rodada.
+- **LLM:** Qwen3.5-4B com raciocínio desligado (10/10 pedidos, 2,7 s, 1,6 GB).
+- **Estratégia:** `gulosa` com distâncias pelo mapa.
 
 **Para debater**
-- Ideias de busca: rota ordenada por robô (caixeiro-viajante), giro de 360° nos pontos de observação, prioridade pelo significado das áreas no laboratório.
-- Papel da LLM: hoje interpreta o pedido e sugere áreas. O enunciado diz que ela decide busca, confirmação e retorno. Quanto dar a ela, sempre com validação e com o prazo garantido por regra.
+- Ideias de busca: rota ordenada por robô, giro de 360° nos pontos de observação, prioridade pelo significado das áreas no laboratório.
+- Papel da LLM: hoje interpreta o pedido e sugere áreas. O enunciado diz que ela decide busca, confirmação e retorno.
 
 **Ao retomar**
-1. Seguir [Para retomar daqui](missao.md#para-retomar-daqui): E1 e E2 primeiro, depois a rodada completa e a gravação.
-2. Em paralelo, no laboratório: [rede e docas da frota](rede-frota.md) e as docas medidas em `missao/config/lab.yaml`.
+1. Gravar a rodada e fechar o marco.
+2. Repetir com os alvos em outras posições, para medir a taxa de rodadas válidas.
+3. No laboratório: [rede e docas da frota](rede-frota.md) e as docas medidas em `missao/config/lab.yaml`.
 
 ## Divisão sugerida
 

@@ -37,51 +37,31 @@ pedido em português ─► LLM (catálogo → alvos) ─┐
 - **Busca:** o robô livre recebe o ponto não visitado de menor custo pelo caminho do mapa. A `estrategia` da configuração escolhe a regra: `proxima` (ponto mais próximo), `gulosa` (mais próximo, com penalidade perto dos destinos dos outros robôs) ou `particao` (uma região por robô no início, depois ajuda nas outras). As áreas que a LLM priorizou recebem desconto. Passar a menos de 0,5 m de um ponto também conta como visita.
 - **Confirmação:** o verificador é o robô disponível mais próximo que não fez o relato. Ele vai a um ponto com visada para o objeto e se orienta para ele. A confirmação exige outro robô, o mesmo objeto e posição dentro da `tolerancia`. Enquanto isso, os demais continuam a busca.
 - **Prazo:** antes de cada tarefa, o coordenador estima ida, volta e acoplamento. A tarefa só é atribuída se couber no tempo restante com `margem`. A cada ciclo, o robô cuja volta encosta no prazo é chamado de volta. Essa regra independe da LLM. Quando todos os objetos são concluídos, os três voltam.
+- **Docas:** ao voltar, o robô só inicia o `Dock` quando nenhum outro está acoplando numa doca a menos de 2 m. Se o `Dock` falhar, ele espera 5 s, volta à pose de aproximação e tenta de novo, até 3 vezes. Falhas de busca não contam nessas tentativas. Um ponto de busca que aborta duas vezes sai da busca.
 - **LLM:** escolhe os alvos do catálogo e reordena as áreas no início e a cada objeto concluído. A consulta roda em paralelo. Os robôs seguem com a regra determinística enquanto ela não responde. Sem servidor, a escolha dos alvos usa palavras do pedido e o registro indica `regra`.
 
 ## Rodar na simulação
 
-São dois terminais na raiz de Isac, no notebook ou no PC, mais a LLM no host.
-
-**LLM, no host.** Rode `./scripts/llm.sh` e deixe aberto. Na primeira vez ele baixa o Qwen3.5-4B (cerca de 2,7 GB). Está pronto quando `curl -fsS http://127.0.0.1:8080/health` responde `{"status":"ok"}`. Para rodar sem LLM, pule este passo e use `--sem-llm` no terminal B.
-
-**Terminal A.** Abra a frota. Os robôs nascem acoplados nas docas definidas na configuração.
+Na raiz de Isac, um comando por etapa, no estilo dos scripts de Vidal. A simulação e a LLM ficam em segundo plano, numa rede Docker própria (`isac`), sem depender do Wi-Fi do notebook.
 
 ```bash
-./scripts/sim.sh
+./scripts/subir.sh --lidar-hz 10 --create3-hz 10      # LLM + Gazebo + 3 robôs prontos, ~1 min
+./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
+./scripts/estado.sh                                   # o que está no ar, velocidade da simulação, missão
+./scripts/descer.sh                                   # encerra a simulação (--tudo encerra também a LLM)
 ```
 
-```bash
-set -o pipefail
-ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 model:=lite cameras:=false \
-  x2:=0.6 y2:=-0.75 x3:=1.7 y3:=0.2 2>&1 | tee "logs/missao-launch-$(date +%Y%m%d-%H%M%S).log"
-```
+O `subir.sh` sobe o servidor da LLM, se não estiver no ar, e abre o Gazebo e o RViz. Depois espera o AMCL e o controle de rodas dos três. Se um robô travar na subida com `Aborting bringup`, ele ativa os nós que faltaram e confere de novo. Na primeira vez, a LLM baixa o Qwen3.5-4B (cerca de 2,7 GB).
 
-Espere o Gazebo e o RViz abrirem, com os três robôs nas docas.
+As taxas `--lidar-hz 10 --create3-hz 10` deixam a simulação perto do tempo real. Elas mudam só a frequência dos sensores simulados: o lidar principal (oficial 62 Hz; o RPLIDAR A1 real gira a 5,5–10 Hz) e os 11 sensores de desnível e infravermelho de cada Create 3 (oficial 62 Hz), que eram o maior custo da simulação. Sem as opções, valem os valores oficiais. Outras opções: `--sem-janela` (Gazebo só com o servidor), `--passo 0.006` (passo da física) e `--sem-llm`.
 
-**Terminal B.** Entre no container com `docker exec -it isac-sim /ros_entrypoint.sh bash` e inicie a rodada:
+O `rodada.sh` prepara a frota (pose da doca no AMCL e Nav2 ativo), liga a percepção simulada, que coloca quatro cilindros coloridos no Gazebo, e roda o coordenador. A rodada termina sozinha quando os três acoplam, com a linha `FIM valido=…`. O registro na tela também vai para `logs/missao-rodada-<data>.log`. Opções depois do pedido: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
 
-```bash
-bash missao/rodada_sim.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
-```
+No RViz, a camada **Missão** mostra os pontos não visitados em azul e os visitados em cinza, o destino de cada robô em rosa, e os objetos em amarelo (localizado), laranja (em confirmação) ou verde (concluído). Também mostra a fase de cada robô e o tempo restante.
 
-O script faz quatro coisas, nesta ordem:
-1. Espera cada robô ficar pronto, confere que está acoplado e informa a pose da doca ao AMCL.
-2. Ativa o Nav2 dos três.
-3. Liga a percepção simulada, que coloca quatro cilindros coloridos no Gazebo.
-4. Roda o coordenador.
+Para conferir as docas sem a missão, rode `docker exec -it isac-sim /ros_entrypoint.sh bash missao/testar_docas.sh missao/config/maze.yaml 3`. São ciclos de undock → aproximação → dock nos três, com tempos. O mesmo script serve no laboratório, com um robô por vez.
 
-O registro na tela também vai para `logs/missao-rodada-<data>.log`. Se a preparação falhar com `Aborting bringup` no terminal A, use a [recuperação do Nav2](simulacao.md#ensaio-registrado-com-três-robôs) e repita o terminal B.
-
-Para rodar as peças separadas, use `bash missao/preparar.sh missao/config/maze.yaml`, `python3 missao/percepcao_simulada.py missao/config/maze.yaml --gazebo --ros-args -p use_sim_time:=true` e `python3 missao/coordenador.py missao/config/maze.yaml --pedido '…' --ros-args -p use_sim_time:=true`, cada um num shell do container.
-
-O coordenador calcula as distâncias pelo mapa antes de começar, cerca de 25 s no `maze`. Opções, depois do pedido: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
-
-No RViz, a camada **Missão** mostra os pontos ainda não visitados em azul e os visitados em cinza. Os objetos aparecem em amarelo (localizado), laranja (em confirmação) ou verde (concluído). Há também a fase de cada robô e o tempo restante. A rodada termina sozinha quando os três acoplam. A última linha mostra `FIM valido=…` com os objetos concluídos.
-
-Para guardar uma imagem das janelas, rode no container `python3 scripts/capturar_janela.py RViz logs/rviz.png`, ou `Gazebo` no lugar de `RViz`. A captura do Gazebo pode sair com a cena 3D preta, porque o X11 não copia a área OpenGL. Para o vídeo, use a captura do Ubuntu: tecla Print Screen, modo de gravação de tela, e selecione a tela inteira com Gazebo e RViz lado a lado.
-
-O prazo de 600 s conta no relógio da simulação. No notebook, com três robôs, a simulação roda a 0,15–0,25× o tempo real, e uma rodada inteira leva de 40 a 60 min de parede. Para um teste rápido, use `--limite 240`.
+Para guardar uma imagem do RViz: `docker exec isac-sim python3 /work/scripts/capturar_janela.py RViz /work/logs/rviz.png`. A captura do Gazebo sai com a cena 3D preta, porque o X11 não copia a área OpenGL. Para o vídeo, use a gravação de tela do Ubuntu (tecla Print Screen).
 
 ### Conferir o resultado
 
@@ -101,7 +81,7 @@ docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD
 
 ## Comparar estratégias e parâmetros sem Gazebo
 
-Cada rodada no Gazebo leva de 20 a 60 min de parede no notebook. O avaliador roda o mesmo ciclo de decisão com uma cinemática simples: os robôs andam pelo caminho mais curto do mapa a velocidade fixa e veem um alvo ao alcance, no campo de visão e com visada. Os alvos são sorteados por cenário. Serve para comparar escolhas antes de confirmar a melhor no Gazebo.
+Cada rodada no Gazebo leva cerca de 8 min de parede no notebook na configuração rápida. O avaliador roda o mesmo ciclo de decisão com uma cinemática simples: os robôs andam pelo caminho mais curto do mapa a velocidade fixa e veem um alvo ao alcance, no campo de visão e com visada. Os alvos são sorteados por cenário. Serve para comparar escolhas antes de confirmar a melhor no Gazebo.
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work \
@@ -146,41 +126,54 @@ Com `enable_thinking: false` no pedido, o Qwen3.5-4B acertou os dois casos que o
 
 ## Ensaio da versão reorganizada em 30/11/2026, à tarde
 
-Commit `9d16c83`, imagem `sha256:a24d4495754b`, estratégia `gulosa` com distâncias pelo mapa e Qwen3.5-4B, pelo `rodada_sim.sh`. Registro em `logs/marco-rodada-terminal.log` e `logs/missao-20261130-192137.jsonl`. Captura do RViz em `logs/marco-rviz-pausa.png`.
+Estratégia `gulosa` com distâncias pelo mapa e Qwen3.5-4B. Concluiu 3 de 4 objetos aos 116,5 s. A verificação da caixa estava em andamento quando o Wi-Fi do notebook caiu e o Gazebo perdeu as pontes com o ROS, aos 256 s (E1). Rodada interrompida. Registro em `logs/marco-rodada-terminal.log`.
 
-| Momento | O que aconteceu |
+## Rodada válida em 30/11/2026, à noite
+
+Commit-base `2844ea7` mais as correções desta seção, imagem `sha256:a3cf7276f413`, `./scripts/subir.sh --lidar-hz 10 --create3-hz 10` e `./scripts/rodada.sh '…'`. Registro em `logs/rapida2-terminal.log` e `logs/missao-20261130-211233.jsonl`.
+
+| Momento (s simulados) | O que aconteceu |
 | --- | --- |
-| 1ª tentativa | Parou na preparação. O serviço de pose inicial do `robot2` não respondeu em 20 s, logo depois de o AMCL ficar ativo. **Corrigido:** o `preparar.sh` agora tenta três vezes. Na 2ª tentativa, a preparação passou nos três |
-| 0–117 s | A LLM escolheu os 4 alvos. Cone (por `robot3`, confirmado por `robot2` a 0,12 m), mochila (por `robot1`, confirmada por `robot3` a 0,18 m) e garrafa (por `robot3`, confirmada por `robot1` a 0,07 m). **3 de 4 concluídos aos 116,5 s**, contra 139,8 s na versão anterior |
-| 161 s | Caixa localizada por `robot3`. `robot1` foi mandado confirmar no mesmo instante, saindo do extremo sul, a cerca de 9 m. Estimativa de ida: 67 s |
-| 256 s | Ainda a caminho, a 95 s da ordem, quando a simulação parou de mandar dados ao ROS (ver E1). **Rodada interrompida, sem resultado de validade** |
+| 0–9 | Qwen3.5-4B escolheu os 4 alvos. Os três desacoplaram |
+| 25 → 52 | Cone: localizado por `robot2`, confirmado por `robot3` a 0,10 m |
+| 66 → 96 | Mochila: localizada por `robot1`, confirmada por `robot3` a 0,02 m |
+| 317 → 337 | Garrafa: localizada por `robot1`, confirmada por `robot3` a 0,12 m |
+| 396 → 398 | Caixa: localizada por `robot3`, confirmada por `robot2` a 0,24 m. Os três voltam |
+| 430–476 | Fila de docas: `robot3` acopla, `robot1` espera 8 s e acopla, depois `robot2` |
+| **475,6** | **`FIM valido=True`: 4 de 4 objetos, três acoplados, 124 s de sobra.** Cobertura de 78% |
 
-A rodada confirma, no Gazebo, a preparação com nova tentativa, a interpretação pelo Qwen3.5-4B, a distância pelo mapa e a confirmação cruzada na versão reorganizada. Falta uma rodada inteira até o acoplamento.
+A rodada levou cerca de 8 min de parede. A simulação andou a 85–96% do tempo real, contra 11–26% antes das mudanças nos sensores.
+
+Teste de docas na mesma configuração (`missao/testar_docas.sh`, 3 ciclos nos três robôs ao mesmo tempo): **9/9 acoplados**, com undock em 15 s, aproximação em 11 s e dock em 11–15 s. Registro em `logs/docas-20261130-210620.log`.
+
+| Configuração (três robôs parados, notebook na tomada, perfil performance) | Tempo real |
+| --- | --- |
+| Oficial (sensores a 62 Hz), com janela | 26% |
+| Sem janela do Gazebo | 21% |
+| Sem janela, passo de física 0,006 | 26% |
+| Lidar a 10 Hz | 33% |
+| **Lidar e sensores da Create 3 a 10 Hz** | **96%** |
 
 ## Erros e pontos a melhorar
 
-| # | Problema | Evidência | Situação |
-| --- | --- | --- | --- |
-| E1 | **A simulação depende do Wi-Fi.** O transporte do Gazebo (Ignition) faz descoberta por multicast na interface de rede. Quando o Wi-Fi caiu, as pontes nunca mais receberam relógio nem laser, e o TF envelheceu | Wi-Fi caiu às 16:56:25 e voltou às 16:58:16 (NetworkManager). 198 mil linhas `Exception sending a multicast message: Network is unreachable` em `logs/marco-launch.log` | **Aberto.** Correção a testar: fixar o Ignition no loopback com `IGN_IP=127.0.0.1` no `scripts/sim.sh` e habilitar multicast no `lo` (`sudo ip link set lo multicast on`, que não persiste após reiniciar). Até lá, mantenha a rede estável durante a rodada, ou desligue o Wi-Fi antes de abrir a simulação |
-| E2 | Simulação lenta: 0,11–0,25× o tempo real com três robôs. Uma rodada de 600 s leva 40–60 min | GPU em uso (`radeonsi` carregado no Gazebo e no RViz, ocupação de 92–100%). Carga média 35 em 16 threads, Gazebo com mais de 2 núcleos | **Parcial.** Duas opções acrescentadas ao launch, ainda não testadas: `gazebo_gui:=false` roda só o servidor do Gazebo, liberando a GPU para os lidars, e `passo_fisica:=0.006` dobra o passo da física (o `maze` usa 0,003) pelo serviço oficial `set_physics`. Medir o fator de tempo real com cada uma e conferir uma meta de navegação. Outra saída é rodar no PC do laboratório |
-| E3 | O coordenador consumia 35–46% de um núcleo, disputando CPU com a simulação | `top -H` no processo. `/clock` a 38 Hz, então o custo era do laço, não do relógio | **Corrigido, não testado no Gazebo:** executor próprio em vez de `rclpy.spin_once(node)`, que adicionava e removia o nó a cada mensagem |
-| E4 | A ida do verificador demorou mais que o estimado: mais de 95 s contra 67 s | `robot1` de (-0,6, -7,4) a (7,4, -2,6) | **Investigar** na próxima rodada completa, com `chegou_para_confirmar` no registro. Pode ser trânsito com os outros robôs, recuperações do Nav2 ou a falha de rede já começando. Se repetir, aumente `fator_caminho` ou meça a velocidade por trecho |
-| E5 | A fonte do RViz não desenha acentos ("concluídos" aparecia cortado) | `logs/marco-rviz-teste.png` | **Corrigido:** textos dos marcadores sem acento |
-| E6 | A captura do Gazebo por X11 sai com a cena 3D preta | `logs/marco-gazebo-teste.png` | Limitação da captura. Para o vídeo, use a gravação de tela do Ubuntu (tecla Print Screen) |
-| E7 | `ign service -l` não lista os serviços dentro do container, embora as chamadas diretas funcionem | Criação dos alvos por `/world/maze/create` funcionou na mesma sessão | Sem impacto. Para diagnóstico, chame o serviço direto |
+| # | Problema | Situação |
+| --- | --- | --- |
+| E1 | A simulação dependia do Wi-Fi: o Gazebo (Ignition) faz descoberta por multicast na interface de rede, e uma queda derrubou as pontes | **Corrigido:** a simulação e a LLM rodam na rede Docker `isac`, isolada do Wi-Fi. O modo laboratório continua na rede do notebook. Não foi repetida uma queda real de Wi-Fi para confirmar |
+| E2 | Simulação a 11–26% do tempo real. Uma rodada levava 40–60 min | **Corrigido:** o gargalo eram os 33 sensores renderizados das três Create 3, a 62 Hz cada. Com eles e o lidar a 10 Hz, a simulação chega a 85–96%. Nem a janela do Gazebo nem o passo da física mudaram a velocidade |
+| E3 | O coordenador consumia ~54% de um núcleo | **Parcial:** 37%. O cliente de ação do rclpy assinava o feedback de navegação (~100 Hz por robô) sem usá-lo. O coordenador agora usa só os serviços do protocolo de ação (`missao/coordenador.py`, `AcaoLeve`). Isso também evita ~300 mensagens por segundo no Wi-Fi do laboratório. O restante vem do `/clock` a 262 Hz, que só existe na simulação |
+| E4 | A ida do verificador demorou mais que o estimado (mais de 95 s contra 67 s) | Não se repetiu nas rodadas rápidas. Acompanhar `chegou_para_confirmar` no registro |
+| E5 | O `robot1` não acoplou numa rodada: o primeiro `Dock` terminou cancelado enquanto outros dois robôs acoplavam ao lado. As tentativas seguintes, 0,3 s depois, foram recusadas ("A docking behavior is already running"), e a Create 3 simulada ficou travada | **Corrigido no coordenador:** fila de acoplamento para docas a menos de 2 m, nova tentativa só depois de 5 s, e falhas de busca separadas das tentativas de acoplar. Na rodada válida, a fila funcionou e os três acoplaram. A trava da Create 3 simulada só sai reiniciando a simulação |
+| E6 | O launch derrubava a simulação inteira quando um robô travava na subida (`Aborting bringup` na localização) | **Corrigido:** o launch e o `subir.sh` ativam os nós que faltaram e seguem |
+| E7 | O serviço de pose inicial podia não responder logo após a subida | **Corrigido:** `preparar.sh` tenta três vezes |
+| E8 | A fonte do RViz não desenha acentos | **Corrigido:** marcadores sem acento |
+| E9 | A captura do Gazebo por X11 sai com a cena 3D preta | Limitação da captura. Use a gravação de tela do Ubuntu |
+| E10 | A meta de busca às vezes aborta logo depois de uma confirmação (status 6) | Agora o ponto é descartado na 2ª falha e não afeta as docas. Causa provável: ponto colado a obstáculo ou ao outro robô |
 
 ### Para retomar daqui
 
-1. Corrigir e testar E1 (Ignition no loopback). É o que impede uma rodada longa de terminar com segurança.
-2. Medir E2: subir a frota com `gazebo_gui:=false` e, depois, com `passo_fisica:=0.006`, e medir o fator de tempo real com o comando abaixo. Ficar com a combinação mais rápida em que a meta de navegação e o acoplamento continuam funcionando.
-
-   ```bash
-   a=$(timeout 5 ros2 topic echo /clock --once --field clock.sec | head -1); sleep 60
-   b=$(timeout 5 ros2 topic echo /clock --once --field clock.sec | head -1); echo "fator ≈ $(( (b - a) * 100 / 60 ))%"
-   ```
-
-3. Rodar uma rodada completa com a versão atual (`bash missao/rodada_sim.sh '…'`) e conferir E3 e E4.
-4. Gravar essa rodada com a janela do Gazebo, que precisa de `gazebo_gui:=true`, e fechar o marco.
+1. Gravar uma rodada com `./scripts/subir.sh --lidar-hz 10 --create3-hz 10` e `./scripts/rodada.sh '…'`, com Gazebo e RViz lado a lado, para fechar o marco da semana 1.
+2. Repetir a rodada algumas vezes (os alvos estão sempre nas mesmas posições no `maze.yaml`; mude as posições na seção `simulacao`) para medir a taxa de rodadas válidas.
+3. No laboratório: [rede e docas da frota](rede-frota.md), com `missao/testar_docas.sh` para medir as docas de cada robô.
 
 ## Passar para o laboratório
 
