@@ -43,6 +43,13 @@ Visualization Manager:
         Value: /robot3/amcl_pose
         Reliability Policy: Reliable
         Durability Policy: Transient Local
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Missão (pontos, objetos, tempo)
+      Enabled: true
+      Topic:
+        Value: /missao/marcadores
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
   Tools:
     - Class: rviz_default_plugins/MoveCamera
     - Class: rviz_default_plugins/SetInitialPose

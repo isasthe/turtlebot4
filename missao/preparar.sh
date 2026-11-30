@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Informa a pose de cada robô acoplado ao AMCL e confirma o Nav2 ativo.
+# Uso, no container: bash missao/preparar.sh missao/config/maze.yaml
+# Serve para simulação e laboratório: com o robô na doca, a pose é a da doca.
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+config=${1:?Informe a configuração da missão, por exemplo missao/config/maze.yaml}
+cov='[0.05,0,0,0,0,0, 0,0.05,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0.05]'
+
+mapfile -t robos < <(python3 - "$config" <<'PY'
+import sys
+from math import cos, sin, radians
+sys.path.insert(0, '.')
+from missao.config import carregar_config
+for r in carregar_config(sys.argv[1]).robos:
+    x, y, yaw = r.doca
+    print(r.nome, x, y, sin(radians(yaw) / 2), cos(radians(yaw) / 2))
+PY
+)
+
+for linha in "${robos[@]}"; do
+  read -r robo x y z w <<< "$linha"
+  if [[ -n ${IGN_PARTITION:-} ]]; then
+    python3 sim/esperar_robo.py "$robo"
+  fi
+  acoplado=$(timeout 12 ros2 topic echo "/$robo/dock_status" --once --field is_docked \
+    --qos-reliability best_effort | head -1)
+  if [[ ${acoplado,,} != true ]]; then
+    echo "$robo não está acoplado. Leve-o à doca antes de iniciar a missão." >&2
+    exit 1
+  fi
+  timeout 20 ros2 service call "/$robo/set_initial_pose" nav2_msgs/srv/SetInitialPose \
+    "{pose: {header: {frame_id: map}, pose: {pose: {position: {x: $x, y: $y}, orientation: {z: $z, w: $w}}, covariance: $cov}}}" \
+    > /dev/null || { echo "Sem resposta à pose inicial de $robo." >&2; exit 1; }
+  echo "$robo acoplado, pose inicial em ($x, $y)."
+done
+
+for linha in "${robos[@]}"; do
+  read -r robo _ <<< "$linha"
+  python3 sim/retomar_nav2.py "$robo" navegacao > /dev/null
+  echo "$robo com Nav2 ativo."
+done
+echo "Frota pronta para a missão."

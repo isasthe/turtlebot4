@@ -1,0 +1,62 @@
+"""Configuração da missão: um YAML por ambiente (maze, laboratório)."""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+
+@dataclass
+class Robo:
+    nome: str
+    doca: tuple            # (x, y, yaw em graus) no referencial map, com o robô acoplado
+    aproximacao: float     # distância da pose de aproximação até a doca, em metros
+
+
+@dataclass
+class Config:
+    origem: Path
+    mapa: str
+    pontos: str
+    robos: list
+    tempo: dict
+    confirmacao: dict
+    percepcao: dict
+    geracao: dict
+    catalogo: dict                       # id -> descrição em português
+    simulacao: dict = field(default_factory=dict)
+
+    def areas(self):
+        dados = yaml.safe_load(Path(self.pontos).read_text())
+        return {nome: [tuple(p) for p in area['pontos']] for nome, area in dados['areas'].items()}
+
+
+def _resolver(base, caminho):
+    caminho = Path(caminho)
+    return str(caminho if caminho.is_absolute() else (base / caminho).resolve())
+
+
+def carregar_config(caminho, aceitar_provisorio=False):
+    caminho = Path(caminho).resolve()
+    dados = yaml.safe_load(caminho.read_text())
+    base = caminho.parent
+    provisorias = [r['nome'] for r in dados['robos'] if r.get('provisorio')]
+    if provisorias and not aceitar_provisorio:
+        raise ValueError(f'Docas provisórias em {caminho.name}: {", ".join(provisorias)}. '
+                         'Meça a pose de cada robô acoplado antes de rodar a missão.')
+    robos = [Robo(r['nome'], tuple(float(v) for v in r['doca']), float(r.get('aproximacao', 0.6)))
+             for r in dados['robos']]
+    if len({r.nome for r in robos}) != len(robos):
+        raise ValueError('Nomes de robôs repetidos na configuração')
+    return Config(
+        origem=caminho,
+        mapa=_resolver(base, dados['mapa']),
+        pontos=_resolver(base, dados['pontos']),
+        robos=robos,
+        tempo=dados['tempo'],
+        confirmacao=dados['confirmacao'],
+        percepcao=dados['percepcao'],
+        geracao=dados['geracao'],
+        catalogo={str(k): str(v) for k, v in dados['catalogo'].items()},
+        simulacao=dados.get('simulacao') or {},
+    )

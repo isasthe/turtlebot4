@@ -1,0 +1,97 @@
+"""LLM central: interpreta o pedido e prioriza áreas de busca.
+
+Usa o llama-server local (scripts/llm.sh) com saída presa a um esquema JSON.
+Toda resposta é validada aqui. Se a LLM falhar, a missão segue com a regra
+determinística e registra o motivo. A LLM não comanda movimento nem prazo.
+"""
+
+import json
+import re
+import unicodedata
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+URL = 'http://127.0.0.1:8080/v1/chat/completions'
+
+
+def _normalizar(texto):
+    texto = unicodedata.normalize('NFKD', texto.casefold())
+    return ''.join(c for c in texto if not unicodedata.combining(c))
+
+
+def _chamar(sistema, usuario, esquema, url=URL, tempo=30):
+    dados = {
+        'model': 'isac', 'temperature': 0, 'max_tokens': 200,
+        'messages': [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': usuario}],
+        'response_format': {'type': 'json_schema', 'schema': esquema},
+    }
+    pedido = Request(url, json.dumps(dados).encode(), {'Content-Type': 'application/json'})
+    with urlopen(pedido, timeout=tempo) as resposta:
+        return json.loads(json.load(resposta)['choices'][0]['message']['content'])
+
+
+def apoiado(texto, ident, descricao):
+    """O pedido cita o id ou alguma palavra de 4+ letras da descrição do objeto."""
+    frase = set(re.findall(r'\w+', _normalizar(texto)))
+    palavras = {ident} | {p for p in re.findall(r'\w+', _normalizar(descricao)) if len(p) >= 4}
+    return any(p in frase or p + 's' in frase for p in palavras)
+
+
+def alvos_por_palavras(texto, catalogo):
+    """Regra determinística: um objeto entra se o nome ou a descrição aparecem no pedido."""
+    frase = _normalizar(texto)
+    escolhidos = []
+    for ident, descricao in catalogo.items():
+        nucleo = _normalizar(descricao).split()[0]
+        if re.search(rf'\b({re.escape(_normalizar(ident))}|{re.escape(nucleo)})s?\b', frase):
+            escolhidos.append(ident)
+    return escolhidos[:4]
+
+
+def interpretar_pedido(texto, catalogo, url=URL):
+    """Devolve (ids dos alvos, origem). Origem é 'llm' ou 'regra: <motivo>'."""
+    ids = list(catalogo)
+    sistema = (
+        'Você converte o pedido de busca em uma lista de objetos do catálogo. '
+        'Catálogo (id: descrição): ' + '; '.join(f'{k}: {v}' for k, v in catalogo.items()) + '. '
+        'Inclua só objetos pedidos, no máximo 4, sem repetir. Se nenhum for pedido, lista vazia. '
+        'Retorne JSON com a chave alvos.'
+    )
+    esquema = {'type': 'object', 'required': ['alvos'], 'additionalProperties': False,
+               'properties': {'alvos': {'type': 'array', 'maxItems': 4,
+                                        'items': {'type': 'string', 'enum': ids}}}}
+    try:
+        saida = _chamar(sistema, texto, esquema, url)
+        alvos = saida['alvos']
+        if not isinstance(alvos, list) or any(a not in catalogo for a in alvos):
+            raise ValueError('id fora do catálogo')
+        alvos = list(dict.fromkeys(alvos))[:4]
+        # Um modelo pequeno tende a escolher algo mesmo sem pedido. Descarte o que o texto não cita.
+        sem_apoio = [a for a in alvos if not apoiado(texto, a, catalogo[a])]
+        alvos = [a for a in alvos if a not in sem_apoio]
+        if not alvos:
+            raise ValueError(f'nenhum alvo citado no pedido (LLM sugeriu {sem_apoio})')
+        return alvos, 'llm'
+    except (URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as erro:
+        return alvos_por_palavras(texto, catalogo), f'regra: {erro}'
+
+
+def priorizar_areas(pedido, areas, situacao, url=URL):
+    """Ordena as áreas de busca. `areas` é {nome: texto curto}; devolve lista ou levanta erro."""
+    nomes = list(areas)
+    sistema = (
+        'Você coordena três robôs que buscam objetos num mapa conhecido. '
+        'Ordene as áreas da mais para a menos promissora, considerando o pedido, '
+        'o que já foi visitado e onde os robôs estão. Use cada nome uma vez. '
+        'Retorne JSON com as chaves ordem e motivo (uma frase).'
+    )
+    usuario = json.dumps({'pedido': pedido, 'areas': areas, 'situacao': situacao}, ensure_ascii=False)
+    esquema = {'type': 'object', 'required': ['ordem', 'motivo'], 'additionalProperties': False,
+               'properties': {'ordem': {'type': 'array', 'minItems': 1, 'maxItems': len(nomes),
+                                        'items': {'type': 'string', 'enum': nomes}},
+                              'motivo': {'type': 'string', 'maxLength': 200}}}
+    saida = _chamar(sistema, usuario, esquema, url)
+    ordem = list(dict.fromkeys(a for a in saida['ordem'] if a in areas))
+    if not ordem:
+        raise ValueError('ordem vazia')
+    return ordem, str(saida['motivo'])[:200]

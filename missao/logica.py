@@ -1,0 +1,245 @@
+"""Decisões da missão, sem ROS: alocação, confirmação cruzada e prazo de retorno.
+
+O coordenador ROS chama estes métodos com o relógio ROS e executa as tarefas
+devolvidas. Assim a mesma lógica vale para simulação e robôs físicos, e pode
+ser testada com pytest.
+"""
+
+from dataclasses import dataclass, field
+from math import atan2, cos, degrees, hypot, radians, sin
+
+# Estados de um objeto, na ordem do enunciado.
+NAO_ENCONTRADO = 'nao_encontrado'
+LOCALIZADO = 'localizado'
+EM_CONFIRMACAO = 'em_confirmacao'
+CONCLUIDO = 'concluido'
+
+# Fases de um robô.
+NA_DOCA = 'na_doca'
+SAINDO = 'saindo'
+LIVRE = 'livre'
+BUSCANDO = 'buscando'
+CONFIRMANDO = 'confirmando'
+RETORNANDO = 'retornando'
+ACOPLANDO = 'acoplando'
+ACOPLADO = 'acoplado'
+FALHA = 'falha'
+
+
+@dataclass
+class Ponto:
+    indice: int
+    area: str
+    x: float
+    y: float
+    yaw: float
+    visitado: bool = False
+    reservado: str = None
+
+
+@dataclass
+class Objeto:
+    id: str
+    descricao: str
+    estado: str = NAO_ENCONTRADO
+    relato: dict = None          # robo, x, y, t do primeiro achado
+    verificador: str = None
+    confirmacao: dict = None
+    tentativas: int = 0
+
+
+@dataclass
+class Tarefa:
+    tipo: str                    # BUSCAR, CONFIRMAR, RETORNAR
+    x: float
+    y: float
+    yaw: float
+    ponto: int = None
+    objeto: str = None
+    inicio: float = 0.0
+
+
+@dataclass
+class EstadoRobo:
+    nome: str
+    doca: tuple
+    aproximacao: tuple
+    fase: str = NA_DOCA
+    pose: tuple = None           # (x, y, yaw em graus)
+    tarefa: Tarefa = None
+    falhas: int = 0
+
+
+@dataclass
+class Missao:
+    robos: dict
+    pontos: list
+    objetos: dict
+    tempo: dict
+    tolerancia: float
+    alcance: float
+    inicio: float = None
+    prioridade: list = field(default_factory=list)   # áreas preferidas, em ordem
+    eventos: list = field(default_factory=list)
+    visibilidade: object = None   # função (a, b) -> bool; None aceita qualquer ponto
+
+    # ---------- construção ----------
+
+    @classmethod
+    def criar(cls, cfg, areas, alvos, visibilidade=None):
+        robos = {}
+        for r in cfg.robos:
+            x, y, yaw = r.doca
+            ax = x - r.aproximacao * cos(radians(yaw))
+            ay = y - r.aproximacao * sin(radians(yaw))
+            robos[r.nome] = EstadoRobo(r.nome, r.doca, (ax, ay, yaw), pose=r.doca)
+        pontos = [Ponto(i, area, *p) for i, (area, p) in
+                  enumerate((a, p) for a, lista in areas.items() for p in lista)]
+        objetos = {a: Objeto(a, cfg.catalogo[a]) for a in alvos}
+        return cls(robos, pontos, objetos, dict(cfg.tempo),
+                   float(cfg.confirmacao['tolerancia']), float(cfg.percepcao['alcance']),
+                   visibilidade=visibilidade)
+
+    def registrar(self, agora, tipo, **dados):
+        evento = {'t': round(agora - (self.inicio or agora), 2), 'evento': tipo, **dados}
+        self.eventos.append(evento)
+        return evento
+
+    # ---------- tempo ----------
+
+    def restante(self, agora):
+        return self.tempo['limite'] - (agora - self.inicio)
+
+    def estimar(self, a, b):
+        """Segundos de navegação entre dois pontos (x, y)."""
+        return hypot(b[0] - a[0], b[1] - a[1]) * self.tempo['fator_caminho'] / self.tempo['velocidade']
+
+    def custo_retorno(self, robo, de=None):
+        r = self.robos[robo]
+        return self.estimar(de or r.pose, r.aproximacao) + self.tempo['acoplar']
+
+    def cabe(self, robo, destino, agora):
+        """A tarefa até `destino` e a volta à doca cabem no tempo restante, com margem."""
+        r = self.robos[robo]
+        gasto = self.estimar(r.pose, destino) + self.custo_retorno(robo, destino)
+        return gasto + self.tempo['margem'] <= self.restante(agora)
+
+    def precisa_voltar(self, robo, agora):
+        return self.custo_retorno(robo) + self.tempo['margem'] >= self.restante(agora)
+
+    # ---------- alocação ----------
+
+    def proxima_busca(self, robo, agora):
+        """Ponto de observação de menor custo que ainda cabe no prazo, ou None."""
+        r = self.robos[robo]
+        outros = [o.tarefa for o in self.robos.values() if o.nome != robo and o.tarefa]
+        melhor, custo_melhor = None, None
+        for p in self.pontos:
+            if p.visitado or p.reservado:
+                continue
+            custo = self.estimar(r.pose, (p.x, p.y))
+            # Afastar dos destinos dos outros robôs reduz cobertura repetida.
+            for t in outros:
+                d = hypot(p.x - t.x, p.y - t.y)
+                if d < 2 * self.alcance:
+                    custo += (2 * self.alcance - d) * 10
+            if p.area in self.prioridade:
+                custo *= 0.5 + 0.1 * self.prioridade.index(p.area)
+            if custo_melhor is None or custo < custo_melhor:
+                if self.cabe(robo, (p.x, p.y), agora):
+                    melhor, custo_melhor = p, custo
+        if melhor is None:
+            return None
+        melhor.reservado = robo
+        return Tarefa('BUSCAR', melhor.x, melhor.y, melhor.yaw, ponto=melhor.indice, inicio=agora)
+
+    def atualizar_pose(self, robo, x, y, yaw):
+        self.robos[robo].pose = (x, y, yaw)
+        # Passar perto de um ponto também cobre a vista dele.
+        for p in self.pontos:
+            if not p.visitado and hypot(p.x - x, p.y - y) < 0.5:
+                p.visitado = True
+
+    def liberar_ponto(self, tarefa, visitado):
+        if tarefa and tarefa.ponto is not None:
+            p = self.pontos[tarefa.ponto]
+            p.reservado = None
+            p.visitado = p.visitado or visitado
+
+    # ---------- observações e confirmação ----------
+
+    def observar(self, robo, objeto, x, y, agora):
+        """Processa uma observação. Devolve o evento gerado, ou None se ignorada."""
+        alvo = self.objetos.get(objeto)
+        if alvo is None or alvo.estado == CONCLUIDO:
+            return None
+        if alvo.estado == NAO_ENCONTRADO:
+            alvo.estado = LOCALIZADO
+            alvo.relato = {'robo': robo, 'x': x, 'y': y, 't': agora}
+            return self.registrar(agora, 'localizado', objeto=objeto, robo=robo, x=round(x, 2), y=round(y, 2))
+        if robo == alvo.relato['robo']:
+            return None
+        distancia = hypot(x - alvo.relato['x'], y - alvo.relato['y'])
+        if distancia > self.tolerancia:
+            return self.registrar(agora, 'divergente', objeto=objeto, robo=robo, distancia=round(distancia, 2))
+        alvo.estado = CONCLUIDO
+        alvo.confirmacao = {'robo': robo, 'x': x, 'y': y, 't': agora}
+        return self.registrar(agora, 'concluido', objeto=objeto, robo=robo, distancia=round(distancia, 2),
+                              relato=alvo.relato['robo'])
+
+    def pose_de_verificacao(self, alvo, robo):
+        """Ponto de observação ao alcance e com visada para o alvo, mais perto do verificador."""
+        ox, oy = alvo.relato['x'], alvo.relato['y']
+        r = self.robos[robo]
+        candidatos = []
+        for p in self.pontos:
+            d = hypot(p.x - ox, p.y - oy)
+            if 0.5 <= d <= 0.8 * self.alcance and (self.visibilidade is None or
+                                                   self.visibilidade((p.x, p.y), (ox, oy))):
+                candidatos.append((self.estimar(r.pose, (p.x, p.y)), p))
+        if candidatos:
+            p = min(candidatos, key=lambda c: c[0])[1]
+            x, y = p.x, p.y
+        else:
+            # Sem ponto adequado: recuar 1 m na direção do verificador.
+            ang = atan2(r.pose[1] - oy, r.pose[0] - ox)
+            x, y = ox + cos(ang), oy + sin(ang)
+        return x, y, degrees(atan2(oy - y, ox - x))
+
+    def escolher_verificador(self, objeto, agora):
+        """Robô diferente do que relatou, disponível e com tempo para ir e voltar."""
+        alvo = self.objetos[objeto]
+        opcoes = []
+        for r in self.robos.values():
+            if r.nome == alvo.relato['robo'] or r.fase not in (LIVRE, BUSCANDO):
+                continue
+            x, y, yaw = self.pose_de_verificacao(alvo, r.nome)
+            if self.cabe(r.nome, (x, y), agora):
+                opcoes.append((self.estimar(r.pose, (x, y)), r.nome, (x, y, yaw)))
+        if not opcoes:
+            return None
+        _, nome, (x, y, yaw) = min(opcoes)
+        alvo.estado, alvo.verificador = EM_CONFIRMACAO, nome
+        alvo.tentativas += 1
+        self.registrar(agora, 'verificacao', objeto=objeto, robo=nome, x=round(x, 2), y=round(y, 2))
+        return nome, Tarefa('CONFIRMAR', x, y, yaw, objeto=objeto, inicio=agora)
+
+    def confirmacao_falhou(self, objeto, agora, motivo):
+        alvo = self.objetos[objeto]
+        if alvo.estado == EM_CONFIRMACAO:
+            alvo.estado, alvo.verificador = LOCALIZADO, None
+            self.registrar(agora, 'reavaliacao', objeto=objeto, motivo=motivo, tentativas=alvo.tentativas)
+
+    # ---------- resumo ----------
+
+    def pendentes(self):
+        return [o for o in self.objetos.values() if o.estado != CONCLUIDO]
+
+    def resumo(self, agora):
+        return {
+            'tempo': round(agora - self.inicio, 1) if self.inicio else 0.0,
+            'restante': round(self.restante(agora), 1) if self.inicio else self.tempo['limite'],
+            'objetos': {o.id: o.estado for o in self.objetos.values()},
+            'robos': {r.nome: r.fase for r in self.robos.values()},
+            'cobertura': round(sum(p.visitado for p in self.pontos) / max(1, len(self.pontos)), 3),
+        }

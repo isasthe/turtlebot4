@@ -1,0 +1,42 @@
+# Missão no laboratório, sobre o mapa original da equipe (mapas/mapa_lab_novo.yaml).
+# Coordenadas no referencial map, em metros; ângulos em graus.
+#
+# ANTES DE RODAR: com cada robô acoplado e localizado, leia a pose em
+# /robotN/amcl_pose e preencha `doca`. Depois apague `provisorio: true`.
+# Enquanto houver doca provisória, o coordenador e o preparar.sh recusam rodar.
+
+mapa: ../../mapas/mapa_lab_novo.yaml
+pontos: lab-pontos.yaml
+
+robos:
+  # "ponto inicial" medido por Roberto (pontos_mapa_lab_novo.md) para robot1.
+  - {nome: robot1, doca: [-0.20, 0.10, 38.5], provisorio: true}
+  - {nome: robot2, doca: [-0.20, 0.10, 38.5], provisorio: true}
+  - {nome: robot3, doca: [-0.20, 0.10, 38.5], provisorio: true}
+
+tempo:
+  limite: 600
+  margem: 60             # maior que no simulador até medir o retorno real
+  velocidade: 0.2        # m/s: medir no roteiro de rede (docs/rede-frota.md)
+  fator_caminho: 1.5
+  acoplar: 40            # s: medir no roteiro de rede
+
+confirmacao:
+  tolerancia: 0.5        # confirmar a regra com o coordenador da disciplina
+
+percepcao:
+  alcance: 2.0           # medir com a câmera real
+  campo_visao: 70
+
+geracao:
+  espacamento: 1.2
+  raio_robo: 0.30
+  areas: 4
+
+catalogo:
+  garrafa: garrafa amarela com tampa preta
+  caixa: caixa vermelha de papelão
+  mochila: mochila azul
+  cone: cone laranja de sinalização
+  bola: bola verde
+  caneca: caneca branca
