@@ -45,10 +45,10 @@ def main():
     parser.add_argument('--saida', help='Grava o resultado em JSON')
     args = parser.parse_args()
     cfg = carregar_config(args.config, aceitar_provisorio=True)
-    with urlopen('http://127.0.0.1:8080/v1/models', timeout=10) as r:
+    with urlopen(llm.BASE + '/v1/models', timeout=10) as r:
         modelo = json.load(r)['data'][0].get('id', '?')
     try:
-        with urlopen('http://127.0.0.1:8080/props', timeout=10) as r:
+        with urlopen(llm.BASE + '/props', timeout=10) as r:
             modelo = Path(json.load(r).get('model_path', modelo)).name
     except OSError:
         pass

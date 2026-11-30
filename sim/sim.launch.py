@@ -5,12 +5,11 @@ from pathlib import Path
 
 from launch import LaunchDescription
 from launch.actions import (
-    DeclareLaunchArgument, EmitEvent, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
+    DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
     RegisterEventHandler, SetEnvironmentVariable, TimerAction,
 )
 from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit, OnProcessStart
-from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -93,7 +92,13 @@ def launch_robots(context):
         def next_on_ready(event, _context, following=next_robot, previous=index):
             if event.returncode == 0:
                 return [following]
-            return [EmitEvent(event=Shutdown(reason=f'robot{previous} não ficou pronto.'))]
+            # Falha conhecida: o gerenciador de localização desiste quando o map_server
+            # demora. Ativa os nós que faltaram e segue; scripts/subir.sh confere todos.
+            recuperar = ExecuteProcess(
+                cmd=[sys.executable, str(Path(__file__).with_name('retomar_nav2.py')),
+                     f'robot{previous}', 'localizacao'],
+                output='screen')
+            return [recuperar, following]
 
         actions.extend([
             RegisterEventHandler(OnProcessExit(target_action=wait, on_exit=next_on_ready)),

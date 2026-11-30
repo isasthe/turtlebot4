@@ -14,7 +14,7 @@ config=${ISAC_MISSAO_CONFIG:-missao/config/maze.yaml}
 export PYTHONDONTWRITEBYTECODE=1
 marca=$(date +%Y%m%d-%H%M%S)
 
-if ! curl -fsS -m 3 http://127.0.0.1:8080/health >/dev/null 2>&1 && [[ " $* " != *' --sem-llm '* ]]; then
+if ! curl -fsS -m 3 "${ISAC_LLM_URL:-http://127.0.0.1:8080}/health" >/dev/null 2>&1 && [[ " $* " != *' --sem-llm '* ]]; then
   echo 'LLM local fora do ar: rode ./scripts/llm.sh no host ou use --sem-llm.' >&2
   exit 1
 fi

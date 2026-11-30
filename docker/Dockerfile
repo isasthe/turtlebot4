@@ -32,6 +32,22 @@ COPY simulacao-frota.patch /tmp/simulacao-frota.patch
 RUN patch --batch --forward -d /opt/ros/humble/share -p1 -i /tmp/simulacao-frota.patch \
     && rm /tmp/simulacao-frota.patch
 
+# Lidar simulado: o modelo oficial usa 62 Hz; o RPLIDAR A1 real gira a 5,5-10 Hz.
+# ISAC_LIDAR_HZ escolhe a taxa na simulação; sem a variável, fica o valor oficial.
+RUN sed -i 's/update_rate="62.0"/update_rate="$(optenv ISAC_LIDAR_HZ 62.0)"/' \
+        /opt/ros/humble/share/turtlebot4_description/urdf/sensors/rplidar.urdf.xacro \
+    && grep -q 'optenv ISAC_LIDAR_HZ' \
+        /opt/ros/humble/share/turtlebot4_description/urdf/sensors/rplidar.urdf.xacro
+
+# A Create 3 simula 4 sensores de desnível e 7 de intensidade infravermelha como
+# lasers renderizados a 62 Hz: 33 sensores na frota, o maior custo da simulação.
+# ISAC_CREATE3_HZ reduz essa taxa; sem a variável, fica o valor oficial.
+RUN cd /opt/ros/humble/share/irobot_create_description/urdf/sensors \
+    && sed -i 's/update_rate="${update_rate}"/update_rate="$(optenv ISAC_CREATE3_HZ ${update_rate})"/' \
+        cliff_sensor.urdf.xacro ir_intensity.urdf.xacro \
+    && grep -q 'optenv ISAC_CREATE3_HZ' cliff_sensor.urdf.xacro \
+    && grep -q 'optenv ISAC_CREATE3_HZ' ir_intensity.urdf.xacro
+
 # Match the host user's file ownership without an anonymous UID in the shell.
 ARG HOST_UID=1000
 ARG HOST_GID=1000

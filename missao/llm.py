@@ -6,12 +6,15 @@ determinística e registra o motivo. A LLM não comanda movimento nem prazo.
 """
 
 import json
+import os
 import re
 import unicodedata
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-URL = 'http://127.0.0.1:8080/v1/chat/completions'
+# No host: 127.0.0.1:8080. No container da simulação, sim.sh define http://isac-llm:8080.
+BASE = os.environ.get('ISAC_LLM_URL', 'http://127.0.0.1:8080').rstrip('/')
+URL = BASE + '/v1/chat/completions'
 
 
 def _normalizar(texto):

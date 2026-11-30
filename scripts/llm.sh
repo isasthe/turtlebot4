@@ -12,7 +12,10 @@ threads=${ISAC_LLM_THREADS:-4}
 visao=(--no-mmproj)
 if [[ ${ISAC_LLM_VISAO:-0} == 1 ]]; then visao=(); fi
 
-exec docker run --rm --name isac-llm \
+# Na rede isac, a simulação chega ao servidor por http://isac-llm:8080.
+docker network inspect isac >/dev/null 2>&1 || docker network create isac >/dev/null
+modo=(); if [[ ${ISAC_DESTACADO:-0} == 1 ]]; then modo=(-d); fi
+exec docker run --rm "${modo[@]}" --name isac-llm --network isac \
   -p 127.0.0.1:8080:8080 -e LLAMA_CACHE=/models \
   -v isac-llama-cache:/models \
   ghcr.io/ggml-org/llama.cpp@sha256:d69b6baeb6a14f7a40a87154ab98dd76bf043656321c533121d6bd6e9f515cf3 \

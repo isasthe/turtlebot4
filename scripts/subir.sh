@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Sobe a frota simulada em segundo plano e espera os três robôs prontos.
+# Uso: ./scripts/subir.sh [--lidar-hz 10] [--create3-hz 10] [--sem-janela] [--passo 0.006] [--sem-llm]
+#   --lidar-hz N  taxa do lidar simulado (oficial 62 Hz; o RPLIDAR A1 real gira a 5,5-10 Hz)
+#   --create3-hz N  taxa dos sensores de desnível e infravermelho da base (oficial 62 Hz)
+#   --sem-janela  Gazebo só com o servidor (mais rápido; o RViz continua)
+#   --passo S     passo da física em segundos (o maze usa 0.003)
+#   --sem-llm     não sobe o servidor da LLM
+# Depois: ./scripts/rodada.sh 'pedido'  ·  ./scripts/estado.sh  ·  ./scripts/descer.sh
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+gui=true passo='' llm=1 lidar='' create3=''
+while (($#)); do
+  case $1 in
+    --sem-janela) gui=false ;;
+    --passo) passo=${2:?Informe o passo em segundos}; shift ;;
+    --sem-llm) llm=0 ;;
+    --lidar-hz) lidar=${2:?Informe a taxa em Hz}; shift ;;
+    --create3-hz) create3=${2:?Informe a taxa em Hz}; shift ;;
+    *) echo "Opção desconhecida: $1" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+if docker ps --format '{{.Names}}' | grep -qx isac-sim; then
+  echo 'A simulação já está no ar. Use ./scripts/descer.sh antes de subir de novo.' >&2
+  exit 1
+fi
+if ((llm)) && ! docker ps --format '{{.Names}}' | grep -qx isac-llm; then
+  echo '[1/3] LLM local...'
+  ISAC_DESTACADO=1 ./scripts/llm.sh >/dev/null
+fi
+
+marca=$(date +%Y%m%d-%H%M%S)
+log=logs/sim-$marca.log
+echo "[2/3] Gazebo e frota (janela do Gazebo: $gui${passo:+, passo $passo s}${lidar:+, lidar $lidar Hz}${create3:+, Create 3 $create3 Hz}). Log: $log"
+ISAC_LIDAR_HZ=$lidar ISAC_CREATE3_HZ=$create3 ISAC_DESTACADO=1 ./scripts/sim.sh bash -c "ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 \
+  model:=lite cameras:=false x2:=0.6 y2:=-0.75 x3:=1.7 y3:=0.2 gazebo_gui:=$gui \
+  ${passo:+passo_fisica:=$passo} > /work/$log 2>&1" >/dev/null
+
+echo '[3/3] Esperando os três robôs (AMCL e rodas ativos)...'
+pronto() { docker exec isac-sim /ros_entrypoint.sh python3 /work/sim/esperar_robo.py "$1" 2>/dev/null; }
+for robo in robot1 robot2 robot3; do
+  if pronto "$robo"; then continue; fi
+  # Falha conhecida: o gerenciador de localização desiste ('Aborting bringup') quando
+  # o map_server demora. Ativa os nós que faltaram, como na recuperação documentada.
+  echo "$robo sem localização ativa; ativando os nós que faltaram..."
+  if docker exec isac-sim /ros_entrypoint.sh python3 /work/sim/retomar_nav2.py "$robo" localizacao \
+      && pronto "$robo"; then
+    continue
+  fi
+  echo "FALHA: $robo não ficou pronto. Veja $log (procure 'Aborting bringup')." >&2
+  exit 1
+done
+if ((llm)); then
+  for _ in $(seq 120); do curl -fsS -m 2 http://127.0.0.1:8080/health >/dev/null 2>&1 && break; sleep 2; done
+  curl -fsS -m 2 http://127.0.0.1:8080/health >/dev/null 2>&1 && echo 'LLM no ar.' || echo 'LLM ainda carregando; ./scripts/estado.sh mostra quando ficar pronta.'
+fi
+echo "PRONTO. Próximo passo: ./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'"

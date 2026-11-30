@@ -6,9 +6,15 @@ cd "$repo"
 
 image=isac-tb4:humble
 container=isac-sim
-ros_env=(-e "ROS_DOMAIN_ID=${ISAC_SIM_DOMAIN_ID:-42}" -e ROS_LOCALHOST_ONLY=0
+# A simulação usa uma rede Docker própria: o Gazebo e o ROS falam entre si sem
+# depender do Wi-Fi do notebook (uma queda de rede derrubava as pontes do Gazebo).
+network=(--network isac --hostname isac-sim)
+ros_env=(-e "ISAC_LLM_URL=http://isac-llm:8080" -e "ROS_DOMAIN_ID=${ISAC_SIM_DOMAIN_ID:-42}" -e ROS_LOCALHOST_ONLY=0
   -e "IGN_PARTITION=${ISAC_SIM_PARTITION:-isac_sim}"
   -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e CYCLONEDDS_URI=/work/config/cyclonedds-sim.xml)
+# Taxa do lidar simulado (o padrão oficial é 62 Hz); ver docker/Dockerfile.
+if [[ -n ${ISAC_LIDAR_HZ:-} ]]; then ros_env+=(-e "ISAC_LIDAR_HZ=$ISAC_LIDAR_HZ"); fi
+if [[ -n ${ISAC_CREATE3_HZ:-} ]]; then ros_env+=(-e "ISAC_CREATE3_HZ=$ISAC_CREATE3_HZ"); fi
 # Keep additional shared memory available to the simulation processes.
 sim_options=(--shm-size=512m
   --mount "type=bind,src=$repo/.cache/ignition,dst=/home/isac/.ignition")
@@ -25,6 +31,7 @@ if [[ ${1:-} == --lab ]]; then
     exit 1
   fi
   container=isac-lab
+  network=(--network host)
   ros_env=(-e ISAC_LAB=1 -e "ROS_DOMAIN_ID=$ROS_DOMAIN_ID" -e "TB4_NS=$TB4_NS" -e ROS_LOCALHOST_ONLY=0
     -e RMW_IMPLEMENTATION -e ROS_DISCOVERY_SERVER -e ROS_SUPER_CLIENT)
   sim_options=()
@@ -56,14 +63,21 @@ fi
 
 cookie=$(xauth nlist "$DISPLAY")
 [[ -n "$cookie" ]] || { echo 'Sem cookie X11 para DISPLAY.' >&2; exit 1; }
-isac_xauth=$(mktemp)
-trap 'rm -f "$isac_xauth"' EXIT
-printf '%s\n' "$cookie" | sed 's/^..../ffff/' | xauth -f "$isac_xauth" nmerge -
-
 mkdir -p logs .cache/ignition
+# O cookie fica em .cache para continuar válido com o container destacado.
+isac_xauth=$repo/.cache/$container.xauth
+rm -f "$isac_xauth"
+printf '%s\n' "$cookie" | sed 's/^..../ffff/' | xauth -f "$isac_xauth" nmerge - 2>/dev/null
+
+if [[ ${network[1]} == isac ]] && ! docker network inspect isac >/dev/null 2>&1; then
+  docker network create isac >/dev/null
+fi
+# ISAC_DESTACADO=1 deixa o container rodando em segundo plano, como o up.sh do Vidal.
+modo=(-it)
+if [[ ${ISAC_DESTACADO:-0} == 1 ]]; then modo=(-d); fi
 if (($# == 0)); then set -- bash; fi
-docker run --rm --init -it --name "$container" \
-  --network host \
+docker run --rm --init "${modo[@]}" --name "$container" \
+  "${network[@]}" \
   --user "$(id -u):$(id -g)" \
   "${graphics[@]}" \
   -e DISPLAY -e XAUTHORITY=/tmp/isac.xauth -e QT_X11_NO_MITSHM=1 \
