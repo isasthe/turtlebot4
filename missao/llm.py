@@ -22,6 +22,8 @@ def _normalizar(texto):
 def _chamar(sistema, usuario, esquema, url=URL, tempo=30):
     dados = {
         'model': 'isac', 'temperature': 0, 'max_tokens': 200,
+        # Modelos com raciocínio (Qwen3, Qwen3.5) respondem direto; os demais ignoram.
+        'chat_template_kwargs': {'enable_thinking': False},
         'messages': [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': usuario}],
         'response_format': {'type': 'json_schema', 'schema': esquema},
     }

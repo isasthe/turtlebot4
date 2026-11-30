@@ -41,7 +41,9 @@ pedido em português ─► LLM (catálogo → alvos) ─┐
 
 ## Rodar na simulação
 
-São três terminais no notebook ou no PC, na raiz de Isac. O terminal A fica com o Gazebo e o RViz.
+São dois terminais na raiz de Isac, no notebook ou no PC, mais a LLM no host.
+
+**LLM, no host.** Rode `./scripts/llm.sh` e deixe aberto. Na primeira vez ele baixa o Qwen3.5-4B (cerca de 2,7 GB). Está pronto quando `curl -fsS http://127.0.0.1:8080/health` responde `{"status":"ok"}`. Para rodar sem LLM, pule este passo e use `--sem-llm` no terminal B.
 
 **Terminal A.** Abra a frota. Os robôs nascem acoplados nas docas definidas na configuração.
 
@@ -55,28 +57,29 @@ ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 model:=lite cameras:=fa
   x2:=0.6 y2:=-0.75 x3:=1.7 y3:=0.2 2>&1 | tee "logs/missao-launch-$(date +%Y%m%d-%H%M%S).log"
 ```
 
-**Terminal B.** Entre no container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Prepare a frota e inicie a percepção simulada:
+Espere o Gazebo e o RViz abrirem, com os três robôs nas docas.
+
+**Terminal B.** Entre no container com `docker exec -it isac-sim /ros_entrypoint.sh bash` e inicie a rodada:
 
 ```bash
-bash missao/preparar.sh missao/config/maze.yaml
-python3 missao/percepcao_simulada.py missao/config/maze.yaml --gazebo --ros-args -p use_sim_time:=true
+bash missao/rodada_sim.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
 ```
 
-Espere `Frota pronta para a missão` e quatro `Gazebo: alvo_… criado`. Se a preparação falhar com `Aborting bringup` no terminal A, use a [recuperação do Nav2](simulacao.md#ensaio-registrado-com-três-robôs) e repita.
+O script faz quatro coisas, nesta ordem:
+1. Espera cada robô ficar pronto, confere que está acoplado e informa a pose da doca ao AMCL.
+2. Ativa o Nav2 dos três.
+3. Liga a percepção simulada, que coloca quatro cilindros coloridos no Gazebo.
+4. Roda o coordenador.
 
-**Opcional, LLM.** Em outro terminal do host, rode `./scripts/llm.sh` e espere `curl -fsS http://127.0.0.1:8080/health` responder `{"status":"ok"}`. Sem ela, use `--sem-llm` no passo seguinte.
+O registro na tela também vai para `logs/missao-rodada-<data>.log`. Se a preparação falhar com `Aborting bringup` no terminal A, use a [recuperação do Nav2](simulacao.md#ensaio-registrado-com-três-robôs) e repita o terminal B.
 
-**Terminal C.** Entre no container e inicie a rodada:
+Para rodar as peças separadas, use `bash missao/preparar.sh missao/config/maze.yaml`, `python3 missao/percepcao_simulada.py missao/config/maze.yaml --gazebo --ros-args -p use_sim_time:=true` e `python3 missao/coordenador.py missao/config/maze.yaml --pedido '…' --ros-args -p use_sim_time:=true`, cada um num shell do container.
 
-```bash
-python3 missao/coordenador.py missao/config/maze.yaml \
-  --pedido 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja' \
-  --ros-args -p use_sim_time:=true
-```
-
-O coordenador calcula as distâncias pelo mapa antes de começar, cerca de 25 s no `maze`. Opções: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
+O coordenador calcula as distâncias pelo mapa antes de começar, cerca de 25 s no `maze`. Opções, depois do pedido: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
 
 No RViz, a camada **Missão** mostra os pontos ainda não visitados em azul e os visitados em cinza. Os objetos aparecem em amarelo (localizado), laranja (em confirmação) ou verde (concluído). Há também a fase de cada robô e o tempo restante. A rodada termina sozinha quando os três acoplam. A última linha mostra `FIM valido=…` com os objetos concluídos.
+
+Para guardar uma imagem das janelas, rode no container `python3 scripts/capturar_janela.py RViz logs/rviz.png`, ou `Gazebo` no lugar de `RViz`. A captura do Gazebo pode sair com a cena 3D preta, porque o X11 não copia a área OpenGL. Para o vídeo, use a captura do Ubuntu: tecla Print Screen, modo de gravação de tela, e selecione a tela inteira com Gazebo e RViz lado a lado.
 
 O prazo de 600 s conta no relógio da simulação. No notebook, com três robôs, a simulação roda a 0,15–0,25× o tempo real, e uma rodada inteira leva de 40 a 60 min de parede. Para um teste rápido, use `--limite 240`.
 
@@ -134,11 +137,12 @@ As três estratégias devolveram todos os robôs no prazo. `gulosa` e `proxima` 
 | Modelo de LLM | Pedidos corretos | Latência mediana | Ordenação de áreas |
 | --- | --- | --- | --- |
 | Qwen2.5-1.5B-Instruct Q4_K_M (atual) | 8/10 | 1,3 s | 3/3 válidas, mas sempre a ordem inversa A6→A1 com justificativas inventadas |
-| Qwen3.5-4B Q4_K_M (unsloth) | Sem resposta útil: o modelo gastou os 200 tokens raciocinando e não emitiu o JSON. Os 7/10 vieram da regra de palavras | 25 s | Expirou |
+| Qwen3.5-4B Q4_K_M (unsloth), raciocínio desligado — **padrão desde 30/11** | **10/10** | 2,7 s | 3/3 válidas, ordem variada com justificativa coerente |
+| Qwen3.5-4B com raciocínio ligado (1º teste) | Sem resposta: gastou os 200 tokens raciocinando antes do JSON | 25 s | Expirou |
 
 **Ainda não verificado no Gazebo:** depois da rodada completa, o ciclo foi separado em `ciclo.py` e passou a usar distâncias pelo mapa e estratégias selecionáveis. Essa versão passou nos 13 testes e no avaliador, mas ainda não rodou no Gazebo. A próxima rodada no simulador é a prova dela.
 
-O Qwen3.5-4B precisa ser testado de novo com o raciocínio desligado. Ele também lê imagens, o que pode servir à percepção. `logs/llm-qwen2.5-1.5b.json` e `logs/llm-qwen3.5-4b.json`.
+Com `enable_thinking: false` no pedido, o Qwen3.5-4B acertou os dois casos que o modelo anterior errava ("objeto vermelho de papelão e o laranja de sinalização" e "tudo que for azul ou verde"). Sem o projetor de imagem e com duas sessões, o servidor ocupa cerca de 1,6 GB e cabe junto com o Gazebo. O modelo também lê imagens (`ISAC_LLM_VISAO=1`), o que pode servir para conferir recortes da câmera na percepção. `logs/llm-qwen2.5-1.5b.json` e `logs/llm-qwen3.5-4b.json`.
 
 ## Passar para o laboratório
 

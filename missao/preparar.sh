@@ -30,9 +30,19 @@ for linha in "${robos[@]}"; do
     echo "$robo não está acoplado. Leve-o à doca antes de iniciar a missão." >&2
     exit 1
   fi
-  timeout 20 ros2 service call "/$robo/set_initial_pose" nav2_msgs/srv/SetInitialPose \
-    "{pose: {header: {frame_id: map}, pose: {pose: {position: {x: $x, y: $y}, orientation: {z: $z, w: $w}}, covariance: $cov}}}" \
-    > /dev/null || { echo "Sem resposta à pose inicial de $robo." >&2; exit 1; }
+  # Logo após a subida o serviço pode demorar a responder; tente três vezes.
+  for tentativa in 1 2 3; do
+    if timeout 20 ros2 service call "/$robo/set_initial_pose" nav2_msgs/srv/SetInitialPose \
+        "{pose: {header: {frame_id: map}, pose: {pose: {position: {x: $x, y: $y}, orientation: {z: $z, w: $w}}, covariance: $cov}}}" \
+        > /dev/null 2>&1; then
+      break
+    fi
+    if [[ $tentativa == 3 ]]; then
+      echo "Sem resposta à pose inicial de $robo após três tentativas." >&2
+      exit 1
+    fi
+    echo "Pose inicial de $robo sem resposta; nova tentativa."
+  done
   echo "$robo acoplado, pose inicial em ($x, $y)."
 done
 

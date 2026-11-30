@@ -174,7 +174,7 @@ class Ros:
         xs, ys = [p.x for p in m.pontos], [p.y for p in m.pontos]
         marca(40, Marker.TEXT_VIEW_FACING, 0.6, (1.0, 1.0, 1.0), (min(xs) + max(xs)) / 2,
               max(ys) + 1.5, 0.5,
-              f'Restante {max(0, resumo["restante"]):.0f} s | concluídos {concluidos}/{len(m.objetos)}'
+              f'Restante {max(0, resumo["restante"]):.0f} s | concluidos {concluidos}/{len(m.objetos)}'
               f' | cobertura {resumo["cobertura"] * 100:.0f}%')
         self.marcadores.publish(marcas)
 
