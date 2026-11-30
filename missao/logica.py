@@ -43,6 +43,7 @@ class Ponto:
     yaw: float
     visitado: bool = False
     reservado: str = None
+    falhas: int = 0               # metas abortadas; com 2, o ponto é descartado
 
 
 @dataclass
@@ -75,7 +76,10 @@ class EstadoRobo:
     fase: str = NA_DOCA
     pose: tuple = None           # (x, y, yaw em graus)
     tarefa: Tarefa = None
-    falhas: int = 0
+    falhas: int = 0               # tentativas de desacoplar
+    tentativas_acoplar: int = 0
+    pausa_ate: float = 0.0        # não inicia o Dock antes deste instante
+    aguardando_doca: bool = False
 
 
 @dataclass
@@ -209,6 +213,16 @@ class Missao:
             p = self.pontos[tarefa.ponto]
             p.reservado = None
             p.visitado = p.visitado or visitado
+
+    def falhou_ponto(self, tarefa):
+        """Registra uma meta abortada. Devolve True quando o ponto é descartado."""
+        p = self.pontos[tarefa.ponto]
+        p.reservado = None
+        p.falhas += 1
+        if p.falhas >= 2:
+            p.visitado = True     # sai da busca, como inalcançável
+            return True
+        return False
 
     # ---------- observações e confirmação ----------
 

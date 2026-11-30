@@ -1,0 +1,86 @@
+"""Testes do ciclo de decisão com executores falsos (sem ROS)."""
+
+from types import SimpleNamespace
+
+from missao import logica as L
+from missao.ciclo import Ciclo, PAUSA_ACOPLAR
+from missao.config import Robo
+
+
+class Falso:
+    def __init__(self):
+        self.ordens, self.resultado = [], None
+
+    def desacoplar(self):
+        self.ordens.append('desacoplar')
+
+    def acoplar(self):
+        self.ordens.append('acoplar')
+
+    def navegar(self, x, y, yaw):
+        self.ordens.append('navegar')
+
+    def cancelar(self):
+        self.ordens.append('cancelar')
+
+    def colher(self):
+        r, self.resultado = self.resultado, None
+        return r
+
+
+def montar(docas):
+    cfg = SimpleNamespace(
+        robos=[Robo(f'robot{i + 1}', d, 0.6) for i, d in enumerate(docas)],
+        tempo={'limite': 600, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20},
+        confirmacao={'tolerancia': 0.5}, percepcao={'alcance': 2.0},
+        catalogo={'garrafa': 'garrafa amarela'})
+    m = L.Missao.criar(cfg, {'A1': [(5.0, 5.0, 0.0)]}, ['garrafa'])
+    relogio = {'t': 0.0}
+    ex = {nome: Falso() for nome in m.robos}
+    c = Ciclo(m, ex, lambda: relogio['t'], imprimir=False)
+    m.inicio = 0.0
+    for nome in m.robos:
+        c.voltar(nome, 'teste')
+    return m, c, ex, relogio
+
+
+def test_docas_vizinhas_acoplam_uma_por_vez():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    ex['robot2'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    fases = {n: r.fase for n, r in m.robos.items()}
+    assert sorted(fases.values()) == [L.ACOPLANDO, L.RETORNANDO]
+    primeiro = next(n for n, f in fases.items() if f == L.ACOPLANDO)
+    segundo = next(n for n, f in fases.items() if f == L.RETORNANDO)
+    ex[primeiro].resultado = (2, 'acoplar', True, 4)
+    relogio['t'] = 15.0
+    c.passo()
+    assert m.robos[primeiro].fase == L.ACOPLADO
+    assert m.robos[segundo].fase == L.ACOPLANDO
+
+
+def test_docas_afastadas_acoplam_juntas():
+    m, c, ex, _ = montar([(0.0, 0.0, 0.0), (5.0, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    ex['robot2'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert all(r.fase == L.ACOPLANDO for r in m.robos.values())
+
+
+def test_falha_de_acoplar_tenta_de_novo_depois_da_pausa():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    ex['robot1'].resultado = (2, 'acoplar', False, 5)
+    relogio['t'] = 20.0
+    c.passo()
+    assert m.robos['robot1'].fase == L.RETORNANDO
+    ex['robot1'].resultado = (3, 'navegar', True, 4)
+    relogio['t'] = 21.0
+    c.passo()
+    assert m.robos['robot1'].fase == L.RETORNANDO          # ainda na pausa
+    relogio['t'] = 20.0 + PAUSA_ACOPLAR + 0.1
+    c.passo()
+    assert m.robos['robot1'].fase == L.ACOPLANDO
+    assert ex['robot1'].ordens.count('acoplar') == 2

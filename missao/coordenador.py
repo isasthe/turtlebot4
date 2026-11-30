@@ -18,13 +18,15 @@ from datetime import datetime
 from math import atan2, cos, degrees, radians, sin
 from pathlib import Path
 from time import monotonic
+from uuid import uuid4
+
+import numpy as np
 
 import rclpy
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import Point, PoseWithCovarianceStamped
 from irobot_create_msgs.action import Dock, Undock
 from nav2_msgs.action import NavigateToPose
-from rclpy.action import ActionClient
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
@@ -41,43 +43,79 @@ CORES_OBJETO = {L.LOCALIZADO: (1.0, 0.85, 0.0), L.EM_CONFIRMACAO: (1.0, 0.45, 0.
                 L.CONCLUIDO: (0.1, 0.8, 0.2)}
 
 
+class AcaoLeve:
+    """Cliente de ação pelos serviços do protocolo (send_goal, get_result, cancel_goal).
+
+    O ActionClient do rclpy assina o feedback e o status da ação. O bt_navigator
+    publica feedback a ~100 Hz por robô, que o coordenador não usa: eram ~300
+    mensagens/s desserializadas em Python e, no laboratório, tráfego no Wi-Fi.
+    """
+
+    def __init__(self, node, tipo, nome):
+        impl = tipo.Impl
+        self.tipo = tipo
+        self.envio = node.create_client(impl.SendGoalService, f'{nome}/_action/send_goal')
+        self.resultado = node.create_client(impl.GetResultService, f'{nome}/_action/get_result')
+        self.cancelamento = node.create_client(impl.CancelGoalService, f'{nome}/_action/cancel_goal')
+
+    def esperar(self, prazo):
+        return all(c.wait_for_service(timeout_sec=prazo)
+                   for c in (self.envio, self.resultado, self.cancelamento))
+
+    def enviar(self, meta, ao_aceitar, ao_terminar):
+        pedido = self.tipo.Impl.SendGoalService.Request()
+        pedido.goal_id.uuid = np.frombuffer(uuid4().bytes, dtype=np.uint8)
+        pedido.goal = meta
+
+        def aceito(futuro):
+            resposta = futuro.result()
+            ao_aceitar(bool(resposta and resposta.accepted))
+            if resposta and resposta.accepted:
+                consulta = self.tipo.Impl.GetResultService.Request()
+                consulta.goal_id = pedido.goal_id
+                self.resultado.call_async(consulta).add_done_callback(
+                    lambda f: ao_terminar(f.result().status if f.result() else GoalStatus.STATUS_UNKNOWN))
+
+        self.envio.call_async(pedido).add_done_callback(aceito)
+        return pedido.goal_id
+
+    def cancelar(self, goal_id):
+        pedido = self.tipo.Impl.CancelGoalService.Request()
+        pedido.goal_info.goal_id = goal_id
+        self.cancelamento.call_async(pedido)
+
+
 class Executor:
     """Uma ação ativa por robô. Resultados antigos são descartados pelo número da ordem."""
 
     def __init__(self, node, nome):
         self.nome = nome
-        self.nav = ActionClient(node, NavigateToPose, f'/{nome}/navigate_to_pose')
-        self.undock = ActionClient(node, Undock, f'/{nome}/undock')
-        self.dock = ActionClient(node, Dock, f'/{nome}/dock')
+        self.nav = AcaoLeve(node, NavigateToPose, f'/{nome}/navigate_to_pose')
+        self.undock = AcaoLeve(node, Undock, f'/{nome}/undock')
+        self.dock = AcaoLeve(node, Dock, f'/{nome}/dock')
         self.ordem = 0
-        self.handle = None
+        self.ativa = None         # (cliente, goal_id) da ação em andamento
         self.resultado = None     # (ordem, tipo, sucesso, status)
 
     def servidores(self, prazo):
-        return all(c.wait_for_server(timeout_sec=prazo) for c in (self.nav, self.undock, self.dock))
+        return all(c.esperar(prazo) for c in (self.nav, self.undock, self.dock))
 
     def _enviar(self, cliente, meta, tipo):
         self.ordem += 1
         ordem = self.ordem
         self.resultado = None
 
-        def aceito(futuro):
-            handle = futuro.result()
-            if ordem != self.ordem:
-                return
-            if not handle.accepted:
+        def aceito(ok):
+            if ordem == self.ordem and not ok:
+                self.ativa = None
                 self.resultado = (ordem, tipo, False, 'rejeitada')
-                return
-            self.handle = handle
-            handle.get_result_async().add_done_callback(terminou)
 
-        def terminou(futuro):
-            if ordem != self.ordem:
-                return
-            status = futuro.result().status
-            self.resultado = (ordem, tipo, status == GoalStatus.STATUS_SUCCEEDED, status)
+        def terminou(status):
+            if ordem == self.ordem:
+                self.ativa = None
+                self.resultado = (ordem, tipo, status == GoalStatus.STATUS_SUCCEEDED, status)
 
-        cliente.send_goal_async(meta).add_done_callback(aceito)
+        self.ativa = (cliente, cliente.enviar(meta, aceito, terminou))
         return ordem
 
     def navegar(self, x, y, yaw):
@@ -96,15 +134,15 @@ class Executor:
 
     def cancelar(self):
         self.ordem += 1
-        if self.handle is not None:
-            self.handle.cancel_goal_async()
-            self.handle = None
+        if self.ativa is not None:
+            cliente, goal_id = self.ativa
+            cliente.cancelar(goal_id)
+            self.ativa = None
 
     def colher(self):
         """Devolve o resultado da ordem atual uma única vez."""
         if self.resultado and self.resultado[0] == self.ordem:
             r, self.resultado = self.resultado, None
-            self.handle = None
             return r
         return None
 

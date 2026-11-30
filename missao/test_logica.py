@@ -108,3 +108,13 @@ def test_relogio_que_comeca_em_zero():
     m.inicio = 0.0
     assert m.registrar(12.5, 'teste')['t'] == 12.5
     assert m.resumo(100.0)['restante'] == 500.0
+
+
+def test_ponto_que_falha_duas_vezes_sai_da_busca():
+    m = missao()
+    t = m.proxima_busca('robot1', 0)
+    assert not m.falhou_ponto(t)
+    assert not m.pontos[t.ponto].visitado and m.pontos[t.ponto].reservado is None
+    assert m.falhou_ponto(t)
+    assert m.pontos[t.ponto].visitado
+    assert m.robos['robot1'].falhas == 0

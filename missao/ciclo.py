@@ -10,11 +10,15 @@ Contrato do executor (um por robô):
 
 import json
 import threading
+from math import hypot
 
 from missao import logica as L
 from missao.mapa import Distancias, Geodesia, carregar, folga
 
 ESPERA_CONFIRMACAO = 10.0     # s parado no ponto de verificação aguardando a observação
+DOCAS_VIZINHAS = 2.0          # m: docas mais próximas que isso acoplam uma de cada vez
+PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
+TENTATIVAS_ACOPLAR = 3
 
 
 class Ciclo:
@@ -29,6 +33,7 @@ class Ciclo:
         self.areas = areas or {}
         self.imprimir = imprimir
         self.espera = {}
+        self.na_fila = {}             # robo -> instante a partir do qual pode acoplar
         self.consulta = None
         self.resposta_llm = None
         self.encerrado = False
@@ -149,10 +154,13 @@ class Ciclo:
                     else:
                         self.fase(nome, L.FALHA, motivo='desacoplamento')
             elif r.fase == L.BUSCANDO:
-                self.m.liberar_ponto(r.tarefa, ok)
-                if not ok:
-                    r.falhas += 1
-                    self.evento('falha', robo=nome, acao='buscar', status=status, ponto=r.tarefa.ponto)
+                if ok:
+                    self.m.liberar_ponto(r.tarefa, True)
+                else:
+                    # Falha de busca não conta nas tentativas de desacoplar ou acoplar.
+                    descartado = self.m.falhou_ponto(r.tarefa)
+                    self.evento('falha', robo=nome, acao='buscar', status=status, ponto=r.tarefa.ponto,
+                                descartado=descartado)
                 r.tarefa = None
                 r.fase = L.LIVRE
             elif r.fase == L.CONFIRMANDO:
@@ -167,24 +175,47 @@ class Ciclo:
                 if not ok:
                     self.evento('falha', robo=nome, acao='retornar', status=status)
                 # Mesmo sem chegar à aproximação, o Dock procura a doca visível.
-                ex.acoplar()
-                self.fase(nome, L.ACOPLANDO)
+                # A fila (abaixo) garante uma doca vizinha por vez.
+                self.na_fila.setdefault(nome, agora)
             elif r.fase == L.ACOPLANDO:
                 if ok:
                     r.tarefa = None
                     self.fase(nome, L.ACOPLADO, restante=round(self.m.restante(agora), 1))
                 else:
-                    r.falhas += 1
-                    self.evento('falha', robo=nome, acao='acoplar', status=status)
-                    if r.falhas < 4:
+                    r.tentativas_acoplar += 1
+                    self.evento('falha', robo=nome, acao='acoplar', status=status,
+                                tentativa=r.tentativas_acoplar)
+                    if r.tentativas_acoplar < TENTATIVAS_ACOPLAR:
                         self.voltar(nome, 'nova tentativa de acoplar')
+                        self.na_fila.pop(nome, None)
+                        r.pausa_ate = agora + PAUSA_ACOPLAR
                     else:
                         self.fase(nome, L.FALHA, motivo='acoplamento')
+
+    def _acoplar_em_fila(self, agora):
+        """Inicia o Dock de quem chegou, um por vez entre docas vizinhas."""
+        for nome, chegada in sorted(self.na_fila.items(), key=lambda i: i[1]):
+            r = self.m.robos[nome]
+            if r.fase != L.RETORNANDO or agora < r.pausa_ate:
+                continue
+            ocupada = any(o.fase == L.ACOPLANDO and o.nome != nome and
+                          hypot(o.doca[0] - r.doca[0], o.doca[1] - r.doca[1]) < DOCAS_VIZINHAS
+                          for o in self.m.robos.values())
+            if ocupada:
+                if not r.aguardando_doca:
+                    r.aguardando_doca = True
+                    self.evento('fila_doca', robo=nome)
+                continue
+            del self.na_fila[nome]
+            r.aguardando_doca = False
+            self.exec[nome].acoplar()
+            self.fase(nome, L.ACOPLANDO, espera=round(agora - chegada, 1))
 
     def passo(self):
         agora = self.agora()
         self.aplicar_llm()
         self._resultados(agora)
+        self._acoplar_em_fila(agora)
         todos_concluidos = not self.m.pendentes()
 
         # Espera no ponto de verificação.
