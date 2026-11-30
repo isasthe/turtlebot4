@@ -1,15 +1,16 @@
 # Agentes, ferramentas e comunicação
 
-Visão da arquitetura em 30/11/2026. O que está marcado como **simulado** tem substituto real previsto, com a mesma interface.
+Visão da arquitetura em 30/11/2026, com a orquestração pela LLM (detalhes em [missão completa](missao.md#orquestração-pela-llm-em-andamento-desde-30112026-à-noite)). O que está marcado como **simulado** tem substituto real previsto, com a mesma interface.
 
 ```mermaid
 flowchart TB
-    U[Pedido em português] --> LLM
+    U["Operador: pedido e comandos<br/>/missao/comando (falar.sh)"] --> LLM
     subgraph Central["PC central"]
         LLM["LLM central<br/>Qwen3.5-4B no llama.cpp<br/>scripts/llm.sh"]
         C["Coordenador<br/>missao/coordenador.py<br/>ciclo.py + logica.py"]
-        LLM -- "alvos do catálogo<br/>ordem das áreas (JSON validado)" --> C
-        C -- "situação resumida<br/>a cada objeto concluído" --> LLM
+        LLM -- "ações: buscar, confirmar, voltar, parar<br/>+ resposta (JSON validado)" --> C
+        C -- "/missao/resposta" --> U
+        C -- "estado da frota + sugestão do otimizador<br/>a cada evento e comando" --> LLM
         P["Percepção<br/>simulada: percepcao_simulada.py<br/>real: câmera OAK-D (a fazer)"]
         V["RViz único<br/>mapa, poses, pontos, objetos, tempo"]
         R[("Registro<br/>logs/missao-*.jsonl")]
@@ -35,9 +36,9 @@ flowchart TB
 
 | Agente | Decide | Não decide |
 | --- | --- | --- |
-| LLM central | Quais objetos do catálogo o pedido cita. Ordem de prioridade das áreas de busca | Movimento, prazo, quem confirma. As respostas passam por esquema JSON e validação no código, com alternativa determinística se falharem |
-| Coordenador | Próximo ponto de cada robô, quem confirma cada achado, quando cada robô volta, se uma observação confirma o achado | Planejamento de trajetória e desvio de obstáculos, que ficam com o Nav2 |
-| Agente por robô | Executa uma ação por vez (`Undock`, `NavigateToPose`, `Dock`) com cliente próprio, sem bloquear os outros | Escolha de tarefa |
+| LLM central (orquestrador) | Os alvos do pedido. A área de cada robô, quem confirma cada objeto, quem volta e quando, e as respostas ao operador. Recebe a sugestão do otimizador (distâncias reais no mapa) como ferramenta | O prazo final e a validade das ações: o código recusa ações impossíveis e chama de volta quem encostar no prazo |
+| Coordenador | Valida e executa as ações da LLM, mantém a memória da missão, aplica a regra de reserva se a LLM não decidir em 20 s, e mantém a fila de docas e o prazo | Planejamento de trajetória e desvio de obstáculos, que ficam com o Nav2 |
+| Agente por robô | Executa a ação recebida: percorre os pontos da área (do mais próximo ao mais distante), confirma, volta e acopla, com ações próprias (`Undock`, `NavigateToPose`, `Dock`). Relata eventos ao orquestrador | Qual área buscar |
 | Percepção | Publica o que cada robô vê, com posição no mapa | Estado dos objetos |
 
 ## Memória e estados
