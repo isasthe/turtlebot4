@@ -24,14 +24,18 @@ CONFIRMANDO = 'confirmando'
 RETORNANDO = 'retornando'
 ACOPLANDO = 'acoplando'
 ACOPLADO = 'acoplado'
+PARADO = 'parado'              # parado por ordem, aguardando nova ação
+AGUARDANDO = 'aguardando'      # área esgotada ou sem área, aguardando o orquestrador
 FALHA = 'falha'
 
 # Estratégias de busca, escolhidas na configuração ou na linha de comando.
 #   proxima:  o robô livre vai ao ponto não visitado mais próximo.
 #   gulosa:   como proxima, com penalidade perto dos destinos dos outros robôs.
+#   llm:      o orquestrador (LLM) escolhe a área de cada robô; o agente do robô
+#             visita os pontos dessa área do mais próximo ao mais distante.
 #   particao: divide os pontos em uma região por robô no início; ao esgotar a
 #             sua, o robô ajuda nas outras pela regra gulosa.
-ESTRATEGIAS = ('proxima', 'gulosa', 'particao')
+ESTRATEGIAS = ('llm', 'proxima', 'gulosa', 'particao')
 
 
 @dataclass
@@ -80,6 +84,8 @@ class EstadoRobo:
     tentativas_acoplar: int = 0
     pausa_ate: float = 0.0        # não inicia o Dock antes deste instante
     aguardando_doca: bool = False
+    area: str = None              # área atribuída pelo orquestrador
+    proxima_area: str = None      # área já decidida para quando a atual acabar
 
 
 @dataclass
@@ -200,6 +206,21 @@ class Missao:
             return None
         melhor.reservado = robo
         return Tarefa('BUSCAR', melhor.x, melhor.y, melhor.yaw, ponto=melhor.indice, inicio=agora)
+
+    def restantes(self, area):
+        return [p for p in self.pontos if p.area == area and not p.visitado]
+
+    def proxima_na_area(self, robo, agora):
+        """Agente do robô: ponto livre mais próximo dentro da área atribuída, se couber no prazo."""
+        r = self.robos[robo]
+        opcoes = [p for p in self.restantes(r.area) if not p.reservado]
+        opcoes.sort(key=lambda p: self.metros(r.pose, (p.x, p.y)))
+        for p in opcoes:
+            if self.cabe(robo, (p.x, p.y), agora):
+                p.reservado = robo
+                return Tarefa('BUSCAR', p.x, p.y, p.yaw, ponto=p.indice, inicio=agora)
+            break   # o mais próximo não cabe; os outros também não
+        return None
 
     def atualizar_pose(self, robo, x, y, yaw):
         self.robos[robo].pose = (x, y, yaw)

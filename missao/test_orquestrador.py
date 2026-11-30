@@ -1,0 +1,154 @@
+"""Orquestração pela LLM com uma LLM falsa (sem servidor e sem ROS)."""
+
+from types import SimpleNamespace
+
+from missao import logica as L
+from missao import orquestrador as O
+from missao.ciclo import ESPERA_ORQUESTRADOR, Ciclo
+from missao.config import Robo
+from missao.test_ciclo import Falso
+
+AREAS = {'oeste': [(-4.0, 0.0, 0.0), (-5.0, 0.0, 0.0)], 'leste': [(4.0, 0.0, 0.0)],
+         'norte': [(0.0, 4.0, 0.0), (0.0, 5.0, 0.0)]}
+
+
+def montar(regras, catalogo=None, alvos=('garrafa',)):
+    """regras: função(motivos) -> (ações, resposta), no lugar da LLM."""
+    cfg = SimpleNamespace(
+        robos=[Robo('robot1', (0.0, 0.0, 0.0), 0.6), Robo('robot2', (0.0, -2.0, 0.0), 0.6),
+               Robo('robot3', (0.0, 2.0, 0.0), 0.6)],
+        tempo={'limite': 600, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20},
+        confirmacao={'tolerancia': 0.5}, percepcao={'alcance': 2.0},
+        catalogo=catalogo or {'garrafa': 'garrafa amarela', 'mochila': 'mochila azul'})
+    m = L.Missao.criar(cfg, AREAS, list(alvos))
+    m.estrategia = 'llm'
+    relogio = {'t': 0.0}
+    chamadas = []
+
+    def orquestrar(missao, agora, descricoes, motivos, eventos):
+        chamadas.append(motivos)
+        return regras(motivos) if regras else ([], '')
+
+    ex = {n: Falso() for n in m.robos}
+    c = Ciclo(m, ex, lambda: relogio['t'], imprimir=False, orquestrar=orquestrar,
+              descricoes={a: a for a in AREAS}, sincrono=True, catalogo=cfg.catalogo)
+    return m, c, ex, relogio, chamadas
+
+
+PLANO = [O.Acao('buscar', n, a) for n, a in (('robot1', 'oeste'), ('robot2', 'leste'), ('robot3', 'norte'))]
+
+
+def regras_padrao(motivos):
+    texto = ' | '.join(motivos)
+    if 'voltem' in texto:
+        return [O.Acao('voltar', 'todos')], 'Todos voltando.'
+    if 'início' in texto:
+        return PLANO, 'Distribuí os três.'
+    if 'robot2 está terminando a área leste' in texto or 'robot2 terminou a área leste' in texto:
+        return [O.Acao('buscar', 'robot2', 'norte')], 'robot2 segue para o norte.'
+    return [], ''
+
+
+def desacoplar_todos(c, ex):
+    for e in ex.values():
+        e.resultado = (1, 'desacoplar', True, 4)
+    c.passo()
+
+
+def test_validacao_recusa_acoes_impossiveis():
+    m, *_ = montar(None)
+    m.inicio = 0.0
+    for r in m.robos.values():
+        r.fase = L.LIVRE
+    assert O.validar(m, O.Acao('buscar', 'robot9', 'oeste'), 0).startswith('robô desconhecido')
+    assert 'sem pontos' in O.validar(m, O.Acao('buscar', 'robot1', 'sul'), 0)
+    assert O.validar(m, O.Acao('buscar', 'todos', 'oeste'), 0)
+    m.observar('robot1', 'garrafa', 1.0, 1.0, 5)
+    assert 'outro robô' in O.validar(m, O.Acao('confirmar', 'robot1', objeto='garrafa'), 5)
+    assert O.validar(m, O.Acao('confirmar', 'robot2', objeto='garrafa'), 5) is None
+    assert O.validar(m, O.Acao('voltar', 'todos'), 5) is None
+
+
+def test_inicio_distribui_os_robos_pela_llm():
+    m, c, ex, _, chamadas = montar(regras_padrao)
+    c.iniciar()
+    assert chamadas and 'início' in chamadas[0][0]
+    c.passo()                           # aplica o plano enquanto desacoplam
+    assert {r.area for r in m.robos.values()} == {'oeste', 'leste', 'norte'}
+    desacoplar_todos(c, ex)
+    assert all(r.fase == L.BUSCANDO for r in m.robos.values())
+    assert m.robos['robot1'].tarefa.x in (-4.0, -5.0)
+
+
+def test_pedido_antecipado_vira_proxima_area():
+    m, c, ex, relogio, chamadas = montar(regras_padrao)
+    c.iniciar()
+    c.passo()
+    desacoplar_todos(c, ex)             # robot2 vai ao único ponto do leste e avisa que está terminando
+    c.passo()                           # aplica a decisão: norte fica como próxima área
+    r = m.robos['robot2']
+    assert r.area == 'leste' and r.proxima_area == 'norte' and r.fase == L.BUSCANDO
+    ex['robot2'].resultado = (9, 'navegar', True, 4)
+    relogio['t'] = 30.0
+    c.passo()                           # leste acabou: segue direto para o norte
+    assert r.area == 'norte' and r.fase == L.BUSCANDO
+    assert any(e['evento'] == 'area_seguinte' for e in m.eventos)
+
+
+def test_comando_do_operador_tem_prioridade():
+    m, c, ex, relogio, chamadas = montar(regras_padrao)
+    respostas = []
+    c.ao_responder = lambda texto, para=None: respostas.append((texto, para))
+    c.iniciar()
+    c.passo()
+    desacoplar_todos(c, ex)
+    relogio['t'] = 40.0
+    c.comando('voltem para as docas')
+    c.passo()
+    c.passo()
+    assert any(mo and mo[0] == 'comando do operador: voltem para as docas' for mo in chamadas)
+    assert all(r.fase == L.RETORNANDO for r in m.robos.values())
+    assert respostas[-1] == ('Todos voltando.', 'voltem para as docas')
+
+
+def test_missao_comeca_pelo_comando():
+    m, c, ex, _, chamadas = montar(regras_padrao, alvos=())
+    import missao.llm as llm
+    original = llm.interpretar_pedido
+    llm.interpretar_pedido = lambda texto, cat, url=None: (['mochila'], 'regra: teste')
+    try:
+        c.comando('ache a mochila')
+    finally:
+        llm.interpretar_pedido = original
+    assert m.inicio is not None and list(m.objetos) == ['mochila']
+    assert all(r.fase == L.SAINDO for r in m.robos.values())
+
+
+def test_sem_resposta_da_llm_aplica_regra_de_reserva():
+    m, c, ex, relogio, _ = montar(None)
+    c.iniciar()
+    desacoplar_todos(c, ex)
+    assert all(r.fase == L.AGUARDANDO for r in m.robos.values())
+    relogio['t'] = ESPERA_ORQUESTRADOR + 1
+    c.passo()
+    areas = [r.area for r in m.robos.values()]
+    assert all(areas) and len(set(areas)) == 3
+    assert any(e['evento'] == 'regra_reserva' for e in m.eventos)
+
+
+def test_pergunta_do_operador_nao_muda_o_plano():
+    def regras(motivos):
+        if any('onde' in mo for mo in motivos):
+            return [O.Acao('buscar', 'robot2', 'norte')], 'robot2 está em (0, -2), buscando no leste.'
+        return regras_padrao(motivos)
+    m, c, ex, relogio, _ = montar(regras)
+    c.iniciar()
+    c.passo()
+    desacoplar_todos(c, ex)
+    relogio['t'] = 20.0
+    c.comando('robot2, onde você está e o que está fazendo?')
+    c.passo()
+    c.passo()
+    assert m.robos['robot2'].area == 'leste'
+    assert any(e['evento'] == 'acoes_ignoradas' for e in m.eventos)
+    assert O.so_pergunta('robot1, onde está você?') and not O.so_pergunta('robot1, onde está? vá para a doca')

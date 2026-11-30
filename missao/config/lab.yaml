@@ -7,7 +7,7 @@
 
 mapa: ../../mapas/mapa_lab_novo.yaml
 pontos: lab-pontos.yaml
-estrategia: gulosa       # proxima, gulosa ou particao (ver docs/missao.md)
+estrategia: llm          # llm (orquestrador); proxima, gulosa ou particao só para comparação
 
 robos:
   # "ponto inicial" medido por Roberto (pontos_mapa_lab_novo.md) para robot1.

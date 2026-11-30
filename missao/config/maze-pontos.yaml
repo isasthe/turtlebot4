@@ -1,7 +1,9 @@
 mapa: maze.yaml
 gerado_por: missao/gerar_pontos.py
+nota: Troque nome e descricao pelos lugares reais; a LLM usa os dois para decidir.
 areas:
-  A1:
+  noroeste:
+    descricao: região noroeste do mapa
     centro:
     - -5.47
     - 4.68
@@ -93,7 +95,8 @@ areas:
     - - -3.76
       - 0.54
       - 0.0
-  A2:
+  nordeste:
+    descricao: região nordeste do mapa
     centro:
     - 5.6
     - 4.7
@@ -173,7 +176,8 @@ areas:
     - - 8.96
       - 2.16
       - 60.0
-  A3:
+  sudoeste:
+    descricao: região sudoeste do mapa
     centro:
     - -5.97
     - -5.63
@@ -244,7 +248,8 @@ areas:
     - - -2.02
       - -8.88
       - 0.0
-  A4:
+  sul:
+    descricao: região sul do mapa
     centro:
     - -0.04
     - -3.62
@@ -327,7 +332,8 @@ areas:
     - - 0.89
       - -8.88
       - 45.0
-  A5:
+  leste:
+    descricao: região leste do mapa
     centro:
     - 6.59
     - -2.47
@@ -368,7 +374,8 @@ areas:
     - - 8.64
       - -3.81
       - 60.0
-  A6:
+  sudeste:
+    descricao: região sudeste do mapa
     centro:
     - 6.3
     - -7.56

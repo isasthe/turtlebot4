@@ -36,6 +36,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao import logica as L  # noqa: E402
 from missao import llm  # noqa: E402
+from missao import orquestrador as O  # noqa: E402
 from missao.ciclo import Ciclo, criar_missao  # noqa: E402
 from missao.config import carregar_config  # noqa: E402
 
@@ -158,8 +159,17 @@ class Ros:
             node.create_subscription(PoseWithCovarianceStamped, f'/{r}/amcl_pose',
                                      lambda msg, r=r: self.pose(r, msg), qos)
         node.create_subscription(String, '/missao/observacao', self.observacao, 20)
+        # Operador: comandos em português a qualquer momento; respostas do orquestrador.
+        node.create_subscription(String, '/missao/comando', lambda msg: ciclo.comando(msg.data), 10)
+        self.resposta = node.create_publisher(String, '/missao/resposta', 10)
+        ciclo.ao_responder = self.responder
         self.marcadores = node.create_publisher(MarkerArray, '/missao/marcadores', 1)
         self.estado = node.create_publisher(String, '/missao/estado', 1)
+
+    def responder(self, texto, para=None):
+        # JSON: {"texto", "para"}; "para" é o comando do operador respondido (ou null).
+        self.resposta.publish(String(data=json.dumps({'texto': texto, 'para': para}, ensure_ascii=False)))
+        print(f'>>> {texto}', flush=True)
 
     def pose(self, robo, msg):
         p, q = msg.pose.pose.position, msg.pose.pose.orientation
@@ -206,7 +216,7 @@ class Ros:
                   f'{o.id}: {o.estado}')
         for i, r in enumerate(m.robos.values()):
             marca(30 + i, Marker.TEXT_VIEW_FACING, 0.3, (1.0, 1.0, 0.6), r.pose[0], r.pose[1], 0.6,
-                  f'{r.nome} {r.fase}')
+                  f'{r.nome} {r.fase} {r.area or ""}')
             if r.tarefa is not None:
                 marca(34 + i, Marker.SPHERE, 0.25, (1.0, 0.2, 0.8), r.tarefa.x, r.tarefa.y, 0.15)
         concluidos = sum(o.estado == L.CONCLUIDO for o in m.objetos.values())
@@ -221,7 +231,8 @@ class Ros:
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')
-    parser.add_argument('--pedido', required=True, help='Pedido em linguagem natural')
+    parser.add_argument('--pedido', help='Pedido inicial em português. Sem ele, espera o primeiro '
+                                          'comando em /missao/comando (./scripts/falar.sh).')
     parser.add_argument('--sem-llm', action='store_true', help='Usa só as regras determinísticas')
     parser.add_argument('--limite', type=float, help='Substitui o limite de tempo da configuração')
     parser.add_argument('--estrategia', choices=L.ESTRATEGIAS,
@@ -232,13 +243,17 @@ def main():
     if args.limite:
         cfg.tempo['limite'] = args.limite
     estrategia = args.estrategia or cfg.estrategia
-    if args.sem_llm:
-        alvos, origem = llm.alvos_por_palavras(args.pedido, cfg.catalogo), 'regra: --sem-llm'
-    else:
-        alvos, origem = llm.interpretar_pedido(args.pedido, cfg.catalogo)
-    print(f'Alvos ({origem}): {", ".join(alvos) or "nenhum"}', flush=True)
-    if not alvos:
-        raise SystemExit('Nenhum objeto do catálogo reconhecido no pedido.')
+    if args.sem_llm and estrategia == 'llm':
+        estrategia = 'gulosa'
+    alvos, origem = [], ''
+    if args.pedido:
+        if args.sem_llm:
+            alvos, origem = llm.alvos_por_palavras(args.pedido, cfg.catalogo), 'regra: --sem-llm'
+        else:
+            alvos, origem = llm.interpretar_pedido(args.pedido, cfg.catalogo)
+        print(f'Alvos ({origem}): {", ".join(alvos) or "nenhum"}', flush=True)
+        if not alvos:
+            raise SystemExit('Nenhum objeto do catálogo reconhecido no pedido.')
 
     print('Calculando distâncias pelo mapa...', flush=True)
     missao, areas, _ = criar_missao(cfg, alvos, estrategia)
@@ -251,16 +266,17 @@ def main():
     rclpy.init(args=['--ros-args', *[a for a in ros_args if a != '--ros-args']],
                signal_handler_options=SignalHandlerOptions.NO)
     node = rclpy.create_node('coordenador_missao')
-    # Executor próprio: rclpy.spin_once(node) adiciona e remove o nó a cada chamada,
-    # o que custava cerca de 40% de um núcleo com feedback de três navegações.
+    # Executor próprio: rclpy.spin_once(node) adiciona e remove o nó a cada chamada.
     executor = SingleThreadedExecutor()
     executor.add_node(node)
     executores = {r: Executor(node, r) for r in missao.robos}
+    orquestrar = O.consultar if estrategia == 'llm' else None
     with arquivo.open('w', encoding='utf-8') as registro:
         ciclo = Ciclo(missao, executores, lambda: node.get_clock().now().nanoseconds / 1e9,
-                      registro, args.pedido, None if args.sem_llm else llm.priorizar_areas, areas)
+                      registro, args.pedido or '',
+                      None if args.sem_llm or orquestrar else llm.priorizar_areas, areas,
+                      orquestrar=orquestrar, descricoes=cfg.descricoes(), catalogo=cfg.catalogo)
         ros = Ros(node, ciclo)
-        ciclo.evento('interpretacao', origem=origem, alvos=alvos)
         try:
             for nome, ex in executores.items():
                 if not ex.servidores(15):
@@ -268,7 +284,14 @@ def main():
             # Com tempo simulado, espere o /clock antes de marcar o início.
             while ciclo.agora() == 0.0:
                 executor.spin_once(timeout_sec=0.2)
-            ciclo.iniciar()
+            if args.pedido:
+                ciclo.evento('interpretacao', origem=origem, alvos=alvos)
+                ciclo.iniciar()
+            else:
+                print('Aguardando o pedido em /missao/comando (./scripts/falar.sh "encontre a mochila")',
+                      flush=True)
+                while missao.inicio is None:
+                    executor.spin_once(timeout_sec=0.2)
             ultimo, proximo_passo = 0.0, 0.0
             while not ciclo.encerrado:
                 executor.spin_once(timeout_sec=0.1)

@@ -22,9 +22,9 @@ def _normalizar(texto):
     return ''.join(c for c in texto if not unicodedata.combining(c))
 
 
-def _chamar(sistema, usuario, esquema, url=URL, tempo=30):
+def _chamar(sistema, usuario, esquema, url=URL, tempo=30, max_tokens=200):
     dados = {
-        'model': 'isac', 'temperature': 0, 'max_tokens': 200,
+        'model': 'isac', 'temperature': 0, 'max_tokens': max_tokens,
         # Modelos com raciocínio (Qwen3, Qwen3.5) respondem direto; os demais ignoram.
         'chat_template_kwargs': {'enable_thinking': False},
         'messages': [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': usuario}],

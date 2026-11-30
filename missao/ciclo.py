@@ -12,26 +12,43 @@ import json
 import threading
 from math import hypot
 
+from missao import llm
 from missao import logica as L
+from missao import orquestrador as O
 from missao.mapa import Distancias, Geodesia, carregar, folga
 
 ESPERA_CONFIRMACAO = 10.0     # s parado no ponto de verificação aguardando a observação
 DOCAS_VIZINHAS = 2.0          # m: docas mais próximas que isso acoplam uma de cada vez
 PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
 TENTATIVAS_ACOPLAR = 3
+ESPERA_ORQUESTRADOR = 20.0    # s sem decisão da LLM antes da regra de reserva
+REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 
 
 class Ciclo:
     def __init__(self, missao, executores, relogio, registro=None, pedido='', consultor=None,
-                 areas=None, imprimir=True):
+                 areas=None, imprimir=True, orquestrar=None, descricoes=None, sincrono=False,
+                 ao_responder=None, catalogo=None):
         self.m = missao
         self.exec = executores
         self.agora = relogio
         self.registro = registro
         self.pedido = pedido
-        self.consultor = consultor          # função(pedido, resumo_areas, situacao) -> (ordem, motivo)
+        self.consultor = consultor          # estratégias antigas: ordem das áreas
         self.areas = areas or {}
         self.imprimir = imprimir
+        # Orquestração pela LLM (estratégia llm): função(m, agora, descricoes, motivos, eventos)
+        self.orquestrar = orquestrar
+        self.descricoes = descricoes or {a: a for a in self.areas}
+        self.sincrono = sincrono            # avaliador: consulta sem thread, com o tempo parado
+        self.ao_responder = ao_responder or (lambda texto, para=None: None)
+        self.catalogo = catalogo or {}
+        self.motivos = []                   # eventos e comandos ainda não levados à LLM
+        self.ultima_revisao = None
+        self.esperando = {}                 # robo -> instante em que ficou sem tarefa
+        self.quase = set()                  # áreas já anunciadas como quase concluídas
+        self.voltar_ordenado = set()
+        self.m.voltando = self.voltar_ordenado   # o otimizador não sugere busca a esses robôs
         self.espera = {}
         self.na_fila = {}             # robo -> instante a partir do qual pode acoplar
         self.consulta = None
@@ -65,6 +82,8 @@ class Ciclo:
             return
         evento = self.m.observar(robo, objeto, x, y, self.agora())
         self.log(evento)
+        if evento and evento['evento'] in ('localizado', 'concluido'):
+            self.avisar(f'{objeto} {evento["evento"]} por {robo}')
         if evento and evento['evento'] == 'concluido':
             # O verificador designado, se ainda a caminho ou esperando, volta à busca.
             verificador = self.m.objetos[objeto].verificador
@@ -113,6 +132,199 @@ class Ciclo:
         else:
             self.evento('llm_indisponivel', erro=valor[:120])
 
+    # ---------- orquestrador ----------
+
+    @property
+    def por_llm(self):
+        return self.m.estrategia == 'llm' and self.orquestrar is not None
+
+    def avisar(self, motivo):
+        if self.por_llm:
+            self.motivos.append(motivo)
+
+    def comando(self, texto):
+        """Comando do operador em português, a qualquer momento."""
+        texto = texto.strip()
+        if not texto:
+            return
+        self.log({'t': round(self.agora() - self.m.inicio, 2) if self.m.inicio is not None else 0.0,
+                  'evento': 'comando', 'texto': texto})
+        if self.m.inicio is None:
+            alvos, origem = llm.interpretar_pedido(texto, self.catalogo) if self.catalogo else ([], '')
+            if not alvos:
+                self.responder('Não reconheci objetos do catálogo no pedido. Diga, por exemplo: encontre a mochila.', texto)
+                return
+            self.m.objetos = {a: L.Objeto(a, self.catalogo[a]) for a in alvos}
+            self.pedido = texto
+            self.evento('interpretacao', origem=origem, alvos=alvos)
+            self.responder(f'Missão iniciada. Alvos: {", ".join(alvos)}.', texto)
+            self.iniciar()
+            return
+        self.motivos.insert(0, f'comando do operador: {texto}')
+        self._consultar()
+
+    def responder(self, texto, para=None):
+        """Resposta ao operador; `para` é o comando a que ela responde, se houver."""
+        if texto:
+            self.evento('resposta', texto=texto, para=para)
+            self.ao_responder(texto, para)
+
+    def _consultar(self):
+        if not self.por_llm or not self.motivos or self.consulta is not None:
+            return
+        motivos, self.motivos = self.motivos[:], []
+        agora = self.agora()
+        self.ultima_revisao = agora
+        recentes = [{k: v for k, v in e.items() if k in ('t', 'evento', 'robo', 'objeto', 'fase', 'area')}
+                    for e in self.m.eventos if e['evento'] not in ('busca', 'resposta')][-6:]
+
+        def consultar():
+            try:
+                self.resposta_llm = ('ok', motivos, *self.orquestrar(self.m, agora, self.descricoes,
+                                                                      motivos, recentes))
+            except Exception as erro:  # a missão segue com a regra de reserva
+                self.resposta_llm = ('erro', motivos, str(erro), '')
+
+        if self.sincrono:
+            consultar()
+            self.consulta = threading.Thread(target=lambda: None)
+            self.consulta.start()
+            self.consulta.join()
+        else:
+            self.consulta = threading.Thread(target=consultar, daemon=True)
+            self.consulta.start()
+
+    def _aplicar_orquestrador(self, agora):
+        if self.consulta is None or self.consulta.is_alive():
+            return
+        self.consulta = None
+        estado, motivos, acoes, resposta = self.resposta_llm
+        if estado != 'ok':
+            self.evento('llm_indisponivel', erro=str(acoes)[:120], motivos=motivos)
+            return
+        prefixo = 'comando do operador: '
+        if motivos and all(mo.startswith(prefixo) and O.so_pergunta(mo[len(prefixo):]) for mo in motivos):
+            if acoes:
+                self.evento('acoes_ignoradas', motivo='pergunta do operador não muda o plano',
+                            acoes=[f'{a.tipo}({a.robo})' for a in acoes])
+            acoes = []
+        self.evento('decisao_llm', motivos=motivos,
+                    acoes=[f'{a.tipo}({a.robo}{", " + a.area if a.area else ""}'
+                           f'{", " + a.objeto if a.objeto else ""})' for a in acoes])
+        for acao in acoes:
+            recusa = O.validar(self.m, acao, agora)
+            if recusa:
+                self.evento('acao_recusada', acao=acao.tipo, robo=acao.robo, motivo=recusa)
+                continue
+            self._executar(acao, agora)
+        prefixo = 'comando do operador: '
+        comandos = [mo[len(prefixo):] for mo in motivos if mo.startswith(prefixo)]
+        self.responder(resposta, comandos[0] if comandos else None)
+
+    def _executar(self, acao, agora):
+        alvos = list(self.m.robos) if acao.robo == 'todos' else [acao.robo]
+        for nome in alvos:
+            r = self.m.robos[nome]
+            if acao.tipo == 'voltar':
+                self.voltar_ordenado.add(nome)
+                r.area = None
+                if r.fase not in (L.RETORNANDO, L.ACOPLANDO, L.ACOPLADO, L.NA_DOCA, L.FALHA):
+                    self.exec[nome].cancelar()
+                    self.voltar(nome, 'ordem do orquestrador')
+            elif acao.tipo == 'parar':
+                if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.RETORNANDO):
+                    self._largar_tarefa(nome)
+                    self.exec[nome].cancelar()
+                    r.area = None
+                    self.fase(nome, L.PARADO, motivo='ordem do orquestrador')
+            elif acao.tipo == 'buscar':
+                self.voltar_ordenado.discard(nome)
+                if r.fase in (L.ACOPLADO, L.NA_DOCA):
+                    r.area = acao.area
+                    r.tentativas_acoplar = 0
+                    self.exec[nome].desacoplar()
+                    self.fase(nome, L.SAINDO, area=acao.area)
+                elif r.fase == L.SAINDO:
+                    r.area = acao.area
+                elif (r.fase == L.BUSCANDO and r.area and r.area != acao.area
+                      and r.area in self.quase and len(self.m.restantes(r.area)) <= 2):
+                    # Pedido antecipado: termina a área atual e segue direto para a próxima.
+                    r.proxima_area = acao.area
+                    self.evento('proxima_area', robo=nome, area=acao.area)
+                else:
+                    self._largar_tarefa(nome)
+                    if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.RETORNANDO, L.ACOPLANDO):
+                        self.exec[nome].cancelar()
+                    self.na_fila.pop(nome, None)
+                    r.area = acao.area
+                    self.esperando.pop(nome, None)
+                    self.fase(nome, L.LIVRE, area=acao.area)
+            elif acao.tipo == 'confirmar':
+                if r.fase in (L.ACOPLADO, L.NA_DOCA, L.SAINDO, L.ACOPLANDO):
+                    self.evento('acao_recusada', acao='confirmar', robo=nome, motivo=f'{nome} está {r.fase}')
+                    continue
+                self._designar_confirmacao(nome, acao.objeto, agora)
+
+    def _largar_tarefa(self, nome):
+        r = self.m.robos[nome]
+        if r.tarefa and r.tarefa.tipo == 'BUSCAR':
+            self.m.liberar_ponto(r.tarefa, False)
+        elif r.tarefa and r.tarefa.tipo == 'CONFIRMAR':
+            self.espera.pop(nome, None)
+            self.m.confirmacao_falhou(r.tarefa.objeto, self.agora(), f'{nome} recebeu outra ação')
+        r.tarefa = None
+
+    def _designar_confirmacao(self, nome, objeto, agora):
+        alvo = self.m.objetos[objeto]
+        anterior = alvo.verificador
+        if anterior and anterior != nome and self.m.robos[anterior].fase == L.CONFIRMANDO:
+            self._largar_tarefa(anterior)
+            self.exec[anterior].cancelar()
+            self.fase(anterior, L.LIVRE, motivo=f'{objeto} passou para {nome}')
+        self._largar_tarefa(nome)
+        x, y, yaw = self.m.pose_de_verificacao(alvo, nome)
+        alvo.estado, alvo.verificador = L.EM_CONFIRMACAO, nome
+        alvo.tentativas += 1
+        r = self.m.robos[nome]
+        r.tarefa = L.Tarefa('CONFIRMAR', x, y, yaw, objeto=objeto, inicio=agora)
+        self.esperando.pop(nome, None)
+        self.exec[nome].navegar(x, y, yaw)
+        self.evento('verificacao', objeto=objeto, robo=nome, x=round(x, 2), y=round(y, 2))
+        self.fase(nome, L.CONFIRMANDO, objeto=objeto)
+
+    def _reserva(self, agora):
+        """Regra de reserva, só quando a LLM não decide a tempo."""
+        for nome, desde in list(self.esperando.items()):
+            r = self.m.robos[nome]
+            if r.fase != L.AGUARDANDO or agora - desde < ESPERA_ORQUESTRADOR:
+                continue
+            ocupadas = {o.area for o in self.m.robos.values() if o.nome != nome}
+            opcoes = []
+            for area in self.descricoes:
+                pts = self.m.restantes(area)
+                if pts:
+                    perto = min(self.m.metros(r.pose, (p.x, p.y)) for p in pts)
+                    opcoes.append((area in ocupadas, perto, area))
+            opcoes.sort()
+            escolha = next((a for _, _, a in opcoes
+                            if O.validar(self.m, O.Acao('buscar', nome, a), agora) is None), None)
+            del self.esperando[nome]
+            if escolha is None:
+                self.voltar(nome, 'regra de reserva: nenhuma área cabe no prazo')
+            else:
+                r.area = escolha
+                self.evento('regra_reserva', robo=nome, area=escolha)
+                self.fase(nome, L.LIVRE, area=escolha)
+        for alvo in self.m.objetos.values():
+            if alvo.estado == L.LOCALIZADO and agora - alvo.relato['t'] > ESPERA_ORQUESTRADOR:
+                escolha = self.m.escolher_verificador(alvo.id, agora)
+                if escolha:
+                    nome, _ = escolha
+                    alvo.estado, alvo.verificador = L.LOCALIZADO, None
+                    alvo.tentativas -= 1
+                    self.evento('regra_reserva', robo=nome, objeto=alvo.id)
+                    self._designar_confirmacao(nome, alvo.id, agora)
+
     # ---------- ciclo ----------
 
     def iniciar(self):
@@ -122,7 +334,12 @@ class Ciclo:
         for nome, ex in self.exec.items():
             ex.desacoplar()
             self.fase(nome, L.SAINDO)
-        self.priorizar()
+        if self.por_llm:
+            # A primeira decisão sai enquanto os robôs desacoplam.
+            self.avisar('início da missão: distribua os três robôs pelas áreas')
+            self._consultar()
+        else:
+            self.priorizar()
 
     def voltar(self, robo, motivo):
         r = self.m.robos[robo]
@@ -213,7 +430,10 @@ class Ciclo:
 
     def passo(self):
         agora = self.agora()
-        self.aplicar_llm()
+        if self.por_llm:
+            self._aplicar_orquestrador(agora)
+        else:
+            self.aplicar_llm()
         self._resultados(agora)
         self._acoplar_em_fila(agora)
         todos_concluidos = not self.m.pendentes()
@@ -229,10 +449,18 @@ class Ciclo:
 
         # Prazo: quem precisa voltar volta, independentemente da LLM.
         for nome, r in self.m.robos.items():
-            if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE) and (
+            if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.PARADO) and (
                     todos_concluidos or self.m.precisa_voltar(nome, agora)):
                 self.exec[nome].cancelar()
+                self.esperando.pop(nome, None)
+                r.area = None
                 self.voltar(nome, 'todos concluídos' if todos_concluidos else 'prazo')
+
+        if self.por_llm:
+            self._passo_agentes(agora)
+            if all(r.fase in (L.ACOPLADO, L.FALHA) for r in self.m.robos.values()):
+                self.encerrado = True
+            return
 
         # Confirmações pendentes têm prioridade sobre a busca.
         for alvo in self.m.objetos.values():
@@ -266,6 +494,39 @@ class Ciclo:
 
         if all(r.fase in (L.ACOPLADO, L.FALHA) for r in self.m.robos.values()):
             self.encerrado = True
+
+    def _passo_agentes(self, agora):
+        """Agentes dos robôs seguem a área designada; o orquestrador decide o resto."""
+        for nome, r in self.m.robos.items():
+            if r.fase != L.LIVRE:
+                continue
+            tarefa = self.m.proxima_na_area(nome, agora) if r.area else None
+            if tarefa is None and r.proxima_area:
+                self.evento('area_seguinte', robo=nome, de=r.area, para=r.proxima_area)
+                r.area, r.proxima_area = r.proxima_area, None
+                tarefa = self.m.proxima_na_area(nome, agora)
+            if tarefa is None:
+                if r.area:
+                    self.avisar(f'{nome} terminou a área {r.area}')
+                else:
+                    self.avisar(f'{nome} está sem tarefa')
+                r.area = None
+                self.esperando[nome] = agora
+                self.fase(nome, L.AGUARDANDO)
+                continue
+            r.tarefa = tarefa
+            self.exec[nome].navegar(tarefa.x, tarefa.y, tarefa.yaw)
+            r.fase = L.BUSCANDO
+            ponto = self.m.pontos[tarefa.ponto]
+            self.evento('busca', robo=nome, ponto=ponto.indice, area=ponto.area, x=ponto.x, y=ponto.y)
+            if len(self.m.restantes(r.area)) <= 2 and r.area not in self.quase:
+                # Pede o próximo destino antes de a área acabar, para o robô não ficar parado.
+                self.quase.add(r.area)
+                self.avisar(f'{nome} está terminando a área {r.area}')
+        if self.ultima_revisao is not None and agora - self.ultima_revisao > REVISAO_PERIODICA:
+            self.avisar('revisão periódica do plano')
+        self._reserva(agora)
+        self._consultar()
 
     def finalizar(self):
         resumo = self.m.resumo(self.agora())

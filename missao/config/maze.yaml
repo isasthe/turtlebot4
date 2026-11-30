@@ -4,7 +4,7 @@
 
 mapa: /opt/ros/humble/share/turtlebot4_navigation/maps/maze.yaml
 pontos: maze-pontos.yaml          # gerado por missao/gerar_pontos.py
-estrategia: gulosa       # proxima, gulosa ou particao (ver docs/missao.md)
+estrategia: llm          # llm (orquestrador); proxima, gulosa ou particao só para comparação
 
 # Docas: pose do robô acoplado. Coincidem com o spawn do launch da frota
 # (x1..x3, y1..y3, yaw 0). A aproximação fica atrás da doca, de frente para ela.

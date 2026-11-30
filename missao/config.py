@@ -31,6 +31,11 @@ class Config:
         dados = yaml.safe_load(Path(self.pontos).read_text())
         return {nome: [tuple(p) for p in area['pontos']] for nome, area in dados['areas'].items()}
 
+    def descricoes(self):
+        """Nome da área -> descrição em português, para o orquestrador."""
+        dados = yaml.safe_load(Path(self.pontos).read_text())
+        return {nome: area.get('descricao', nome) for nome, area in dados['areas'].items()}
+
 
 def _resolver(base, caminho):
     caminho = Path(caminho)

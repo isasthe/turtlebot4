@@ -38,6 +38,23 @@ def agrupar(pontos, quantidade, iteracoes=50):
     return rotulo, centros
 
 
+def nomear(centros, pontos):
+    """Nome de cada área pela direção do centro em relação ao meio do mapa (norte = +y)."""
+    xy = np.array([(x, y) for x, y, _ in pontos])
+    meio, escala = (xy.min(0) + xy.max(0)) / 2, (xy.max(0) - xy.min(0)).max() / 2
+    rosa = ['leste', 'nordeste', 'norte', 'noroeste', 'oeste', 'sudoeste', 'sul', 'sudeste']
+    nomes, usados = {}, {}
+    for k, (cx, cy) in enumerate(centros):
+        dx, dy = cx - meio[0], cy - meio[1]
+        if np.hypot(dx, dy) < 0.25 * escala:
+            nome = 'centro'
+        else:
+            nome = rosa[int(((np.degrees(np.arctan2(dy, dx)) + 22.5) % 360) // 45)]
+        usados[nome] = usados.get(nome, 0) + 1
+        nomes[k] = nome if usados[nome] == 1 else f'{nome}-{usados[nome]}'
+    return nomes
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')
@@ -49,15 +66,18 @@ def main():
         mapa, docas, cfg.geracao['espacamento'], cfg.geracao['raio_robo'], cfg.percepcao['alcance'])
     rotulo, centros = agrupar(pontos, cfg.geracao['areas'])
 
+    nomes = nomear(centros, pontos)
     areas = {}
     for (x, y, yaw), k in zip(pontos, rotulo):
-        areas.setdefault(f'A{k + 1}', []).append([float(x), float(y), float(yaw)])
+        areas.setdefault(int(k), []).append([float(x), float(y), float(yaw)])
     saida = {
         'mapa': str(Path(cfg.mapa).name),
         'gerado_por': 'missao/gerar_pontos.py',
-        'areas': {nome: {'centro': [round(float(c), 2) for c in centros[int(nome[1:]) - 1]],
-                         'pontos': lista}
-                  for nome, lista in sorted(areas.items(), key=lambda i: int(i[0][1:]))},
+        'nota': 'Troque nome e descricao pelos lugares reais; a LLM usa os dois para decidir.',
+        'areas': {nomes[k]: {'descricao': f'região {nomes[k]} do mapa',
+                             'centro': [round(float(c), 2) for c in centros[k]],
+                             'pontos': areas[k]}
+                  for k in sorted(areas)},
     }
     Path(cfg.pontos).write_text(yaml.safe_dump(saida, sort_keys=False, allow_unicode=True))
 

@@ -15,9 +15,22 @@ if [[ ${ISAC_LLM_VISAO:-0} == 1 ]]; then visao=(); fi
 # Na rede isac, a simulação chega ao servidor por http://isac-llm:8080.
 docker network inspect isac >/dev/null 2>&1 || docker network create isac >/dev/null
 modo=(); if [[ ${ISAC_DESTACADO:-0} == 1 ]]; then modo=(-d); fi
-exec docker run --rm "${modo[@]}" --name isac-llm --network isac \
+# ISAC_LLM_GPU=1 usa a GPU pelo Vulkan (Radeon do notebook ou outra placa com Vulkan).
+imagem=ghcr.io/ggml-org/llama.cpp@sha256:d69b6baeb6a14f7a40a87154ab98dd76bf043656321c533121d6bd6e9f515cf3
+gpu=()
+if [[ ${ISAC_LLM_GPU:-0} == 1 ]]; then
+  imagem=ghcr.io/ggml-org/llama.cpp@sha256:d95adef96c407f05bb20532dc88ee1f8398c885aad396743d0cf1e612ed1edd8
+  gpu=(--device /dev/dri)
+  for no in /dev/dri/card* /dev/dri/renderD*; do
+    [[ -c $no ]] && gpu+=(--group-add "$(stat -c %g "$no")")
+  done
+  camadas=(-ngl 99)
+else
+  camadas=()
+fi
+exec docker run --rm "${modo[@]}" --name isac-llm --network isac "${gpu[@]}" \
   -p 127.0.0.1:8080:8080 -e LLAMA_CACHE=/models \
   -v isac-llama-cache:/models \
-  ghcr.io/ggml-org/llama.cpp@sha256:d69b6baeb6a14f7a40a87154ab98dd76bf043656321c533121d6bd6e9f515cf3 \
-  -hf "$modelo" --alias isac -c 4096 -np 2 -t "$threads" "${visao[@]}" \
+  "$imagem" \
+  -hf "$modelo" --alias isac -c 8192 -np 2 -t "$threads" "${camadas[@]}" "${visao[@]}" \
   --host 0.0.0.0 --port 8080
