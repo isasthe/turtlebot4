@@ -34,13 +34,28 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 - **Prazo de retorno.** Reservar tempo para chegar e acoplar antes dos dez minutos. Medir separadamente navegação de retorno, aproximação e acoplamento dos três.
 - **Visão e LLM.** O protótipo já encaminha uma frase a um modelo local para selecionar uma rota. Para alvos, comparar uma opção de detecção e atributos sem fotos do exemplar. Medir latência e uso de CPU/memória na Pi e no PC. Manter a imagem ROS separada do modelo local.
 
-## Trabalho em paralelo até a entrega final
+## Revisão da rota em 30/11/2026
 
-1. **Integração da missão.** Reutilizar o coordenador e executar uma rodada com até quatro alvos simulados, memória de regiões visitadas e os estados de cada objeto. Ligar a LLM central ao coordenador e aos agentes dos três robôs. Mostrar mapa, achados, decisões e tempo restante na mesma interface.
-2. **Docas e prazo.** Em paralelo, medir saída, aproximação e reacoplamento no laboratório. Começar com um robô e ligar os três à rodada assim que o ciclo estiver estável. Validar a rodada do comando inicial até os três reacoplados em até dez minutos. A margem para iniciar o retorno vem dessas medições.
-3. **Percepção.** Em paralelo, provar um alvo descrito por categoria, cor e atributo, sem fotos do exemplar. Publicar a posição no mapa e medir custo no PC e na Raspberry Pi. Em seguida, testar a confirmação por outra câmera e ampliar o teste para até quatro alvos em posições desconhecidas.
-4. **Ensaio geral.** Gravar uma rodada completa, guardar logs de observações e decisões e reunir o diagrama dos agentes, as instruções e o relatório com resultados, falhas e intervenções.
+A rota técnica se mantém: mapa conhecido, launches oficiais, um domínio com três namespaces, clientes `NavigateToPose` independentes e LLM limitada a escolhas validadas. O que muda é a ordem. Até aqui o esforço ficou na simulação do notebook. Os três riscos que podem impedir a entrega ainda não foram exercitados.
 
-Estimativa de planejamento a partir do ensaio de coordenação. Reserve **1 a 2 dias úteis** para repetir e gravar a prova da primeira semana. Para a entrega completa, planeje **7 a 10 dias úteis** com as três frentes em paralelo e acesso ao laboratório. Reavalie a estimativa assim que houver a primeira medição de reacoplamento e localização visual no mapa.
+| Risco | Evidência | Resposta |
+| --- | --- | --- |
+| Três robôs físicos vistos de um PC ao mesmo tempo | Ninguém do grupo fez. Roberto registrou que dois robôs no mesmo Wi-Fi disputam as rotas do PC para a sub-rede interna da Create 3, igual em todos. Os robôs estavam em redes Wi-Fi diferentes. Houve perda de 20–35% dos pacotes e Create 3 a 100% de CPU. [Vários robôs em Roberto](../../roberto/docs/tarefas/2026-11-25-varios-robos.md) | Ensaio de rede no laboratório já nesta semana, com decisão até 02/12. [Roteiro](rede-frota.md) |
+| Percepção por descrição, sem fotos dos alvos | Nada implementado. A simulação roda com as câmeras desligadas para caber no notebook. | Testar com imagens da OAK-D real, gravadas em rosbag, e medir latência no PC. |
+| Volta às docas em até 10 min, obrigatória | Nenhum acoplamento validado em Isac. O manual avisa que nem toda função multirrobô é suportada na simulação. | Medir undock, retorno e dock de cada robô no laboratório durante o ensaio de rede. |
+
+A simulação fica como bancada de lógica do coordenador. Ela já acumula correções em pacotes oficiais, câmeras desligadas e subida intermitente. Evite novos contornos nela, a menos que bloqueiem um teste do coordenador. O `coordenar.py` atual encena uma história com papéis fixos. A próxima versão segue o contrato da análise geral: tarefa, evento e observação, regiões com alocação gulosa, estados de cada objeto e um watchdog de prazo que independe da LLM. A LLM é consultada por eventos e devolve JSON validado, com alternativa determinística se falhar.
+
+**Perguntas para o coordenador da disciplina.** A rodada avaliada é no robô físico ou na simulação? Qual é a data formal? Qual é a tolerância de confirmação? Quais objetos podem aparecer?
+
+## Trabalho até a entrega final
+
+1. **Fechar a semana 1 (30/11).** Repetir a [prova de coordenação](coordenacao.md) com o script consolidado e gravar. Limitar a meio dia.
+2. **Rede e docas da frota (30/11 a 02/12).** Seguir o [roteiro do laboratório](rede-frota.md). Se três robôs não forem vistos ao mesmo tempo, decidir com o coordenador a alternativa antes de investir nas outras frentes.
+3. **Percepção (em paralelo).** Provar um alvo descrito por categoria, cor e atributo, publicar a posição no mapa e medir custo no PC. A Raspberry Pi fica para depois da primeira medição.
+4. **Coordenador da missão (em paralelo, na simulação).** Rodada com até quatro alvos simulados, memória de regiões, estados dos objetos, prazo e retorno. Ligar a LLM ao coordenador e mostrar mapa, achados, decisões e tempo restante no RViz.
+5. **Ensaio geral.** Gravar uma rodada completa, guardar logs de observações e decisões e reunir diagrama, instruções e relatório com resultados, falhas e intervenções.
+
+São 9 dias úteis entre 30/11 e 10/12, dentro da estimativa anterior de 7 a 10 dias com as frentes em paralelo. Reavalie depois do ensaio de rede.
 
 O roteiro e as checagens ROS estão no [guia da frota](simulacao.md). Se um robô falhar, anote o primeiro sinal que faltou entre spawn, `/clock`, laser, TF, pose, lifecycle e ação. Corrija esse ponto antes de ajustar parâmetros de navegação ou adicionar repetição automática.

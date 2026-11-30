@@ -68,4 +68,8 @@ Se uma meta abortar, guarde o primeiro erro e a etapa. O coordenador tenta cance
 
 A imagem empacotada `sha256:a24d4495754b` subiu três robôs com odometria e Nav2 ativos. O RViz mostrou as três poses e `Global Status: Ok`. O coordenador registrou a liberação de `robot1` antes da reserva de `robot2` em 120,5 s, feedback de `robot3` durante a verificação, confirmação por `robot2` em 214,0 s e `ENSAIO CONCLUÍDO` em 216,9 s. As duas observações foram publicadas automaticamente nos respectivos sinais, usando o mesmo tópico do guia. Os tempos são de parede a partir do início do coordenador.
 
-Os comandos de preparação foram executados no ensaio. O novo script reúne essa sequência e passou pela checagem de sintaxe. A próxima repetição deve exercitar o guia completo com o script consolidado e gravar a demonstração. Logs locais em `logs/dia4-ensaio-launch.log`, `logs/dia4-ensaio-preparo.log` e `logs/dia4-ensaio-coordenador.log`. Captura em `logs/dia4-rviz.png`.
+Os comandos de preparação foram executados no ensaio e depois reunidos em `sim/preparar_coordenacao.sh`.
+
+## Repetição com o script consolidado em 30/11/2026
+
+No commit `ea6ebdd`, com a mesma imagem, o guia foi repetido do zero com domínio 43 e partição `isac_dia5`. A subida não abortou. `preparar_coordenacao.sh` terminou com `Três robôs prontos`, os sete nós de navegação ativos e `is_docked` falso nos três. O coordenador registrou a liberação de `robot1` antes da reserva de `robot2` em 101,5 s, feedback de `robot3` durante a verificação, confirmação em 200,8 s e `ENSAIO CONCLUÍDO` em 208,5 s. As observações foram publicadas automaticamente nos sinais. Logs locais em `logs/dia5-verif-launch.log`, `logs/dia5-verif-preparo.log` e `logs/dia5-verif-coordenador.log`. Falta a gravação feita por outra pessoa do trio. Logs locais em `logs/dia4-ensaio-launch.log`, `logs/dia4-ensaio-preparo.log` e `logs/dia4-ensaio-coordenador.log`. Captura em `logs/dia4-rviz.png`.
