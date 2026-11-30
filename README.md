@@ -1,8 +1,10 @@
 # Isac · Busca colaborativa com TurtleBot 4
 
-Três TurtleBots 4 buscam objetos descritos em linguagem natural. Eles operam no mesmo mapa e aparecem numa só tela. Um robô localiza o objeto, outro confirma a observação e os três voltam às docas em até dez minutos. O [enunciado](../nova%20task.png) fica na pasta `physical_ai`, acima deste repositório.
+Três TurtleBots 4 buscam objetos descritos em linguagem natural. Eles operam no mesmo mapa e aparecem numa só tela. Um robô localiza o objeto, outro confirma a observação e os três voltam às docas em até dez minutos. O [enunciado](contexto/enunciado-desafio.png), a [análise geral](contexto/01_Analise_geral_Physical_AI.docx) e as [referências](contexto/02_Referencias_papers_repositorios.docx) ficam em `contexto/`.
 
 ## Comece aqui
+
+**Para colegas que clonaram do GitHub.** Os guias citam `../roberto` e `../vidal`, duas referências locais que não fazem parte deste repositório. Para os links funcionarem, clone este repositório como `isac` dentro de uma pasta `physical_ai`, ao lado delas. Os originais: [Roberto207/physical_ai](https://github.com/Roberto207/physical_ai) e [vidal56/My_Turtle](https://github.com/vidal56/My_Turtle). Os `logs/` e o `.cache/` ficam fora do Git: cada máquina gera os seus.
 
 Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, rode `cd isac`. Os arquivos Markdown ficam em **`isac/docs/`** e aparecem nos links abaixo. As pastas `roberto` e `vidal`, ao lado de `isac`, são referências de consulta.
 
