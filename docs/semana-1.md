@@ -20,6 +20,29 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 
 **Dia 4 concluído em 29/11/2026.** A imagem empacotada rodou a prova de coordenação de ponta a ponta no Gazebo. `robot2` aguardou a liberação da passagem e confirmou o achado simulado enquanto `robot3` mantinha a varredura. O ensaio concluiu em 216,9 s de tempo de parede após iniciar o coordenador. Na retomada, repita e grave a prova pelo [guia de coordenação](coordenacao.md).
 
+## Onde paramos em 30/11/2026
+
+O marco da semana 1 **não foi fechado de propósito**. A decisão foi deixar scripts, simulação e coordenador funcionando e as escolhas abertas fáceis de comparar. Os detalhes e os números estão na [missão completa](missao.md#resultados-registrados-em-30112026).
+
+**Pronto e verificado no Gazebo**
+- Prova de coordenação do dia 4 repetida do zero com o script consolidado ([coordenação](coordenacao.md)).
+- Undock e dock dos três ao mesmo tempo.
+- Coordenador da rodada inteira (`missao/`): docas → busca → confirmação por outro robô → docas. Uma rodada de 600 s concluiu 4 de 4 objetos e acoplou os três aos 277 s.
+- Distâncias pelo caminho do mapa, tempos calibrados, três estratégias de busca selecionáveis e avaliador rápido sem Gazebo.
+- 13 testes automáticos em `missao/`.
+
+**Escolhas em aberto, com o material para decidir**
+1. **Estratégia de busca.** No avaliador, `gulosa` ≈ `proxima` > `particao`. Falta confirmar a escolhida numa rodada do Gazebo com distâncias pelo mapa. A rodada completa acima ainda usava a linha reta. Ideias para debater em seguida: rota ordenada por robô (caixeiro-viajante), pontos de observação com giro de 360°, prioridade por semântica das áreas.
+2. **Modelo de LLM.** O atual (Qwen2.5-1.5B) acerta 8/10 pedidos e não ajuda a ordenar áreas. O Qwen3.5-4B precisa ser retestado com o raciocínio desligado. Próximo passo: enviar `chat_template_kwargs: {enable_thinking: false}` em `missao/llm.py` ou subir o servidor com `--reasoning-budget 0`, e repetir `missao/testar_llm.py`. Outros candidatos com GGUF conferido: `Qwen/Qwen3-4B-GGUF`, `ibm-granite/granite-4.1-3b-GGUF` e `Qwen/Qwen3-8B-GGUF`. Este último exige cerca de 5 GB e pode não caber no notebook com o Gazebo aberto. APIs gratuitas (Gemini, Groq, OpenRouter) são alternativa, com limites diários e envio dos pedidos a terceiros.
+3. **Papel da LLM.** Hoje ela interpreta o pedido e sugere a ordem das áreas. Prazo, confirmação e segurança ficam com regras determinísticas. O enunciado diz que a LLM decide busca, confirmação e retorno. Vale debater quanto dar a ela, sempre com validação.
+
+**Ao retomar**
+1. Ler esta seção e a [missão completa](missao.md).
+2. Retestar a LLM com o raciocínio desligado e escolher o modelo.
+3. Rodar o coordenador reorganizado no Gazebo (ainda não exercitado), com a estratégia escolhida, pelo guia da missão.
+4. Em paralelo, no laboratório: [rede e docas da frota](rede-frota.md) e as docas medidas em `missao/config/lab.yaml`.
+5. Depois: gravar a demonstração e fechar o marco.
+
 ## Divisão sugerida
 
 - **Ambiente e sensores** inicia a imagem, prepara o `maze`, verifica GPU, `/clock`, laser, TF e os spawns. Entrega uma execução que outro integrante consegue repetir.

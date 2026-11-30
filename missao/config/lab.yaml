@@ -7,6 +7,7 @@
 
 mapa: ../../mapas/mapa_lab_novo.yaml
 pontos: lab-pontos.yaml
+estrategia: gulosa       # proxima, gulosa ou particao (ver docs/missao.md)
 
 robos:
   # "ponto inicial" medido por Roberto (pontos_mapa_lab_novo.md) para robot1.
@@ -18,7 +19,7 @@ tempo:
   limite: 600
   margem: 60             # maior que no simulador até medir o retorno real
   velocidade: 0.2        # m/s: medir no roteiro de rede (docs/rede-frota.md)
-  fator_caminho: 1.5
+  fator_caminho: 1.1     # folga sobre a distância pelo mapa
   acoplar: 40            # s: medir no roteiro de rede
 
 confirmacao:

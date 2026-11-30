@@ -6,6 +6,7 @@ ser testada com pytest.
 """
 
 from dataclasses import dataclass, field
+from itertools import permutations
 from math import atan2, cos, degrees, hypot, radians, sin
 
 # Estados de um objeto, na ordem do enunciado.
@@ -24,6 +25,13 @@ RETORNANDO = 'retornando'
 ACOPLANDO = 'acoplando'
 ACOPLADO = 'acoplado'
 FALHA = 'falha'
+
+# Estratégias de busca, escolhidas na configuração ou na linha de comando.
+#   proxima:  o robô livre vai ao ponto não visitado mais próximo.
+#   gulosa:   como proxima, com penalidade perto dos destinos dos outros robôs.
+#   particao: divide os pontos em uma região por robô no início; ao esgotar a
+#             sua, o robô ajuda nas outras pela regra gulosa.
+ESTRATEGIAS = ('proxima', 'gulosa', 'particao')
 
 
 @dataclass
@@ -82,6 +90,9 @@ class Missao:
     prioridade: list = field(default_factory=list)   # áreas preferidas, em ordem
     eventos: list = field(default_factory=list)
     visibilidade: object = None   # função (a, b) -> bool; None aceita qualquer ponto
+    distancia: object = None      # função (a, b) -> metros pelo caminho; None usa linha reta
+    estrategia: str = 'gulosa'
+    regiao: dict = field(default_factory=dict)       # índice do ponto -> robô (particao)
 
     # ---------- construção ----------
 
@@ -101,7 +112,8 @@ class Missao:
                    visibilidade=visibilidade)
 
     def registrar(self, agora, tipo, **dados):
-        evento = {'t': round(agora - (self.inicio or agora), 2), 'evento': tipo, **dados}
+        inicio = agora if self.inicio is None else self.inicio
+        evento = {'t': round(agora - inicio, 2), 'evento': tipo, **dados}
         self.eventos.append(evento)
         return evento
 
@@ -110,9 +122,34 @@ class Missao:
     def restante(self, agora):
         return self.tempo['limite'] - (agora - self.inicio)
 
+    def metros(self, a, b):
+        if self.distancia is not None:
+            return self.distancia(a[:2], b[:2])
+        return hypot(b[0] - a[0], b[1] - a[1])
+
     def estimar(self, a, b):
         """Segundos de navegação entre dois pontos (x, y)."""
-        return hypot(b[0] - a[0], b[1] - a[1]) * self.tempo['fator_caminho'] / self.tempo['velocidade']
+        return self.metros(a, b) * self.tempo['fator_caminho'] / self.tempo['velocidade']
+
+    def particionar(self, iteracoes=30):
+        """Uma região contígua por robô (k-means nos pontos), ligada ao robô de doca mais próxima."""
+        nomes = list(self.robos)
+        k = len(nomes)
+        pts = [(p.x, p.y) for p in self.pontos]
+        centros = [pts[int(i * (len(pts) - 1) / max(1, k - 1))] for i in range(k)]
+        for _ in range(iteracoes):
+            grupos = [[] for _ in range(k)]
+            for i, (x, y) in enumerate(pts):
+                grupos[min(range(k), key=lambda j: hypot(x - centros[j][0], y - centros[j][1]))].append(i)
+            novos = [(sum(pts[i][0] for i in g) / len(g), sum(pts[i][1] for i in g) / len(g)) if g
+                     else centros[j] for j, g in enumerate(grupos)]
+            if novos == centros:
+                break
+            centros = novos
+        # Associa regiões a robôs minimizando a soma das distâncias doca → centro.
+        melhor = min(permutations(range(k)), key=lambda perm: sum(
+            self.metros(self.robos[nomes[j]].doca, centros[perm[j]]) for j in range(k)))
+        self.regiao = {i: nomes[j] for j in range(k) for i in grupos[melhor[j]]}
 
     def custo_retorno(self, robo, de=None):
         r = self.robos[robo]
@@ -133,16 +170,23 @@ class Missao:
         """Ponto de observação de menor custo que ainda cabe no prazo, ou None."""
         r = self.robos[robo]
         outros = [o.tarefa for o in self.robos.values() if o.nome != robo and o.tarefa]
+        if self.estrategia == 'particao' and not self.regiao:
+            self.particionar()
+        propria = self.estrategia == 'particao' and any(
+            not p.visitado and not p.reservado and self.regiao.get(p.indice) == robo for p in self.pontos)
         melhor, custo_melhor = None, None
         for p in self.pontos:
             if p.visitado or p.reservado:
                 continue
+            if propria and self.regiao.get(p.indice) != robo:
+                continue
             custo = self.estimar(r.pose, (p.x, p.y))
             # Afastar dos destinos dos outros robôs reduz cobertura repetida.
-            for t in outros:
-                d = hypot(p.x - t.x, p.y - t.y)
-                if d < 2 * self.alcance:
-                    custo += (2 * self.alcance - d) * 10
+            if self.estrategia != 'proxima':
+                for t in outros:
+                    d = hypot(p.x - t.x, p.y - t.y)
+                    if d < 2 * self.alcance:
+                        custo += (2 * self.alcance - d) * 10
             if p.area in self.prioridade:
                 custo *= 0.5 + 0.1 * self.prioridade.index(p.area)
             if custo_melhor is None or custo < custo_melhor:
@@ -237,8 +281,8 @@ class Missao:
 
     def resumo(self, agora):
         return {
-            'tempo': round(agora - self.inicio, 1) if self.inicio else 0.0,
-            'restante': round(self.restante(agora), 1) if self.inicio else self.tempo['limite'],
+            'tempo': round(agora - self.inicio, 1) if self.inicio is not None else 0.0,
+            'restante': round(self.restante(agora), 1) if self.inicio is not None else self.tempo['limite'],
             'objetos': {o.id: o.estado for o in self.objetos.values()},
             'robos': {r.nome: r.fase for r in self.robos.values()},
             'cobertura': round(sum(p.visitado for p in self.pontos) / max(1, len(self.pontos)), 3),

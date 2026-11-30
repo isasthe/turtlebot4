@@ -25,6 +25,7 @@ class Config:
     geracao: dict
     catalogo: dict                       # id -> descrição em português
     simulacao: dict = field(default_factory=dict)
+    estrategia: str = 'gulosa'
 
     def areas(self):
         dados = yaml.safe_load(Path(self.pontos).read_text())
@@ -59,4 +60,5 @@ def carregar_config(caminho, aceitar_provisorio=False):
         geracao=dados['geracao'],
         catalogo={str(k): str(v) for k, v in dados['catalogo'].items()},
         simulacao=dados.get('simulacao') or {},
+        estrategia=dados.get('estrategia', 'gulosa'),
     )

@@ -1,0 +1,150 @@
+# Missão completa: docas → busca → confirmação → docas
+
+O pacote [`missao/`](../missao) executa a rodada do desafio com três robôs. Um coordenador recebe o pedido em português, tira os robôs das docas, distribui os pontos de observação, encaminha cada achado a outro robô para confirmação e manda todos de volta a tempo de acoplar. O mesmo código roda na simulação e no laboratório. O que muda é o arquivo de configuração e a fonte das observações.
+
+## Como as peças se ligam
+
+```text
+pedido em português ─► LLM (catálogo → alvos) ─┐
+                                               ▼
+              /robotN/amcl_pose ─────► COORDENADOR ◄── /missao/observacao  ◄── percepção
+                                     (missao/logica.py)        (simulada agora; câmera depois)
+                                               │
+          ┌──────────── uma ação por robô ─────┼──────────────────────┐
+          ▼                                    ▼                      ▼
+  /robot1/undock · navigate_to_pose · dock   robot2 ...             robot3 ...
+                                               │
+                         /missao/marcadores (RViz) · /missao/estado · logs/missao-*.jsonl
+```
+
+| Arquivo | Papel |
+| --- | --- |
+| [`config/maze.yaml`](../missao/config/maze.yaml) | Mapa, docas, prazo, tolerância, alcance da câmera, catálogo de objetos e, só na simulação, a posição real dos alvos |
+| [`gerar_pontos.py`](../missao/gerar_pontos.py) | Gera os pontos de observação alcançáveis e as áreas a partir do mapa. Grava também uma imagem para conferência |
+| [`logica.py`](../missao/logica.py) | Decisões sem ROS: estados dos objetos, estratégias de busca, escolha do verificador, prazo de retorno. Testada com pytest |
+| [`ciclo.py`](../missao/ciclo.py) | Ciclo de decisão sem ROS, igual no Gazebo e no avaliador: saída das docas, busca, confirmação, retorno e acoplamento |
+| [`coordenador.py`](../missao/coordenador.py) | Nó ROS. Executa o ciclo com `Undock`, `NavigateToPose` e `Dock` por robô, publica marcadores e grava o registro |
+| [`mapa.py`](../missao/mapa.py) | Leitura do mapa, pontos de observação, linha de visada e distâncias pelo caminho livre (não em linha reta) |
+| [`avaliar.py`](../missao/avaliar.py) | Avaliador rápido: o mesmo ciclo em dezenas de cenários sorteados, sem Gazebo, para comparar estratégias e parâmetros |
+| [`testar_llm.py`](../missao/testar_llm.py) | Banco de testes da LLM: 10 pedidos com resposta esperada e a ordenação de áreas, com latência |
+| [`llm.py`](../missao/llm.py) | Interpreta o pedido e ordena as áreas de busca com o llama-server local. Saída presa a esquema JSON e validada |
+| [`percepcao_simulada.py`](../missao/percepcao_simulada.py) | Publica observações quando um alvo está ao alcance, no campo de visão e com visada. Coloca cilindros coloridos no Gazebo |
+| [`preparar.sh`](../missao/preparar.sh) | Confere os robôs acoplados, informa a pose da doca ao AMCL e ativa o Nav2 |
+
+### Regras de decisão
+
+- **Estados de cada objeto:** `nao_encontrado` → `localizado` → `em_confirmacao` → `concluido`. Se o verificador chega e não vê o objeto em 10 s, o objeto volta a `localizado` e outro robô pode ser chamado.
+- **Busca:** o robô livre recebe o ponto não visitado de menor custo pelo caminho do mapa. A `estrategia` da configuração escolhe a regra: `proxima` (ponto mais próximo), `gulosa` (mais próximo, com penalidade perto dos destinos dos outros robôs) ou `particao` (uma região por robô no início, depois ajuda nas outras). As áreas que a LLM priorizou recebem desconto. Passar a menos de 0,5 m de um ponto também conta como visita.
+- **Confirmação:** o verificador é o robô disponível mais próximo que não fez o relato. Ele vai a um ponto com visada para o objeto e se orienta para ele. A confirmação exige outro robô, o mesmo objeto e posição dentro da `tolerancia`. Enquanto isso, os demais continuam a busca.
+- **Prazo:** antes de cada tarefa, o coordenador estima ida, volta e acoplamento. A tarefa só é atribuída se couber no tempo restante com `margem`. A cada ciclo, o robô cuja volta encosta no prazo é chamado de volta. Essa regra independe da LLM. Quando todos os objetos são concluídos, os três voltam.
+- **LLM:** escolhe os alvos do catálogo e reordena as áreas no início e a cada objeto concluído. A consulta roda em paralelo. Os robôs seguem com a regra determinística enquanto ela não responde. Sem servidor, a escolha dos alvos usa palavras do pedido e o registro indica `regra`.
+
+## Rodar na simulação
+
+São três terminais no notebook ou no PC, na raiz de Isac. O terminal A fica com o Gazebo e o RViz.
+
+**Terminal A.** Abra a frota. Os robôs nascem acoplados nas docas definidas na configuração.
+
+```bash
+./scripts/sim.sh
+```
+
+```bash
+set -o pipefail
+ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 model:=lite cameras:=false \
+  x2:=0.6 y2:=-0.75 x3:=1.7 y3:=0.2 2>&1 | tee "logs/missao-launch-$(date +%Y%m%d-%H%M%S).log"
+```
+
+**Terminal B.** Entre no container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Prepare a frota e inicie a percepção simulada:
+
+```bash
+bash missao/preparar.sh missao/config/maze.yaml
+python3 missao/percepcao_simulada.py missao/config/maze.yaml --gazebo --ros-args -p use_sim_time:=true
+```
+
+Espere `Frota pronta para a missão` e quatro `Gazebo: alvo_… criado`. Se a preparação falhar com `Aborting bringup` no terminal A, use a [recuperação do Nav2](simulacao.md#ensaio-registrado-com-três-robôs) e repita.
+
+**Opcional, LLM.** Em outro terminal do host, rode `./scripts/llm.sh` e espere `curl -fsS http://127.0.0.1:8080/health` responder `{"status":"ok"}`. Sem ela, use `--sem-llm` no passo seguinte.
+
+**Terminal C.** Entre no container e inicie a rodada:
+
+```bash
+python3 missao/coordenador.py missao/config/maze.yaml \
+  --pedido 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja' \
+  --ros-args -p use_sim_time:=true
+```
+
+O coordenador calcula as distâncias pelo mapa antes de começar, cerca de 25 s no `maze`. Opções: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
+
+No RViz, a camada **Missão** mostra os pontos ainda não visitados em azul e os visitados em cinza. Os objetos aparecem em amarelo (localizado), laranja (em confirmação) ou verde (concluído). Há também a fase de cada robô e o tempo restante. A rodada termina sozinha quando os três acoplam. A última linha mostra `FIM valido=…` com os objetos concluídos.
+
+O prazo de 600 s conta no relógio da simulação. No notebook, com três robôs, a simulação roda a 0,15–0,25× o tempo real, e uma rodada inteira leva de 40 a 60 min de parede. Para um teste rápido, use `--limite 240`.
+
+### Conferir o resultado
+
+```bash
+f=$(ls -t logs/missao-*.jsonl | head -1)
+grep -E '"evento": "(localizado|verificacao|concluido|reavaliacao|fim)"' "$f"
+```
+
+Cada linha do `.jsonl` é um evento com o tempo desde o início: interpretação do pedido, buscas atribuídas, achados, verificações, confirmações, prioridades da LLM, fases dos robôs e falhas. Esse arquivo é o registro de observações, decisões e tempos pedido na entrega.
+
+### Testes sem simulador
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work \
+  isac-tb4:humble python3 -m pytest -q -p no:cacheprovider missao
+```
+
+## Comparar estratégias e parâmetros sem Gazebo
+
+Cada rodada no Gazebo leva de 20 a 60 min de parede no notebook. O avaliador roda o mesmo ciclo de decisão com uma cinemática simples: os robôs andam pelo caminho mais curto do mapa a velocidade fixa e veem um alvo ao alcance, no campo de visão e com visada. Os alvos são sorteados por cenário. Serve para comparar escolhas antes de confirmar a melhor no Gazebo.
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work \
+  isac-tb4:humble python3 missao/avaliar.py missao/config/maze.yaml --cenarios 30
+```
+
+Troque `--velocidade`, `--acoplar`, `--limite` ou `--alvos`, ou mude `alcance` e `campo_visao` no YAML, para ver o efeito no número de objetos concluídos e na sobra de tempo. Leva cerca de 3 s por cenário e estratégia, mais 25 s de preparo.
+
+## Comparar modelos de LLM
+
+Com `scripts/llm.sh` no ar, rode `python3 missao/testar_llm.py missao/config/maze.yaml --saida logs/llm-<modelo>.json` no container. Para trocar o modelo, encerre o servidor e suba de novo com `ISAC_LLM_MODELO=<repositório>:<quantização> ./scripts/llm.sh`. O primeiro uso baixa os pesos para o volume `isac-llama-cache`.
+
+## Resultados registrados em 30/11/2026
+
+Commit-base `459b3cd` e imagem `sha256:a24d4495754b`, no notebook (16 threads, 12 GB, Radeon 680M). Com três robôs, a simulação rodou a 0,17–0,25× o tempo real.
+
+| Ensaio | Resultado |
+| --- | --- |
+| Undock e dock no Gazebo | Os três desacoplaram e acoplaram ao mesmo tempo, todos com `SUCCEEDED` e `is_docked` confirmado. O undock recua 0,36 m e gira 180°. Log `logs/docas-launch.log` |
+| Rodada curta, `--limite 240 --sem-llm` | Cone localizado por `robot3` e confirmado por `robot2` a 0,1 m. Garrafa localizada aos 119 s, sem tempo para confirmar. Os três acoplados com 67 s de sobra. `FIM valido=True`. Log `logs/missao-teste1.log` |
+| Rodada completa, 600 s, com LLM, alocação em linha reta | **4 de 4 objetos concluídos**, cada um confirmado por outro robô a 0,05–0,21 m do relato. Todos concluídos aos 216 s, os três acoplados aos 277 s. Cobertura de 44%. Log `logs/missao-completa1.log` e `logs/missao-20261130-113032.jsonl` |
+| Calibração | Retorno a 0,16–0,26 m/s pelo caminho do mapa e acoplamento em 12–18 s. O YAML passou a `velocidade: 0.22`, `fator_caminho: 1.1` e `acoplar: 20` |
+| Avaliador, 30 cenários, distâncias pelo mapa | Tabela abaixo. `logs/avaliacao-estrategias.txt` e `.json` |
+
+| Estratégia | Válidas | Objetos (média) | Todos os 4 | 1º achado | Duração | Sobra mínima | Cobertura |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `proxima` | 30/30 | 3,87 | 26 | 48 s | 444 s | 55 s | 79% |
+| `gulosa` | 30/30 | 3,87 | 26 | 45 s | 439 s | 56 s | 81% |
+| `particao` | 30/30 | 3,77 | 23 | 55 s | 451 s | 58 s | 81% |
+
+As três estratégias devolveram todos os robôs no prazo. `gulosa` e `proxima` empatam em objetos, e `gulosa` cobre um pouco mais. A partição fixa ficou atrás. Nos 4 cenários sem os quatro objetos, faltou tempo para cobrir o mapa. Esses números saem do avaliador, não do Gazebo.
+
+| Modelo de LLM | Pedidos corretos | Latência mediana | Ordenação de áreas |
+| --- | --- | --- | --- |
+| Qwen2.5-1.5B-Instruct Q4_K_M (atual) | 8/10 | 1,3 s | 3/3 válidas, mas sempre a ordem inversa A6→A1 com justificativas inventadas |
+| Qwen3.5-4B Q4_K_M (unsloth) | Sem resposta útil: o modelo gastou os 200 tokens raciocinando e não emitiu o JSON. Os 7/10 vieram da regra de palavras | 25 s | Expirou |
+
+**Ainda não verificado no Gazebo:** depois da rodada completa, o ciclo foi separado em `ciclo.py` e passou a usar distâncias pelo mapa e estratégias selecionáveis. Essa versão passou nos 13 testes e no avaliador, mas ainda não rodou no Gazebo. A próxima rodada no simulador é a prova dela.
+
+O Qwen3.5-4B precisa ser testado de novo com o raciocínio desligado. Ele também lê imagens, o que pode servir à percepção. `logs/llm-qwen2.5-1.5b.json` e `logs/llm-qwen3.5-4b.json`.
+
+## Passar para o laboratório
+
+O coordenador fala apenas com interfaces oficiais do TurtleBot 4: `amcl_pose`, `navigate_to_pose`, `undock`, `dock` e `dock_status`, no namespace de cada robô. Essas interfaces são as mesmas no robô físico. Para a rodada real, faltam quatro coisas, nesta ordem:
+
+1. **Rede.** Os três robôs vistos do mesmo PC, pelo [roteiro de rede da frota](rede-frota.md).
+2. **Configuração do laboratório.** Copie `missao/config/maze.yaml` para `missao/config/lab.yaml`. Aponte `mapa` para `../../mapas/mapa_lab_novo.yaml`, troque `pontos` para `lab-pontos.yaml` e meça as docas no RViz com cada robô acoplado. Ajuste `velocidade` e `acoplar` com os tempos medidos no roteiro de rede. Remova a seção `simulacao`. Rode `python3 missao/gerar_pontos.py missao/config/lab.yaml` e confira a imagem gerada. O mapa do laboratório tem área não mapeada. Descarte pontos que caiam fora da sala.
+3. **Percepção real.** Um nó que publique em `/missao/observacao` o mesmo JSON da percepção simulada, a partir da câmera de cada robô. O coordenador não muda.
+4. **Rodada supervisionada.** `bash missao/preparar.sh missao/config/lab.yaml` com os três acoplados, depois o coordenador sem `use_sim_time`. Comece com `--limite 180` e um objeto, com uma pessoa por robô.

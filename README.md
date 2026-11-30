@@ -15,6 +15,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 | Usar o robô físico com o mapa da sala | [Preparar e testar no laboratório](docs/laboratorio.md) |
 | Testar um namespace e avançar até três robôs | [Simulação da frota](docs/simulacao.md) |
 | Ensaiar reserva de passagem e confirmação por outro robô | [Busca e confirmação em simulação](docs/coordenacao.md) |
+| Rodar a missão inteira: docas, busca, confirmação e retorno | [Missão completa](docs/missao.md) |
 | Ver dois ou três robôs físicos a partir do PC e medir as docas | [Rede e docas da frota física](docs/rede-frota.md) |
 
 ## Projeto
@@ -24,12 +25,13 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 - [Roberto e Vidal](docs/roberto-vidal.md) compara as duas referências locais.
 - [Trabalhar com o Codex](docs/codex.md) mostra quando usar scripts, o subagente leve ou o agente principal.
 
-Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas no mesmo mapa em um RViz. O ensaio de coordenação exercita a reserva da passagem e a confirmação por outro robô com observações simuladas. O reacoplamento dos três dentro do prazo segue em ensaio separado.
+Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas no mesmo mapa em um RViz. O coordenador da [missão completa](docs/missao.md) tira os três das docas, distribui a busca, confirma cada achado com outro robô e os traz de volta acoplados dentro do prazo, na simulação e com percepção simulada. Faltam a rede da frota física e a percepção pela câmera.
 
 ## Estrutura
 
 - `docker/` guarda a receita do ambiente ROS Humble e Gazebo Fortress.
 - `scripts/` guarda os comandos de construir, conferir e abrir o ambiente.
+- `missao/` reúne o coordenador, a lógica testável, a percepção simulada e as configurações do `maze` e do laboratório.
 - `sim/` reúne o launch da frota e a configuração do RViz. Os launches de navegação, localização e simulação vêm dos pacotes oficiais.
 - `mapas/` guarda o mapa original do laboratório. Os testes do Gazebo usam pares de mundo e mapa do simulador oficial.
 - `docs/` reúne os procedimentos e a [comparação entre Roberto e Vidal](docs/roberto-vidal.md).

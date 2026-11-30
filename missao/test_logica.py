@@ -101,3 +101,10 @@ def test_passar_perto_cobre_o_ponto():
     m.atualizar_pose('robot1', 1.8, 0.1, 0.0)
     assert m.pontos[0].visitado
     assert m.proxima_busca('robot1', 0).ponto != 0
+
+
+def test_relogio_que_comeca_em_zero():
+    m = missao()
+    m.inicio = 0.0
+    assert m.registrar(12.5, 'teste')['t'] == 12.5
+    assert m.resumo(100.0)['restante'] == 500.0

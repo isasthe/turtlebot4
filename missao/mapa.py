@@ -146,6 +146,91 @@ def pontos_de_observacao(mapa, inicios_xy, espacamento=1.5, raio_robo=0.35, alca
     return pontos, acessivel
 
 
+class Geodesia:
+    """Distâncias pelo caminho livre, numa grade reduzida da área segura do mapa.
+
+    Cada campo de distância parte de uma origem e propaga em 8 direções até
+    estabilizar. Serve para estimar custos de navegação sem atravessar paredes.
+    """
+
+    def __init__(self, mapa, seguro, passo=0.1):
+        self.mapa = mapa
+        self.fator = max(1, round(passo / mapa.resolucao))
+        f = self.fator
+        altura, largura = (seguro.shape[0] // f) * f, (seguro.shape[1] // f) * f
+        blocos = seguro[:altura, :largura].reshape(altura // f, f, largura // f, f)
+        self.livre = blocos.all(axis=(1, 3))
+        self.passo = mapa.resolucao * f
+
+    def celula(self, x, y):
+        linha, coluna = self.mapa.para_celula(x, y)
+        return linha // self.fator, coluna // self.fator
+
+    def ajustar(self, x, y):
+        """Célula livre mais próxima de (x, y), para origens junto a paredes ou na doca."""
+        alvo = np.array(self.celula(x, y))
+        livres = np.argwhere(self.livre)
+        return tuple(livres[int(np.argmin(((livres - alvo) ** 2).sum(axis=1)))])
+
+    def campo(self, x, y):
+        inf = np.float32(1e9)
+        d = np.full(self.livre.shape, inf, np.float32)
+        d[self.ajustar(x, y)] = 0.0
+        vizinhos = [(dl, dc, np.float32(hypot(dl, dc) * self.passo))
+                    for dl in (-1, 0, 1) for dc in (-1, 0, 1) if dl or dc]
+        while True:
+            novo = d.copy()
+            for dl, dc, custo in vizinhos:
+                deslocado = np.full_like(d, inf)
+                deslocado[max(0, dl):d.shape[0] + min(0, dl), max(0, dc):d.shape[1] + min(0, dc)] = \
+                    d[max(0, -dl):d.shape[0] + min(0, -dl), max(0, -dc):d.shape[1] + min(0, -dc)]
+                np.minimum(novo, deslocado + custo, out=novo)
+            novo[~self.livre] = inf
+            if np.array_equal(novo, d):
+                return d
+            d = novo
+
+    def matriz(self, pontos):
+        """Distâncias entre todos os pares de pontos (x, y). Infinito onde não há caminho."""
+        celulas = [self.ajustar(x, y) for x, y in pontos]
+        saida = np.zeros((len(pontos), len(pontos)), np.float32)
+        for i, (x, y) in enumerate(pontos):
+            campo = self.campo(x, y)
+            saida[i] = [campo[c] for c in celulas]
+        return saida
+
+
+class Distancias:
+    """Função (a, b) -> metros pelo caminho livre, com um campo guardado por destino."""
+
+    SEM_CAMINHO = 1e6
+
+    def __init__(self, geodesia):
+        self.g = geodesia
+        self.campos = {}
+
+    def _celula(self, x, y):
+        c = self.g.celula(x, y)
+        if 0 <= c[0] < self.g.livre.shape[0] and 0 <= c[1] < self.g.livre.shape[1] and self.g.livre[c]:
+            return c
+        return self.g.ajustar(x, y)
+
+    def preparar(self, destinos):
+        for x, y in destinos:
+            self._campo(x, y)
+
+    def _campo(self, x, y):
+        chave = self._celula(x, y)
+        if chave not in self.campos:
+            cx, cy = self.g.mapa.para_metros(chave[0] * self.g.fator, chave[1] * self.g.fator)
+            self.campos[chave] = self.g.campo(cx, cy)
+        return self.campos[chave]
+
+    def __call__(self, a, b):
+        valor = float(self._campo(*b)[self._celula(*a)])
+        return valor if valor < 1e8 else self.SEM_CAMINHO
+
+
 def _yaw_aberto(mapa, x, y, alcance):
     melhor, yaw = -1.0, 0.0
     for graus in range(0, 360, 15):

@@ -4,6 +4,7 @@
 
 mapa: /opt/ros/humble/share/turtlebot4_navigation/maps/maze.yaml
 pontos: maze-pontos.yaml          # gerado por missao/gerar_pontos.py
+estrategia: gulosa       # proxima, gulosa ou particao (ver docs/missao.md)
 
 # Docas: pose do robô acoplado. Coincidem com o spawn do launch da frota
 # (x1..x3, y1..y3, yaw 0). A aproximação fica atrás da doca, de frente para ela.
@@ -15,9 +16,9 @@ robos:
 tempo:
   limite: 600            # s do comando inicial até os três acoplados (relógio ROS)
   margem: 45             # s de folga sobre a estimativa de retorno
-  velocidade: 0.2        # m/s médios de navegação, a medir no robô
-  fator_caminho: 1.5     # caminho navegável / distância em linha reta
-  acoplar: 30            # s da aproximação até acoplado, a medir
+  velocidade: 0.22       # m/s pelo caminho do mapa; medido no Gazebo em 30/11 (0,16–0,26)
+  fator_caminho: 1.1     # folga sobre a distância pelo mapa (curvas, desvios)
+  acoplar: 20            # s da aproximação até acoplado; medido 12–18 s no Gazebo
 
 confirmacao:
   tolerancia: 0.5        # m entre a posição relatada e a confirmada
