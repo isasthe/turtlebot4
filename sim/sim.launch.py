@@ -6,9 +6,9 @@ from pathlib import Path
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument, EmitEvent, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
-    RegisterEventHandler,
+    RegisterEventHandler, SetEnvironmentVariable, TimerAction,
 )
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit, OnProcessStart
 from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -22,12 +22,40 @@ NAV = 'turtlebot4_navigation'
 SPAWNS = (('0.0', '0.0'), ('0.0', '1.0'), ('0.0', '2.0'))
 
 
-def official_launch(package, filename, **arguments):
-    path = PathJoinSubstitution([FindPackageShare(package), 'launch', filename])
-    return IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(path),
-        launch_arguments=arguments.items(),
-    )
+def gazebo_sem_janela():
+    """Mesmo mundo, recursos e ponte de relógio do ignition.launch.py oficial, só com o servidor.
+
+    Sem a janela 3D, a GPU fica para o lidar dos robôs. O RViz continua mostrando a frota.
+    """
+    share = FindPackageShare
+    recursos = SetEnvironmentVariable('IGN_GAZEBO_RESOURCE_PATH', [
+        PathJoinSubstitution([share(SIM), 'worlds']), ':',
+        PathJoinSubstitution([share('irobot_create_ignition_bringup'), 'worlds']), ':',
+        PathJoinSubstitution([share('turtlebot4_description'), '..']), ':',
+        PathJoinSubstitution([share('irobot_create_description'), '..'])],
+        condition=UnlessCondition(LaunchConfiguration('gazebo_gui')))
+    servidor = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            PathJoinSubstitution([share('ros_ign_gazebo'), 'launch', 'ign_gazebo.launch.py'])),
+        launch_arguments=[('ign_args', [LaunchConfiguration('world'), '.sdf', ' -r', ' -s', ' -v 4'])],
+        condition=UnlessCondition(LaunchConfiguration('gazebo_gui')))
+    relogio = Node(package='ros_gz_bridge', executable='parameter_bridge', name='clock_bridge',
+                   output='screen', arguments=['/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock'],
+                   condition=UnlessCondition(LaunchConfiguration('gazebo_gui')))
+    return [recursos, servidor, relogio]
+
+
+def ajustar_fisica(context):
+    """Passo de física opcional, pelo serviço oficial do Gazebo, sem alterar o mundo."""
+    passo = LaunchConfiguration('passo_fisica').perform(context)
+    if not passo:
+        return []
+    mundo = LaunchConfiguration('world').perform(context)
+    return [TimerAction(period=8.0, actions=[ExecuteProcess(
+        cmd=['ign', 'service', '-s', f'/world/{mundo}/set_physics',
+             '--reqtype', 'ignition.msgs.Physics', '--reptype', 'ignition.msgs.Boolean',
+             '--timeout', '5000', '--req', f'max_step_size: {float(passo)}, real_time_factor: 1.0'],
+        output='screen')])]
 
 
 def launch_robots(context):
@@ -88,6 +116,10 @@ def generate_launch_description():
         DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('cameras', default_value='true', choices=['true', 'false'],
                               description='Habilita as câmeras RGB-D no Gazebo.'),
+        DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true', 'false'],
+                              description='false roda só o servidor do Gazebo, sem a janela 3D.'),
+        DeclareLaunchArgument('passo_fisica', default_value='',
+                              description='Passo da física em segundos (o maze usa 0.003). Vazio mantém o mundo.'),
     ]
     for index, (x, y) in enumerate(SPAWNS, start=1):
         arguments.extend([
@@ -98,10 +130,15 @@ def generate_launch_description():
 
     return LaunchDescription([
         *arguments,
-        official_launch(
-            SIM, 'ignition.launch.py', world=LaunchConfiguration('world'),
-            model=LaunchConfiguration('model'), use_sim_time='true',
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                PathJoinSubstitution([FindPackageShare(SIM), 'launch', 'ignition.launch.py'])),
+            launch_arguments={'world': LaunchConfiguration('world'),
+                              'model': LaunchConfiguration('model'), 'use_sim_time': 'true'}.items(),
+            condition=IfCondition(LaunchConfiguration('gazebo_gui')),
         ),
+        *gazebo_sem_janela(),
+        OpaqueFunction(function=ajustar_fisica),
         OpaqueFunction(function=launch_robots),
         Node(
             package='rviz2',

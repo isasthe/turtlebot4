@@ -25,6 +25,7 @@ from geometry_msgs.msg import Point, PoseWithCovarianceStamped
 from irobot_create_msgs.action import Dock, Undock
 from nav2_msgs.action import NavigateToPose
 from rclpy.action import ActionClient
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import ColorRGBA, String
@@ -212,6 +213,10 @@ def main():
     rclpy.init(args=['--ros-args', *[a for a in ros_args if a != '--ros-args']],
                signal_handler_options=SignalHandlerOptions.NO)
     node = rclpy.create_node('coordenador_missao')
+    # Executor próprio: rclpy.spin_once(node) adiciona e remove o nó a cada chamada,
+    # o que custava cerca de 40% de um núcleo com feedback de três navegações.
+    executor = SingleThreadedExecutor()
+    executor.add_node(node)
     executores = {r: Executor(node, r) for r in missao.robos}
     with arquivo.open('w', encoding='utf-8') as registro:
         ciclo = Ciclo(missao, executores, lambda: node.get_clock().now().nanoseconds / 1e9,
@@ -224,11 +229,11 @@ def main():
                     raise RuntimeError(f'Ações de {nome} indisponíveis')
             # Com tempo simulado, espere o /clock antes de marcar o início.
             while ciclo.agora() == 0.0:
-                rclpy.spin_once(node, timeout_sec=0.2)
+                executor.spin_once(timeout_sec=0.2)
             ciclo.iniciar()
             ultimo, proximo_passo = 0.0, 0.0
             while not ciclo.encerrado:
-                rclpy.spin_once(node, timeout_sec=0.1)
+                executor.spin_once(timeout_sec=0.1)
                 # O /clock acorda o laço centenas de vezes por segundo; decida a 5 Hz.
                 if monotonic() < proximo_passo:
                     continue
@@ -246,7 +251,7 @@ def main():
             for ex in executores.values():
                 ex.cancelar()
             for _ in range(20):
-                rclpy.spin_once(node, timeout_sec=0.1)
+                executor.spin_once(timeout_sec=0.1)
             raise SystemExit(1) from None
         finally:
             node.destroy_node()

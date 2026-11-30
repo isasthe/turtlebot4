@@ -144,6 +144,44 @@ As três estratégias devolveram todos os robôs no prazo. `gulosa` e `proxima` 
 
 Com `enable_thinking: false` no pedido, o Qwen3.5-4B acertou os dois casos que o modelo anterior errava ("objeto vermelho de papelão e o laranja de sinalização" e "tudo que for azul ou verde"). Sem o projetor de imagem e com duas sessões, o servidor ocupa cerca de 1,6 GB e cabe junto com o Gazebo. O modelo também lê imagens (`ISAC_LLM_VISAO=1`), o que pode servir para conferir recortes da câmera na percepção. `logs/llm-qwen2.5-1.5b.json` e `logs/llm-qwen3.5-4b.json`.
 
+## Ensaio da versão reorganizada em 30/11/2026, à tarde
+
+Commit `9d16c83`, imagem `sha256:a24d4495754b`, estratégia `gulosa` com distâncias pelo mapa e Qwen3.5-4B, pelo `rodada_sim.sh`. Registro em `logs/marco-rodada-terminal.log` e `logs/missao-20261130-192137.jsonl`. Captura do RViz em `logs/marco-rviz-pausa.png`.
+
+| Momento | O que aconteceu |
+| --- | --- |
+| 1ª tentativa | Parou na preparação. O serviço de pose inicial do `robot2` não respondeu em 20 s, logo depois de o AMCL ficar ativo. **Corrigido:** o `preparar.sh` agora tenta três vezes. Na 2ª tentativa, a preparação passou nos três |
+| 0–117 s | A LLM escolheu os 4 alvos. Cone (por `robot3`, confirmado por `robot2` a 0,12 m), mochila (por `robot1`, confirmada por `robot3` a 0,18 m) e garrafa (por `robot3`, confirmada por `robot1` a 0,07 m). **3 de 4 concluídos aos 116,5 s**, contra 139,8 s na versão anterior |
+| 161 s | Caixa localizada por `robot3`. `robot1` foi mandado confirmar no mesmo instante, saindo do extremo sul, a cerca de 9 m. Estimativa de ida: 67 s |
+| 256 s | Ainda a caminho, a 95 s da ordem, quando a simulação parou de mandar dados ao ROS (ver E1). **Rodada interrompida, sem resultado de validade** |
+
+A rodada confirma, no Gazebo, a preparação com nova tentativa, a interpretação pelo Qwen3.5-4B, a distância pelo mapa e a confirmação cruzada na versão reorganizada. Falta uma rodada inteira até o acoplamento.
+
+## Erros e pontos a melhorar
+
+| # | Problema | Evidência | Situação |
+| --- | --- | --- | --- |
+| E1 | **A simulação depende do Wi-Fi.** O transporte do Gazebo (Ignition) faz descoberta por multicast na interface de rede. Quando o Wi-Fi caiu, as pontes nunca mais receberam relógio nem laser, e o TF envelheceu | Wi-Fi caiu às 16:56:25 e voltou às 16:58:16 (NetworkManager). 198 mil linhas `Exception sending a multicast message: Network is unreachable` em `logs/marco-launch.log` | **Aberto.** Correção a testar: fixar o Ignition no loopback com `IGN_IP=127.0.0.1` no `scripts/sim.sh` e habilitar multicast no `lo` (`sudo ip link set lo multicast on`, que não persiste após reiniciar). Até lá, mantenha a rede estável durante a rodada, ou desligue o Wi-Fi antes de abrir a simulação |
+| E2 | Simulação lenta: 0,11–0,25× o tempo real com três robôs. Uma rodada de 600 s leva 40–60 min | GPU em uso (`radeonsi` carregado no Gazebo e no RViz, ocupação de 92–100%). Carga média 35 em 16 threads, Gazebo com mais de 2 núcleos | **Parcial.** Duas opções acrescentadas ao launch, ainda não testadas: `gazebo_gui:=false` roda só o servidor do Gazebo, liberando a GPU para os lidars, e `passo_fisica:=0.006` dobra o passo da física (o `maze` usa 0,003) pelo serviço oficial `set_physics`. Medir o fator de tempo real com cada uma e conferir uma meta de navegação. Outra saída é rodar no PC do laboratório |
+| E3 | O coordenador consumia 35–46% de um núcleo, disputando CPU com a simulação | `top -H` no processo. `/clock` a 38 Hz, então o custo era do laço, não do relógio | **Corrigido, não testado no Gazebo:** executor próprio em vez de `rclpy.spin_once(node)`, que adicionava e removia o nó a cada mensagem |
+| E4 | A ida do verificador demorou mais que o estimado: mais de 95 s contra 67 s | `robot1` de (-0,6, -7,4) a (7,4, -2,6) | **Investigar** na próxima rodada completa, com `chegou_para_confirmar` no registro. Pode ser trânsito com os outros robôs, recuperações do Nav2 ou a falha de rede já começando. Se repetir, aumente `fator_caminho` ou meça a velocidade por trecho |
+| E5 | A fonte do RViz não desenha acentos ("concluídos" aparecia cortado) | `logs/marco-rviz-teste.png` | **Corrigido:** textos dos marcadores sem acento |
+| E6 | A captura do Gazebo por X11 sai com a cena 3D preta | `logs/marco-gazebo-teste.png` | Limitação da captura. Para o vídeo, use a gravação de tela do Ubuntu (tecla Print Screen) |
+| E7 | `ign service -l` não lista os serviços dentro do container, embora as chamadas diretas funcionem | Criação dos alvos por `/world/maze/create` funcionou na mesma sessão | Sem impacto. Para diagnóstico, chame o serviço direto |
+
+### Para retomar daqui
+
+1. Corrigir e testar E1 (Ignition no loopback). É o que impede uma rodada longa de terminar com segurança.
+2. Medir E2: subir a frota com `gazebo_gui:=false` e, depois, com `passo_fisica:=0.006`, e medir o fator de tempo real com o comando abaixo. Ficar com a combinação mais rápida em que a meta de navegação e o acoplamento continuam funcionando.
+
+   ```bash
+   a=$(timeout 5 ros2 topic echo /clock --once --field clock.sec | head -1); sleep 60
+   b=$(timeout 5 ros2 topic echo /clock --once --field clock.sec | head -1); echo "fator ≈ $(( (b - a) * 100 / 60 ))%"
+   ```
+
+3. Rodar uma rodada completa com a versão atual (`bash missao/rodada_sim.sh '…'`) e conferir E3 e E4.
+4. Gravar essa rodada com a janela do Gazebo, que precisa de `gazebo_gui:=true`, e fechar o marco.
+
 ## Passar para o laboratório
 
 O coordenador fala apenas com interfaces oficiais do TurtleBot 4: `amcl_pose`, `navigate_to_pose`, `undock`, `dock` e `dock_status`, no namespace de cada robô. Essas interfaces são as mesmas no robô físico. Para a rodada real, faltam quatro coisas, nesta ordem:

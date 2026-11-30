@@ -20,28 +20,33 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 
 **Dia 4 concluído em 29/11/2026.** A imagem empacotada rodou a prova de coordenação de ponta a ponta no Gazebo. `robot2` aguardou a liberação da passagem e confirmou o achado simulado enquanto `robot3` mantinha a varredura. O ensaio concluiu em 216,9 s de tempo de parede após iniciar o coordenador. Na retomada, repita e grave a prova pelo [guia de coordenação](coordenacao.md).
 
-## Onde paramos em 30/11/2026
+## Onde paramos (atualizado em 30/11/2026, fim da tarde)
 
-O marco da semana 1 **não foi fechado de propósito**. A decisão foi deixar scripts, simulação e coordenador funcionando e as escolhas abertas fáceis de comparar. Os detalhes e os números estão na [missão completa](missao.md#resultados-registrados-em-30112026).
+O marco da semana 1 **ainda não foi fechado**. Falta uma rodada completa da versão atual até o acoplamento, e depois gravá-la. Os detalhes estão na [missão completa](missao.md), com os [erros e pontos a melhorar](missao.md#erros-e-pontos-a-melhorar).
 
 **Pronto e verificado no Gazebo**
 - Prova de coordenação do dia 4 repetida do zero com o script consolidado ([coordenação](coordenacao.md)).
 - Undock e dock dos três ao mesmo tempo.
-- Coordenador da rodada inteira (`missao/`): docas → busca → confirmação por outro robô → docas. Uma rodada de 600 s concluiu 4 de 4 objetos e acoplou os três aos 277 s.
-- Distâncias pelo caminho do mapa, tempos calibrados, três estratégias de busca selecionáveis e avaliador rápido sem Gazebo.
-- 13 testes automáticos em `missao/`.
+- Rodada completa de 600 s (versão com linha reta): 4 de 4 objetos, os três acoplados aos 277 s.
+- Versão atual, com distâncias pelo mapa e Qwen3.5-4B, num script único (`missao/rodada_sim.sh`): 3 de 4 objetos concluídos aos 116,5 s e verificação da caixa em andamento quando a rede do notebook caiu (E1). Rodada interrompida.
 
-**Escolhas em aberto, com o material para decidir**
-1. **Estratégia de busca.** No avaliador, `gulosa` ≈ `proxima` > `particao`. Falta confirmar a escolhida numa rodada do Gazebo com distâncias pelo mapa. A rodada completa acima ainda usava a linha reta. Ideias para debater em seguida: rota ordenada por robô (caixeiro-viajante), pontos de observação com giro de 360°, prioridade por semântica das áreas.
-2. **Modelo de LLM.** O atual (Qwen2.5-1.5B) acerta 8/10 pedidos e não ajuda a ordenar áreas. O Qwen3.5-4B precisa ser retestado com o raciocínio desligado. Próximo passo: enviar `chat_template_kwargs: {enable_thinking: false}` em `missao/llm.py` ou subir o servidor com `--reasoning-budget 0`, e repetir `missao/testar_llm.py`. Outros candidatos com GGUF conferido: `Qwen/Qwen3-4B-GGUF`, `ibm-granite/granite-4.1-3b-GGUF` e `Qwen/Qwen3-8B-GGUF`. Este último exige cerca de 5 GB e pode não caber no notebook com o Gazebo aberto. APIs gratuitas (Gemini, Groq, OpenRouter) são alternativa, com limites diários e envio dos pedidos a terceiros.
-3. **Papel da LLM.** Hoje ela interpreta o pedido e sugere a ordem das áreas. Prazo, confirmação e segurança ficam com regras determinísticas. O enunciado diz que a LLM decide busca, confirmação e retorno. Vale debater quanto dar a ela, sempre com validação.
+**Decidido**
+- **LLM:** Qwen3.5-4B com raciocínio desligado, padrão do `scripts/llm.sh`. Acertou 10/10 pedidos, contra 8/10 do anterior, com 2,7 s e 1,6 GB.
+- **Estratégia:** `gulosa` com distâncias pelo mapa. No avaliador empata com `proxima` e supera `particao`.
+
+**Erros abertos, em ordem de prioridade** (detalhes em [missao.md](missao.md#erros-e-pontos-a-melhorar))
+1. **E1.** A simulação depende do Wi-Fi: o Ignition perdeu as pontes quando a rede caiu. Corrigir com o Ignition no loopback.
+2. **E2.** Simulação a 0,11–0,25× do tempo real, com GPU em uso e CPU saturada. Testar `gazebo_gui:=false` e `passo_fisica:=0.006`, já no launch.
+3. **E3.** O coordenador gastava ~40% de um núcleo. Corrigido no código, falta confirmar no Gazebo.
+4. **E4.** A ida do verificador demorou mais que o estimado. Medir na próxima rodada.
+
+**Para debater**
+- Ideias de busca: rota ordenada por robô (caixeiro-viajante), giro de 360° nos pontos de observação, prioridade pelo significado das áreas no laboratório.
+- Papel da LLM: hoje interpreta o pedido e sugere áreas. O enunciado diz que ela decide busca, confirmação e retorno. Quanto dar a ela, sempre com validação e com o prazo garantido por regra.
 
 **Ao retomar**
-1. Ler esta seção e a [missão completa](missao.md).
-2. Retestar a LLM com o raciocínio desligado e escolher o modelo.
-3. Rodar o coordenador reorganizado no Gazebo (ainda não exercitado), com a estratégia escolhida, pelo guia da missão.
-4. Em paralelo, no laboratório: [rede e docas da frota](rede-frota.md) e as docas medidas em `missao/config/lab.yaml`.
-5. Depois: gravar a demonstração e fechar o marco.
+1. Seguir [Para retomar daqui](missao.md#para-retomar-daqui): E1 e E2 primeiro, depois a rodada completa e a gravação.
+2. Em paralelo, no laboratório: [rede e docas da frota](rede-frota.md) e as docas medidas em `missao/config/lab.yaml`.
 
 ## Divisão sugerida
 
