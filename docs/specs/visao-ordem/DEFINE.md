@@ -1,11 +1,11 @@
 # Define: requisitos de visão na simulação e ordem do operador
 
-**Status:** Aprovado em 2026-12-01 (revisado após a crítica EARS) · **Data:** 2026-12-01 · **Branch:** `feat_visao_ordem`
+**Status:** Aprovado em 2026-12-01 (revisado após a crítica EARS). **Emenda 1** (ordem a vários robôs, pedido novo, avistamentos e lugares em arquivo) pendente de aprovação · **Data:** 2026-12-01 · **Branch:** `feat_visao_ordem`
 Números com † são propostas, calibradas pelas medições M1 a M3 do [Brainstorm](BRAINSTORM.md).
 
 ## Escopo
 
-**Dentro:** câmeras da simulação, exibição das imagens, percepção por câmera e dupla checagem por imagem, e a ordem "vá até um ponto" durante a missão.
+**Dentro:** câmeras da simulação, exibição das imagens, percepção por câmera e dupla checagem por imagem, a ordem "vá até um ponto" durante a missão (a um ou mais robôs), pedidos novos de objetos durante a missão e a memória de avistamentos.
 **Fora:** robô físico e Raspberry Pi; treinar modelos; objetos fora do catálogo.
 
 ## Definições usadas nos critérios
@@ -21,6 +21,9 @@ Números com † são propostas, calibradas pelas medições M1 a M3 do [Brainst
 | Rodada de aceite | Rodada completa com `--visao`, 4 alvos e os distratores; são 5† rodadas |
 | Lugar | Entrada de `lugares` no YAML da missão (nome, descrição, pose `[x, y, yaw]` no `map`) |
 | Estados elegíveis para ordem | `livre`, `buscando`, `confirmando`, `aguardando`, `parado`, `em_ordem` |
+| Elegível para redirecionar a uma busca | `livre`, `buscando`, `aguardando`, `parado` (quem confirma ou cumpre ordem não é interrompido) |
+| Custo de ida | `Missao.estimar` da pose atual do robô até o destino, em segundos |
+| Avistamento | Observação de um objeto do catálogo que não está no pedido: robô, posição, horário e lugar cadastrado mais próximo |
 
 ## Câmera e exibição (C)
 
@@ -61,6 +64,29 @@ Números com † são propostas, calibradas pelas medições M1 a M3 do [Brainst
 - **O11** O sistema DEVE registrar em `logs/missao-AAAAMMDD-HHMMSS.jsonl` os eventos `ordem_recebida`, `ordem_aceita`, `ordem_recusada`, `ordem_concluida`, `ordem_cancelada`, `ordem_falhou`, `ordem_expirada` e `ordem_abandonada`, cada um com `t` (s desde o início), `robo`, `destino` e, quando houver, `motivo`.
 - **O12** SE o robô estiver em `saindo`, `na_doca`, `acoplado`, `retornando`, `acoplando` ou `falha`, ENTÃO o sistema DEVE recusar a ordem, responder com o motivo e NÃO DEVE cancelar a tarefa nem mover o robô.
 
+## Ordem a mais de um robô (emenda 1)
+
+- **O13** QUANDO o operador nomear mais de um robô na mesma ordem (`robot1 e robot2`), ENTÃO o sistema DEVE aplicar O1 a O12 a cada robô nomeado, aceitando os elegíveis, recusando os demais com o motivo de cada um e respondendo com o resultado por robô.
+- **O14** QUANDO o operador ordenar a ida a um lugar dizendo uma quantidade sem nomear robôs (`mande dois robôs`, `todos`), ENTÃO o sistema DEVE escolher, entre os robôs elegíveis cuja ida e volta caibam no prazo, os N de menor custo de ida, sem incluir quem está confirmando, e NÃO DEVE alterar a tarefa dos demais. Sem quantidade, N é 1. Se houver menos de N elegíveis, DEVE aceitar os disponíveis e informar.
+
+## Lugares em arquivo (emenda 1)
+
+- **R1** O sistema DEVE carregar os lugares do arquivo YAML indicado pela chave `lugares` do YAML da missão e DEVE recusar iniciar se alguma pose estiver fora do mapa, em célula ocupada, sem a folga do robô ou inalcançável a partir das docas.
+- **R2** QUANDO uma coordenada vier na frase do operador, ENTÃO o sistema DEVE aplicar a mesma validação de R1 antes de aceitá-la.
+
+## Pedido novo durante a missão (emenda 1)
+
+- **Q1** QUANDO o operador pedir, durante a missão, objetos do catálogo que ainda não estão na missão, ENTÃO o sistema DEVE acrescentá-los sem reiniciar a missão nem cancelar a tarefa de qualquer robô, e responder quais objetos entraram.
+- **Q2** SE o pedido repetir um objeto já presente, ENTÃO o sistema NÃO DEVE duplicá-lo e DEVE responder com o estado atual dele.
+- **Q3** SE a missão já tiver 4 objetos e o pedido trouxer um objeto novo, ENTÃO o sistema DEVE aceitá-lo somente quando o operador indicar qual objeto em estado `nao_encontrado` sai; sem essa indicação, DEVE listar os objetos substituíveis e NÃO DEVE alterar a missão.
+- **Q4** SE o objeto indicado para sair estiver `localizado`, `em_confirmacao` ou `concluido`, ENTÃO o sistema NÃO DEVE substituí-lo e DEVE informar o motivo.
+- **Q5** QUANDO um robô observar um objeto do catálogo que não está na missão, ENTÃO o sistema DEVE guardar o avistamento (robô, posição, horário e lugar cadastrado mais próximo a até 2 m†) e registrar `avistado`, sem mudar o estado de nenhum objeto da missão.
+- **Q6** QUANDO um objeto acrescentado tiver avistamento guardado, ENTÃO o sistema DEVE colocá-lo em `localizado` com `origem: avistamento` e designar a confirmação a um robô diferente do que o avistou, sem alterar a tarefa dos demais.
+- **Q7** QUANDO um objeto acrescentado não tiver avistamento, ENTÃO o sistema DEVE redirecionar N robôs elegíveis de menor custo à busca dele: N é o número dito pelo operador ou 1. O destino é o lugar indicado pelo operador ou, sem indicação, a área com pontos sem visita que o robô alcança mais cedo.
+- **Q8** O sistema NÃO DEVE alterar a tarefa de nenhum robô não escolhido em Q7.
+- **Q9** SE nenhum robô elegível couber no prazo para a busca, ENTÃO o sistema DEVE recusar o acréscimo, responder o motivo e NÃO DEVE alterar a missão.
+- **Q10** O sistema DEVE registrar em `logs/missao-AAAAMMDD-HHMMSS.jsonl` os eventos `pedido_acrescentado`, `pedido_recusado`, `objeto_substituido` e `avistado`, cada um com `t`, `objeto` e, quando houver, `robo`, `lugar` e `motivo`.
+
 ## DEVE / NÃO DEVE (resumo)
 
 | DEVE | NÃO DEVE |
@@ -69,3 +95,5 @@ Números com † são propostas, calibradas pelas medições M1 a M3 do [Brainst
 | Obedecer a ordem sem esperar a LLM | Deixar a ordem atropelar o prazo de retorno |
 | Registrar cada detecção e cada ordem | Mudar o comportamento atual sem `--visao` |
 | Devolver o robô à operação, na mesma rota, ao fim da ordem | Penalizar o robô por uma confirmação interrompida |
+| Redirecionar só os N robôs de menor custo a um pedido novo | Parar quem não foi escolhido |
+| Guardar o que foi visto sem ter sido pedido | Trocar um objeto já localizado, em confirmação ou concluído |

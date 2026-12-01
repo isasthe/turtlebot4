@@ -1,7 +1,7 @@
 # Design: visão na simulação e ordem do operador
 
-**Status:** Aprovado em 2026-12-01 · **Data:** 2026-12-01 · **Branch:** `feat_visao_ordem`
-Requisitos em [DEFINE.md](DEFINE.md). A ordem do operador tem a [spec leve](ORDEM.md). Este documento cobre a visão.
+**Status:** Aprovado em 2026-12-01; emenda 1 pendente de aprovação · **Data:** 2026-12-01 · **Branch:** `feat_visao_ordem`
+Requisitos em [DEFINE.md](DEFINE.md). A ordem do operador tem a [spec leve](ORDEM.md). Este documento cobre a visão e as peças compartilhadas com a ordem (avistamentos e lugares).
 
 ## Decisões
 
@@ -43,6 +43,8 @@ coordenador.py  →  Missao.observar  (localizado → em_confirmacao → conclui
 | Mundo | `missao/mundo_alvos.py` (novo), `missao/config/maze.yaml` | Cria no Gazebo os alvos e os **distratores** (`simulacao.distratores`) com o modelo indicado em `modelo:` (primitivas SDF ou Fuel). A `percepcao_simulada.py --gazebo` continua existindo |
 | Coordenador | `missao/logica.py`, `missao/ciclo.py`, `missao/coordenador.py` | Ignora observação abaixo de `percepcao.confianca_minima`; `retratar` (P7): duas verificações sem detecção, por robôs diferentes, devolvem o objeto a `nao_encontrado` com o evento `retratado`; marcador no RViz |
 | Medição | `missao/capturar_quadros.py`, `missao/avaliar_percepcao.py` (novos) | Grava quadros com pose e verdade (M2) e compara detectores (M3): acertos, falsos positivos, erro de posição, latência |
+| Avistamentos | `missao/logica.py`, `missao/ciclo.py`, `missao/coordenador.py` | `Missao.avistamentos` (guarda o que foi visto fora do pedido), `acrescentar`, `escolher_robos` e substituição de objeto; `Ciclo.comando` ganha ordem e pedido novo antes da LLM. A percepção por câmera e a simulada já publicam todo o catálogo |
+| Lugares | `missao/config.py`, `missao/config/maze-lugares.yaml` (novo) | Arquivo próprio com validação de área livre e alcançável; usado por ordens, pistas de busca e nome do local de um avistamento |
 | Docs | `docs/visao.md` (novo), `docs/missao.md`, `README.md` | Como ligar, onde ver, medições |
 
 ## Os três pilares
@@ -64,7 +66,7 @@ coordenador.py  →  Missao.observar  (localizado → em_confirmacao → conclui
 
 ## Sequência e portões
 
-1. **Ordem do operador** (independente; ver `ORDEM.md`).
+1. **Ordem e pedido novo** (independentes da visão; ver `ORDEM.md`), em três commits: (a) ordem a um robô com lugares em arquivo; (b) vários robôs e quantidade; (c) pedido novo, avistamentos e substituição.
 2. **V0, câmera:** `--visao`, `ISAC_CAMERA_HZ`, displays no RViz, correções B1 a B3 com testes. *Portão:* C1 a C5 verificados em 1 robô.
 3. **M1:** tempo real com 3 câmeras (30, 10 e 5 Hz; com e sem nuvem). *Portão:* P9 é viável; senão, reduzir taxa ou resolução antes de seguir.
 4. **V1, mundo:** `mundo_alvos.py` com primitivas e distratores. Avaliar os modelos do Fuel numa tentativa curta e registrar o resultado.
@@ -81,3 +83,5 @@ coordenador.py  →  Missao.observar  (localizado → em_confirmacao → conclui
 | Detector "bom no Gazebo" não vale na sala real | O resultado é registrado como simulado; o teste com imagens reais da OAK-D continua pendente |
 | Falso positivo marca um objeto como achado | Confiança mínima, dupla checagem e `retratar` |
 | Latência de um modelo na CPU maior que `ESPERA_CONFIRMACAO` (10 s) | Medida em M3; a espera passa a configurável se necessário |
+| Avistamento antigo ou falso leva um robô a confirmar o que não existe | A confirmação é de outro robô, e duas falhas retiram o relato (P8). Registro de `origem: avistamento` nos eventos |
+| Redirecionar o robô errado e prejudicar a cobertura | Só os de menor custo, só os elegíveis, só o número pedido; os demais não mudam de tarefa (O14, Q8) |

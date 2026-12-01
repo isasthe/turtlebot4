@@ -9,7 +9,7 @@ Levantadas em 01/12/2026. São dois requisitos para a fase de simulação que os
 
 A L2 não depende da L1. Sugestão: fazer a L2 primeiro.
 
-**Especificadas em 01/12/2026** em [`specs/visao-ordem/`](specs/visao-ordem/DEFINE.md): requisitos EARS, desenho, plano de medições e a spec leve da ordem. A branch de trabalho é `feat_visao_ordem`.
+**Especificadas em 01/12/2026** em [`specs/visao-ordem/`](specs/visao-ordem/DEFINE.md): requisitos EARS, desenho, plano de medições e a spec leve da ordem. A branch de trabalho é `feat_visao_ordem`. A emenda 1 acrescenta ordem a vários robôs, pedido novo durante a missão, memória de avistamentos e lugares em arquivo.
 
 ## L1. Percepção visual na simulação
 
