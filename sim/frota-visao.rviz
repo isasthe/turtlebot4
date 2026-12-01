@@ -74,21 +74,21 @@ Visualization Manager:
         Durability Policy: Volatile
     - Class: rviz_default_plugins/Image
       Name: detecções robot1
-      Enabled: true
+      Enabled: false
       Topic:
         Value: /missao/robot1/deteccoes_imagem
         Reliability Policy: Best Effort
         Durability Policy: Volatile
     - Class: rviz_default_plugins/Image
       Name: detecções robot2
-      Enabled: true
+      Enabled: false
       Topic:
         Value: /missao/robot2/deteccoes_imagem
         Reliability Policy: Best Effort
         Durability Policy: Volatile
     - Class: rviz_default_plugins/Image
       Name: detecções robot3
-      Enabled: true
+      Enabled: false
       Topic:
         Value: /missao/robot3/deteccoes_imagem
         Reliability Policy: Best Effort
@@ -106,3 +106,8 @@ Visualization Manager:
       Class: rviz_default_plugins/TopDownOrtho
       Name: Vista superior
       Scale: 17
+Window Geometry:
+  Height: 980
+  Width: 1500
+  X: 40
+  Y: 30

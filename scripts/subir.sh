@@ -40,7 +40,7 @@ marca=$(date +%Y%m%d-%H%M%S)
 log=logs/sim-$marca.log
 echo "[2/3] Gazebo e frota (janela do Gazebo: $gui${passo:+, passo $passo s}${lidar:+, lidar $lidar Hz}${create3:+, Create 3 $create3 Hz}, câmeras: $cameras${camera_hz:+ a $camera_hz Hz}). Log: $log"
 ISAC_LIDAR_HZ=$lidar ISAC_CREATE3_HZ=$create3 ISAC_CAMERA_HZ=$camera_hz ISAC_DESTACADO=1 ./scripts/sim.sh bash -c "ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 \
-  model:=lite cameras:=$cameras rviz_config:=$rviz_config x2:=0.6 y2:=-0.75 x3:=1.7 y3:=0.2 gazebo_gui:=$gui \
+  model:=lite cameras:=$cameras rviz_config:=$rviz_config x2:=-2.5 y2:=0.0 x3:=2.0 y3:=-1.5 gazebo_gui:=$gui \
   ${passo:+passo_fisica:=$passo} > /work/$log 2>&1" >/dev/null
 
 echo '[3/3] Esperando os três robôs (AMCL e rodas ativos)...'

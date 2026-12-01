@@ -16,7 +16,7 @@ Sem `--visao`, nada muda: as câmeras ficam desligadas e a percepção é a simu
 | O quê | Onde |
 | --- | --- |
 | Imagem de cada câmera | RViz (`sim/frota-visao.rviz`), displays `câmera robotN`; tópico `/robotN/oakd/rgb/preview/image_raw` |
-| Caixas e confiança desenhadas | RViz, displays `detecções robotN`; tópico `/missao/robotN/deteccoes_imagem` |
+| Caixas e confiança desenhadas | RViz, displays `detecções robotN` (vêm **desmarcados**: marque-os depois de iniciar a rodada, quando o nó de percepção passa a publicar); tópico `/missao/robotN/deteccoes_imagem` |
 | Cada detecção, publicada ou não | `logs/percepcao-<data>.jsonl` (robo, objeto, caixa, confianca, profundidade_m, x, y, t_sim, detector, publicada, motivo) |
 | O que o coordenador fez com elas | `logs/missao-*.jsonl`: `localizado`, `concluido`, `avistado`, `retratado` |
 

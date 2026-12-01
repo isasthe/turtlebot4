@@ -53,6 +53,8 @@ Na raiz de Isac, um comando por etapa, no estilo dos scripts de Vidal. A simula�
 
 O `subir.sh` sobe o servidor da LLM, se não estiver no ar, e abre o Gazebo e o RViz. Depois espera o AMCL e o controle de rodas dos três. Se um robô travar na subida com `Aborting bringup`, ele ativa os nós que faltaram e confere de novo. Na primeira vez, a LLM baixa o Qwen3.5-4B (cerca de 2,7 GB).
 
+As docas ficam a pelo menos 2,5 m uma da outra (robot1 em (0, 0), robot2 em (−2,5; 0) e robot3 em (2,0; −1,5)); com 0,96 m entre duas docas, os robôs chegaram a trocar de doca e o `Dock` foi recusado (E5). `missao/config/maze.yaml` e as posições de `subir.sh` precisam coincidir.
+
 As taxas `--lidar-hz 10 --create3-hz 10` deixam a simulação perto do tempo real. Elas mudam só a frequência dos sensores simulados: o lidar principal (oficial 62 Hz; o RPLIDAR A1 real gira a 5,5–10 Hz) e os 11 sensores de desnível e infravermelho de cada Create 3 (oficial 62 Hz), que eram o maior custo da simulação. Sem as opções, valem os valores oficiais. Outras opções: `--sem-janela` (Gazebo só com o servidor), `--passo 0.006` (passo da física) e `--sem-llm`.
 
 O `rodada.sh` prepara a frota (pose da doca no AMCL e Nav2 ativo), liga a percepção simulada, que coloca quatro cilindros coloridos no Gazebo, e roda o coordenador. A rodada termina sozinha quando os três acoplam, com a linha `FIM valido=…`. O registro na tela também vai para `logs/missao-rodada-<data>.log`. Opções depois do pedido: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
