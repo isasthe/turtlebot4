@@ -23,6 +23,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao import logica as L  # noqa: E402
+from missao import orquestrador as O  # noqa: E402
 from missao.ciclo import Ciclo  # noqa: E402
 from missao.config import carregar_config  # noqa: E402
 from missao.mapa import Distancias, Geodesia, carregar, folga  # noqa: E402
@@ -125,12 +126,13 @@ class Mundo:
     def __init__(self, cfg, mapa, geo, dist, args):
         self.cfg, self.mapa, self.geo, self.dist = cfg, mapa, geo, dist
         self.velocidade, self.desacoplar, self.acoplar = args.velocidade, args.desacoplar, args.acoplar
+        self.atraso_llm = args.atraso_llm
         self.alcance = float(cfg.percepcao['alcance'])
         self.meio_campo = float(cfg.percepcao['campo_visao']) / 2
         self.areas = cfg.areas()
         self.t = 0.0
 
-    def rodar(self, estrategia, alvos, semente, ruido):
+    def rodar(self, estrategia, alvos, semente, ruido, pista=False):
         aleatorio = random.Random(semente)
         self.t = 0.0
         ids = [a['id'] for a in alvos]
@@ -139,7 +141,17 @@ class Mundo:
         for r in self.m.robos.values():
             r.pose = r.doca
         exec_ = {n: Virtual(self, n) for n in self.m.robos}
-        ciclo = Ciclo(self.m, exec_, lambda: self.t, imprimir=False)
+        orquestrar = {'llm': O.consultar, 'plano': O.decidir_sem_llm}.get(estrategia)
+        pedido = 'Encontrem ' + ', '.join(self.cfg.catalogo[a['id']] for a in alvos) + '.'
+        if pista:
+            # Pista do operador: a área real do primeiro objeto (onde fica o ponto mais próximo dele).
+            a0 = alvos[0]
+            perto = min(self.m.pontos, key=lambda p: hypot(p.x - a0['x'], p.y - a0['y']))
+            pedido += f' Dica: a {self.cfg.catalogo[a0["id"]].split()[0]} deve estar na área {perto.area}.'
+        ciclo = Ciclo(self.m, exec_, lambda: self.t, imprimir=False, orquestrar=orquestrar, pedido=pedido,
+                      descricoes=self.cfg.descricoes(), sincrono=True,
+                      atraso_simulado=self.atraso_llm if estrategia == 'llm' else 0.0)
+        self.ultimo_ciclo = ciclo
         ciclo.iniciar()
         ultima = {}
         primeiro_achado = None
@@ -168,7 +180,13 @@ class Mundo:
             ciclo.passo()
         valido, concluidos, resumo = ciclo.finalizar()
         retornos = [e['restante'] for e in self.m.eventos if e['evento'] == 'fase' and e.get('fase') == 'acoplado']
-        return {'valido': valido, 'concluidos': len(concluidos), 'duracao': resumo['tempo'],
+        decisoes = sum(e['evento'] == 'decisao_llm' for e in self.m.eventos)
+        reservas = sum(e['evento'] == 'regra_reserva' for e in self.m.eventos)
+        recusas = sum(e['evento'] == 'acao_recusada' for e in self.m.eventos)
+        primeiro_obj = self.m.objetos[alvos[0]['id']]
+        t_obj0 = primeiro_obj.confirmacao['t'] - self.m.inicio if primeiro_obj.confirmacao else None
+        return {'decisoes': decisoes, 'reservas': reservas, 'recusas': recusas, 't_objeto_da_pista': t_obj0,
+                'valido': valido, 'concluidos': len(concluidos), 'duracao': resumo['tempo'],
                 'cobertura': resumo['cobertura'], 'primeiro': primeiro_achado,
                 'sobra': min(retornos) if len(retornos) == len(self.m.robos) else None}
 
@@ -191,7 +209,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')
     parser.add_argument('--cenarios', type=int, default=20)
-    parser.add_argument('--estrategias', nargs='+', default=list(L.ESTRATEGIAS), choices=L.ESTRATEGIAS)
+    parser.add_argument('--estrategias', nargs='+', default=['gulosa', 'plano'], choices=L.ESTRATEGIAS,
+                        help='llm exige o servidor de scripts/llm.sh no ar')
     parser.add_argument('--alvos', type=int, default=4)
     parser.add_argument('--velocidade', type=float, default=0.22, help='m/s reais pelo caminho')
     parser.add_argument('--desacoplar', type=float, default=11.0)
@@ -200,6 +219,10 @@ def main():
     parser.add_argument('--limite', type=float)
     parser.add_argument('--semente', type=int, default=1)
     parser.add_argument('--json', help='Grava os resultados por cenário neste arquivo')
+    parser.add_argument('--pista', action='store_true',
+                        help='O pedido diz a área do primeiro objeto, para medir o uso de pistas pela LLM')
+    parser.add_argument('--atraso-llm', type=float, default=12.0,
+                        help='s simulados entre pedir e aplicar uma decisão da LLM (latência medida)')
     args = parser.parse_args()
 
     cfg = carregar_config(args.config, aceitar_provisorio=True)
@@ -219,8 +242,10 @@ def main():
                 for _ in range(args.cenarios)]
     resultados = {}
     for estrategia in args.estrategias:
-        resultados[estrategia] = [mundo.rodar(estrategia, alvos, args.semente + i, args.ruido)
+        resultados[estrategia] = [mundo.rodar(estrategia, alvos, args.semente + i, args.ruido, args.pista)
                                   for i, alvos in enumerate(cenarios)]
+        if args.json:
+            Path(args.json).write_text(json.dumps({'cenarios': cenarios, 'resultados': resultados}, indent=1))
 
     print(f'\n{args.cenarios} cenários, {args.alvos} alvos, limite {cfg.tempo["limite"]:.0f} s, '
           f'{args.velocidade} m/s, alcance {cfg.percepcao["alcance"]} m\n')
@@ -235,7 +260,9 @@ def main():
         sobras = [r['sobra'] for r in lista if r['sobra'] is not None]
         print(f'{estrategia:<10} {validas:>5}/{len(lista):<2} {media("concluidos"):>8.2f} {todos:>6} '
               f'{media("primeiro"):>9.0f}s {media("duracao"):>7.0f}s '
-              f'{(min(sobras) if sobras else float("nan")):>9.0f}s {media("cobertura") * 100:>9.0f}%')
+              f'{(min(sobras) if sobras else float("nan")):>9.0f}s {media("cobertura") * 100:>9.0f}%'
+              f'  decisões {media("decisoes"):.0f}, reservas {media("reservas"):.1f}, recusas {media("recusas"):.1f}'
+              f', 1º objeto concluído em {media("t_objeto_da_pista"):.0f}s')
     if args.json:
         Path(args.json).write_text(json.dumps({'cenarios': cenarios, 'resultados': resultados}, indent=1))
 

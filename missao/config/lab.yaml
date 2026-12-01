@@ -19,6 +19,7 @@ tempo:
   limite: 600
   margem: 60             # maior que no simulador até medir o retorno real
   velocidade: 0.2        # m/s: medir no roteiro de rede (docs/rede-frota.md)
+  por_ponto: 10          # s por ponto de observação dentro de uma área; mediana no Gazebo em 30/11
   fator_caminho: 1.1     # folga sobre a distância pelo mapa
   acoplar: 40            # s: medir no roteiro de rede
 
@@ -28,6 +29,12 @@ confirmacao:
 percepcao:
   alcance: 2.0           # medir com a câmera real
   campo_visao: 70
+  # Tópicos da OAK-D no namespace de cada robô, para missao/percepcao_camera.py.
+  # A CONFIRMAR com `ros2 topic list` no robô (variam entre TurtleBot 4 e 4 Lite).
+  topicos:
+    rgb: oakd/rgb/preview/image_raw
+    profundidade: oakd/stereo/image_raw
+    camera_info: oakd/rgb/preview/camera_info
 
 geracao:
   espacamento: 1.2

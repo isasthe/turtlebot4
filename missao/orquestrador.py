@@ -1,6 +1,7 @@
 """Orquestrador: a LLM central lê o estado da frota e decide as ações de cada robô.
 
 Ferramentas (ações) que a LLM pode usar, uma lista por consulta:
+    planejar(robo, rota)     sequência de áreas para o resto da missão; o agente segue sozinho
     buscar(robo, area)       o agente do robô percorre os pontos daquela área
     confirmar(robo, objeto)  o robô vai observar um objeto relatado por outro
     voltar(robo | todos)     volta à doca e acopla
@@ -14,38 +15,44 @@ prazo) são recusadas e registradas com o motivo.
 
 import json
 from dataclasses import dataclass
-from itertools import permutations
 from math import hypot
 
 from missao import llm
 from missao import logica as L
 
 SISTEMA = """Você é o orquestrador de três robôs TurtleBot 4 que buscam objetos num mapa conhecido.
-Regras da missão: cada objeto só é concluído quando um robô o localiza e OUTRO robô o confirma.
-Os três precisam estar acoplados nas docas antes do fim do prazo; isso é obrigatório.
-Você recebe o estado da frota em JSON e os motivos desta consulta (eventos ou comando do operador).
+Regras: cada objeto só é concluído quando um robô o localiza e OUTRO robô o confirma. Os três
+precisam estar acoplados nas docas antes do fim do prazo; isso é obrigatório.
+Você coordena a busca como um todo: cobertura do mapa, rota de cada robô e o trabalho conjunto.
+Recebe o estado em JSON e os motivos da consulta (eventos ou comando do operador).
 Responda com a lista de ações e uma resposta curta ao operador, em português.
 
 Ações:
-- buscar(robo, area): o robô vai para a área e olha todos os pontos dela.
+- planejar(robo, rota, foco): sequência de áreas para o robô percorrer até o fim da missão. É a
+  ação principal: o robô segue a rota sozinho, sem nova consulta. A primeira área começa agora.
+  foco "fraca" (padrão): o robô prefere a rota mas aproveita pontos próximos fora dela; é o mais
+  eficiente quando não se sabe onde o objeto está. foco "forte": o robô se concentra na rota;
+  use só com motivo, como pista do operador ou área onde o objeto pedido é mais provável.
+- buscar(robo, area): só uma área, a partir de agora.
 - confirmar(robo, objeto): o robô vai ver um objeto localizado por outro robô.
 - voltar(robo ou "todos"): volta para a doca e acopla.
 - parar(robo ou "todos"): para onde está.
 
 Como decidir bem:
-- O campo "sugestao" vem de um otimizador que mede distâncias reais no mapa e pontos sem visita.
-  Siga a sugestão, a menos que haja motivo da tarefa para mudar (ordem do operador, área onde o
-  objeto pedido é mais provável, confirmação urgente). Se mudar, diga o motivo na resposta.
-- Cada robô numa área diferente. Não deixe robô aguardando sem ação.
-- Para confirmar, use o robô de "confirmacao_sugerida" ou outro que não tenha localizado o objeto.
-- Só mande ações para quem precisa; robô buscando numa área com pontos restantes pode continuar.
+- "plano_sugerido" vem de um planejador que mede distâncias reais no mapa e o tempo de cada área.
+  Ele cobre o máximo de pontos sem visita dentro do prazo, com o menor tempo total, sem dois robôs
+  na mesma área. Siga-o com planejar, a menos que haja motivo da tarefa para mudar (ordem do
+  operador, área onde o objeto pedido é mais provável). Se mudar, diga o motivo.
+- No início, planeje os três robôs. Depois, replaneje só quem precisa: robô sem rota, rota que não
+  cabe mais no prazo, ou mudança por achado ou comando.
+- Para confirmar, use "confirmacao_sugerida" (o robô disponível mais próximo que não localizou).
+- Não mude a tarefa de um robô que está confirmando, a menos que o operador mande.
 - Ordem do operador tem prioridade: obedeça.
 - Pergunta do operador (onde está, o que faz, quanto falta): responda com posição, fase, área,
-  tarefa e tempo, tirados do estado, e devolva a lista de ações vazia.
-- Não mude a tarefa de um robô que está confirmando, a menos que o operador mande.
+  rota e tempo, tirados do estado, e devolva a lista de ações vazia.
 - Resposta curta, no máximo duas frases."""
 
-ACOES = ('buscar', 'confirmar', 'voltar', 'parar')
+ACOES = ('planejar', 'buscar', 'confirmar', 'voltar', 'parar')
 
 
 @dataclass
@@ -54,59 +61,41 @@ class Acao:
     robo: str
     area: str = ''
     objeto: str = ''
+    rota: tuple = ()
+    foco: str = ''
 
 
-def esquema(robos, areas, objetos):
+def esquema(m, areas):
+    """Esquema JSON da resposta, restrito pelo estado atual da missão.
+
+    Um modelo pequeno repete ações impossíveis (confirmar objeto já concluído, buscar em área
+    esgotada). Restringir a gramática impede que ele as gere: só entram objetos confirmáveis
+    agora e áreas com pontos por visitar.
+    """
+    robos = list(m.robos)
+    confirmaveis = [o.id for o in m.objetos.values() if o.estado in (L.LOCALIZADO, L.EM_CONFIRMACAO)]
+    com_pontos = [a for a in areas if m.restantes(a)] if m.pendentes() else []
+    acoes = ['voltar', 'parar']
+    if com_pontos:
+        acoes = ['planejar', 'buscar', *acoes]
+    if confirmaveis:
+        acoes.insert(0, 'confirmar')
     return {
         'type': 'object', 'required': ['acoes', 'resposta'], 'additionalProperties': False,
         'properties': {
             'acoes': {'type': 'array', 'maxItems': 6, 'items': {
                 'type': 'object', 'required': ['tipo', 'robo'], 'additionalProperties': False,
                 'properties': {
-                    'tipo': {'type': 'string', 'enum': list(ACOES)},
+                    'tipo': {'type': 'string', 'enum': acoes},
                     'robo': {'type': 'string', 'enum': [*robos, 'todos']},
-                    'area': {'type': 'string', 'enum': [*areas, '']},
-                    'objeto': {'type': 'string', 'enum': [*objetos, '']},
+                    'area': {'type': 'string', 'enum': [*com_pontos, '']},
+                    'objeto': {'type': 'string', 'enum': [*confirmaveis, '']},
+                    'rota': {'type': 'array', 'maxItems': max(1, len(com_pontos)),
+                             'items': {'type': 'string', 'enum': com_pontos or ['']}},
+                    'foco': {'type': 'string', 'enum': ['fraca', 'forte', '']},
                 }}},
             'resposta': {'type': 'string', 'maxLength': 200},
         }}
-
-
-LIVRES = (L.AGUARDANDO, L.LIVRE, L.SAINDO, L.NA_DOCA, L.ACOPLADO, L.PARADO)
-
-
-def sugerir(m, agora, areas):
-    """Otimizador: áreas distintas para os robôs sem área, minimizando o tempo até o ponto
-    mais próximo e favorecendo áreas com mais pontos sem visita. É uma ferramenta da LLM."""
-    if not m.pendentes():
-        return {}
-    sem_area = [r.nome for r in m.robos.values()
-                if r.fase in LIVRES and not r.area and r.nome not in getattr(m, 'voltando', ())]
-    ocupadas = {r.area for r in m.robos.values() if r.area}
-    candidatas = [a for a in areas if m.restantes(a) and a not in ocupadas]
-    if not sem_area or not candidatas:
-        return {}
-
-    def custo(robo, area):
-        pts = m.restantes(area)
-        perto = min(m.estimar(m.robos[robo].pose, (p.x, p.y)) for p in pts)
-        if not m.cabe(robo, min(((p.x, p.y) for p in pts),
-                                key=lambda q: m.metros(m.robos[robo].pose, q)), agora):
-            return None
-        return perto - 3.0 * len(pts)        # 1 ponto sem visita vale ~3 s de deslocamento
-
-    tabela = {(r, a): custo(r, a) for r in sem_area for a in candidatas}
-    melhor, melhor_custo = {}, None
-    k = min(len(sem_area), len(candidatas))
-    for robos in permutations(sem_area, k):
-        for escolha in permutations(candidatas, k):
-            valores = [tabela[(r, a)] for r, a in zip(robos, escolha)]
-            if any(v is None for v in valores):
-                continue
-            total = sum(valores)
-            if melhor_custo is None or total < melhor_custo:
-                melhor, melhor_custo = dict(zip(robos, escolha)), total
-    return melhor
 
 
 def confirmacoes_sugeridas(m, agora):
@@ -116,7 +105,7 @@ def confirmacoes_sugeridas(m, agora):
             continue
         opcoes = []
         for r in m.robos.values():
-            if r.nome == o.relato['robo'] or r.fase not in (L.LIVRE, L.BUSCANDO, L.AGUARDANDO, L.PARADO):
+            if r.nome not in m.candidatos_confirmacao(o.id) or r.fase not in (L.LIVRE, L.BUSCANDO, L.AGUARDANDO, L.PARADO):
                 continue
             x, y, _ = m.pose_de_verificacao(o, r.nome)
             if m.cabe(r.nome, (x, y), agora):
@@ -126,14 +115,119 @@ def confirmacoes_sugeridas(m, agora):
     return sugestoes
 
 
+PARTICIPAM = (L.NA_DOCA, L.SAINDO, L.LIVRE, L.BUSCANDO, L.AGUARDANDO, L.PARADO, L.CONFIRMANDO,
+              L.ACOPLADO)
+
+
+def planejar_rotas(m, agora, areas):
+    """Planejador conjunto: rotas de áreas para todos os robôs.
+
+    Cobre o máximo de pontos sem visita que cabem no prazo (ida, áreas, volta e acoplamento,
+    com margem) e, entre planos que cobrem o mesmo, escolhe o de menor tempo total (o robô
+    que termina por último). Um robô que já está numa área termina essa área primeiro.
+    Devolve {robo: {'rota', 'tempo_s', 'pontos'}} e um resumo. É uma ferramenta da LLM.
+    """
+    if not m.pendentes():
+        return {}, {}
+    por_ponto = float(m.tempo.get('por_ponto', 10.0))
+    restante = m.restante(agora) if m.inicio is not None else m.tempo['limite']
+    folga = restante - m.tempo['margem']
+    voltando = getattr(m, 'voltando', set())
+    robos = [r for r in m.robos.values() if r.fase in PARTICIPAM and r.nome not in voltando]
+    if not robos:
+        return {}, {}
+
+    def representante(area):
+        pts = m.restantes(area)
+        cx, cy = sum(p.x for p in pts) / len(pts), sum(p.y for p in pts) / len(pts)
+        p = min(pts, key=lambda q: hypot(q.x - cx, q.y - cy))
+        return (p.x, p.y)
+
+    com_pontos = [a for a in areas if m.restantes(a)]
+    rep = {a: representante(a) for a in com_pontos}
+    n = {a: len(m.restantes(a)) for a in com_pontos}
+    fixas = {r.nome: r.area for r in robos if r.area in rep and r.fase in (L.BUSCANDO, L.LIVRE)}
+    livres = [a for a in com_pontos if a not in fixas.values()]
+
+    inicio, base = {}, {}
+    for r in robos:
+        atraso = 15.0 if r.fase in (L.NA_DOCA, L.ACOPLADO, L.SAINDO) else 0.0
+        atraso += 20.0 if r.fase == L.CONFIRMANDO else 0.0
+        if r.nome in fixas:
+            a = fixas[r.nome]
+            base[r.nome] = atraso + m.estimar(r.pose, rep[a]) + n[a] * por_ponto
+            inicio[r.nome] = a
+        else:
+            base[r.nome] = atraso
+            inicio[r.nome] = None
+    viagem = {}
+    for a in com_pontos:
+        for b in com_pontos:
+            viagem[a, b] = m.estimar(rep[a], rep[b]) if a != b else 0.0
+    ida = {(r.nome, a): m.estimar(r.pose, rep[a]) for r in robos for a in livres}
+    volta = {(r.nome, a): m.custo_retorno(r.nome, rep[a]) for r in robos for a in com_pontos}
+    volta_atual = {r.nome: m.custo_retorno(r.nome) for r in robos}
+
+    def avaliar(nome, conjunto):
+        """Ordena por vizinho mais próximo e devolve (rota, tempo) ou None se não couber."""
+        rota, t, atual = [], base[nome], inicio[nome]
+        pendentes = list(conjunto)
+        while pendentes:
+            prox = min(pendentes, key=lambda a: viagem[atual, a] if atual else ida[nome, a])
+            t += (viagem[atual, prox] if atual else ida[nome, prox]) + n[prox] * por_ponto
+            atual = prox
+            rota.append(prox)
+            pendentes.remove(prox)
+        t += volta[nome, atual] if atual else volta_atual[nome]
+        return (rota, t) if t <= folga else None
+
+    nomes = [r.nome for r in robos]
+    melhor, chave_melhor = None, None
+    k = len(nomes)
+    for codigo in range((k + 1) ** len(livres)):
+        grupos, c = {nome: [] for nome in nomes}, codigo
+        for a in livres:
+            c, dono = divmod(c, k + 1)
+            if dono < k:
+                grupos[nomes[dono]].append(a)
+        plano, cobertos, fim = {}, 0, 0.0
+        for nome in nomes:
+            res = avaliar(nome, grupos[nome])
+            if res is None:
+                break
+            rota, t = res
+            plano[nome] = (rota, t)
+            cobertos += sum(n[a] for a in rota)
+            fim = max(fim, t)
+        else:
+            chave = (-cobertos, fim)
+            if chave_melhor is None or chave < chave_melhor:
+                melhor, chave_melhor = plano, chave
+    if melhor is None:
+        return {}, {'aviso': 'nenhum plano cabe no prazo; os robôs devem voltar'}
+    saida = {}
+    for nome, (rota, t) in melhor.items():
+        completa = ([inicio[nome]] if inicio[nome] else []) + rota
+        saida[nome] = {'rota': completa, 'tempo_s': round(t),
+                       'pontos': sum(n[a] for a in completa)}
+    total = sum(n.values())
+    resumo = {'pontos_cobertos': -chave_melhor[0] + sum(n[a] for a in fixas.values()),
+              'pontos_sem_visita': total, 'termina_em_s': round(chave_melhor[1]),
+              'prazo_s': round(restante)}
+    return saida, resumo
+
+
 def contexto(m, agora, descricoes, motivos, eventos_recentes):
     """Estado compacto da frota para a LLM. Tempos em segundos, posições em metros no mapa."""
     robos = {}
     for r in m.robos.values():
+        restam = len(m.restantes(r.area)) if r.area else 0
         robos[r.nome] = {
-            'fase': r.fase, 'pos': [round(r.pose[0], 1), round(r.pose[1], 1)], 'area': r.area,
+            'fase': r.fase, 'pos': [round(r.pose[0], 1), round(r.pose[1], 1)],
+            'rota': ([r.area] if r.area else []) + list(r.fila), 'foco': r.foco,
             'tarefa': r.tarefa.tipo.lower() if r.tarefa else None,
-            'pontos_restantes': len(m.restantes(r.area)) if r.area else 0,
+            'pontos_restantes_na_area': restam,
+            's_para_terminar_area': round(restam * float(m.tempo.get('por_ponto', 10.0))),
             's_para_doca': round(m.custo_retorno(r.nome)),
         }
     areas = {}
@@ -150,11 +244,17 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
             item['pos'] = [round(o.relato['x'], 1), round(o.relato['y'], 1)]
         if o.verificador:
             item['confirmador'] = o.verificador
+        if o.falharam:
+            item['nao_conseguiram_confirmar'] = sorted(o.falharam)
         objetos[o.id] = item
+    plano, resumo = planejar_rotas(m, agora, list(descricoes))
+    total = len(m.pontos)
     return {
+        'pedido_do_operador': getattr(m, 'pedido', ''),
         'tempo_restante_s': round(m.restante(agora)) if m.inicio is not None else m.tempo['limite'],
+        'cobertura': f'{sum(p.visitado for p in m.pontos)} de {total} pontos vistos',
         'motivos': motivos, 'robos': robos, 'areas': areas, 'objetos': objetos,
-        'sugestao': sugerir(m, agora, descricoes),
+        'plano_sugerido': plano, 'resumo_do_plano': resumo,
         'confirmacao_sugerida': confirmacoes_sugeridas(m, agora),
     }
 
@@ -163,11 +263,12 @@ def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)
     saida = llm._chamar(SISTEMA, json.dumps(ctx, ensure_ascii=False),
-                        esquema(list(m.robos), list(descricoes), list(m.objetos)),
-                        url=url, tempo=45, max_tokens=300)
+                        esquema(m, list(descricoes)),
+                        url=url, tempo=60, max_tokens=400)
     acoes = []
     for a in saida.get('acoes', []):
-        acoes.append(Acao(a.get('tipo', ''), a.get('robo', ''), a.get('area', ''), a.get('objeto', '')))
+        acoes.append(Acao(a.get('tipo', ''), a.get('robo', ''), a.get('area', ''), a.get('objeto', ''),
+                          tuple(a.get('rota', [])), a.get('foco', '')))
     return acoes, str(saida.get('resposta', ''))[:300]
 
 
@@ -180,6 +281,22 @@ def so_pergunta(texto):
     """Comando sem ordem e com cara de pergunta: não deve mudar o plano."""
     t = ' ' + texto.casefold() + ' '
     return ('?' in t or any(p in t for p in PERGUNTA)) and not any(o in t for o in ORDEM)
+
+
+def decidir_sem_llm(m, agora, descricoes, motivos, eventos_recentes):
+    """Orquestrador determinístico (estratégia plano): segue o planejador e as confirmações
+    sugeridas. Linha de base para medir o que a LLM acrescenta."""
+    acoes = []
+    for objeto, robo in confirmacoes_sugeridas(m, agora).items():
+        acoes.append(Acao('confirmar', robo, objeto=objeto))
+    confirmando = {a.robo for a in acoes}
+    plano, _ = planejar_rotas(m, agora, list(descricoes))
+    for nome, p in plano.items():
+        r = m.robos[nome]
+        precisa = r.fase in (L.AGUARDANDO, L.NA_DOCA, L.SAINDO, L.PARADO) or (not r.area and not r.fila)
+        if nome not in confirmando and precisa and p['rota']:
+            acoes.append(Acao('planejar', nome, rota=tuple(p['rota'])))
+    return acoes, ''
 
 
 def validar(m, acao, agora):
@@ -195,6 +312,16 @@ def validar(m, acao, agora):
     r = m.robos[acao.robo]
     if r.fase == L.FALHA:
         return f'{acao.robo} está em falha'
+    if acao.tipo == 'planejar':
+        if not m.pendentes():
+            return 'todos os objetos já foram concluídos'
+        rota = [a for a in acao.rota if m.restantes(a)]
+        if not rota:
+            return 'rota sem áreas com pontos por visitar'
+        primeira = min(m.restantes(rota[0]), key=lambda p: hypot(p.x - r.pose[0], p.y - r.pose[1]))
+        if not m.cabe(acao.robo, (primeira.x, primeira.y), agora):
+            return f'{rota[0]} não cabe no prazo para {acao.robo}'
+        return None
     if acao.tipo == 'buscar':
         if not m.pendentes():
             return 'todos os objetos já foram concluídos'

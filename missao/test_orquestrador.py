@@ -17,7 +17,8 @@ def montar(regras, catalogo=None, alvos=('garrafa',)):
     cfg = SimpleNamespace(
         robos=[Robo('robot1', (0.0, 0.0, 0.0), 0.6), Robo('robot2', (0.0, -2.0, 0.0), 0.6),
                Robo('robot3', (0.0, 2.0, 0.0), 0.6)],
-        tempo={'limite': 600, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20},
+        tempo={'limite': 600, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20,
+               'por_ponto': 10},
         confirmacao={'tolerancia': 0.5}, percepcao={'alcance': 2.0},
         catalogo=catalogo or {'garrafa': 'garrafa amarela', 'mochila': 'mochila azul'})
     m = L.Missao.criar(cfg, AREAS, list(alvos))
@@ -80,14 +81,14 @@ def test_inicio_distribui_os_robos_pela_llm():
     assert m.robos['robot1'].tarefa.x in (-4.0, -5.0)
 
 
-def test_pedido_antecipado_vira_proxima_area():
+def test_pedido_antecipado_entra_na_fila():
     m, c, ex, relogio, chamadas = montar(regras_padrao)
     c.iniciar()
     c.passo()
     desacoplar_todos(c, ex)             # robot2 vai ao único ponto do leste e avisa que está terminando
     c.passo()                           # aplica a decisão: norte fica como próxima área
     r = m.robos['robot2']
-    assert r.area == 'leste' and r.proxima_area == 'norte' and r.fase == L.BUSCANDO
+    assert r.area == 'leste' and r.fila == ['norte'] and r.fase == L.BUSCANDO
     ex['robot2'].resultado = (9, 'navegar', True, 4)
     relogio['t'] = 30.0
     c.passo()                           # leste acabou: segue direto para o norte
@@ -124,16 +125,13 @@ def test_missao_comeca_pelo_comando():
     assert all(r.fase == L.SAINDO for r in m.robos.values())
 
 
-def test_sem_resposta_da_llm_aplica_regra_de_reserva():
+def test_sem_resposta_da_llm_os_robos_nao_ficam_parados():
     m, c, ex, relogio, _ = montar(None)
     c.iniciar()
     desacoplar_todos(c, ex)
-    assert all(r.fase == L.AGUARDANDO for r in m.robos.values())
-    relogio['t'] = ESPERA_ORQUESTRADOR + 1
-    c.passo()
-    areas = [r.area for r in m.robos.values()]
-    assert all(areas) and len(set(areas)) == 3
-    assert any(e['evento'] == 'regra_reserva' for e in m.eventos)
+    assert all(r.fase == L.BUSCANDO for r in m.robos.values())
+    alvos = {(r.tarefa.x, r.tarefa.y) for r in m.robos.values()}
+    assert len(alvos) == 3                       # cada robô num ponto diferente
 
 
 def test_pergunta_do_operador_nao_muda_o_plano():
@@ -152,3 +150,57 @@ def test_pergunta_do_operador_nao_muda_o_plano():
     assert m.robos['robot2'].area == 'leste'
     assert any(e['evento'] == 'acoes_ignoradas' for e in m.eventos)
     assert O.so_pergunta('robot1, onde está você?') and not O.so_pergunta('robot1, onde está? vá para a doca')
+
+
+def test_planejador_cobre_tudo_sem_repetir_area():
+    m, *_ = montar(None)
+    m.inicio = 0.0
+    plano, resumo = O.planejar_rotas(m, 0.0, list(AREAS))
+    rotas = [a for p in plano.values() for a in p['rota']]
+    assert sorted(rotas) == sorted(AREAS)                   # cada área uma vez
+    assert resumo['pontos_cobertos'] == resumo['pontos_sem_visita'] == 5
+    assert all(p['tempo_s'] <= 600 - 30 for p in plano.values())
+
+
+def test_planejador_respeita_o_prazo():
+    m, *_ = montar(None)
+    m.inicio = 0.0
+    plano, resumo = O.planejar_rotas(m, 520.0, list(AREAS))   # 80 s restantes
+    cobertos = sum(p['pontos'] for p in plano.values())
+    assert cobertos < 5
+    assert all(p['tempo_s'] <= 80 - 30 for p in plano.values())
+
+
+def test_planejar_da_rota_inteira_ao_robo():
+    def regras(motivos):
+        if any('início' in mo for mo in motivos):
+            return [O.Acao('planejar', 'robot1', rota=('oeste', 'norte')),
+                    O.Acao('planejar', 'robot2', rota=('leste',))], 'Plano feito.'
+        return [], ''
+    m, c, ex, relogio, chamadas = montar(regras)
+    c.iniciar()
+    c.passo()
+    r1 = m.robos['robot1']
+    assert r1.area == 'oeste' and r1.fila == ['norte']
+    desacoplar_todos(c, ex)
+    for _ in range(2):                       # dois pontos do oeste
+        ex['robot1'].resultado = (9, 'navegar', True, 4)
+        relogio['t'] += 10
+        c.passo()
+    assert r1.area == 'norte' and r1.fase == L.BUSCANDO
+    assert any(e['evento'] == 'area_seguinte' for e in m.eventos)
+
+
+def test_esquema_so_permite_acoes_possiveis():
+    m, *_ = montar(None)
+    m.inicio = 0.0
+    e = O.esquema(m, list(AREAS))['properties']['acoes']['items']['properties']
+    assert 'confirmar' not in e['tipo']['enum']               # nada localizado ainda
+    assert e['objeto']['enum'] == ['']
+    m.observar('robot1', 'garrafa', 1.0, 1.0, 5)
+    for p in m.pontos:
+        if p.area == 'leste':
+            p.visitado = True
+    e = O.esquema(m, list(AREAS))['properties']['acoes']['items']['properties']
+    assert 'confirmar' in e['tipo']['enum'] and e['objeto']['enum'] == ['garrafa', '']
+    assert 'leste' not in e['area']['enum'] and 'leste' not in e['rota']['items']['enum']

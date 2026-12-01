@@ -17,6 +17,7 @@ tempo:
   limite: 600            # s do comando inicial até os três acoplados (relógio ROS)
   margem: 45             # s de folga sobre a estimativa de retorno
   velocidade: 0.22       # m/s pelo caminho do mapa; medido no Gazebo em 30/11 (0,16–0,26)
+  por_ponto: 10          # s por ponto de observação dentro de uma área; mediana no Gazebo em 30/11
   fator_caminho: 1.1     # folga sobre a distância pelo mapa (curvas, desvios)
   acoplar: 20            # s da aproximação até acoplado; medido 12–18 s no Gazebo
 
