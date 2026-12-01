@@ -57,9 +57,10 @@ def test_frases_que_ficam_com_a_llm():
 
 # ---------- ciclo ----------
 
-def montar(tolerancia=0.5):
+def montar(tolerancia=0.5, tres=False):
     cfg = SimpleNamespace(
-        robos=[Robo('robot1', (0.0, 0.0, 0.0), 0.6), Robo('robot2', (0.0, 3.0, 0.0), 0.6)],
+        robos=[Robo('robot1', (0.0, 0.0, 0.0), 0.6), Robo('robot2', (0.0, 3.0, 0.0), 0.6),
+               *([Robo('robot3', (0.0, 6.0, 0.0), 0.6)] if tres else [])],
         tempo={'limite': 600, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20},
         confirmacao={'tolerancia': tolerancia}, percepcao={'alcance': 2.0},
         catalogo={'garrafa': 'garrafa amarela', 'caneca': 'caneca branca', 'bola': 'bola verde',
@@ -423,3 +424,18 @@ def test_pedido_nao_cancela_quem_esta_confirmando():
     c.comando('procure a caneca com dois robôs')
     assert m.robos['robot2'].fase == L.CONFIRMANDO and alvo.estado == L.EM_CONFIRMACAO
     assert [r.nome for r in m.robos.values() if r.area] == ['robot1']
+
+
+def test_relato_falso_e_retirado_quando_dois_robos_nao_veem_o_objeto():
+    m, c, ex, relogio, respostas = montar(tres=True)
+    alvo = m.objetos['garrafa']
+    c.observacao('robot1', 'garrafa', 5.0, 1.0)                   # relato (falso) de robot1
+    assert alvo.estado == L.LOCALIZADO
+    for verificador, agora in (('robot2', 11.0), ('robot3', 25.0)):
+        c._designar_confirmacao(verificador, 'garrafa', agora - 11.0)
+        c.espera[verificador] = agora - 11.0                       # chegou ao ponto e ficou esperando
+        relogio['t'] = agora
+        c.passo()
+        assert m.robos[verificador].fase != L.CONFIRMANDO
+    assert alvo.estado == L.NAO_ENCONTRADO and alvo.relato is None
+    assert eventos(m, 'retratado')[0]['robos'] == ['robot2', 'robot3']

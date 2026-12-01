@@ -73,6 +73,7 @@ class Objeto:
     confirmacao: dict = None
     tentativas: int = 0
     falharam: set = field(default_factory=set)   # robôs que não conseguiram confirmar
+    sem_deteccao: set = field(default_factory=set)   # robôs que chegaram ao ponto e não viram o objeto
 
 
 @dataclass
@@ -412,6 +413,21 @@ class Missao:
                         if r.fase in ELEGIVEIS_REDIRECIONAR and r.nome not in excluir
                         and self.cabe(r.nome, destino, agora))
         return [nome for _, nome in opcoes[:n]]
+
+    def sem_deteccao(self, objeto, robo, agora):
+        """`robo` chegou ao ponto de verificação e não viu o objeto. Com dois robôs diferentes nessa
+        situação, o relato era falso: o objeto volta a `nao_encontrado`. Devolve True se retirou."""
+        alvo = self.objetos[objeto]
+        alvo.sem_deteccao.add(robo)
+        if len(alvo.sem_deteccao) < 2 or alvo.estado == CONCLUIDO:
+            return False
+        antigo = alvo.relato
+        robos = sorted(alvo.sem_deteccao)
+        alvo.estado, alvo.relato, alvo.verificador = NAO_ENCONTRADO, None, None
+        alvo.falharam, alvo.sem_deteccao, alvo.tentativas = set(), set(), 0
+        self.registrar(agora, 'retratado', objeto=objeto, robos=robos,
+                       relato=[antigo['robo'], round(antigo['x'], 2), round(antigo['y'], 2)] if antigo else None)
+        return True
 
     def devolver_confirmacao(self, objeto, agora, motivo):
         """Volta o objeto a localizado sem penalizar o verificador (a confirmação foi

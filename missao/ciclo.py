@@ -717,6 +717,8 @@ class Ciclo:
             if agora - chegada > ESPERA_CONFIRMACAO:
                 del self.espera[nome]
                 self.m.confirmacao_falhou(r.tarefa.objeto, agora, 'sem observação no ponto', excluir=nome)
+                if self.m.sem_deteccao(r.tarefa.objeto, nome, agora):
+                    self.avisar(f'{r.tarefa.objeto} retratado: dois robôs não o viram no ponto relatado')
                 r.tarefa = None
                 self.fase(nome, L.LIVRE)
 

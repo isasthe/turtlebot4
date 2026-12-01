@@ -128,3 +128,55 @@ def test_quem_falhou_ao_confirmar_nao_e_escolhido_de_novo():
     outro, _ = m.escolher_verificador('garrafa', 31)
     assert outro not in (nome, 'robot1')
     assert m.eventos[-2]['evento'] == 'reavaliacao' and m.eventos[-2]['excluido'] == nome
+
+
+# ---------- relato falso: dois verificadores sem detecção (P8) ----------
+
+def relatar(m, robo='robot1', x=5.0, y=5.0):
+    m.observar(robo, 'garrafa', x, y, 1.0)
+    return m.objetos['garrafa']
+
+
+def falhar_verificacao(m, verificador, agora):
+    """O verificador chega ao ponto, não vê o objeto e a espera expira (ciclo._passo)."""
+    alvo = m.objetos['garrafa']
+    alvo.estado = L.EM_CONFIRMACAO
+    m.confirmacao_falhou('garrafa', agora, 'sem observação no ponto', excluir=verificador)
+    return m.sem_deteccao('garrafa', verificador, agora)
+
+
+def test_dois_verificadores_diferentes_sem_detectar_retiram_o_relato():
+    m = missao()
+    alvo = relatar(m)
+    assert falhar_verificacao(m, 'robot2', 10.0) is False and alvo.estado == L.LOCALIZADO
+    assert falhar_verificacao(m, 'robot3', 20.0) is True
+    assert alvo.estado == L.NAO_ENCONTRADO and alvo.relato is None and not alvo.falharam
+    evento = m.eventos[-1]
+    assert evento['evento'] == 'retratado' and evento['robos'] == ['robot2', 'robot3']
+    assert evento['relato'] == ['robot1', 5.0, 5.0]
+
+
+def test_o_mesmo_verificador_duas_vezes_nao_retira():
+    m = missao()
+    alvo = relatar(m)
+    assert falhar_verificacao(m, 'robot2', 10.0) is False
+    assert falhar_verificacao(m, 'robot2', 20.0) is False
+    assert alvo.estado == L.LOCALIZADO and alvo.relato is not None
+
+
+def test_depois_de_retratar_uma_nova_observacao_localiza_de_novo():
+    m = missao()
+    relatar(m)
+    falhar_verificacao(m, 'robot2', 10.0)
+    falhar_verificacao(m, 'robot3', 20.0)
+    evento = m.observar('robot3', 'garrafa', 9.0, 1.0, 30.0)
+    assert evento['evento'] == 'localizado' and m.objetos['garrafa'].relato['robo'] == 'robot3'
+    assert not m.objetos['garrafa'].sem_deteccao                    # a contagem recomeça
+
+
+def test_confirmacao_interrompida_por_ordem_nao_conta_como_sem_deteccao():
+    m = missao()
+    alvo = relatar(m)
+    alvo.estado = L.EM_CONFIRMACAO
+    m.devolver_confirmacao('garrafa', 10.0, 'ordem do operador')
+    assert alvo.estado == L.LOCALIZADO and not alvo.sem_deteccao and not alvo.falharam
