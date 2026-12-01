@@ -107,3 +107,13 @@ def test_cores_como_o_gazebo_renderiza_cada_uma_acha_so_o_seu_objeto():
 def test_caneca_branca_renderizada_nao_e_detectavel_por_hsv():
     # Documenta o limite: V=176, mais escuro que o chão (198). Se um dia passar a detectar, o teste avisa.
     assert 'caneca' not in deteccoes(cena([(R_BRANCO, (150, 100, 18, 34))]))
+
+
+def test_objeto_cortado_pela_borda_da_imagem_e_descartado():
+    # Rodada de 01/12: a ponta de uma caixa amarela na lateral do quadro (13 x 18 px, h/w = 1,4)
+    # virou "garrafa" e a posição saiu 1,2 m errada.
+    assert deteccoes(cena([(AMARELO, (0, 114, 13, 18))])) == {}
+    assert deteccoes(cena([(AMARELO, (307, 105, 13, 40))])) == {}      # lado direito
+    assert deteccoes(cena([(AMARELO, (150, 0, 18, 34))])) == {}        # topo
+    assert 'garrafa' in deteccoes(cena([(AMARELO, (1, 114, 18, 34))]))  # inteiro, a 1 px da borda
+    assert 'garrafa' in deteccoes(cena([(AMARELO, (0, 114, 13, 18))]), descartar_borda=False)

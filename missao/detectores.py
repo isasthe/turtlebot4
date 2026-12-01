@@ -46,7 +46,8 @@ CORES = {
     'azul': [((100, 100, 90), (130, 255, 255))],
     'branc': [((0, 0, 230), (179, 30, 255))],
 }
-PADRAO = {'area_minima': 100, 'area_maxima': 0.25, 'proporcao': (1.3, 3.5), 'confianca_cheia': 400}
+PADRAO = {'area_minima': 100, 'area_maxima': 0.25, 'proporcao': (1.3, 3.5), 'confianca_cheia': 400,
+          'descartar_borda': True}
 
 
 def cor_do_objeto(descricao):
@@ -61,8 +62,11 @@ class DetectorCor:
     """Segmentação HSV da cor de cada objeto, com filtro de área e de proporção (altura/largura).
 
     `params` (todos opcionais, em `percepcao.deteccao` do YAML): area_minima (px), area_maxima
-    (fração da imagem), proporcao (mín, máx de altura/largura) e confianca_cheia (área em px que
-    dá a confiança máxima de tamanho).
+    (fração da imagem), proporcao (mín, máx de altura/largura), confianca_cheia (área em px que
+    dá a confiança máxima de tamanho) e descartar_borda (ignora o que toca a borda da imagem).
+
+    O que toca a borda está cortado: a ponta de uma caixa amarela, visível na lateral do quadro, tem
+    a largura de um cilindro e foi aceita como garrafa na rodada de 01/12 (posição 1,2 m errada).
     """
 
     def __init__(self, catalogo, **params):
@@ -90,6 +94,8 @@ class DetectorCor:
                 if not self.p['area_minima'] <= area <= area_max:
                     continue
                 if not self.p['proporcao'][0] <= h / w <= self.p['proporcao'][1]:
+                    continue
+                if self.p['descartar_borda'] and (x <= 0 or y <= 0 or x + w >= largura or y + h >= altura):
                     continue
                 confianca = 0.5 * min(1.0, area / self.p['confianca_cheia']) + 0.5 * area / (w * h)
                 if melhor is None or confianca > melhor.confianca:

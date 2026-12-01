@@ -30,7 +30,8 @@ fi
 
 bash missao/preparar.sh "$config"
 if ((visao)); then
-  if ! timeout 15 ros2 topic list 2>/dev/null | grep -q '/oakd/rgb/preview/image_raw'; then
+  topicos=$(timeout 15 ros2 topic list 2>/dev/null || true)     # sem pipe: grep -q + pipefail dá falso erro
+  if ! grep -q '/oakd/rgb/preview/image_raw' <<<"$topicos"; then
     echo 'Sem imagens das câmeras: suba a simulação com ./scripts/subir.sh --visao.' >&2
     exit 1
   fi
