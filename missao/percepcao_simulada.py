@@ -34,7 +34,8 @@ def criar_no_gazebo(mundo, alvo):
     r, g, b = alvo.get('cor', [0.8, 0.8, 0.8])
     sdf = (f"<sdf version='1.6'><model name='alvo_{alvo['id']}'><static>true</static>"
            f"<pose>{alvo['x']} {alvo['y']} 0.15 0 0 0</pose><link name='l'><visual name='v'>"
-           "<geometry><cylinder><radius>0.08</radius><length>0.3</length></cylinder></geometry>"
+           + ("<geometry><box><size>0.25 0.25 0.3</size></box></geometry>" if alvo.get('forma') == 'caixa' else
+              "<geometry><cylinder><radius>0.08</radius><length>0.3</length></cylinder></geometry>") +
            f"<material><ambient>{r} {g} {b} 1</ambient><diffuse>{r} {g} {b} 1</diffuse></material>"
            "</visual></link></model></sdf>")
     pedido = f'sdf: "{sdf}"'
@@ -48,7 +49,9 @@ def criar_no_gazebo(mundo, alvo):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')
-    parser.add_argument('--gazebo', action='store_true', help='Cria os alvos como cilindros no Gazebo')
+    parser.add_argument('--gazebo', action='store_true', help='Cria os alvos e os distratores no Gazebo')
+    parser.add_argument('--so-alvos', action='store_true',
+                        help='Só cria os objetos no Gazebo e sai (com a percepção por câmera, rodada.sh --visao)')
     parser.add_argument('--mundo', default='maze')
     parser.add_argument('--semente', type=int, default=7)
     args, ros_args = parser.parse_known_args()
@@ -62,9 +65,13 @@ def main():
     aleatorio = random.Random(args.semente)
 
     if args.gazebo:
-        for alvo in alvos:
+        # Distratores: objetos parecidos com os alvos (mesma cor e outra forma, ou outra cor), que a
+        # percepção simulada ignora e a câmera precisa saber descartar.
+        for alvo in [*alvos, *cfg.simulacao.get('distratores', [])]:
             ok = criar_no_gazebo(args.mundo, alvo)
             print(f'Gazebo: alvo_{alvo["id"]} {"criado" if ok else "NÃO criado"}', flush=True)
+    if args.so_alvos:
+        return
 
     rclpy.init(args=['--ros-args', *[a for a in ros_args if a != '--ros-args']])
     node = rclpy.create_node('percepcao_simulada')
