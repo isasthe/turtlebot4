@@ -52,6 +52,8 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 - Corrigidos: confirmações repetidas (O4), metas abortadas (O6) e a queda da LLM por memória (O5).
 - Prontos para a etapa seguinte: nó de percepção pela câmera (`missao/percepcao_camera.py`) e o roteiro [da simulação para o real](arquitetura.md#da-simulação-para-o-mundo-real).
 
+Resumo do dia, pontos de revisão e próximos passos: [balanço de 01/12](balanco-01-12.md).
+
 **Ao retomar**
 1. Repetir a rodada orquestrada com o limite ajustado e gravá-la para fechar o marco. A rodada válida com a `gulosa` (4/4) também serve como prova da semana 1.
 2. Testar um modelo maior na orquestração, pelo avaliador.
