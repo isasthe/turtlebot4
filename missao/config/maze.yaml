@@ -51,3 +51,6 @@ simulacao:
     - {id: caixa, x: 7.6, y: -1.7, cor: [0.85, 0.1, 0.1]}
     - {id: mochila, x: -4.6, y: 2.9, cor: [0.1, 0.3, 0.9]}
     - {id: cone, x: 3.2, y: 3.4, cor: [1.0, 0.5, 0.0]}
+    # Fora do pedido padrão: servem para testar pedidos novos no meio da missão e avistamentos.
+    - {id: bola, x: 6.82, y: -6.3, cor: [0.1, 0.7, 0.2]}
+    - {id: caneca, x: -4.66, y: 8.61, cor: [0.95, 0.95, 0.95]}

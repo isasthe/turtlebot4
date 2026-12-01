@@ -63,6 +63,26 @@ Para conferir as docas sem a missão, rode `docker exec -it isac-sim /ros_entryp
 
 Para guardar uma imagem do RViz: `docker exec isac-sim python3 /work/scripts/capturar_janela.py RViz /work/logs/rviz.png`. A captura do Gazebo sai com a cena 3D preta, porque o X11 não copia a área OpenGL. Para o vídeo, use a gravação de tela do Ubuntu (tecla Print Screen).
 
+### Comandos do operador durante a missão
+
+O `falar.sh` aceita, depois de a missão começar, ordens de movimento e pedidos novos. As ordens de movimento **não passam pela LLM**: o código as interpreta (`missao/ordem.py`) e age em segundos. O restante continua indo ao orquestrador.
+
+```bash
+./scripts/falar.sh 'robot1, pare tudo e vá até o ponto_leste'      # lugar cadastrado
+./scripts/falar.sh 'robot1 e robot2, vão até x=3 y=0'               # coordenadas, se em área livre
+./scripts/falar.sh 'mande dois robôs para o ponto_noroeste'         # os de menor custo; 'todos' também vale
+./scripts/falar.sh 'robot1, cancele a ordem'                        # volta à operação
+./scripts/falar.sh 'procure também a caneca'                        # pedido novo
+./scripts/falar.sh 'busque a bola com dois robôs no ponto_leste'    # quantidade e pista de lugar
+./scripts/falar.sh 'troque a garrafa pela caneca'                   # missão com 4 objetos
+```
+
+- **Ordem de movimento.** O robô larga a tarefa, vai ao destino e **guarda a rota** (área, fila e foco). Retoma a rota ao chegar, ao cancelar, ao falhar ou ao passar de `2 × estimativa + 30 s`. O prazo de retorno continua mandando: se o robô precisar voltar à doca, ele abandona a ordem. Uma confirmação interrompida volta a `localizado`, sem penalizar o robô. A ordem é recusada, com o motivo, se o robô estiver saindo, na doca, voltando, acoplando ou em falha, se ida e volta não couberem no prazo ou se o destino não existir. Um robô que confirma não é movido por ordem de quantidade.
+- **Lugares.** Ficam em `missao/config/maze-lugares.yaml` (chave `lugares:` do YAML da missão). O coordenador recusa iniciar se uma pose estiver fora do mapa, em obstáculo, sem a folga do robô ou inalcançável das docas. Coordenadas ditas na frase passam pela mesma validação: por exemplo, `x=3 y=5` é recusado no `maze` por estar perto demais de um obstáculo.
+- **Pedido novo.** O objeto entra na missão sem reiniciá-la. Se algum robô já o tinha **avistado** (o coordenador guarda a observação de qualquer item do catálogo, mesmo fora do pedido), ele entra como `localizado` e outro robô vai confirmar. Senão, um robô, o de menor custo, é redirecionado à área mais próxima com pontos sem visita (ou dois ou mais, se o operador disser; ou à área mais perto do lugar indicado), e depois retoma a rota antiga. Os outros robôs não mudam de tarefa. O limite é de 4 objetos: com a missão cheia, o objeto novo só entra se o operador disser qual objeto **ainda não encontrado** sai.
+- **Registro.** `logs/missao-*.jsonl` ganha `ordem_recebida`, `ordem_aceita`, `ordem_recusada`, `ordem_concluida`, `ordem_cancelada`, `ordem_falhou`, `ordem_expirada`, `ordem_abandonada`, `confirmacao_devolvida`, `avistado`, `pedido_acrescentado`, `pedido_recusado`, `objeto_substituido` e `busca_redirecionada`.
+- **Verificação.** Coberto por 41 testes com executores falsos (`missao/test_ordem.py`). **Ainda não exercitado no Gazebo.** Para a simulação, `bola` e `caneca` agora existem em `maze.yaml` (`simulacao.alvos`) e servem aos pedidos novos. Especificação em [`specs/visao-ordem/`](specs/visao-ordem/ORDEM.md).
+
 ### Conferir o resultado
 
 ```bash

@@ -1,4 +1,5 @@
-"""Interpreta ordens do operador de movimento ("robot1, vá até a geladeira"), sem LLM e sem ROS.
+"""Interpreta ordens do operador ("robot1, vá até a geladeira", "procure também a caneca"),
+sem LLM e sem ROS.
 
 Uma ordem de movimento não pode esperar os 3 a 30 s da LLM nem depender de um modelo de 4B.
 Aqui só entram frases com nome de robô, verbo de movimento e destino reconhecível. O que
@@ -18,7 +19,19 @@ class Ordem:
     quantidade: int = None      # robôs a mandar quando nenhum é nomeado ('todos' = TODOS)
 
 
+@dataclass
+class Pedido:
+    """Pedido de busca feito durante a missão."""
+    objetos: tuple              # ids do catálogo a acrescentar
+    substituir: str = None      # id que sai da missão, se o operador indicou
+    quantidade: int = None      # robôs a redirecionar; None = 1
+    robos: tuple = ()           # robôs nomeados pelo operador
+    lugar: str = None           # lugar cadastrado dado como pista
+
+
 TODOS = 99
+BUSCAR = {'busque', 'busquem', 'buscar', 'procure', 'procurem', 'procurar', 'encontre', 'encontrem',
+          'ache', 'achem', 'localize', 'localizem'}
 
 VERBOS_IR = {'va', 'vai', 'ir', 'mande', 'mandar', 'leve', 'levar', 'siga', 'seguir', 'dirija',
              'dirigir', 'enviem', 'envie', 'vao', 'vamos'}
@@ -45,10 +58,10 @@ def _robos(norma, robos):
     return tuple(citados)
 
 
-def _quantidade(norma):
+def _quantidade(norma, solto=True):
     """'dois robôs', 'um robô', 'todos' (e '3 robôs') sem nomear robôs. None se não houver."""
     achado = re.search(r'\b(um|uma|dois|duas|tres|todos|todas|\d+)\s+(?:os\s+)?robos?\b', norma)
-    if not achado:
+    if not achado and solto:                # 'todos' sozinho só vale em ordem de ir
         achado = re.search(r'\b(todos|todas)\b', norma)
     if not achado:
         return None
@@ -91,3 +104,33 @@ def interpretar(texto, robos, lugares):
     if quantidade is None:
         return None
     return Ordem('ir', (), _destino(norma, lugares), quantidade)
+
+
+def _ids(texto, catalogo):
+    from missao.llm import alvos_por_palavras
+    return alvos_por_palavras(texto, catalogo)
+
+
+def interpretar_pedido(texto, robos, lugares, catalogo):
+    """Pedido de busca no meio da missão ("procure também a caneca com dois robôs", "troque a
+    garrafa pela caneca"), ou None. Pergunta ("onde está a garrafa?") não é pedido."""
+    norma = normalizar(texto)
+    palavras = set(re.findall(r'[a-z]+', norma))
+    troca = re.search(r'\b(?:troque|trocar|substitua|substituir)\s+(?:o|a|os|as)?\s*(\w+)\s+'
+                      r'(?:por|pelo|pela|pelos|pelas)\s+(?:o|a|os|as)?\s*(\w+)', norma)
+    no_lugar = re.search(r'\b(?:no lugar|em vez|ao inves)\s+d[aeo]s?\s+(\w+)', norma)
+    if '?' in texto or not (troca or BUSCAR & palavras):
+        return None
+    sai, objetos = None, _ids(texto, catalogo)
+    if troca:
+        saidas, entradas = _ids(troca.group(1), catalogo), _ids(troca.group(2), catalogo)
+        sai, objetos = (saidas or [None])[0], entradas
+    elif no_lugar:
+        saidas = _ids(no_lugar.group(1), catalogo)
+        sai = saidas[0] if saidas else None
+        objetos = [o for o in objetos if o != sai]
+    if not objetos:
+        return None
+    destino = _destino(norma, lugares)
+    return Pedido(tuple(objetos), sai, _quantidade(norma, solto=False), _robos(norma, robos),
+                  destino[1] if destino and destino[0] == 'lugar' else None)

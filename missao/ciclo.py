@@ -167,6 +167,12 @@ class Ciclo:
         if ordem:
             self.responder(self._ordem(ordem), texto)     # sem LLM: a ordem não espera o modelo
             return
+        if self.m.inicio is not None:
+            pedido = OD.interpretar_pedido(texto, list(self.m.robos), self.m.lugares,
+                                           self.catalogo or self.m.catalogo)
+            if pedido:
+                self.responder(self._pedido_novo(pedido), texto)
+                return
         if self.m.inicio is None:
             alvos, origem = llm.interpretar_pedido(texto, self.catalogo) if self.catalogo else ([], '')
             if not alvos:
@@ -180,6 +186,107 @@ class Ciclo:
             return
         self.motivos.insert(0, f'comando do operador: {texto}')
         self._consultar()
+
+    # ---------- pedido novo durante a missão ----------
+
+    def _pedido_novo(self, p):
+        """Acrescenta objetos à missão sem reiniciá-la. Devolve a resposta ao operador."""
+        m, agora = self.m, self.agora()
+        respostas, aceitos = [], []
+        novos = [o for o in p.objetos if o not in m.objetos]
+        for o in p.objetos:
+            if o in m.objetos:                                                      # Q2
+                respostas.append(f'{o} já está na missão ({m.objetos[o].estado})')
+        sai = p.substituir
+        if sai and not m.substituivel(sai):                                         # Q4
+            motivo = (f'{sai} não está na missão' if sai not in m.objetos
+                      else f'{sai} já está {m.objetos[sai].estado}; só troco objeto ainda não encontrado')
+            return self._recusar_pedido(novos or list(p.objetos), motivo)
+        vagas = max(0, L.MAX_OBJETOS - len(m.objetos) + (1 if sai else 0))
+        aceitos, sem_vaga = novos[:vagas], novos[vagas:]
+        if sem_vaga:                                                                # Q3
+            trocaveis = [o.id for o in m.objetos.values() if o.estado == L.NAO_ENCONTRADO]
+            motivo = (f'a missão já tem {L.MAX_OBJETOS} objetos; para incluir {", ".join(sem_vaga)}, diga qual '
+                      f'troco: {", ".join(trocaveis) or "nenhum pode ser trocado, todos já foram localizados"}')
+            respostas.append(self._recusar_pedido(sem_vaga, motivo))
+        # Q9: um objeto sem avistamento precisa de robô elegível a quem o prazo permita buscar.
+        busca = [o for o in aceitos if o not in m.avistamentos]
+        pares = self._robos_para_busca(p, agora) if busca else []
+        if busca and not pares:
+            respostas.append(self._recusar_pedido(busca, 'nenhum robô elegível consegue buscar dentro do prazo'))
+            aceitos = [o for o in aceitos if o not in busca]
+        if not aceitos:
+            return '; '.join(respostas) + '.'
+        if sai:
+            m.substituir(sai, agora)
+            respostas.append(f'{sai} saiu da missão')
+        for objeto in aceitos:
+            visto = m.avistamentos.get(objeto)
+            m.acrescentar(objeto, agora)
+            if visto:                                                               # Q6
+                onde = f' perto de {visto["lugar"]}' if visto['lugar'] else ''
+                respostas.append(f'{objeto} entrou como localizado (avistado por {visto["robo"]}{onde}); '
+                                 'outro robô vai confirmar')
+            else:
+                respostas.append(f'{objeto} entrou na busca')
+        self.log()
+        if busca and pares:                                                         # Q7, Q8
+            for nome, area in pares:
+                r = m.robos[nome]
+                antigo = ([r.area] if r.area else []) + list(r.fila)
+                r.foco = 'forte'
+                self._seguir_rota(nome, [area] + [a for a in antigo if a != area and m.restantes(a)], 'pedido')
+            self.evento('busca_redirecionada', objetos=busca, robos=[n for n, _ in pares],
+                        areas=[a for _, a in pares], lugar=p.lugar)
+            respostas.append('redirecionados: ' + ', '.join(f'{n} → {a}' for n, a in pares))
+        self.avisar(f'pedido acrescentado: {", ".join(aceitos)}')
+        return '; '.join(respostas) + '.'
+
+    def _recusar_pedido(self, objetos, motivo):
+        for objeto in objetos:
+            self.evento('pedido_recusado', objeto=objeto, motivo=motivo)
+        return motivo[0].upper() + motivo[1:]
+
+    def _robos_para_busca(self, p, agora):
+        """[(robô, área)] para buscar o objeto novo: N robôs elegíveis de menor custo (N dito pelo
+        operador, senão 1), cada um indo à área com pontos sem visita que alcança mais cedo ou,
+        com pista de lugar, à área mais perto dele. Quem não é escolhido não muda de tarefa."""
+        m = self.m
+        restantes = {a: [q for q in m.pontos if q.area == a and not q.visitado] for a in
+                     dict.fromkeys(q.area for q in m.pontos)}
+        restantes = {a: pts for a, pts in restantes.items() if pts}
+        nomes = p.robos or list(m.robos)
+        custos = {}                 # (robô, área) -> segundos até o ponto mais próximo da área
+        for nome in nomes:
+            r = m.robos[nome]
+            if r.fase not in L.ELEGIVEIS_REDIRECIONAR:
+                continue
+            for area, pts in restantes.items():
+                ponto = min(pts, key=lambda q: m.estimar(r.pose, (q.x, q.y)))
+                if m.cabe(nome, (ponto.x, ponto.y), agora):
+                    custos[nome, area] = m.estimar(r.pose, (ponto.x, ponto.y))
+        validos = sorted({nome for nome, _ in custos})
+        if not validos:
+            return []
+        quantos = len(validos) if (p.quantidade or 1) >= TODOS else (p.quantidade or 1)
+        usadas, pares = set(), []
+        if p.lugar:
+            xy = m.lugares[p.lugar]['pose'][:2]
+            ordem_areas = sorted(restantes, key=lambda a: min(m.metros(xy, (q.x, q.y)) for q in restantes[a]))
+            escolhidos = sorted(validos, key=lambda n: m.estimar(m.robos[n].pose, xy))[:quantos]
+            for nome in escolhidos:
+                opcoes = [a for a in ordem_areas if (nome, a) in custos]
+                area = next((a for a in opcoes if a not in usadas), opcoes[0])
+                usadas.add(area)
+                pares.append((nome, area))
+        else:
+            melhor = {n: min(c for (nn, _), c in custos.items() if nn == n) for n in validos}
+            for nome in sorted(validos, key=melhor.get)[:quantos]:
+                opcoes = sorted((c, a) for (n, a), c in custos.items() if n == nome)
+                area = next((a for _, a in opcoes if a not in usadas), opcoes[0][1])
+                usadas.add(area)
+                pares.append((nome, area))
+        return pares
 
     # ---------- ordens do operador (sem LLM) ----------
 

@@ -47,6 +47,9 @@ ELEGIVEIS_ORDEM = (LIVRE, BUSCANDO, CONFIRMANDO, AGUARDANDO, PARADO, EM_ORDEM)
 # confirma ou já cumpre ordem não é interrompido.
 ELEGIVEIS_REDIRECIONAR = (LIVRE, BUSCANDO, AGUARDANDO, PARADO)
 
+MAX_OBJETOS = 4               # o enunciado limita a até 4 objetos por rodada
+LUGAR_DO_AVISTAMENTO = 2.0    # m: um avistamento leva o nome do lugar cadastrado mais perto, se houver
+
 
 @dataclass
 class Ponto:
@@ -119,6 +122,8 @@ class Missao:
     regiao: dict = field(default_factory=dict)       # índice do ponto -> robô (particao)
     lugares: dict = field(default_factory=dict)      # nome -> {'descricao', 'pose': (x, y, yaw)}
     ponto_invalido: object = None  # função (x, y) -> motivo ou None; valida coordenadas do operador
+    catalogo: dict = field(default_factory=dict)     # id -> descrição de todos os objetos possíveis
+    avistamentos: dict = field(default_factory=dict) # id fora do pedido -> {robo, x, y, t, lugar}
 
     # ---------- construção ----------
 
@@ -135,7 +140,8 @@ class Missao:
         objetos = {a: Objeto(a, cfg.catalogo[a]) for a in alvos}
         return cls(robos, pontos, objetos, dict(cfg.tempo),
                    float(cfg.confirmacao['tolerancia']), float(cfg.percepcao['alcance']),
-                   visibilidade=visibilidade, lugares=dict(getattr(cfg, 'lugares', None) or {}))
+                   visibilidade=visibilidade, lugares=dict(getattr(cfg, 'lugares', None) or {}),
+                   catalogo=dict(cfg.catalogo))
 
     def registrar(self, agora, tipo, **dados):
         inicio = agora if self.inicio is None else self.inicio
@@ -292,6 +298,8 @@ class Missao:
     def observar(self, robo, objeto, x, y, agora):
         """Processa uma observação. Devolve o evento gerado, ou None se ignorada."""
         alvo = self.objetos.get(objeto)
+        if alvo is None and objeto in self.catalogo:
+            return self.avistar(robo, objeto, x, y, agora)
         if alvo is None or alvo.estado == CONCLUIDO:
             return None
         if alvo.estado == NAO_ENCONTRADO:
@@ -307,6 +315,47 @@ class Missao:
         alvo.confirmacao = {'robo': robo, 'x': x, 'y': y, 't': agora}
         return self.registrar(agora, 'concluido', objeto=objeto, robo=robo, distancia=round(distancia, 2),
                               relato=alvo.relato['robo'])
+
+    def lugar_proximo(self, x, y):
+        """Nome do lugar cadastrado mais perto de (x, y), a até LUGAR_DO_AVISTAMENTO m, ou None."""
+        perto = [(hypot(l['pose'][0] - x, l['pose'][1] - y), nome) for nome, l in self.lugares.items()]
+        perto = [(d, nome) for d, nome in perto if d <= LUGAR_DO_AVISTAMENTO]
+        return min(perto)[1] if perto else None
+
+    def avistar(self, robo, objeto, x, y, agora):
+        """Guarda a observação de um objeto do catálogo que não está no pedido (sem mudar o
+        estado de nenhum objeto da missão). Só gera evento quando é novo ou mudou de lugar."""
+        antes = self.avistamentos.get(objeto)
+        lugar = self.lugar_proximo(x, y)
+        mudou = antes is None or hypot(x - antes['x'], y - antes['y']) > self.tolerancia
+        self.avistamentos[objeto] = {'robo': robo, 'x': x, 'y': y, 't': agora, 'lugar': lugar}
+        if not mudou:
+            return None
+        return self.registrar(agora, 'avistado', objeto=objeto, robo=robo, x=round(x, 2), y=round(y, 2),
+                              lugar=lugar)
+
+    def acrescentar(self, objeto, agora):
+        """Põe um objeto do catálogo na missão. Com avistamento guardado, ele entra `localizado`
+        (origem: avistamento) e a confirmação segue a regra de sempre, por outro robô."""
+        novo = Objeto(objeto, self.catalogo[objeto])
+        self.objetos[objeto] = novo
+        visto = self.avistamentos.pop(objeto, None)
+        if visto:
+            novo.estado = LOCALIZADO
+            novo.relato = {'robo': visto['robo'], 'x': visto['x'], 'y': visto['y'], 't': visto['t'],
+                           'origem': 'avistamento'}
+        self.registrar(agora, 'pedido_acrescentado', objeto=objeto, origem='avistamento' if visto else 'busca',
+                       robo=visto['robo'] if visto else None, lugar=visto['lugar'] if visto else None)
+        return novo
+
+    def substituivel(self, objeto):
+        """Só um objeto ainda não encontrado pode sair da missão."""
+        alvo = self.objetos.get(objeto)
+        return alvo is not None and alvo.estado == NAO_ENCONTRADO
+
+    def substituir(self, sai, agora):
+        del self.objetos[sai]
+        self.registrar(agora, 'objeto_substituido', objeto=sai)
 
     def pose_de_verificacao(self, alvo, robo):
         """Ponto de observação ao alcance e com visada para o alvo, mais perto do verificador."""

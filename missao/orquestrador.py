@@ -277,6 +277,8 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
         'cobertura': f'{sum(p.visitado for p in m.pontos)} de {total} pontos vistos',
         'motivos': motivos, 'robos': robos, 'areas': areas, 'objetos': objetos,
         'plano_sugerido': plano, 'resumo_do_plano': resumo,
+        'avistados_fora_do_pedido': {o: {'pos': [round(a['x'], 1), round(a['y'], 1)], 'lugar': a['lugar'],
+                                         'robo': a['robo']} for o, a in m.avistamentos.items()},
         'confirmacao_sugerida': confirmacoes_sugeridas(m, agora),
     }
 

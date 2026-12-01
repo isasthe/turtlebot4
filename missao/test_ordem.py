@@ -62,10 +62,12 @@ def montar(tolerancia=0.5):
         robos=[Robo('robot1', (0.0, 0.0, 0.0), 0.6), Robo('robot2', (0.0, 3.0, 0.0), 0.6)],
         tempo={'limite': 600, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20},
         confirmacao={'tolerancia': tolerancia}, percepcao={'alcance': 2.0},
-        catalogo={'garrafa': 'garrafa amarela'},
+        catalogo={'garrafa': 'garrafa amarela', 'caneca': 'caneca branca', 'bola': 'bola verde',
+                  'caixa': 'caixa vermelha', 'cone': 'cone laranja', 'mochila': 'mochila azul'},
         lugares={'ponto_leste': {'descricao': 'leste', 'pose': (10.0, 0.0, 0.0)},
                  'longe': {'descricao': 'longe demais', 'pose': (500.0, 0.0, 0.0)}})
-    m = L.Missao.criar(cfg, {'A1': [(2.0, 0.0, 0.0), (4.0, 0.0, 0.0)], 'A2': [(2.0, 6.0, 0.0)]}, ['garrafa'])
+    m = L.Missao.criar(cfg, {'A1': [(2.0, 0.0, 0.0), (4.0, 0.0, 0.0)], 'A2': [(2.0, 6.0, 0.0)],
+                           'A3': [(8.0, 0.0, 0.0)]}, ['garrafa'])
     m.inicio, m.estrategia = 0.0, 'llm'
     for r in m.robos.values():
         r.fase = L.LIVRE
@@ -303,3 +305,121 @@ def test_varios_robos_nomeados_aceita_os_elegiveis_e_recusa_os_demais():
     c.comando('robot1 e robot2, vão até o ponto_leste')
     assert m.robos['robot1'].fase == L.EM_ORDEM and m.robos['robot2'].fase == L.ACOPLADO
     assert 'robot1 vai para ponto_leste' in respostas[-1] and 'robot2: está acoplado' in respostas[-1]
+
+
+# ---------- pedido novo, avistamentos e substituição (Q1 a Q10) ----------
+
+def test_pedido_novo_interpretado():
+    from missao.ordem import interpretar_pedido
+    cat = {'garrafa': 'garrafa amarela', 'caneca': 'caneca branca', 'bola': 'bola verde'}
+    p = interpretar_pedido('busque a caneca e a bola com dois robôs', ROBOS, LUGARES, cat)
+    assert (set(p.objetos), p.quantidade) == ({'caneca', 'bola'}, 2)
+    assert interpretar_pedido('onde está a caneca?', ROBOS, LUGARES, cat) is None
+    assert interpretar_pedido('robot1, vá até a geladeira', ROBOS, LUGARES, cat) is None
+    p = interpretar_pedido('procure a caneca em todos os cantos', ROBOS, LUGARES, cat)
+    assert p.quantidade is None                       # 'todos' solto não conta como quantidade
+    p = interpretar_pedido('procure a caneca no lugar da garrafa', ROBOS, LUGARES, cat)
+    assert (p.objetos, p.substituir) == (('caneca',), 'garrafa')
+    p = interpretar_pedido('troque a garrafa pela caneca', ROBOS, LUGARES, cat)
+    assert (p.objetos, p.substituir) == (('caneca',), 'garrafa')
+
+
+def test_avistamento_de_objeto_fora_do_pedido_so_guarda():
+    m, c, ex, _, _ = montar()
+    c.observacao('robot1', 'caneca', 10.5, 0.5)
+    assert 'caneca' not in m.objetos and m.objetos['garrafa'].estado == L.NAO_ENCONTRADO
+    assert m.avistamentos['caneca']['lugar'] == 'ponto_leste' and eventos(m, 'avistado')
+    c.observacao('robot2', 'caneca', 10.6, 0.5)                   # mesmo lugar: sem novo evento
+    assert len(eventos(m, 'avistado')) == 1 and m.avistamentos['caneca']['robo'] == 'robot2'
+    c.observacao('robot1', 'objeto_inexistente', 1.0, 1.0)         # fora do catálogo: ignorado
+    assert len(eventos(m, 'avistado')) == 1
+
+
+def test_pedido_com_avistamento_entra_localizado_e_outro_robo_confirma():
+    m, c, ex, relogio, respostas = montar()
+    c.observacao('robot1', 'caneca', 5.0, 1.0)
+    c.comando('procure também a caneca')
+    alvo = m.objetos['caneca']
+    assert alvo.estado == L.LOCALIZADO and alvo.relato['origem'] == 'avistamento'
+    assert 'avistado por robot1' in respostas[-1] and 'caneca' not in m.avistamentos
+    relogio['t'] = 25.0                                   # a regra de reserva designa o verificador
+    c.passo()
+    assert alvo.estado == L.EM_CONFIRMACAO and alvo.verificador == 'robot2'
+
+
+def test_pedido_sem_avistamento_redireciona_so_um_robo_de_menor_custo():
+    m, c, ex, _, respostas = montar()
+    c.comando('procure a caneca')
+    assert m.objetos['caneca'].estado == L.NAO_ENCONTRADO
+    r1, r2 = m.robos['robot1'], m.robos['robot2']
+    assert (r1.area, r1.foco) == ('A1', 'forte') and r1.fase == L.LIVRE
+    assert r2.area is None and ex['robot2'].ordens == []   # o outro não muda de tarefa (Q8)
+    assert eventos(m, 'busca_redirecionada')[0]['robos'] == ['robot1']
+
+
+def test_pedido_com_dois_robos_usa_areas_diferentes_e_preserva_a_rota_antiga():
+    m, c, ex, _, _ = montar()
+    r2 = m.robos['robot2']
+    r2.area, r2.fila = 'A3', ['A2']
+    c.comando('busque a caneca com dois robôs')
+    areas = {m.robos[n].area for n in ('robot1', 'robot2')}
+    assert len(areas) == 2
+    assert 'A2' in m.robos['robot2'].fila or m.robos['robot2'].area == 'A2' or 'A3' in m.robos['robot2'].fila
+
+
+def test_pista_de_lugar_leva_a_area_mais_perto_dele():
+    m, c, ex, _, _ = montar()
+    c.comando('procure a caneca no ponto_leste')
+    assert [r.area for r in m.robos.values() if r.area] == ['A3']
+
+
+def test_pedido_repetido_nao_duplica():
+    m, c, ex, _, respostas = montar()
+    c.comando('procure a garrafa')
+    assert list(m.objetos) == ['garrafa'] and 'já está na missão' in respostas[-1]
+
+
+def test_limite_de_quatro_exige_dizer_qual_objeto_sai():
+    m, c, ex, _, respostas = montar()
+    for o in ('caixa', 'cone', 'bola'):
+        m.objetos[o] = L.Objeto(o, o)
+    c.comando('procure a caneca')
+    assert 'caneca' not in m.objetos and 'a missão já tem 4 objetos' in respostas[-1].lower()
+    assert 'garrafa' in respostas[-1] and eventos(m, 'pedido_recusado')
+
+
+def test_substitui_objeto_ainda_nao_encontrado():
+    m, c, ex, _, _ = montar()
+    for o in ('caixa', 'cone', 'bola'):
+        m.objetos[o] = L.Objeto(o, o)
+    c.comando('troque a garrafa pela caneca')
+    assert 'garrafa' not in m.objetos and 'caneca' in m.objetos and len(m.objetos) == 4
+    assert eventos(m, 'objeto_substituido')[0]['objeto'] == 'garrafa'
+
+
+def test_nao_substitui_objeto_ja_localizado():
+    m, c, ex, _, respostas = montar()
+    for o in ('caixa', 'cone', 'bola'):
+        m.objetos[o] = L.Objeto(o, o)
+    m.objetos['garrafa'].estado = L.LOCALIZADO
+    m.objetos['garrafa'].relato = {'robo': 'robot1', 'x': 1.0, 'y': 1.0, 't': 0.0}
+    c.comando('procure a caneca no lugar da garrafa')
+    assert 'garrafa' in m.objetos and 'caneca' not in m.objetos and 'já está localizado' in respostas[-1]
+
+
+def test_sem_robo_elegivel_recusa_e_nao_altera_a_missao():
+    m, c, ex, _, respostas = montar()
+    for r in m.robos.values():
+        r.fase = L.ACOPLADO
+    c.comando('procure a caneca')
+    assert 'caneca' not in m.objetos and 'nenhum robô elegível' in respostas[-1].lower()
+
+
+def test_pedido_nao_cancela_quem_esta_confirmando():
+    m, c, ex, _, _ = montar()
+    alvo = m.objetos['garrafa']
+    alvo.estado, alvo.relato = L.LOCALIZADO, {'robo': 'robot1', 'x': 5.0, 'y': 1.0, 't': 0.0}
+    c._designar_confirmacao('robot2', 'garrafa', 0.0)
+    c.comando('procure a caneca com dois robôs')
+    assert m.robos['robot2'].fase == L.CONFIRMANDO and alvo.estado == L.EM_CONFIRMACAO
+    assert [r.nome for r in m.robos.values() if r.area] == ['robot1']

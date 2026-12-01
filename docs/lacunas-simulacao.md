@@ -11,6 +11,8 @@ A L2 não depende da L1. Sugestão: fazer a L2 primeiro.
 
 **Especificadas em 01/12/2026** em [`specs/visao-ordem/`](specs/visao-ordem/DEFINE.md): requisitos EARS, desenho, plano de medições e a spec leve da ordem. A branch de trabalho é `feat_visao_ordem`. A emenda 1 acrescenta ordem a vários robôs, pedido novo durante a missão, memória de avistamentos e lugares em arquivo.
 
+**Estado em 01/12/2026:** a L2 (ordem do operador, vários robôs, pedido novo e avistamentos) está implementada e testada sem o simulador, em [`missao/ordem.py`](../missao/ordem.py) e [`missao/ciclo.py`](../missao/ciclo.py); falta exercitá-la no Gazebo. A L1 (visão) continua por fazer.
+
 ## L1. Percepção visual na simulação
 
 ### Situação
