@@ -17,6 +17,7 @@ from missao import llm
 from missao import logica as L
 from missao import orquestrador as O
 from missao import ordem as OD
+from missao.ordem import TODOS
 from missao.mapa import Distancias, Geodesia, alcancaveis_das_docas, carregar, folga, ponto_invalido
 
 ESPERA_CONFIRMACAO = 10.0     # s parado no ponto de verificação aguardando a observação
@@ -195,19 +196,27 @@ class Ciclo:
                 self._retomar(nome, 'cancelada')
                 self.exec[nome].cancelar()
             return f'Ordem cancelada; voltaram à operação: {", ".join(alvos)}.'
-        if not ordem.robos:
-            return 'Diga qual robô, por exemplo: robot1, vá até <lugar>.'
         destino = self._destino_da_ordem(ordem.destino)
         if isinstance(destino, str):
-            for nome in ordem.robos:
+            for nome in ordem.robos or [None]:
                 self.evento('ordem_recebida', robo=nome, destino=None)
                 self.evento('ordem_recusada', robo=nome, destino=None, motivo=destino)
             return destino
+        robos, aviso = ordem.robos, ''
+        if not robos:                 # por quantidade: os de menor custo de ida (O14)
+            robos = self.m.escolher_robos(ordem.quantidade, destino[:2], agora)
+            if not robos:
+                motivo = 'nenhum robô disponível cabe no prazo (quem confirma ou cumpre ordem não é movido)'
+                self.evento('ordem_recebida', robo=None, destino=destino[3])
+                self.evento('ordem_recusada', robo=None, destino=destino[3], motivo=motivo)
+                return motivo
+            if ordem.quantidade != TODOS and len(robos) < ordem.quantidade:
+                aviso = f' (pediu {ordem.quantidade}, só {len(robos)} disponível)'
         respostas = []
-        for nome in ordem.robos:
+        for nome in robos:
             motivo = self._aceitar_ordem(nome, destino, agora)
             respostas.append(f'{nome}: {motivo}' if motivo else f'{nome} vai para {destino[3]}')
-        return '; '.join(respostas) + '.'
+        return '; '.join(respostas) + aviso + '.'
 
     def _destino_da_ordem(self, destino):
         """(x, y, yaw, rótulo) ou, se não servir, o texto da recusa."""

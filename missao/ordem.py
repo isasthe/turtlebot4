@@ -15,10 +15,14 @@ class Ordem:
     tipo: str                   # 'ir' ou 'cancelar'
     robos: tuple = ()           # nomes citados; vazio em 'cancelar' significa todos em ordem
     destino: tuple = None       # ('lugar', nome) ou ('xy', x, y); None se não reconhecido
+    quantidade: int = None      # robôs a mandar quando nenhum é nomeado ('todos' = TODOS)
 
+
+TODOS = 99
 
 VERBOS_IR = {'va', 'vai', 'ir', 'mande', 'mandar', 'leve', 'levar', 'siga', 'seguir', 'dirija',
              'dirigir', 'enviem', 'envie', 'vao', 'vamos'}
+QUANTIDADES = {'um': 1, 'uma': 1, 'dois': 2, 'duas': 2, 'tres': 3, 'todos': TODOS, 'todas': TODOS}
 CANCELAR = ('cancele a ordem', 'cancelar a ordem', 'cancela a ordem', 'cancele as ordens',
             'abandone a ordem', 'volte a operacao', 'volte para a operacao', 'retome a operacao',
             'retome a missao', 'volte a missao', 'volte para a missao')
@@ -39,6 +43,17 @@ def _robos(norma, robos):
         if nome in robos and nome not in citados:
             citados.append(nome)
     return tuple(citados)
+
+
+def _quantidade(norma):
+    """'dois robôs', 'um robô', 'todos' (e '3 robôs') sem nomear robôs. None se não houver."""
+    achado = re.search(r'\b(um|uma|dois|duas|tres|todos|todas|\d+)\s+(?:os\s+)?robos?\b', norma)
+    if not achado:
+        achado = re.search(r'\b(todos|todas)\b', norma)
+    if not achado:
+        return None
+    palavra = achado.group(1)
+    return QUANTIDADES.get(palavra) or max(1, int(palavra))
 
 
 def _destino(norma, lugares):
@@ -68,8 +83,11 @@ def interpretar(texto, robos, lugares):
     citados = _robos(norma, robos)
     if any(frase in norma for frase in CANCELAR):
         return Ordem('cancelar', citados)
-    if not citados or re.search(r'\bdoca', norma):
+    if re.search(r'\bdoca', norma) or not VERBOS_IR & set(re.findall(r'[a-z]+', norma)):
         return None
-    if not VERBOS_IR & set(re.findall(r'[a-z]+', norma)):
+    if citados:
+        return Ordem('ir', citados, _destino(norma, lugares))
+    quantidade = _quantidade(norma)       # sem nomes: precisa dizer quantos robôs
+    if quantidade is None:
         return None
-    return Ordem('ir', citados, _destino(norma, lugares))
+    return Ordem('ir', (), _destino(norma, lugares), quantidade)

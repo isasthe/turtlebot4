@@ -43,6 +43,10 @@ ESTRATEGIAS = ('llm', 'plano', 'proxima', 'gulosa', 'particao')
 # voltando, acoplando ou em falha, e a ordem é recusada.
 ELEGIVEIS_ORDEM = (LIVRE, BUSCANDO, CONFIRMANDO, AGUARDANDO, PARADO, EM_ORDEM)
 
+# Fases em que o sistema escolhe o robô para redirecionar a uma ordem por quantidade: quem
+# confirma ou já cumpre ordem não é interrompido.
+ELEGIVEIS_REDIRECIONAR = (LIVRE, BUSCANDO, AGUARDANDO, PARADO)
+
 
 @dataclass
 class Ponto:
@@ -351,6 +355,14 @@ class Missao:
                 alvo.falharam.add(excluir)
             self.registrar(agora, 'reavaliacao', objeto=objeto, motivo=motivo, tentativas=alvo.tentativas,
                            excluido=excluir)
+
+    def escolher_robos(self, n, destino, agora, excluir=()):
+        """Os `n` robôs elegíveis de menor custo de ida a `destino` (x, y), cuja ida, volta à doca
+        e acoplamento cabem no prazo. Os não escolhidos não mudam de tarefa."""
+        opcoes = sorted((self.estimar(r.pose, destino), r.nome) for r in self.robos.values()
+                        if r.fase in ELEGIVEIS_REDIRECIONAR and r.nome not in excluir
+                        and self.cabe(r.nome, destino, agora))
+        return [nome for _, nome in opcoes[:n]]
 
     def devolver_confirmacao(self, objeto, agora, motivo):
         """Volta o objeto a localizado sem penalizar o verificador (a confirmação foi

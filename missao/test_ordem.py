@@ -235,3 +235,71 @@ def test_orquestrador_nao_mexe_em_robo_em_ordem():
     c.comando('robot1, vá até o ponto_leste')
     acao = O.Acao('planejar', 'robot1', rota=('A2',))
     assert 'cumprindo ordem' in O.validar(m, acao, 0.0)
+
+
+# ---------- ordem por quantidade (O14) ----------
+
+def test_quantidade_sem_nomear_robos():
+    o = interpretar('mande dois robôs para a geladeira', ROBOS, LUGARES)
+    assert (o.robos, o.quantidade, o.destino) == ((), 2, ('lugar', 'geladeira'))
+    assert interpretar('Mande um robô até x=1 y=2', ROBOS, LUGARES).quantidade == 1
+    assert interpretar('enviem todos os robôs ao ponto_leste', ROBOS, LUGARES).quantidade == 99
+    assert interpretar('mande todos para a geladeira', ROBOS, LUGARES).quantidade == 99
+    assert interpretar('mande 3 robôs para a geladeira', ROBOS, LUGARES).quantidade == 3
+
+
+def test_sem_quantidade_nem_nome_fica_com_a_llm():
+    assert interpretar('mande alguém até a geladeira', ROBOS, LUGARES) is None
+    assert interpretar('parem todos', ROBOS, LUGARES) is None
+
+
+def montar3():
+    m, c, ex, relogio, respostas = montar()
+    return m, c, ex, relogio, respostas
+
+
+def test_quantidade_escolhe_os_de_menor_custo_e_nao_toca_nos_outros():
+    m, c, ex, _, respostas = montar()
+    # robot1 está na doca (0, 0): mais perto do ponto_leste (10, 0) que robot2 (0, 3), mas
+    # robot2 recebe uma pose perto do destino e vira o mais barato.
+    m.robos['robot2'].pose = (9.0, 0.0, 0.0)
+    r1 = buscando(m, c, 'robot1')
+    tarefa1 = r1.tarefa
+    c.comando('mande um robô para o ponto_leste')
+    assert m.robos['robot2'].fase == L.EM_ORDEM
+    assert r1.fase == L.BUSCANDO and r1.tarefa is tarefa1 and ex['robot1'].ordens == []
+    assert 'robot2 vai para ponto_leste' in respostas[-1]
+
+
+def test_quantidade_sem_numero_usa_todos_os_elegiveis_e_avisa_se_faltar():
+    m, c, ex, _, respostas = montar()
+    c.comando('mande 3 robôs para o ponto_leste')                 # só há 2 robôs
+    assert {r.fase for r in m.robos.values()} == {L.EM_ORDEM}
+    assert 'pediu 3, só 2 disponível' in respostas[-1]
+
+
+def test_quantidade_nao_move_quem_confirma():
+    m, c, ex, _, respostas = montar()
+    alvo = m.objetos['garrafa']
+    alvo.estado, alvo.relato = L.LOCALIZADO, {'robo': 'robot1', 'x': 5.0, 'y': 1.0, 't': 0.0}
+    c._designar_confirmacao('robot2', 'garrafa', 0.0)
+    c.comando('mande todos para o ponto_leste')
+    assert m.robos['robot1'].fase == L.EM_ORDEM
+    assert m.robos['robot2'].fase == L.CONFIRMANDO and alvo.estado == L.EM_CONFIRMACAO
+
+
+def test_quantidade_sem_robo_disponivel_recusa():
+    m, c, ex, _, respostas = montar()
+    for r in m.robos.values():
+        r.fase = L.ACOPLADO
+    c.comando('mande dois robôs para o ponto_leste')
+    assert 'nenhum robô disponível' in respostas[-1] and eventos(m, 'ordem_recusada')
+    assert all(e.ordens == [] for e in ex.values())
+
+
+def test_varios_robos_nomeados_aceita_os_elegiveis_e_recusa_os_demais():
+    m, c, ex, _, respostas = montar()
+    m.robos['robot2'].fase = L.ACOPLADO
+    c.comando('robot1 e robot2, vão até o ponto_leste')
+    assert m.robos['robot1'].fase == L.EM_ORDEM and m.robos['robot2'].fase == L.ACOPLADO
+    assert 'robot1 vai para ponto_leste' in respostas[-1] and 'robot2: está acoplado' in respostas[-1]
