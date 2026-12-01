@@ -231,6 +231,16 @@ class Ciclo:
         self.evento('decisao_llm', segundos=round(self.latencia_llm, 1), motivos=motivos,
                     acoes=[f'{a.tipo}({a.robo}{", " + a.area if a.area else ""}'
                            f'{", " + a.objeto if a.objeto else ""})' for a in acoes])
+        # seguir_plano vira as ações do planejador, antes dos ajustes da própria LLM.
+        expandidas = []
+        for acao in acoes:
+            if acao.tipo == 'seguir_plano':
+                ajustados = {a.robo for a in acoes if a.tipo != 'seguir_plano'}
+                plano, _ = O.decidir_sem_llm(self.m, agora, self.descricoes, motivos, [])
+                expandidas += [a for a in plano if a.robo not in ajustados]
+            else:
+                expandidas.append(acao)
+        acoes = expandidas
         for acao in acoes:
             recusa = O.validar(self.m, acao, agora)
             if recusa:

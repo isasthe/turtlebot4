@@ -1,6 +1,7 @@
 """Orquestrador: a LLM central lê o estado da frota e decide as ações de cada robô.
 
 Ferramentas (ações) que a LLM pode usar, uma lista por consulta:
+    seguir_plano(todos)      aprova o plano conjunto do planejador (rotas e confirmações)
     planejar(robo, rota)     sequência de áreas para o resto da missão; o agente segue sozinho
     buscar(robo, area)       o agente do robô percorre os pontos daquela área
     confirmar(robo, objeto)  o robô vai observar um objeto relatado por outro
@@ -28,6 +29,8 @@ Recebe o estado em JSON e os motivos da consulta (eventos ou comando do operador
 Responda com a lista de ações e uma resposta curta ao operador, em português.
 
 Ações:
+- seguir_plano("todos"): aprova o plano_sugerido inteiro (rotas dos robôs e confirmações
+  sugeridas). Use na maioria das consultas. Pode vir junto de ajustes para robôs específicos.
 - planejar(robo, rota, foco): sequência de áreas para o robô percorrer até o fim da missão. É a
   ação principal: o robô segue a rota sozinho, sem nova consulta. A primeira área começa agora.
   foco "fraca" (padrão): o robô prefere a rota mas aproveita pontos próximos fora dela; é o mais
@@ -41,8 +44,10 @@ Ações:
 Como decidir bem:
 - "plano_sugerido" vem de um planejador que mede distâncias reais no mapa e o tempo de cada área.
   Ele cobre o máximo de pontos sem visita dentro do prazo, com o menor tempo total, sem dois robôs
-  na mesma área. Siga-o com planejar, a menos que haja motivo da tarefa para mudar (ordem do
-  operador, área onde o objeto pedido é mais provável). Se mudar, diga o motivo.
+  na mesma área. Aprove-o com seguir_plano, a menos que haja motivo da tarefa para mudar: ordem
+  do operador, pista no pedido sobre onde está um objeto, ou área cuja descrição combina com o
+  objeto. Nesse caso, use seguir_plano e acrescente planejar com foco "forte" só para o robô que
+  deve mudar, e diga o motivo.
 - No início, planeje os três robôs. Depois, replaneje só quem precisa: robô sem rota, rota que não
   cabe mais no prazo, ou mudança por achado ou comando.
 - Para confirmar, use "confirmacao_sugerida" (o robô disponível mais próximo que não localizou).
@@ -52,7 +57,7 @@ Como decidir bem:
   rota e tempo, tirados do estado, e devolva a lista de ações vazia.
 - Resposta curta, no máximo duas frases."""
 
-ACOES = ('planejar', 'buscar', 'confirmar', 'voltar', 'parar')
+ACOES = ('seguir_plano', 'planejar', 'buscar', 'confirmar', 'voltar', 'parar')
 
 
 @dataclass
@@ -78,6 +83,8 @@ def esquema(m, areas):
     acoes = ['voltar', 'parar']
     if com_pontos:
         acoes = ['planejar', 'buscar', *acoes]
+    if com_pontos or confirmaveis:
+        acoes.insert(0, 'seguir_plano')
     if confirmaveis:
         acoes.insert(0, 'confirmar')
     return {
@@ -305,6 +312,8 @@ def validar(m, acao, agora):
         return f'ação desconhecida {acao.tipo}'
     if acao.robo != 'todos' and acao.robo not in m.robos:
         return f'robô desconhecido {acao.robo}'
+    if acao.tipo == 'seguir_plano':
+        return None
     if acao.robo == 'todos' and acao.tipo not in ('voltar', 'parar'):
         return f'{acao.tipo} precisa de um robô específico'
     if acao.tipo in ('voltar', 'parar'):

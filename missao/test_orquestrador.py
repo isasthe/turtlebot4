@@ -204,3 +204,16 @@ def test_esquema_so_permite_acoes_possiveis():
     e = O.esquema(m, list(AREAS))['properties']['acoes']['items']['properties']
     assert 'confirmar' in e['tipo']['enum'] and e['objeto']['enum'] == ['garrafa', '']
     assert 'leste' not in e['area']['enum'] and 'leste' not in e['rota']['items']['enum']
+
+
+def test_seguir_plano_aplica_o_planejador_com_ajustes():
+    def regras(motivos):
+        if any('início' in mo for mo in motivos):
+            return [O.Acao('seguir_plano', 'todos'),
+                    O.Acao('planejar', 'robot3', rota=('leste',), foco='forte')], 'Plano aprovado.'
+        return [], ''
+    m, c, ex, _, _ = montar(regras)
+    c.iniciar()
+    c.passo()
+    assert all(r.area for r in m.robos.values())             # todos receberam rota
+    assert m.robos['robot3'].area == 'leste' and m.robos['robot3'].foco == 'forte'
