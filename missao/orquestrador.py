@@ -92,7 +92,7 @@ def esquema(m, areas, motivos=(), agora=None):
     apertado = False
     if agora is not None and m.inicio is not None:
         pior_volta = max(m.custo_retorno(r) for r in m.robos)
-        apertado = m.restante(agora) < pior_volta + 3 * m.tempo['margem']
+        apertado = m.restante(agora) < pior_volta + 1.5 * m.tempo['margem']
     acoes = ['voltar', 'parar'] if (comando or not m.pendentes() or apertado) else []
     if com_pontos:
         acoes = ['planejar', 'buscar', *acoes]
