@@ -28,6 +28,11 @@ confirmacao:
 percepcao:
   alcance: 2.0           # m em que a câmera reconhece um alvo
   campo_visao: 70        # graus, centrado na frente do robô
+  # Tópicos da câmera simulada (ponte do Gazebo, com subir.sh --visao). A profundidade é 32FC1 em metros.
+  topicos:
+    rgb: oakd/rgb/preview/image_raw
+    profundidade: oakd/rgb/preview/depth
+    camera_info: oakd/rgb/preview/camera_info
 
 geracao:
   espacamento: 1.6       # m entre pontos de observação

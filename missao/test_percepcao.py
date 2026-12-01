@@ -5,7 +5,8 @@ from math import sqrt
 import numpy as np
 import pytest
 
-from missao.percepcao_camera import profundidade_da_caixa, ponto_na_camera, transformar
+from missao.percepcao_camera import (ponto_na_camera, profundidade_da_caixa, profundidade_em_metros,
+                                     topicos_tf, transformar)
 
 K = [[200.0, 0.0, 125.0], [0.0, 200.0, 125.0], [0.0, 0.0, 1.0]]
 
@@ -36,3 +37,29 @@ def test_transformacao_do_frame_optico_para_o_mapa():
     x, y, _ = transformar((1.0, 0.0, 2.0), (1.0, 2.0, 0.3), q)   # 1 m à direita da câmera
     assert (x, y) == pytest.approx((3.0, 1.0))
     assert sqrt(sum(c * c for c in q)) == pytest.approx(1.0)
+
+
+def test_mesma_distancia_em_32fc1_e_16uc1_da_a_mesma_posicao():
+    metros = np.full((100, 100), 1.5, dtype=np.float32)               # simulação: float, em metros
+    milimetros = np.full((100, 100), 1500, dtype=np.uint16)           # OAK-D real: inteiro, em mm
+    caixa = (20, 20, 80, 80)
+    z_sim = profundidade_da_caixa(profundidade_em_metros(metros, '32FC1'), caixa, escala=1.0)
+    z_real = profundidade_da_caixa(profundidade_em_metros(milimetros, '16UC1'), caixa, escala=1.0)
+    assert z_sim == pytest.approx(z_real, abs=1e-3)
+    assert ponto_na_camera(150, 100, z_sim, K) == pytest.approx(ponto_na_camera(150, 100, z_real, K), abs=1e-3)
+
+
+def test_profundidade_ignora_sem_retorno_e_rejeita_codificacao_desconhecida():
+    prof = np.full((100, 100), np.inf, dtype=np.float32)              # a simulação marca inf sem retorno
+    prof[40:60, 40:60] = 2.0
+    prof[45, 45] = np.nan
+    metros = profundidade_em_metros(prof, '32FC1')
+    assert profundidade_da_caixa(metros, (20, 20, 80, 80), escala=1.0) == pytest.approx(2.0)
+    assert profundidade_da_caixa(profundidade_em_metros(np.zeros((10, 10), np.uint16), '16UC1'),
+                                 (0, 0, 9, 9), escala=1.0) is None
+    with pytest.raises(ValueError):
+        profundidade_em_metros(prof, 'rgb8')
+
+
+def test_tf_vem_do_namespace_do_proprio_robo():
+    assert topicos_tf('robot2') == ('/robot2/tf', '/robot2/tf_static')

@@ -56,6 +56,40 @@ def ponto_na_camera(u, v, profundidade_m, K):
     return ((u - cx) * z / fx, (v - cy) * z / fy, z)
 
 
+def profundidade_em_metros(imagem, codificacao):
+    """Imagem de profundidade em float32 e metros; leitura inválida vira NaN.
+
+    32FC1: já em metros (a simulação marca "sem retorno" com inf). 16UC1: milímetros, como a
+    OAK-D real (0 = sem leitura). Outra codificação é erro, para não errar a escala em silêncio.
+    """
+    if codificacao == '32FC1':
+        metros = np.array(imagem, dtype=np.float32)
+    elif codificacao in ('16UC1', 'mono16'):
+        metros = np.array(imagem, dtype=np.float32) * 0.001
+    else:
+        raise ValueError(f'codificação de profundidade não suportada: {codificacao}')
+    metros[~np.isfinite(metros) | (metros <= 0)] = np.nan
+    return metros
+
+
+def topicos_tf(robo):
+    """Tópicos de TF do namespace do robô. A simulação com vários robôs não tem /tf global."""
+    return f'/{robo}/tf', f'/{robo}/tf_static'
+
+
+def ligar_tf(node, buffer, robo):
+    """Alimenta o `buffer` com o TF do próprio robô (o TransformListener padrão assina /tf)."""
+    from rclpy.qos import DurabilityPolicy, QoSProfile
+    from tf2_msgs.msg import TFMessage
+    tf, estatico = topicos_tf(robo)
+    node.create_subscription(
+        TFMessage, tf, lambda m: [buffer.set_transform(x, 'percepcao') for x in m.transforms],
+        QoSProfile(depth=100))
+    node.create_subscription(
+        TFMessage, estatico, lambda m: [buffer.set_transform_static(x, 'percepcao') for x in m.transforms],
+        QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+
+
 def profundidade_da_caixa(profundidade, caixa, escala=0.001):
     """Mediana das profundidades válidas no miolo da caixa (metade central), em metros.
 
@@ -95,7 +129,7 @@ def main():
     from rclpy.time import Time
     from sensor_msgs.msg import CameraInfo, Image
     from std_msgs.msg import String
-    from tf2_ros import Buffer, TransformListener
+    from tf2_ros import Buffer
 
     cfg = carregar_config(args.config, aceitar_provisorio=True)
     topicos = cfg.percepcao.get('topicos', {
@@ -110,12 +144,12 @@ def main():
     pub_obs = node.create_publisher(String, '/missao/observacao', 20)
     pub_det = node.create_publisher(String, '/missao/deteccoes', 20)
     ponte = CvBridge()
-    intrinsecas, ouvintes = {}, []
+    intrinsecas = {}
 
     for robo in (r.nome for r in cfg.robos):
         # TF de cada robô fica no próprio namespace (/robotN/tf), como no TurtleBot 4.
         buffer = Buffer()
-        ouvintes.append(TransformListener(buffer, node, qos=10))
+        ligar_tf(node, buffer, robo)
         node.create_subscription(CameraInfo, f'/{robo}/{topicos["camera_info"]}',
                                  lambda msg, r=robo: intrinsecas.__setitem__(r, np.array(msg.k).reshape(3, 3)),
                                  10)
@@ -125,12 +159,12 @@ def main():
             if K is None:
                 return
             imagem = ponte.imgmsg_to_cv2(rgb, 'rgb8')
-            mapa_prof = ponte.imgmsg_to_cv2(prof)
+            mapa_prof = profundidade_em_metros(ponte.imgmsg_to_cv2(prof), prof.encoding)
             # Profundidade e RGB podem ter resoluções diferentes (preview da OAK-D).
             fu, fv = mapa_prof.shape[1] / imagem.shape[1], mapa_prof.shape[0] / imagem.shape[0]
             for d in detector.detectar(imagem, alvos):
                 caixa_prof = (d.caixa[0] * fu, d.caixa[1] * fv, d.caixa[2] * fu, d.caixa[3] * fv)
-                z = profundidade_da_caixa(mapa_prof, caixa_prof)
+                z = profundidade_da_caixa(mapa_prof, caixa_prof, escala=1.0)
                 registro = {'robo': robo, 'objeto': d.objeto, 'confianca': round(d.confianca, 2),
                             'caixa': [round(c) for c in d.caixa], 'profundidade': z}
                 if z is not None and d.confianca >= args.confianca_minima:

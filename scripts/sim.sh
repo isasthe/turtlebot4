@@ -15,6 +15,7 @@ ros_env=(-e "ISAC_LLM_URL=http://isac-llm:8080" -e "ROS_DOMAIN_ID=${ISAC_SIM_DOM
 # Taxa do lidar simulado (o padrão oficial é 62 Hz); ver docker/Dockerfile.
 if [[ -n ${ISAC_LIDAR_HZ:-} ]]; then ros_env+=(-e "ISAC_LIDAR_HZ=$ISAC_LIDAR_HZ"); fi
 if [[ -n ${ISAC_CREATE3_HZ:-} ]]; then ros_env+=(-e "ISAC_CREATE3_HZ=$ISAC_CREATE3_HZ"); fi
+if [[ -n ${ISAC_CAMERA_HZ:-} ]]; then ros_env+=(-e "ISAC_CAMERA_HZ=$ISAC_CAMERA_HZ"); fi
 # Keep additional shared memory available to the simulation processes.
 sim_options=(--shm-size=512m
   --mount "type=bind,src=$repo/.cache/ignition,dst=/home/isac/.ignition")

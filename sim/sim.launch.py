@@ -119,6 +119,8 @@ def generate_launch_description():
                               description='YAML do mapa de ocupação do mundo escolhido.'),
         DeclareLaunchArgument('model', default_value='standard', choices=['standard', 'lite']),
         DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('rviz_config', default_value=str(rviz_config),
+                              description='Configuração do RViz. frota-visao.rviz abre também as câmeras.'),
         DeclareLaunchArgument('cameras', default_value='true', choices=['true', 'false'],
                               description='Habilita as câmeras RGB-D no Gazebo.'),
         DeclareLaunchArgument('gazebo_gui', default_value='true', choices=['true', 'false'],
@@ -148,7 +150,7 @@ def generate_launch_description():
         Node(
             package='rviz2',
             executable='rviz2',
-            arguments=['-d', str(rviz_config)],
+            arguments=['-d', LaunchConfiguration('rviz_config')],
             parameters=[{'use_sim_time': True}],
             # Use a single TF tree to anchor "map"; AMCL poses arrive already in map.
             remappings=[('/tf', '/robot1/tf'), ('/tf_static', '/robot1/tf_static')],
