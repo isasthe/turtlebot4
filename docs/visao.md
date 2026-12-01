@@ -37,6 +37,8 @@ Parâmetros em `missao/config/maze.yaml`, seção `percepcao` (`confianca_minima
 - **Só serve a objetos de cor lisa.** Um objeto real com várias cores, ou de outra forma que não cilindro em pé, pede outro detector (ou `deteccao.proporcao` ajustada).
 - A acerto no Gazebo não comprova acerto na sala: falta testar com imagens reais da OAK-D.
 
+Relatório completo, com as rodadas no Gazebo, as medições e o que falta: [BUILD_REPORT](specs/visao-ordem/BUILD_REPORT.md).
+
 ## Verificação (01/12/2026)
 
 - **Verificado:** 95 testes sem simulador (`missao/test_detectores.py`, `test_percepcao.py`, `test_logica.py`, `test_ordem.py`), com imagens sintéticas montadas com as cores e os fundos medidos no Gazebo; a taxa da câmera por `ISAC_CAMERA_HZ` (xacro: 30 Hz sem a variável, N com ela); os tópicos da câmera simulada (29,4 Hz, `depth` em `32FC1` metros).

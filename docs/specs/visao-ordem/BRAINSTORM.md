@@ -1,6 +1,6 @@
 # Brainstorm: visão na simulação e ordem do operador
 
-**Status:** Aprovado em 2026-12-01 · **Data:** 2026-12-01 · **Branch:** `feat_visao_ordem`
+**Status:** Implementado em 2026-12-01, validação parcial no Gazebo: ver [BUILD_REPORT.md](BUILD_REPORT.md) · **Data:** 2026-12-01 · **Branch:** `feat_visao_ordem`
 Continua o [levantamento de lacunas](../../lacunas-simulacao.md). Divergente: mapeia o espaço, não decide.
 
 ## Problema percebido

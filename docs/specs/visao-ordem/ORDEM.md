@@ -1,6 +1,6 @@
 # Spec leve: ordem do operador "robotN, vá até X"
 
-**Status:** Aprovado em 2026-12-01; emenda 1 pendente de aprovação · **Data:** 2026-12-01 · **Branch:** `feat_visao_ordem`
+**Status:** Implementado em 2026-12-01, validação parcial no Gazebo: ver [BUILD_REPORT.md](BUILD_REPORT.md) · **Data:** 2026-12-01 · **Branch:** `feat_visao_ordem`
 Critérios de aceite: O1 a O14, R1, R2 e Q1 a Q10 em [DEFINE.md](DEFINE.md).
 
 # Objetivo
