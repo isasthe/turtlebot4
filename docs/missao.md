@@ -175,65 +175,77 @@ Teste de docas na mesma configuração (`missao/testar_docas.sh`, 3 ciclos nos t
 2. Repetir a rodada algumas vezes (os alvos estão sempre nas mesmas posições no `maze.yaml`; mude as posições na seção `simulacao`) para medir a taxa de rodadas válidas.
 3. No laboratório: [rede e docas da frota](rede-frota.md), com `missao/testar_docas.sh` para medir as docas de cada robô.
 
-## Orquestração pela LLM (em andamento desde 30/11/2026, à noite)
+## Orquestração pela LLM (atualizado em 01/12/2026)
 
-**Objetivo.** A LLM central orquestra as rotas, como pede o enunciado ("a LLM decide busca, confirmação e retorno"). Ela também atende o operador a qualquer momento, por exemplo "robot1, onde você está? vá para a doca" ou "voltem para as docas". A estratégia `gulosa` deixa de ser o padrão: `estrategia: llm` em `maze.yaml` e `lab.yaml`. As outras estratégias ficam só para comparação.
+**Objetivo.** A LLM central orquestra a busca como um todo: a cobertura do mapa, a rota de cada TurtleBot e o trabalho conjunto. Ela também atende o operador a qualquer momento ("robot1, onde você está? vá para a doca", "voltem para as docas"). `estrategia: llm` é o padrão em `maze.yaml` e `lab.yaml`.
 
-### Como funciona
+### Arquitetura em três níveis
 
-| Peça | Papel |
-| --- | --- |
-| Orquestrador (`missao/orquestrador.py`) | A LLM recebe o estado compacto da frota e os motivos da consulta. Devolve ações em JSON preso a um esquema: `buscar(robô, área)`, `confirmar(robô, objeto)`, `voltar(robô ou todos)`, `parar(robô ou todos)`, mais uma resposta curta ao operador |
-| Quando é consultada | No início (distribui os três enquanto desacoplam), a cada objeto localizado ou concluído, quando um robô está terminando a área (pede o próximo destino antes de acabar), quando um robô fica sem tarefa, a cada 60 s e a cada comando do operador |
-| Otimizador (ferramenta da LLM) | O código calcula uma sugestão de distribuição pela distância real no mapa e pelos pontos sem visita, e o melhor confirmador de cada objeto localizado. A LLM segue a sugestão ou a muda por um motivo da tarefa. Isso entrou porque o modelo de 4B, sozinho, pôs dois robôs na mesma área |
-| Agente por robô (`missao/ciclo.py`) | Executa a ação recebida: percorre os pontos da área do mais próximo ao mais distante, confirma, volta e acopla. Relata eventos ao orquestrador. Se a área acabar e já houver uma próxima decidida, segue direto |
-| Garantias do código | Validação de cada ação: robô ou área inexistente, confirmação pelo mesmo robô que localizou, tarefa que não cabe no prazo, busca depois de todos concluídos. O prazo de retorno continua com o código. Se a LLM não decidir em 20 s, entra a regra de reserva (`regra_reserva` no registro). Pergunta do operador não muda o plano |
-| Áreas com nome | `missao/gerar_pontos.py` nomeia as áreas pela direção (noroeste, sul…), com descrição. No laboratório, troque `nome` e `descricao` no YAML de pontos pelos lugares reais |
-| Operador | `./scripts/falar.sh 'texto'` publica em `/missao/comando` e espera, em `/missao/resposta`, a resposta àquele comando. A resposta é um JSON com `texto` e `para` (o comando respondido) |
-
-Para começar a rodada pelo comando, como na vida real:
-
-```bash
-./scripts/subir.sh --lidar-hz 10 --create3-hz 10
-ISAC_LLM_GPU=1 ./scripts/llm.sh        # opcional: reinicia a LLM na GPU (ver abaixo); descer.sh --tudo antes, se já estiver no ar
-./scripts/rodada.sh --aguardar          # num terminal: o coordenador espera o pedido
-./scripts/falar.sh 'ache a mochila e o cone'
-./scripts/falar.sh 'robot2, onde você está?'
-./scripts/falar.sh 'voltem para as docas'
-```
-
-### Modelo e desempenho
-
-- **Modelo:** continua o Qwen3.5-4B local, baixado do Hugging Face pelo `llama.cpp`. A API paga do Hugging Face e as APIs na nuvem ficaram de fora, por decisão do trio: gratuito e local. Um modelo maior, como o Qwen3-8B, só vale se o banco de testes mostrar ganho.
-- **GPU:** `ISAC_LLM_GPU=1 ./scripts/llm.sh` usa o backend Vulkan na Radeon do notebook (imagem `llama.cpp:server-vulkan`, digest fixado no script). A leitura do prompt foi de 24 para 125–145 tokens/s, e a geração de 8 para 14 tokens/s. Na CPU, disputando com o Gazebo, uma decisão levava mais de 50 s; na GPU, **9–16 s**.
-- O servidor agora usa `-c 8192` com 2 sessões. As versões novas do `llama.cpp` dividem o contexto entre as sessões.
-
-### Resultados até aqui
-
-| Teste | Resultado |
-| --- | --- |
-| Testes automáticos | 24 passando, incluindo 7 de orquestração com uma LLM falsa: distribuição inicial, próxima área antecipada, comando com prioridade, missão iniciada por comando, regra de reserva e pergunta que não muda o plano |
-| Orquestrador real com estados montados à mão | Início: três áreas distintas (noroeste, sul, nordeste). Achado: a garrafa foi confirmada por outro robô e o robô ocioso seguiu para a próxima área. "robot1… vá para a doca" e "voltem todos" foram obedecidos. 9–16 s por decisão |
-| 1ª rodada no Gazebo (`logs/orq1-terminal.log`, `logs/missao-20261130-220700.jsonl`) | A LLM distribuiu os três aos 2,9 s. Cone, mochila e garrafa foram localizados até 46 s, e cada confirmação foi atribuída pela LLM. A mochila foi concluída aos 80 s. **Interrompida aos 81 s**, quando a sessão de trabalho caiu: não é falha da missão. Os problemas encontrados estão abaixo |
-
-### Problemas encontrados e situação
-
-| # | Problema | Situação |
+| Nível | Quem | O que faz |
 | --- | --- | --- |
-| O1 | Uma pergunta do operador ("robot2, onde você está?") virou ação: a LLM tirou o `robot2` da confirmação do cone | **Corrigido, não testado no Gazebo:** instruções para não agir em perguntas, e o código descarta as ações quando a consulta é só uma pergunta (`acoes_ignoradas`). Coberto por teste |
-| O2 | O `falar.sh` mostrou a resposta de outra decisão, não da pergunta | **Corrigido, não testado no Gazebo:** cada resposta indica o comando a que se refere |
-| O3 | A resposta à pergunta não trouxe a posição do robô | Instruções reforçadas. Conferir na próxima rodada |
-| O4 | Confirmações reatribuídas mais de uma vez pela regra de reserva (cone aos 46 s e 70 s, mochila aos 77 s). Indica que o confirmador chegou e não viu o objeto em 10 s, ou que a confirmação foi desfeita | **Investigar:** procurar `reavaliacao` e `chegou_para_confirmar` no registro. Suspeita: pose de verificação ou orientação; o campo de visão é de 70° |
-| O5 | Uma consulta expirou aos 81 s (`llm_indisponivel: timed out`, limite de 45 s) | Investigar com a GPU dividida com o Gazebo. Medir a latência por consulta no registro |
-| O6 | A meta de busca às vezes aborta logo depois de uma confirmação (status 6, como E10) | Ponto descartado na 2ª falha. Sem impacto no prazo |
+| Missão inteira | **Orquestrador (LLM)**, `missao/orquestrador.py` | Recebe o estado global: pedido original, tempo restante, cobertura, objetos, cada robô com rota, foco, tempo para terminar a área e para voltar, e o **plano conjunto sugerido**. Decide com ações em JSON |
+| Plano conjunto | **Planejador** (ferramenta da LLM), `planejar_rotas` | Rotas de áreas para os três robôs que cobrem o máximo de pontos sem visita no prazo (ida, áreas, volta e acoplamento, com margem), com o menor tempo total e sem dois robôs na mesma área. Sugere também o melhor confirmador de cada objeto localizado |
+| Cada robô | **Agente do robô**, `missao/ciclo.py` + `logica.py` | Segue a rota: escolhe o próximo ponto preferindo a área atual, depois as seguintes da rota, e por fim qualquer ponto perto. Nunca fica parado esperando a LLM. Confirma, volta e acopla, e relata eventos |
+
+**Ações da LLM** (gramática restrita pelo estado: só entram objetos confirmáveis agora e áreas com pontos por visitar):
+
+| Ação | Efeito |
+| --- | --- |
+| `seguir_plano(todos)` | Aprova o plano conjunto do planejador (rotas e confirmações). Decisão padrão |
+| `planejar(robô, rota, foco)` | Rota de áreas para o resto da missão. `foco: forte` concentra o robô na rota; para usar só com motivo (pista, ordem, área provável) |
+| `buscar(robô, área)` | Só uma área |
+| `confirmar(robô, objeto)` | Outro robô vai conferir um objeto localizado |
+| `voltar(robô/todos)`, `parar(robô/todos)` | Retorno e parada, inclusive por ordem do operador |
+
+**Quando a LLM é consultada:** no início, a cada objeto localizado ou concluído, quando um robô termina a rota, a cada 60 s e a cada comando do operador. Os motivos de uma consulta que falhou voltam para a fila. A latência de cada decisão fica no registro (`segundos`).
+
+**Garantias do código:** validação de cada ação, prazo de retorno, fila de docas e "pergunta do operador não muda o plano". Robô que falhou ao confirmar um objeto não recebe o mesmo objeto de novo. Sem decisão da LLM, os agentes seguem buscando, e a confirmação sem dono passa à regra de reserva após 20 s.
+
+### O que as medições mostraram (avaliador, `maze`, 8 a 30 cenários)
+
+| Comparação | Resultado | Conclusão |
+| --- | --- | --- |
+| Áreas inteiras e exclusivas por robô (1ª versão do plano) contra gulosa ponto a ponto | 2,60 contra 3,87 objetos | Robô sem área livre voltava cedo à doca (um voltou aos 255 s de 600). Áreas viraram **preferência**, não cerca |
+| Força da preferência (penalidade fora da rota de 90 s até 0 s) | 3,60 → 3,83 objetos à medida que a preferência enfraquece | Com objetos sorteados uniformemente, a geometria pura favorece a varredura próxima e espalhada. Padrão: preferência fraca; foco forte só com motivo |
+| Plano (sem LLM) contra gulosa, 30 cenários | 3,80 contra 3,87 objetos; cobertura 84% contra 81% | Equivalentes; o plano organiza a frota sem perder eficiência |
+| LLM remontando o plano a cada consulta, 8 cenários | 3,12 contra 3,62 do plano; 4,2 ações recusadas por cenário | O modelo de 4B decide pior que a própria ferramenta e repete ações impossíveis. Resposta: gramática restrita e a ação `seguir_plano` |
+| LLM com pista no pedido ("a garrafa deve estar na área X") | Objeto da pista concluído em 182 s, contra 213 s do plano; todos os 4 objetos em 4 de 8 cenários, contra 1 sem pista | A LLM usa a pista. É aí que ela agrega: informação semântica que o planejador não tem |
+| LLM com `seguir_plano`, 8 cenários | 2,38 objetos; robôs voltaram com 212 s de sobra | O modelo leu o tempo errado e mandou todos voltarem com 323 s restantes. Resposta: `voltar` e `parar` só entram no esquema com ordem do operador, todos concluídos ou prazo apertado; `foco: forte` só no início ou com comando |
+| **LLM com `seguir_plano` e esquema restrito por contexto**, 8 cenários | Sem pista: 3,50 objetos, cobertura 87%. Com pista: **3,62 objetos (igual ao plano), cobertura 92% (plano 88%)** | Com a gramática restrita, a LLM de 4B orquestra tão bem quanto a própria ferramenta e cobre mais com pista. No `maze`, sem semântica, ela não supera o planejador; o ganho esperado está nas áreas nomeadas do laboratório e nos comandos do operador. Ainda há ~3,9 ações recusadas por cenário |
+
+Para repetir: `ISAC_LLM_GPU=1 ./scripts/llm.sh` e, num container na rede `isac`, `python3 missao/avaliar.py missao/config/maze.yaml --cenarios 8 --estrategias plano llm [--pista]`. Com a LLM, cada cenário leva cerca de 2 min.
+
+### Rodada orquestrada no Gazebo em 01/12/2026
+
+Versão atual (commit `18df27d`), `./scripts/subir.sh --lidar-hz 10 --create3-hz 10`, LLM na GPU. Registro em `logs/orq2-terminal.log`.
+
+| Momento | O que aconteceu |
+| --- | --- |
+| 0–5 s | A LLM aprovou o plano conjunto (`seguir_plano`): 92 pontos em 522 s, todas as áreas |
+| 19 → 46 s | Cone: localizado por `robot3`, confirmado por `robot1` (atribuído pela LLM) a 0,10 m |
+| 27 s | Pergunta pelo `falar.sh`: a LLM tentou `parar(robot2)`, e o código descartou (`acoes_ignoradas`). O plano não mudou (O1 corrigido). O `falar.sh` mostrou a resposta certa (O2 corrigido). A resposta deu a área de cada robô, mas não as coordenadas, e inventou que o `robot2` estava "parado para atender" (O3 parcial, limite do modelo) |
+| 71–103 s | Mochila e garrafa localizadas e confirmadas por outro robô (0,13 m e 0,38 m) |
+| 413 s | A LLM mandou todos voltarem, com 187 s restantes. A ação estava disponível porque o limite de "prazo apertado" (volta + 3× a margem) era largo. A regra do código os chamaria perto de 490 s. **Ajustado** para volta + 1,5× a margem, ainda não exercitado no Gazebo |
+| **480 s** | **`FIM valido=True`: 3 de 4 objetos, os três acoplados, 120 s de sobra.** A fila de docas funcionou. A caixa não foi achada (cobertura 76%) |
+
+### Problemas da 1ª rodada orquestrada e situação
+
+| # | Problema | Causa e situação |
+| --- | --- | --- |
+| O1 | Pergunta do operador virou ação | **Corrigido** (instruções e código descartam ações de pergunta). Coberto por teste |
+| O2 | `falar.sh` mostrava a resposta de outra decisão | **Corrigido** (resposta indica o comando respondido) |
+| O3 | Resposta à pergunta sem a posição | Parcial no Gazebo (01/12): veio a área, sem coordenadas, e com um detalhe inventado. Limite do modelo de 4B; uma saída é o código responder perguntas de estado (posição, fase, área) direto, sem LLM |
+| O4 | Confirmação reatribuída ao mesmo robô várias vezes | **Causa:** a navegação até o ponto de verificação falhou (perto das docas), sem registro, e a reserva escolhia de novo o mesmo robô, o mais próximo. **Corrigido:** quem falha é excluído para aquele objeto, e a `reavaliacao` passa a ser gravada |
+| O5 | Consulta expirada | **Causa:** sem limite, o cache de prompts do `llama-server` levou o servidor a 6,8 GB, até ele ser morto por falta de memória (visto no avaliador). **Corrigido:** `--cache-ram 512` no `scripts/llm.sh`; a memória ficou estável em ~950 MB |
+| O6 / E10 | Meta de busca abortada logo depois de uma confirmação | **Causa:** cancelar a meta antiga e enviar a nova em seguida; o cancelamento chegava depois e abortava a nova. **Corrigido:** a meta nova substitui a anterior (preempção do Nav2) e o cancelamento só sai se nada a substituir |
 
 ### Para retomar
 
-1. Subir com `./scripts/subir.sh --lidar-hz 10 --create3-hz 10` e a LLM na GPU. Rodar `./scripts/rodada.sh '…'` até o fim e conferir O1–O5 no registro.
-2. Repetir com `./scripts/rodada.sh --aguardar` e comandos pelo `falar.sh`.
-3. Comparar, no avaliador, a orquestração pela LLM com a estratégia `gulosa`. Falta ligar o orquestrador ao `missao/avaliar.py`: o `Ciclo` já aceita `sincrono=True` para isso.
-4. Ampliar `missao/testar_llm.py` com casos de orquestração (decisões esperadas para estados montados), para comparar modelos com dados.
-5. Quando existir o mapa do laboratório com o corredor: gerar pontos e áreas, nomear as áreas com os lugares reais e repetir o avaliador nesse mapa.
+1. Repetir a rodada orquestrada no Gazebo com o limite de prazo ajustado, e gravá-la para fechar a semana 1: `./scripts/subir.sh --lidar-hz 10 --create3-hz 10`, LLM na GPU (`ISAC_LLM_GPU=1 ./scripts/llm.sh`), `./scripts/rodada.sh '…'`.
+2. Testar um modelo maior para a orquestração (por exemplo Qwen3-8B) no avaliador, com os mesmos 8 cenários. O modelo de 4B é o gargalo de qualidade: ~3,9 ações recusadas por cenário, leituras erradas de tempo e respostas com detalhes inventados. No notebook com o Gazebo aberto pode faltar memória; no avaliador, sem Gazebo, cabe.
+3. Responder perguntas de estado (onde está, o que faz, quanto falta) direto pelo código, deixando para a LLM as ordens e decisões.
+4. Com o mapa do laboratório (sala e corredor): gerar pontos, **nomear as áreas com os lugares reais** e repetir o avaliador nesse mapa. Os nomes reais são o que permite à LLM raciocinar sobre onde cada objeto costuma estar.
+5. O que falta para os robôs físicos e a visão está em [Da simulação para o mundo real](arquitetura.md#da-simulação-para-o-mundo-real).
 
 ## Passar para o laboratório
 

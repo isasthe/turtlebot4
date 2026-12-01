@@ -56,3 +56,20 @@ Tudo vai para o registro `.jsonl`, com o tempo desde o início.
 - Uma tarefa só é atribuída se ida, volta e acoplamento couberem no tempo restante com margem.
 - A cada ciclo, o robô cuja volta encosta no prazo é chamado de volta.
 - Uma consulta lenta à LLM nunca para um robô: ela roda em paralelo e a regra determinística vale enquanto não há resposta.
+
+## Da simulação para o mundo real
+
+A arquitetura é a mesma nos dois casos. O que muda está na configuração e em duas peças com contrato já definido. Ordem sugerida depois da entrega da semana 1:
+
+| Camada | Simulação (hoje) | Mundo real | O que fazer |
+| --- | --- | --- | --- |
+| Mapa e áreas | `maze` oficial, áreas nomeadas por direção | `mapa_lab_novo` ampliado: sala, porta no canto e corredor longo para os dois lados | Escanear o mapa, apontar `mapa` em `missao/config/lab.yaml`, rodar `missao/gerar_pontos.py` e conferir a imagem. **Trocar `nome` e `descricao` das áreas** pelos lugares reais (por exemplo "corredor esquerdo", "bancada da janela"): é disso que a LLM tira o raciocínio semântico |
+| Docas e tempos | Spawn do launch; `velocidade`, `por_ponto` e `acoplar` medidos no Gazebo | Docas físicas | Medir a pose de cada robô acoplado e apagar `provisorio`. Rodar `missao/testar_docas.sh` com um robô por vez e calibrar `velocidade`, `acoplar` e `por_ponto` |
+| Relógio | `use_sim_time:=true` | Relógio do sistema | Rodar o coordenador sem `use_sim_time` |
+| Rede | Rede Docker `isac` | Wi-Fi do laboratório com Discovery Server | [Rede e docas da frota](rede-frota.md). O coordenador já não assina o feedback das ações, o que poupa ~300 mensagens/s no Wi-Fi |
+| Subida dos robôs | `sim/sim.launch.py` + `scripts/subir.sh` | Cada robô sobe o próprio bringup; o PC sobe localização e Nav2 por namespace | **A fazer:** um `scripts/subir_lab.sh` no padrão do `up.sh` de Vidal, para três robôs (localização → pose da doca → Nav2, com repetição em `Aborting bringup`) |
+| Percepção | `missao/percepcao_simulada.py` | `missao/percepcao_camera.py` | Contrato, tópicos (`percepcao.topicos`), geometria pixel → mapa e TF prontos e testados. **A fazer:** o detector (classe com `detectar(imagem, alvos)`): YOLO-World ou YOLOE para a classe e verificação de cor e atributo por recorte, ou um VLM. O Qwen3.5-4B já lê imagens (`ISAC_LLM_VISAO=1`) e pode servir para conferir recortes |
+| LLM | Qwen3.5-4B local, na GPU do notebook pelo Vulkan | A mesma, no PC que ficar com o coordenador | Medir a latência no PC do laboratório. O banco `missao/testar_llm.py` compara modelos com os mesmos pedidos |
+| Coordenador e orquestração | `missao/coordenador.py`, `estrategia: llm` | Igual | Nada muda. Comandos pelo `scripts/falar.sh`; "parem todos" e "voltem para as docas" já existem como ações |
+
+Riscos que só aparecem no real e já têm onde ser medidos: a rede com três robôs (`rede-frota.md`), o tempo de acoplamento (`testar_docas.sh`), o erro de localização na confirmação (a tolerância em `confirmacao.tolerancia`) e a latência da LLM no PC do laboratório.

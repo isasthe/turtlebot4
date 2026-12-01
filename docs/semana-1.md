@@ -20,7 +20,7 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 
 **Dia 4 concluído em 29/11/2026.** A imagem empacotada rodou a prova de coordenação de ponta a ponta no Gazebo. `robot2` aguardou a liberação da passagem e confirmou o achado simulado enquanto `robot3` mantinha a varredura. O ensaio concluiu em 216,9 s de tempo de parede após iniciar o coordenador. Na retomada, repita e grave a prova pelo [guia de coordenação](coordenacao.md).
 
-## Onde paramos (atualizado em 30/11/2026, fim da noite)
+## Onde paramos (atualizado em 01/12/2026)
 
 **A prova da semana 1 passou na simulação.** Rodada válida no Gazebo: três TurtleBots no mesmo mapa e no mesmo RViz, busca distribuída pelo coordenador, 4 de 4 objetos confirmados por outro robô e os três acoplados aos 475,6 s, com 124 s de sobra. Falta **gravar** uma rodada para fechar o marco. Detalhes em [missão completa](missao.md#rodada-válida-em-30112026-à-noite).
 
@@ -45,16 +45,17 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 - **A LLM orquestra as rotas** (`estrategia: llm`), com um agente por robô e o otimizador como ferramenta. A `gulosa` fica só para comparação.
 - **O mapa real** será o `mapa_lab_novo` ampliado, com a porta no canto e o corredor longo para os dois lados. A simulação continua no `maze` até esse mapa existir.
 
-**Em andamento: orquestração pela LLM** ([detalhes, problemas O1–O6 e próximos passos](missao.md#orquestração-pela-llm-em-andamento-desde-30112026-à-noite))
-- Pronto e testado com LLM falsa (24 testes): ações validadas, comandos do operador a qualquer momento (`./scripts/falar.sh`), missão iniciada por comando, próxima área antecipada, regra de reserva.
-- Testado com o modelo real em estados montados: decisões coerentes, comandos obedecidos.
-- 1ª rodada no Gazebo interrompida aos 81 s, quando a sessão caiu, depois de 3 objetos localizados e 1 concluído. Revelou que uma pergunta do operador mudava o plano (O1) e que a resposta saía trocada (O2), os dois já corrigidos, e reatribuições repetidas de confirmação (O4), ainda a investigar.
+**Em andamento: orquestração pela LLM** ([detalhes e medições](missao.md#orquestração-pela-llm-atualizado-em-01122026))
+- Arquitetura em três níveis: LLM orquestradora com visão da missão inteira, planejador conjunto de rotas como ferramenta dela, e agente por robô que nunca fica parado. A LLM decide com `seguir_plano`, `planejar(robô, rota, foco)`, `confirmar`, `voltar` e `parar`, numa gramática restrita pelo estado.
+- Avaliador, 8 cenários: a LLM empata com o planejador (3,62 objetos) e cobre mais com pista no pedido (92% contra 88%). No `maze`, sem semântica, não supera a ferramenta dela.
+- Gazebo (01/12): rodada orquestrada válida, com 3 de 4 objetos e os três acoplados com 120 s de sobra. Uma pergunta do operador não mudou o plano. A LLM mandou voltar ~80 s cedo; o limite foi ajustado.
+- Corrigidos: confirmações repetidas (O4), metas abortadas (O6) e a queda da LLM por memória (O5).
+- Prontos para a etapa seguinte: nó de percepção pela câmera (`missao/percepcao_camera.py`) e o roteiro [da simulação para o real](arquitetura.md#da-simulação-para-o-mundo-real).
 
 **Ao retomar**
-1. Rodada completa orquestrada no Gazebo, conferindo O1–O5. Roteiro em [Para retomar](missao.md#para-retomar).
-2. Ligar o orquestrador ao avaliador e comparar com a `gulosa` em muitos cenários.
-3. Gravar a rodada válida da semana 1, que já passou com a `gulosa` (ou com a LLM, se a próxima passar).
-4. Em paralelo, no laboratório: [rede e docas da frota](rede-frota.md).
+1. Repetir a rodada orquestrada com o limite ajustado e gravá-la para fechar o marco. A rodada válida com a `gulosa` (4/4) também serve como prova da semana 1.
+2. Testar um modelo maior na orquestração, pelo avaliador.
+3. Em paralelo, no laboratório: [rede e docas da frota](rede-frota.md).
 
 ## Divisão sugerida
 
