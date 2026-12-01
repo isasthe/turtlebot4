@@ -32,15 +32,18 @@ class DetectorNenhum:
 
 
 # Faixas HSV do OpenCV (H de 0 a 179; S e V de 0 a 255), por radical da cor em português.
-# Medidas nos alvos do Gazebo (ver docs/missao.md): amarelo H=25, laranja H=15, verde H=65,
-# azul H=112, vermelho H=0. O V mínimo do azul deixa de fora as paredes do maze (H=100, V=44).
-# O branco (V=242) fica pouco acima do chão (V=183 a 201) e do teto (V=218): é o caso frágil.
+# Calibradas em quadros do Gazebo (01/12/2026, logs/visao-quadros): a renderização escurece e
+# desloca o matiz em relação à cor do YAML. Medido no miolo dos cilindros (H, S, V):
+#   amarelo 28, 255, 100-130 | laranja 22, 255, 100-130 | vermelho 0, 163, 151-170
+#   azul 108, 166, 155-174 | verde 68, 164, 84 | parede do maze 109, 255, 42 (por isso V >= 90 no azul)
+# O branco NÃO é detectável por HSV aqui: a caneca branca renderiza em V 159-178, mais escura que
+# o chão (V 198) e o teto (V 218), ambos sem saturação. A faixa abaixo só pega branco vivo (V >= 230).
 CORES = {
-    'vermelh': [((0, 120, 70), (8, 255, 255)), ((172, 120, 70), (179, 255, 255))],
-    'laranja': [((9, 120, 100), (21, 255, 255))],
-    'amarel': [((22, 110, 100), (34, 255, 255))],
-    'verde': [((40, 80, 60), (85, 255, 255))],
-    'azul': [((100, 120, 100), (130, 255, 255))],
+    'vermelh': [((0, 100, 60), (7, 255, 255)), ((172, 100, 60), (179, 255, 255))],
+    'laranja': [((8, 150, 50), (24, 255, 255))],
+    'amarel': [((25, 150, 50), (36, 255, 255))],
+    'verde': [((40, 80, 50), (85, 255, 255))],
+    'azul': [((100, 100, 90), (130, 255, 255))],
     'branc': [((0, 0, 230), (179, 30, 255))],
 }
 PADRAO = {'area_minima': 100, 'area_maxima': 0.25, 'proporcao': (1.3, 3.5), 'confianca_cheia': 400}

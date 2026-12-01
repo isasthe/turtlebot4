@@ -11,6 +11,9 @@ CATALOGO = {'garrafa': 'garrafa amarela com tampa preta', 'caixa': 'caixa vermel
             'caneca': 'caneca branca', 'chave': 'chave sem cor'}
 CHAO, PAREDE = (0, 0, 196), (100, 255, 44)           # HSV medidos no quadro da simulação
 AMARELO, VERMELHO, AZUL, LARANJA = (25, 255, 255), (0, 226, 216), (112, 227, 229), (15, 255, 255)
+# Como o Gazebo renderiza os cilindros (medido no miolo, logs/visao-quadros): mais escuros e com o matiz deslocado.
+R_AMARELO, R_LARANJA, R_VERMELHO = (28, 255, 100), (22, 255, 100), (0, 163, 151)
+R_AZUL, R_VERDE, R_BRANCO = (108, 166, 155), (68, 164, 84), (0, 0, 176)
 BRANCO = (0, 0, 242)
 
 
@@ -92,3 +95,15 @@ def test_parametros_do_yaml_substituem_os_padroes():
     assert 'garrafa' in deteccoes(pequeno)
     assert deteccoes(pequeno, area_minima=200) == {}
     assert deteccoes(cena([(AMARELO, (150, 120, 40, 34))]), proporcao=(0.5, 3.5))['garrafa'].confianca > 0.5
+
+
+def test_cores_como_o_gazebo_renderiza_cada_uma_acha_so_o_seu_objeto():
+    # O laranja renderizado (H=22) fica a 6 do amarelo (H=28): antes virava garrafa.
+    esperado = {'garrafa': R_AMARELO, 'cone': R_LARANJA, 'caixa': R_VERMELHO, 'mochila': R_AZUL, 'bola': R_VERDE}
+    for objeto, cor in esperado.items():
+        assert list(deteccoes(cena([(cor, (150, 100, 18, 34)), ], parede=PAREDE))) == [objeto], objeto
+
+
+def test_caneca_branca_renderizada_nao_e_detectavel_por_hsv():
+    # Documenta o limite: V=176, mais escuro que o chão (198). Se um dia passar a detectar, o teste avisa.
+    assert 'caneca' not in deteccoes(cena([(R_BRANCO, (150, 100, 18, 34))]))
