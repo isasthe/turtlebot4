@@ -31,11 +31,12 @@ FALHA = 'falha'
 # Estratégias de busca, escolhidas na configuração ou na linha de comando.
 #   proxima:  o robô livre vai ao ponto não visitado mais próximo.
 #   gulosa:   como proxima, com penalidade perto dos destinos dos outros robôs.
-#   llm:      o orquestrador (LLM) escolhe a área de cada robô; o agente do robô
-#             visita os pontos dessa área do mais próximo ao mais distante.
+#   llm:      o orquestrador (LLM) decide rotas de áreas, confirmações e retornos, com o
+#             planejador conjunto como ferramenta; o agente do robô percorre cada área.
+#   plano:    o mesmo, sem LLM: segue o planejador conjunto (linha de base da LLM).
 #   particao: divide os pontos em uma região por robô no início; ao esgotar a
 #             sua, o robô ajuda nas outras pela regra gulosa.
-ESTRATEGIAS = ('llm', 'proxima', 'gulosa', 'particao')
+ESTRATEGIAS = ('llm', 'plano', 'proxima', 'gulosa', 'particao')
 
 
 @dataclass
@@ -59,6 +60,7 @@ class Objeto:
     verificador: str = None
     confirmacao: dict = None
     tentativas: int = 0
+    falharam: set = field(default_factory=set)   # robôs que não conseguiram confirmar
 
 
 @dataclass
@@ -85,7 +87,8 @@ class EstadoRobo:
     pausa_ate: float = 0.0        # não inicia o Dock antes deste instante
     aguardando_doca: bool = False
     area: str = None              # área atribuída pelo orquestrador
-    proxima_area: str = None      # área já decidida para quando a atual acabar
+    fila: list = field(default_factory=list)   # próximas áreas da rota decidida
+    foco: str = 'fraca'           # força da preferência pela rota: fraca ou forte
 
 
 @dataclass
@@ -210,17 +213,43 @@ class Missao:
     def restantes(self, area):
         return [p for p in self.pontos if p.area == area and not p.visitado]
 
+    # Penalidades do agente (s equivalentes) para pontos fora da área atual. A rota do
+    # orquestrador é preferência, não cerca: fora dela o robô ajuda em vez de ficar parado.
+    # No avaliador (maze, alvos sorteados), preferência forte reduziu objetos concluídos
+    # (3,60 contra 3,83); por isso o padrão é fraco e o foco forte fica para quando a LLM
+    # tem motivo semântico (pista do operador, área provável do objeto).
+    PREFERENCIA = {'fraca': (0.0, 10.0), 'forte': (25.0, 90.0)}   # (por posição na fila, fora)
+
     def proxima_na_area(self, robo, agora):
-        """Agente do robô: ponto livre mais próximo dentro da área atribuída, se couber no prazo."""
+        """Agente do robô: próximo ponto, preferindo a área atual e depois a fila da rota.
+
+        Custo = tempo até o ponto + penalidade da área (PREFERENCIA, conforme o foco dado pelo
+        orquestrador) + afastamento dos destinos dos outros robôs. Só aceita pontos
+        cuja ida e volta caibam no prazo.
+        """
         r = self.robos[robo]
-        opcoes = [p for p in self.restantes(r.area) if not p.reservado]
-        opcoes.sort(key=lambda p: self.metros(r.pose, (p.x, p.y)))
-        for p in opcoes:
-            if self.cabe(robo, (p.x, p.y), agora):
-                p.reservado = robo
-                return Tarefa('BUSCAR', p.x, p.y, p.yaw, ponto=p.indice, inicio=agora)
-            break   # o mais próximo não cabe; os outros também não
-        return None
+        rota = ([r.area] if r.area else []) + list(r.fila)
+        por_fila, fora = self.PREFERENCIA[r.foco]
+        outros = [o.tarefa for o in self.robos.values() if o.nome != robo and o.tarefa]
+        melhor, custo_melhor = None, None
+        for p in self.pontos:
+            if p.visitado or p.reservado:
+                continue
+            if p.area in rota:
+                custo = por_fila * rota.index(p.area)
+            else:
+                custo = fora if rota else 0.0
+            custo += self.estimar(r.pose, (p.x, p.y))
+            for t in outros:
+                d = hypot(p.x - t.x, p.y - t.y)
+                if d < 2 * self.alcance:
+                    custo += (2 * self.alcance - d) * 10
+            if (custo_melhor is None or custo < custo_melhor) and self.cabe(robo, (p.x, p.y), agora):
+                melhor, custo_melhor = p, custo
+        if melhor is None:
+            return None
+        melhor.reservado = robo
+        return Tarefa('BUSCAR', melhor.x, melhor.y, melhor.yaw, ponto=melhor.indice, inicio=agora)
 
     def atualizar_pose(self, robo, x, y, yaw):
         self.robos[robo].pose = (x, y, yaw)
@@ -290,7 +319,7 @@ class Missao:
         alvo = self.objetos[objeto]
         opcoes = []
         for r in self.robos.values():
-            if r.nome == alvo.relato['robo'] or r.fase not in (LIVRE, BUSCANDO):
+            if r.nome not in self.candidatos_confirmacao(objeto) or r.fase not in (LIVRE, BUSCANDO, AGUARDANDO):
                 continue
             x, y, yaw = self.pose_de_verificacao(alvo, r.nome)
             if self.cabe(r.nome, (x, y), agora):
@@ -303,11 +332,23 @@ class Missao:
         self.registrar(agora, 'verificacao', objeto=objeto, robo=nome, x=round(x, 2), y=round(y, 2))
         return nome, Tarefa('CONFIRMAR', x, y, yaw, objeto=objeto, inicio=agora)
 
-    def confirmacao_falhou(self, objeto, agora, motivo):
+    def confirmacao_falhou(self, objeto, agora, motivo, excluir=None):
+        """Volta o objeto a localizado. `excluir`: robô que não conseguiu confirmar e não deve
+        ser escolhido de novo para este objeto enquanto houver outro disponível."""
         alvo = self.objetos[objeto]
         if alvo.estado == EM_CONFIRMACAO:
             alvo.estado, alvo.verificador = LOCALIZADO, None
-            self.registrar(agora, 'reavaliacao', objeto=objeto, motivo=motivo, tentativas=alvo.tentativas)
+            if excluir:
+                alvo.falharam.add(excluir)
+            self.registrar(agora, 'reavaliacao', objeto=objeto, motivo=motivo, tentativas=alvo.tentativas,
+                           excluido=excluir)
+
+    def candidatos_confirmacao(self, objeto):
+        """Robôs que podem confirmar: não o que localizou; evita os que já falharam, se houver outros."""
+        alvo = self.objetos[objeto]
+        todos = [r.nome for r in self.robos.values() if r.nome != alvo.relato['robo']]
+        preferidos = [n for n in todos if n not in alvo.falharam]
+        return preferidos or todos
 
     # ---------- resumo ----------
 

@@ -11,6 +11,7 @@ Contrato do executor (um por robô):
 import json
 import threading
 from math import hypot
+from time import monotonic
 
 from missao import llm
 from missao import logica as L
@@ -28,7 +29,7 @@ REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 class Ciclo:
     def __init__(self, missao, executores, relogio, registro=None, pedido='', consultor=None,
                  areas=None, imprimir=True, orquestrar=None, descricoes=None, sincrono=False,
-                 ao_responder=None, catalogo=None):
+                 ao_responder=None, catalogo=None, atraso_simulado=0.0):
         self.m = missao
         self.exec = executores
         self.agora = relogio
@@ -41,6 +42,8 @@ class Ciclo:
         self.orquestrar = orquestrar
         self.descricoes = descricoes or {a: a for a in self.areas}
         self.sincrono = sincrono            # avaliador: consulta sem thread, com o tempo parado
+        self.atraso_simulado = atraso_simulado
+        self.pronto_em = 0.0
         self.ao_responder = ao_responder or (lambda texto, para=None: None)
         self.catalogo = catalogo or {}
         self.motivos = []                   # eventos e comandos ainda não levados à LLM
@@ -53,19 +56,28 @@ class Ciclo:
         self.na_fila = {}             # robo -> instante a partir do qual pode acoplar
         self.consulta = None
         self.resposta_llm = None
+        self.latencia_llm = 0.0
         self.encerrado = False
+        self._gravados = 0
 
     # ---------- registro ----------
 
-    def log(self, evento):
-        if evento is None:
-            return
-        if self.registro is not None:
-            self.registro.write(json.dumps(evento, ensure_ascii=False) + '\n')
+    def log(self, _evento=None):
+        """Grava e mostra todos os eventos da missão ainda não gravados.
+
+        Eventos criados dentro de logica.py (reavaliacao, verificacao) também entram,
+        pois todos passam por Missao.registrar.
+        """
+        novos = self.m.eventos[self._gravados:]
+        self._gravados = len(self.m.eventos)
+        for evento in novos:
+            if self.registro is not None:
+                self.registro.write(json.dumps(evento, ensure_ascii=False) + '\n')
+            if self.imprimir:
+                dados = ' '.join(f'{k}={v}' for k, v in evento.items() if k not in ('t', 'evento'))
+                print(f'{evento["t"]:7.1f}s {evento["evento"].upper()} {dados}', flush=True)
+        if novos and self.registro is not None:
             self.registro.flush()
-        if self.imprimir:
-            dados = ' '.join(f'{k}={v}' for k, v in evento.items() if k not in ('t', 'evento'))
-            print(f'{evento["t"]:7.1f}s {evento["evento"].upper()} {dados}', flush=True)
 
     def evento(self, tipo, **dados):
         self.log(self.m.registrar(self.agora(), tipo, **dados))
@@ -136,7 +148,7 @@ class Ciclo:
 
     @property
     def por_llm(self):
-        return self.m.estrategia == 'llm' and self.orquestrar is not None
+        return self.m.estrategia in ('llm', 'plano') and self.orquestrar is not None
 
     def avisar(self, motivo):
         if self.por_llm:
@@ -147,8 +159,7 @@ class Ciclo:
         texto = texto.strip()
         if not texto:
             return
-        self.log({'t': round(self.agora() - self.m.inicio, 2) if self.m.inicio is not None else 0.0,
-                  'evento': 'comando', 'texto': texto})
+        self.evento('comando', texto=texto)
         if self.m.inicio is None:
             alvos, origem = llm.interpretar_pedido(texto, self.catalogo) if self.catalogo else ([], '')
             if not alvos:
@@ -179,14 +190,18 @@ class Ciclo:
                     for e in self.m.eventos if e['evento'] not in ('busca', 'resposta')][-6:]
 
         def consultar():
+            inicio = monotonic()
             try:
                 self.resposta_llm = ('ok', motivos, *self.orquestrar(self.m, agora, self.descricoes,
                                                                       motivos, recentes))
             except Exception as erro:  # a missão segue com a regra de reserva
                 self.resposta_llm = ('erro', motivos, str(erro), '')
+            self.latencia_llm = monotonic() - inicio
 
         if self.sincrono:
+            # Avaliador: consulta já, mas a decisão só vale após a latência simulada.
             consultar()
+            self.pronto_em = agora + self.atraso_simulado
             self.consulta = threading.Thread(target=lambda: None)
             self.consulta.start()
             self.consulta.join()
@@ -197,10 +212,15 @@ class Ciclo:
     def _aplicar_orquestrador(self, agora):
         if self.consulta is None or self.consulta.is_alive():
             return
+        if self.sincrono and agora < self.pronto_em:
+            return
         self.consulta = None
         estado, motivos, acoes, resposta = self.resposta_llm
         if estado != 'ok':
-            self.evento('llm_indisponivel', erro=str(acoes)[:120], motivos=motivos)
+            self.evento('llm_indisponivel', erro=str(acoes)[:120], motivos=motivos,
+                        segundos=round(self.latencia_llm, 1))
+            # Os motivos voltam para a fila; comandos do operador vêm primeiro.
+            self.motivos = [mo for mo in motivos if mo not in self.motivos] + self.motivos
             return
         prefixo = 'comando do operador: '
         if motivos and all(mo.startswith(prefixo) and O.so_pergunta(mo[len(prefixo):]) for mo in motivos):
@@ -208,7 +228,7 @@ class Ciclo:
                 self.evento('acoes_ignoradas', motivo='pergunta do operador não muda o plano',
                             acoes=[f'{a.tipo}({a.robo})' for a in acoes])
             acoes = []
-        self.evento('decisao_llm', motivos=motivos,
+        self.evento('decisao_llm', segundos=round(self.latencia_llm, 1), motivos=motivos,
                     acoes=[f'{a.tipo}({a.robo}{", " + a.area if a.area else ""}'
                            f'{", " + a.objeto if a.objeto else ""})' for a in acoes])
         for acao in acoes:
@@ -227,7 +247,7 @@ class Ciclo:
             r = self.m.robos[nome]
             if acao.tipo == 'voltar':
                 self.voltar_ordenado.add(nome)
-                r.area = None
+                r.area, r.fila = None, []
                 if r.fase not in (L.RETORNANDO, L.ACOPLANDO, L.ACOPLADO, L.NA_DOCA, L.FALHA):
                     self.exec[nome].cancelar()
                     self.voltar(nome, 'ordem do orquestrador')
@@ -235,35 +255,50 @@ class Ciclo:
                 if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.RETORNANDO):
                     self._largar_tarefa(nome)
                     self.exec[nome].cancelar()
-                    r.area = None
+                    r.area, r.fila = None, []
                     self.fase(nome, L.PARADO, motivo='ordem do orquestrador')
-            elif acao.tipo == 'buscar':
+            elif acao.tipo in ('buscar', 'planejar'):
                 self.voltar_ordenado.discard(nome)
-                if r.fase in (L.ACOPLADO, L.NA_DOCA):
-                    r.area = acao.area
-                    r.tentativas_acoplar = 0
-                    self.exec[nome].desacoplar()
-                    self.fase(nome, L.SAINDO, area=acao.area)
-                elif r.fase == L.SAINDO:
-                    r.area = acao.area
-                elif (r.fase == L.BUSCANDO and r.area and r.area != acao.area
-                      and r.area in self.quase and len(self.m.restantes(r.area)) <= 2):
-                    # Pedido antecipado: termina a área atual e segue direto para a próxima.
-                    r.proxima_area = acao.area
-                    self.evento('proxima_area', robo=nome, area=acao.area)
-                else:
-                    self._largar_tarefa(nome)
-                    if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.RETORNANDO, L.ACOPLANDO):
-                        self.exec[nome].cancelar()
-                    self.na_fila.pop(nome, None)
-                    r.area = acao.area
-                    self.esperando.pop(nome, None)
-                    self.fase(nome, L.LIVRE, area=acao.area)
+                rota = [a for a in (acao.rota if acao.tipo == 'planejar' else (acao.area,))
+                        if self.m.restantes(a)]
+                r.foco = 'forte' if acao.foco == 'forte' else 'fraca'
+                self._seguir_rota(nome, rota, acao.tipo)
             elif acao.tipo == 'confirmar':
                 if r.fase in (L.ACOPLADO, L.NA_DOCA, L.SAINDO, L.ACOPLANDO):
                     self.evento('acao_recusada', acao='confirmar', robo=nome, motivo=f'{nome} está {r.fase}')
                     continue
                 self._designar_confirmacao(nome, acao.objeto, agora)
+
+    def _seguir_rota(self, nome, rota, origem):
+        """Aplica uma rota de áreas ao agente do robô, sem desperdiçar o que já está em curso."""
+        r = self.m.robos[nome]
+        if not rota:
+            return
+        if r.fase in (L.ACOPLADO, L.NA_DOCA):
+            r.area, r.fila = rota[0], rota[1:]
+            r.tentativas_acoplar = 0
+            self.exec[nome].desacoplar()
+            self.fase(nome, L.SAINDO, rota=rota)
+        elif r.fase in (L.SAINDO, L.CONFIRMANDO):
+            # Termina o que está fazendo (desacoplar ou confirmar) e depois segue a rota.
+            if r.fase == L.SAINDO:
+                r.area, r.fila = rota[0], rota[1:]
+            else:
+                r.area, r.fila = None, rota
+            self.evento('rota', robo=nome, rota=rota, origem=origem)
+        elif r.fase == L.BUSCANDO and r.area and (
+                r.area == rota[0] or len(self.m.restantes(r.area)) <= 2):
+            # Mesma área, ou a atual está quase no fim: termina-a e segue a rota.
+            r.fila = [a for a in rota if a != r.area]
+            self.evento('rota', robo=nome, rota=[r.area, *r.fila], origem=origem)
+        else:
+            self._largar_tarefa(nome)
+            if r.fase in (L.BUSCANDO, L.RETORNANDO, L.ACOPLANDO):
+                self.exec[nome].cancelar()
+            self.na_fila.pop(nome, None)
+            r.area, r.fila = rota[0], rota[1:]
+            self.esperando.pop(nome, None)
+            self.fase(nome, L.LIVRE, rota=rota)
 
     def _largar_tarefa(self, nome):
         r = self.m.robos[nome]
@@ -298,23 +333,14 @@ class Ciclo:
             r = self.m.robos[nome]
             if r.fase != L.AGUARDANDO or agora - desde < ESPERA_ORQUESTRADOR:
                 continue
-            ocupadas = {o.area for o in self.m.robos.values() if o.nome != nome}
-            opcoes = []
-            for area in self.descricoes:
-                pts = self.m.restantes(area)
-                if pts:
-                    perto = min(self.m.metros(r.pose, (p.x, p.y)) for p in pts)
-                    opcoes.append((area in ocupadas, perto, area))
-            opcoes.sort()
-            escolha = next((a for _, _, a in opcoes
-                            if O.validar(self.m, O.Acao('buscar', nome, a), agora) is None), None)
+            plano, _ = O.planejar_rotas(self.m, agora, list(self.descricoes))
             del self.esperando[nome]
-            if escolha is None:
+            rota = plano.get(nome, {}).get('rota', [])
+            if not rota:
                 self.voltar(nome, 'regra de reserva: nenhuma área cabe no prazo')
             else:
-                r.area = escolha
-                self.evento('regra_reserva', robo=nome, area=escolha)
-                self.fase(nome, L.LIVRE, area=escolha)
+                self.evento('regra_reserva', robo=nome, rota=rota)
+                self._seguir_rota(nome, rota, 'regra_reserva')
         for alvo in self.m.objetos.values():
             if alvo.estado == L.LOCALIZADO and agora - alvo.relato['t'] > ESPERA_ORQUESTRADOR:
                 escolha = self.m.escolher_verificador(alvo.id, agora)
@@ -329,6 +355,7 @@ class Ciclo:
 
     def iniciar(self):
         self.m.inicio = self.agora()
+        self.m.pedido = self.pedido          # a LLM vê o pedido original, com eventuais pistas
         self.evento('inicio', pedido=self.pedido, alvos=list(self.m.objetos),
                     limite=self.m.tempo['limite'], estrategia=self.m.estrategia)
         for nome, ex in self.exec.items():
@@ -385,7 +412,7 @@ class Ciclo:
                     self.espera[nome] = agora
                     self.evento('chegou_para_confirmar', robo=nome, objeto=r.tarefa.objeto)
                 else:
-                    self.m.confirmacao_falhou(r.tarefa.objeto, agora, f'navegação status {status}')
+                    self.m.confirmacao_falhou(r.tarefa.objeto, agora, f'navegação status {status}', excluir=nome)
                     r.tarefa = None
                     self.fase(nome, L.LIVRE)
             elif r.fase == L.RETORNANDO:
@@ -429,6 +456,14 @@ class Ciclo:
             self.fase(nome, L.ACOPLANDO, espera=round(agora - chegada, 1))
 
     def passo(self):
+        self._passo()
+        for ex in self.exec.values():
+            processar = getattr(ex, 'processar', None)
+            if processar:
+                processar()          # cancelamentos adiados que nenhuma meta nova substituiu
+        self.log()
+
+    def _passo(self):
         agora = self.agora()
         if self.por_llm:
             self._aplicar_orquestrador(agora)
@@ -443,7 +478,7 @@ class Ciclo:
             r = self.m.robos[nome]
             if agora - chegada > ESPERA_CONFIRMACAO:
                 del self.espera[nome]
-                self.m.confirmacao_falhou(r.tarefa.objeto, agora, 'sem observação no ponto')
+                self.m.confirmacao_falhou(r.tarefa.objeto, agora, 'sem observação no ponto', excluir=nome)
                 r.tarefa = None
                 self.fase(nome, L.LIVRE)
 
@@ -453,7 +488,7 @@ class Ciclo:
                     todos_concluidos or self.m.precisa_voltar(nome, agora)):
                 self.exec[nome].cancelar()
                 self.esperando.pop(nome, None)
-                r.area = None
+                r.area, r.fila = None, []
                 self.voltar(nome, 'todos concluídos' if todos_concluidos else 'prazo')
 
         if self.por_llm:
@@ -500,26 +535,26 @@ class Ciclo:
         for nome, r in self.m.robos.items():
             if r.fase != L.LIVRE:
                 continue
-            tarefa = self.m.proxima_na_area(nome, agora) if r.area else None
-            if tarefa is None and r.proxima_area:
-                self.evento('area_seguinte', robo=nome, de=r.area, para=r.proxima_area)
-                r.area, r.proxima_area = r.proxima_area, None
-                tarefa = self.m.proxima_na_area(nome, agora)
-            if tarefa is None:
-                if r.area:
-                    self.avisar(f'{nome} terminou a área {r.area}')
-                else:
-                    self.avisar(f'{nome} está sem tarefa')
+            # Áreas da rota já esgotadas saem da frente.
+            while r.area and not self.m.restantes(r.area) and r.fila:
+                proxima = r.fila.pop(0)
+                self.evento('area_seguinte', robo=nome, de=r.area, para=proxima)
+                r.area = proxima
+            if r.area and not self.m.restantes(r.area) and not r.fila:
+                self.avisar(f'{nome} terminou a rota ({r.area}); segue ajudando nos pontos mais próximos')
                 r.area = None
-                self.esperando[nome] = agora
-                self.fase(nome, L.AGUARDANDO)
+            tarefa = self.m.proxima_na_area(nome, agora)
+            if tarefa is None:
+                # Nenhum ponto cabe no prazo: volta, como na regra de prazo.
+                r.area, r.fila = None, []
+                self.voltar(nome, 'nenhum ponto cabe no prazo')
                 continue
             r.tarefa = tarefa
             self.exec[nome].navegar(tarefa.x, tarefa.y, tarefa.yaw)
             r.fase = L.BUSCANDO
             ponto = self.m.pontos[tarefa.ponto]
             self.evento('busca', robo=nome, ponto=ponto.indice, area=ponto.area, x=ponto.x, y=ponto.y)
-            if len(self.m.restantes(r.area)) <= 2 and r.area not in self.quase:
+            if r.area and not r.fila and len(self.m.restantes(r.area)) <= 2 and r.area not in self.quase:
                 # Pede o próximo destino antes de a área acabar, para o robô não ficar parado.
                 self.quase.add(r.area)
                 self.avisar(f'{nome} está terminando a área {r.area}')

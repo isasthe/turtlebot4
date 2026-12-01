@@ -118,3 +118,13 @@ def test_ponto_que_falha_duas_vezes_sai_da_busca():
     assert m.falhou_ponto(t)
     assert m.pontos[t.ponto].visitado
     assert m.robos['robot1'].falhas == 0
+
+
+def test_quem_falhou_ao_confirmar_nao_e_escolhido_de_novo():
+    m = missao()
+    m.observar('robot1', 'garrafa', 3.0, 1.0, 10)
+    nome, _ = m.escolher_verificador('garrafa', 10)
+    m.confirmacao_falhou('garrafa', 30, 'navegação', excluir=nome)
+    outro, _ = m.escolher_verificador('garrafa', 31)
+    assert outro not in (nome, 'robot1')
+    assert m.eventos[-2]['evento'] == 'reavaliacao' and m.eventos[-2]['excluido'] == nome

@@ -96,12 +96,18 @@ class Executor:
         self.dock = AcaoLeve(node, Dock, f'/{nome}/dock')
         self.ordem = 0
         self.ativa = None         # (cliente, goal_id) da ação em andamento
+        self.cancelar_pendente = None
         self.resultado = None     # (ordem, tipo, sucesso, status)
 
     def servidores(self, prazo):
         return all(c.esperar(prazo) for c in (self.nav, self.undock, self.dock))
 
     def _enviar(self, cliente, meta, tipo):
+        # Meta nova no mesmo servidor substitui a anterior (preempção do Nav2): não cancele,
+        # pois o cancelamento chegaria depois e abortaria a meta nova (status 6).
+        if self.cancelar_pendente is not None and self.cancelar_pendente[0] is not cliente:
+            self.cancelar_pendente[0].cancelar(self.cancelar_pendente[1])
+        self.cancelar_pendente = None
         self.ordem += 1
         ordem = self.ordem
         self.resultado = None
@@ -134,11 +140,18 @@ class Executor:
         return self._enviar(self.dock, Dock.Goal(), 'acoplar')
 
     def cancelar(self):
+        """Adia o cancelamento até o fim do passo; uma meta nova o dispensa."""
         self.ordem += 1
         if self.ativa is not None:
-            cliente, goal_id = self.ativa
-            cliente.cancelar(goal_id)
+            self.cancelar_pendente = self.ativa
             self.ativa = None
+
+    def processar(self):
+        """Envia o cancelamento adiado, se nenhuma meta nova o substituiu."""
+        if self.cancelar_pendente is not None:
+            cliente, goal_id = self.cancelar_pendente
+            cliente.cancelar(goal_id)
+            self.cancelar_pendente = None
 
     def colher(self):
         """Devolve o resultado da ordem atual uma única vez."""
@@ -270,7 +283,7 @@ def main():
     executor = SingleThreadedExecutor()
     executor.add_node(node)
     executores = {r: Executor(node, r) for r in missao.robos}
-    orquestrar = O.consultar if estrategia == 'llm' else None
+    orquestrar = {'llm': O.consultar, 'plano': O.decidir_sem_llm}.get(estrategia)
     with arquivo.open('w', encoding='utf-8') as registro:
         ciclo = Ciclo(missao, executores, lambda: node.get_clock().now().nanoseconds / 1e9,
                       registro, args.pedido or '',
