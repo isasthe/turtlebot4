@@ -26,6 +26,9 @@ PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encer
 TENTATIVAS_ACOPLAR = 3
 ESPERA_ORQUESTRADOR = 20.0    # s sem decisão da LLM antes da regra de reserva
 TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por expirada
+CHEGADA_MAXIMA = 1.0          # m: sucesso do Nav2 com o robô mais longe que isso do destino é falso
+CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o resultado
+RETORNO_LONGE = 1.5           # m da pose de aproximação além dos quais o Dock não deve começar
 REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 
 
@@ -617,6 +620,8 @@ class Ciclo:
             if res is None:
                 continue
             _, _, ok, status = res
+            if self._chegada_falsa(nome, r, ok, agora):
+                continue
             if r.fase == L.SAINDO:
                 if ok:
                     self.fase(nome, L.LIVRE)
@@ -673,6 +678,27 @@ class Ciclo:
                         r.pausa_ate = agora + PAUSA_ACOPLAR
                     else:
                         self.fase(nome, L.FALHA, motivo='acoplamento')
+
+    def _chegada_falsa(self, nome, r, ok, agora):
+        """Reenvia a meta se o Nav2 deu a navegação por cumprida (ou, no retorno, abortada) com o
+        robô longe do destino. Devolve True se reenviou.
+
+        Em 01/12 o `robot2` recebeu "Goal succeeded" 0,16 s depois de a meta de retorno preemptar a
+        anterior, a 4,7 m da doca: o Dock partiu de longe, travou na Create 3 e recusou as tentativas
+        seguintes (o E5). Depois de CHEGADAS_FALSAS reenvios o resultado vale como veio.
+        """
+        t = r.tarefa
+        if t is None or r.fase not in (L.BUSCANDO, L.CONFIRMANDO, L.RETORNANDO, L.EM_ORDEM):
+            return False
+        distancia = hypot(r.pose[0] - t.x, r.pose[1] - t.y)
+        limite = CHEGADA_MAXIMA if ok else (RETORNO_LONGE if r.fase == L.RETORNANDO else float('inf'))
+        if distancia <= limite or t.chegadas_falsas >= CHEGADAS_FALSAS:
+            return False
+        t.chegadas_falsas += 1
+        self.evento('chegada_falsa', robo=nome, fase=r.fase, distancia=round(distancia, 1),
+                    sucesso=ok, tentativa=t.chegadas_falsas)
+        self.exec[nome].navegar(t.x, t.y, t.yaw)
+        return True
 
     def _acoplar_em_fila(self, agora):
         """Inicia o Dock de quem chegou, um por vez entre docas vizinhas."""

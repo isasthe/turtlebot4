@@ -85,6 +85,7 @@ class Tarefa:
     ponto: int = None
     objeto: str = None
     inicio: float = 0.0
+    chegadas_falsas: int = 0     # metas dadas como cumpridas com o robô longe do destino
 
 
 @dataclass

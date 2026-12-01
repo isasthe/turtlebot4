@@ -108,6 +108,7 @@ def test_chegada_devolve_o_robo_a_mesma_rota():
     m, c, ex, _, respostas = montar()
     r = buscando(m, c)
     c.comando('robot1, vá até o ponto_leste')
+    r.pose = (10.0, 0.0, 0.0)                         # chegou de verdade ao ponto_leste
     ex['robot1'].resultado = (1, 'navegar', True, 4)
     c.passo()
     assert eventos(m, 'ordem_concluida')
