@@ -70,17 +70,30 @@ class Acao:
     foco: str = ''
 
 
-def esquema(m, areas):
+PREFIXO_COMANDO = 'comando do operador: '
+
+
+def esquema(m, areas, motivos=(), agora=None):
     """Esquema JSON da resposta, restrito pelo estado atual da missão.
 
     Um modelo pequeno repete ações impossíveis (confirmar objeto já concluído, buscar em área
-    esgotada). Restringir a gramática impede que ele as gere: só entram objetos confirmáveis
-    agora e áreas com pontos por visitar.
+    esgotada) e erra leituras de tempo (mandou todos voltarem com 323 s restantes). Restringir a
+    gramática impede que ele gere essas ações:
+    - só entram objetos confirmáveis agora e áreas com pontos por visitar;
+    - voltar e parar só com ordem do operador, todos os objetos concluídos ou prazo apertado
+      (a volta pelo prazo também é garantida pelo código);
+    - foco forte só no início (o pedido pode trazer pistas) ou com comando do operador.
     """
     robos = list(m.robos)
     confirmaveis = [o.id for o in m.objetos.values() if o.estado in (L.LOCALIZADO, L.EM_CONFIRMACAO)]
     com_pontos = [a for a in areas if m.restantes(a)] if m.pendentes() else []
-    acoes = ['voltar', 'parar']
+    comando = any(mo.startswith(PREFIXO_COMANDO) for mo in motivos)
+    inicio = any(mo.startswith('início') for mo in motivos)
+    apertado = False
+    if agora is not None and m.inicio is not None:
+        pior_volta = max(m.custo_retorno(r) for r in m.robos)
+        apertado = m.restante(agora) < pior_volta + 3 * m.tempo['margem']
+    acoes = ['voltar', 'parar'] if (comando or not m.pendentes() or apertado) else []
     if com_pontos:
         acoes = ['planejar', 'buscar', *acoes]
     if com_pontos or confirmaveis:
@@ -99,7 +112,8 @@ def esquema(m, areas):
                     'objeto': {'type': 'string', 'enum': [*confirmaveis, '']},
                     'rota': {'type': 'array', 'maxItems': max(1, len(com_pontos)),
                              'items': {'type': 'string', 'enum': com_pontos or ['']}},
-                    'foco': {'type': 'string', 'enum': ['fraca', 'forte', '']},
+                    'foco': {'type': 'string', 'enum': ['fraca', 'forte', ''] if (comando or inicio)
+                             else ['fraca', '']},
                 }}},
             'resposta': {'type': 'string', 'maxLength': 200},
         }}
@@ -270,7 +284,7 @@ def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)
     saida = llm._chamar(SISTEMA, json.dumps(ctx, ensure_ascii=False),
-                        esquema(m, list(descricoes)),
+                        esquema(m, list(descricoes), motivos, agora),
                         url=url, tempo=60, max_tokens=400)
     acoes = []
     for a in saida.get('acoes', []):
@@ -317,7 +331,7 @@ def validar(m, acao, agora):
     if acao.robo == 'todos' and acao.tipo not in ('voltar', 'parar'):
         return f'{acao.tipo} precisa de um robô específico'
     if acao.tipo in ('voltar', 'parar'):
-        return None
+        return None                     # o esquema só oferece estas ações quando cabem
     r = m.robos[acao.robo]
     if r.fase == L.FALHA:
         return f'{acao.robo} está em falha'

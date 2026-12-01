@@ -194,14 +194,16 @@ def test_planejar_da_rota_inteira_ao_robo():
 def test_esquema_so_permite_acoes_possiveis():
     m, *_ = montar(None)
     m.inicio = 0.0
-    e = O.esquema(m, list(AREAS))['properties']['acoes']['items']['properties']
+    e = O.esquema(m, list(AREAS), [], 0.0)['properties']['acoes']['items']['properties']
     assert 'confirmar' not in e['tipo']['enum']               # nada localizado ainda
+    assert 'voltar' not in e['tipo']['enum'] and 'forte' not in e['foco']['enum']
     assert e['objeto']['enum'] == ['']
     m.observar('robot1', 'garrafa', 1.0, 1.0, 5)
     for p in m.pontos:
         if p.area == 'leste':
             p.visitado = True
-    e = O.esquema(m, list(AREAS))['properties']['acoes']['items']['properties']
+    e = O.esquema(m, list(AREAS), ['comando do operador: voltem'], 5.0)['properties']['acoes']['items']['properties']
+    assert 'voltar' in e['tipo']['enum'] and 'forte' in e['foco']['enum']
     assert 'confirmar' in e['tipo']['enum'] and e['objeto']['enum'] == ['garrafa', '']
     assert 'leste' not in e['area']['enum'] and 'leste' not in e['rota']['items']['enum']
 
