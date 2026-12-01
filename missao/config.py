@@ -26,6 +26,7 @@ class Config:
     catalogo: dict                       # id -> descrição em português
     simulacao: dict = field(default_factory=dict)
     estrategia: str = 'gulosa'
+    lugares: dict = field(default_factory=dict)   # nome -> {'descricao', 'pose': (x, y, yaw)}
 
     def areas(self):
         dados = yaml.safe_load(Path(self.pontos).read_text())
@@ -40,6 +41,19 @@ class Config:
 def _resolver(base, caminho):
     caminho = Path(caminho)
     return str(caminho if caminho.is_absolute() else (base / caminho).resolve())
+
+
+def carregar_lugares(caminho):
+    """Lê o arquivo de lugares: `lugares: {nome: {descricao, pose: [x, y, yaw em graus]}}`."""
+    dados = yaml.safe_load(Path(caminho).read_text()) or {}
+    lugares = {}
+    for nome, item in (dados.get('lugares') or {}).items():
+        pose = item.get('pose') if isinstance(item, dict) else None
+        if not isinstance(pose, (list, tuple)) or len(pose) != 3:
+            raise ValueError(f'{Path(caminho).name}: o lugar {nome} precisa de pose [x, y, yaw]')
+        lugares[str(nome)] = {'descricao': str(item.get('descricao', nome)),
+                              'pose': tuple(float(v) for v in pose)}
+    return lugares
 
 
 def carregar_config(caminho, aceitar_provisorio=False):
@@ -66,4 +80,5 @@ def carregar_config(caminho, aceitar_provisorio=False):
         catalogo={str(k): str(v) for k, v in dados['catalogo'].items()},
         simulacao=dados.get('simulacao') or {},
         estrategia=dados.get('estrategia', 'gulosa'),
+        lugares=carregar_lugares(_resolver(base, dados['lugares'])) if dados.get('lugares') else {},
     )

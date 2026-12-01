@@ -4,6 +4,7 @@
 
 mapa: /opt/ros/humble/share/turtlebot4_navigation/maps/maze.yaml
 pontos: maze-pontos.yaml          # gerado por missao/gerar_pontos.py
+lugares: maze-lugares.yaml         # destinos nomeados das ordens do operador
 estrategia: llm          # llm (orquestrador); proxima, gulosa ou particao só para comparação
 
 # Docas: pose do robô acoplado. Coincidem com o spawn do launch da frota

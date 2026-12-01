@@ -245,6 +245,7 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
         restam = len(m.restantes(r.area)) if r.area else 0
         robos[r.nome] = {
             'fase': r.fase, 'pos': [round(r.pose[0], 1), round(r.pose[1], 1)],
+            'ordem_do_operador': (r.ordem or {}).get('destino'),
             'rota': ([r.area] if r.area else []) + list(r.fila), 'foco': r.foco,
             'tarefa': r.tarefa.tipo.lower() if r.tarefa else None,
             'pontos_restantes_na_area': restam,
@@ -335,6 +336,8 @@ def validar(m, acao, agora):
     r = m.robos[acao.robo]
     if r.fase == L.FALHA:
         return f'{acao.robo} está em falha'
+    if r.fase == L.EM_ORDEM:
+        return f'{acao.robo} está cumprindo ordem do operador'
     if acao.tipo == 'planejar':
         if not m.pendentes():
             return 'todos os objetos já foram concluídos'

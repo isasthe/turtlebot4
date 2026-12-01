@@ -1,0 +1,8 @@
+# Lugares nomeados do maze, para ordens do operador ("robot1, vá até o ponto_leste").
+# Pose [x, y, yaw em graus] no referencial map. Cada pose precisa estar em área livre, com a
+# folga do robô e alcançável das docas: o coordenador recusa iniciar se alguma não estiver.
+# Estes saem de pontos de observação de maze-pontos.yaml (já alcançáveis).
+lugares:
+  ponto_noroeste: {descricao: região noroeste do mapa, pose: [-2.2, 5.32, 60.0]}
+  ponto_leste:    {descricao: região leste do mapa,    pose: [7.37, -2.64, 0.0]}
+  ponto_sudoeste: {descricao: região sudoeste do mapa, pose: [-5.34, -5.82, 60.0]}

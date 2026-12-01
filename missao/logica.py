@@ -25,6 +25,7 @@ RETORNANDO = 'retornando'
 ACOPLANDO = 'acoplando'
 ACOPLADO = 'acoplado'
 PARADO = 'parado'              # parado por ordem, aguardando nova ação
+EM_ORDEM = 'em_ordem'          # cumprindo ordem do operador (ir a um lugar); a rota fica guardada
 AGUARDANDO = 'aguardando'      # área esgotada ou sem área, aguardando o orquestrador
 FALHA = 'falha'
 
@@ -37,6 +38,10 @@ FALHA = 'falha'
 #   particao: divide os pontos em uma região por robô no início; ao esgotar a
 #             sua, o robô ajuda nas outras pela regra gulosa.
 ESTRATEGIAS = ('llm', 'plano', 'proxima', 'gulosa', 'particao')
+
+# Fases em que uma ordem do operador é aceita; nas demais o robô está saindo, na doca,
+# voltando, acoplando ou em falha, e a ordem é recusada.
+ELEGIVEIS_ORDEM = (LIVRE, BUSCANDO, CONFIRMANDO, AGUARDANDO, PARADO, EM_ORDEM)
 
 
 @dataclass
@@ -65,7 +70,7 @@ class Objeto:
 
 @dataclass
 class Tarefa:
-    tipo: str                    # BUSCAR, CONFIRMAR, RETORNAR
+    tipo: str                    # BUSCAR, CONFIRMAR, RETORNAR, ORDEM
     x: float
     y: float
     yaw: float
@@ -89,6 +94,8 @@ class EstadoRobo:
     area: str = None              # área atribuída pelo orquestrador
     fila: list = field(default_factory=list)   # próximas áreas da rota decidida
     foco: str = 'fraca'           # força da preferência pela rota: fraca ou forte
+    suspenso: dict = None         # rota guardada durante uma ordem: area, fila, foco
+    ordem: dict = None            # ordem em curso: destino (rótulo) e limite de tempo (s)
 
 
 @dataclass
@@ -106,6 +113,8 @@ class Missao:
     distancia: object = None      # função (a, b) -> metros pelo caminho; None usa linha reta
     estrategia: str = 'gulosa'
     regiao: dict = field(default_factory=dict)       # índice do ponto -> robô (particao)
+    lugares: dict = field(default_factory=dict)      # nome -> {'descricao', 'pose': (x, y, yaw)}
+    ponto_invalido: object = None  # função (x, y) -> motivo ou None; valida coordenadas do operador
 
     # ---------- construção ----------
 
@@ -122,7 +131,7 @@ class Missao:
         objetos = {a: Objeto(a, cfg.catalogo[a]) for a in alvos}
         return cls(robos, pontos, objetos, dict(cfg.tempo),
                    float(cfg.confirmacao['tolerancia']), float(cfg.percepcao['alcance']),
-                   visibilidade=visibilidade)
+                   visibilidade=visibilidade, lugares=dict(getattr(cfg, 'lugares', None) or {}))
 
     def registrar(self, agora, tipo, **dados):
         inicio = agora if self.inicio is None else self.inicio
@@ -342,6 +351,14 @@ class Missao:
                 alvo.falharam.add(excluir)
             self.registrar(agora, 'reavaliacao', objeto=objeto, motivo=motivo, tentativas=alvo.tentativas,
                            excluido=excluir)
+
+    def devolver_confirmacao(self, objeto, agora, motivo):
+        """Volta o objeto a localizado sem penalizar o verificador (a confirmação foi
+        interrompida por ordem do operador, não falhou)."""
+        alvo = self.objetos[objeto]
+        if alvo.estado == EM_CONFIRMACAO:
+            alvo.estado, alvo.verificador = LOCALIZADO, None
+            self.registrar(agora, 'confirmacao_devolvida', objeto=objeto, motivo=motivo)
 
     def candidatos_confirmacao(self, objeto):
         """Robôs que podem confirmar: não o que localizou; evita os que já falharam, se houver outros."""

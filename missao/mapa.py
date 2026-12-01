@@ -115,6 +115,35 @@ def alcancaveis(seguro, inicios):
     return visto
 
 
+def alcancaveis_das_docas(mapa, seguro, inicios_xy):
+    """Células seguras alcançáveis a partir das docas (a doca fica junto à parede: parte-se
+    da célula segura mais próxima de cada uma)."""
+    candidatos = np.argwhere(seguro)
+    if not len(candidatos):
+        raise ValueError('Mapa sem área livre com a folga pedida')
+    inicios = []
+    for x, y in inicios_xy:
+        linha, coluna = mapa.para_celula(x, y)
+        d = (candidatos[:, 0] - linha) ** 2 + (candidatos[:, 1] - coluna) ** 2
+        inicios.append(tuple(candidatos[int(np.argmin(d))]))
+    return alcancaveis(seguro, inicios)
+
+
+def ponto_invalido(mapa, seguro, acessivel, x, y):
+    """None se (x, y) está em célula livre, com a folga do robô e alcançável das docas;
+    senão, o motivo em português."""
+    linha, coluna = mapa.para_celula(x, y)
+    if not mapa.dentro(linha, coluna):
+        return 'fora do mapa'
+    if mapa.ocupado[linha, coluna]:
+        return 'em obstáculo ou área desconhecida'
+    if not seguro[linha, coluna]:
+        return 'perto demais de um obstáculo'
+    if not acessivel[linha, coluna]:
+        return 'inalcançável a partir das docas'
+    return None
+
+
 def pontos_de_observacao(mapa, inicios_xy, espacamento=1.5, raio_robo=0.35, alcance=2.0):
     """Amostra pontos alcançáveis em grade e orienta cada um para a área livre mais aberta.
 
@@ -122,16 +151,7 @@ def pontos_de_observacao(mapa, inicios_xy, espacamento=1.5, raio_robo=0.35, alca
     candidatos; confira a imagem gerada antes de usá-los no robô físico.
     """
     seguro = folga(mapa, raio_robo)
-    inicios = []
-    for x, y in inicios_xy:
-        linha, coluna = mapa.para_celula(x, y)
-        # A doca fica junto à parede; procure a célula segura mais próxima.
-        candidatos = np.argwhere(seguro)
-        if not len(candidatos):
-            raise ValueError('Mapa sem área livre com a folga pedida')
-        d = (candidatos[:, 0] - linha) ** 2 + (candidatos[:, 1] - coluna) ** 2
-        inicios.append(tuple(candidatos[int(np.argmin(d))]))
-    acessivel = alcancaveis(seguro, inicios)
+    acessivel = alcancaveis_das_docas(mapa, seguro, inicios_xy)
     passo = max(1, int(espacamento / mapa.resolucao))
     pontos = []
     for linha in range(passo // 2, mapa.altura, passo):
