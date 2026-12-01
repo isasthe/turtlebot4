@@ -24,6 +24,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 
 - [Primeira semana](docs/semana-1.md) reúne os marcos, a divisão no trio e as evidências da entrega.
 - [Balanço de 01/12](docs/balanco-01-12.md) resume a orquestração pela LLM, os resultados, os pontos de revisão e os próximos passos.
+- [Lacunas de escopo na simulação](docs/lacunas-simulacao.md) descreve o que ainda falta planejar e implementar: visão nos robôs simulados e comando de ida a um lugar nomeado.
 - [Análise das fontes](docs/referencias.md) detalha a documentação, os papers e o código externo que orientam as decisões.
 - [Roberto e Vidal](docs/roberto-vidal.md) compara as duas referências locais.
 - [Trabalhar com o Codex](docs/codex.md) mostra quando usar scripts, o subagente leve ou o agente principal.
