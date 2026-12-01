@@ -33,6 +33,12 @@ percepcao:
     rgb: oakd/rgb/preview/image_raw
     profundidade: oakd/rgb/preview/depth
     camera_info: oakd/rgb/preview/camera_info
+  confianca_minima: 0.5  # detecções abaixo disso só vão para o registro, não para o coordenador
+  taxa_hz: 3             # quadros por segundo processados por robô
+  deteccao:              # detector por cor (missao/detectores.py)
+    area_minima: 100     # px
+    area_maxima: 0.25    # fração da imagem
+    proporcao: [1.3, 3.5]   # altura/largura: descarta o que não tem forma de cilindro em pé
 
 geracao:
   espacamento: 1.6       # m entre pontos de observação

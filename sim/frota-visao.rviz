@@ -72,6 +72,27 @@ Visualization Manager:
         Value: /robot3/oakd/rgb/preview/image_raw
         Reliability Policy: Best Effort
         Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: detecções robot1
+      Enabled: true
+      Topic:
+        Value: /missao/robot1/deteccoes_imagem
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: detecções robot2
+      Enabled: true
+      Topic:
+        Value: /missao/robot2/deteccoes_imagem
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: detecções robot3
+      Enabled: true
+      Topic:
+        Value: /missao/robot3/deteccoes_imagem
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
   Tools:
     - Class: rviz_default_plugins/MoveCamera
     - Class: rviz_default_plugins/SetInitialPose

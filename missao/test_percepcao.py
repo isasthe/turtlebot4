@@ -5,8 +5,8 @@ from math import sqrt
 import numpy as np
 import pytest
 
-from missao.percepcao_camera import (ponto_na_camera, profundidade_da_caixa, profundidade_em_metros,
-                                     topicos_tf, transformar)
+from missao.percepcao_camera import (ponto_na_camera, ponto_no_mapa, profundidade_da_caixa,
+                                     profundidade_em_metros, topicos_tf, transformar)
 
 K = [[200.0, 0.0, 125.0], [0.0, 200.0, 125.0], [0.0, 0.0, 1.0]]
 
@@ -63,3 +63,15 @@ def test_profundidade_ignora_sem_retorno_e_rejeita_codificacao_desconhecida():
 
 def test_tf_vem_do_namespace_do_proprio_robo():
     assert topicos_tf('robot2') == ('/robot2/tf', '/robot2/tf_static')
+
+
+def test_caixa_na_imagem_vira_posicao_no_mapa_com_profundidade_de_outra_resolucao():
+    # RGB 250x250 (K acima); profundidade em 125x125, metade da resolução. Objeto a 2 m,
+    # no centro da imagem; câmera em (1, 2, 0.3) olhando para +x do mapa.
+    prof = np.full((125, 125), np.nan, dtype=np.float32)
+    prof[50:75, 55:70] = 2.0
+    q = (-0.5, 0.5, -0.5, 0.5)
+    (x, y, _), z = ponto_no_mapa((105, 100, 145, 150), prof, (250, 250), K, (1.0, 2.0, 0.3), q)
+    assert z == pytest.approx(2.0)
+    assert (x, y) == pytest.approx((3.0, 2.0), abs=0.05)
+    assert ponto_no_mapa((10, 10, 30, 40), prof, (250, 250), K, (1.0, 2.0, 0.3), q) is None
