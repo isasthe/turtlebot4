@@ -597,6 +597,16 @@ def test_llm_nao_mexe_em_robo_parado_pelo_operador():
     assert m.robos['robot1'].fase == L.PARADO and eventos(m, 'acao_recusada')
 
 
+def test_llm_nao_para_quem_volta_a_doca_por_ordem_do_operador():
+    m, c, ex, _, _ = montar()
+    buscando(m, c)
+    c.comando('robot1, volte para a doca')
+    assert m.robos['robot1'].fase == L.RETORNANDO
+    c._executar(O.Acao('parar', 'todos'), 0.0)
+    assert m.robos['robot1'].fase == L.RETORNANDO
+    assert 'por ordem do operador' in O.validar(m, O.Acao('buscar', 'robot1', area='A2'), 0.0)
+
+
 def test_sem_pontos_o_robo_espera_em_vez_de_voltar():
     m, c, ex, _, respostas = montar()
     for p in m.pontos:

@@ -587,8 +587,10 @@ class Ciclo:
         alvos = list(self.m.robos) if acao.robo == 'todos' else [acao.robo]
         for nome in alvos:
             r = self.m.robos[nome]
-            if r.retido and acao.tipo in ('voltar', 'parar'):
-                self.evento('acao_recusada', acao=acao.tipo, robo=nome, motivo='retido pelo operador')
+            if (r.retido or nome in self.m.doca_por_operador) and acao.tipo in ('voltar', 'parar'):
+                # O que o operador mandou (ficar, ir, voltar à doca) a LLM não desfaz. Em 02/12 um
+                # parar(todos) parou o robot3 no meio da volta que o operador tinha mandado.
+                self.evento('acao_recusada', acao=acao.tipo, robo=nome, motivo='ordem do operador')
                 continue
             if acao.tipo == 'voltar':
                 self.voltar_ordenado.add(nome)
