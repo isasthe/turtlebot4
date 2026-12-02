@@ -1,0 +1,23 @@
+"""Herança entre configurações (`base:`), usada pelos modos do maze."""
+
+from pathlib import Path
+
+from missao.config import carregar_config, ler_yaml
+
+CONFIG = Path(__file__).resolve().parent / 'config'
+
+
+def test_variante_herda_e_troca_so_o_que_declara(tmp_path):
+    (tmp_path / 'pai.yaml').write_text('a: 1\npercepcao: {alcance: 2.0, detector: yoloe_hsv}\ncatalogo: {x: um}\n')
+    (tmp_path / 'filho.yaml').write_text('base: pai.yaml\npercepcao: {detector: hsv}\ncatalogo: {y: dois}\n')
+    dados = ler_yaml(tmp_path / 'filho.yaml')
+    assert dados == {'a': 1, 'percepcao': {'alcance': 2.0, 'detector': 'hsv'}, 'catalogo': {'y': 'dois'}}
+
+
+def test_os_dois_modos_do_maze_carregam_com_as_mesmas_docas():
+    real, primitivas = carregar_config(CONFIG / 'maze.yaml'), carregar_config(CONFIG / 'maze-primitivas.yaml')
+    assert real.robos == primitivas.robos and real.percepcao['alcance'] == primitivas.percepcao['alcance']
+    assert real.percepcao['detector'] == 'yoloe_hsv' and primitivas.percepcao['detector'] == 'hsv'
+    assert set(real.percepcao['yoloe']['classes']) == set(real.catalogo)
+    assert 'garrafa' in primitivas.catalogo and 'garrafa' not in real.catalogo
+    assert all(a.get('modelo') for a in real.simulacao['alvos'])

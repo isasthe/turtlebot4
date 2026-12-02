@@ -57,9 +57,27 @@ def carregar_lugares(caminho):
     return lugares
 
 
+def ler_yaml(caminho):
+    """YAML da missão, com herança: `base: outro.yaml` lê o outro e troca só as chaves deste.
+
+    `percepcao` é mesclada um nível (o filho muda `detector` sem repetir `alcance` e `topicos`); as
+    outras seções são trocadas inteiras. Serve às variantes do mesmo mundo (maze-primitivas.yaml).
+    """
+    caminho = Path(caminho).resolve()
+    dados = yaml.safe_load(caminho.read_text()) or {}
+    if 'base' not in dados:
+        return dados
+    herdado = ler_yaml(caminho.parent / dados.pop('base'))
+    for chave, valor in dados.items():
+        if chave == 'percepcao' and isinstance(herdado.get(chave), dict):
+            valor = {**herdado[chave], **valor}
+        herdado[chave] = valor
+    return herdado
+
+
 def carregar_config(caminho, aceitar_provisorio=False):
     caminho = Path(caminho).resolve()
-    dados = yaml.safe_load(caminho.read_text())
+    dados = ler_yaml(caminho)
     base = caminho.parent
     provisorias = [r['nome'] for r in dados['robos'] if r.get('provisorio')]
     if provisorias and not aceitar_provisorio:

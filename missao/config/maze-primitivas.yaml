@@ -1,0 +1,35 @@
+# Modo só HSV: o maze com as primitivas de cor lisa (cilindros e caixas) e o detector por cor.
+# Herda de maze.yaml (docas, tempos, mapa, percepção) e troca só o catálogo, o mundo e o detector.
+# Uso: ./scripts/rodada.sh '…' --detector hsv  (ou ISAC_MISSAO_CONFIG=missao/config/maze-primitivas.yaml)
+base: maze.yaml
+
+percepcao:
+  detector: hsv
+  confianca_minima: 0.5
+
+catalogo:
+  garrafa: garrafa amarela com tampa preta
+  caixa: caixa vermelha de papelão
+  mochila: mochila azul
+  cone: cone laranja de sinalização
+  bola: bola verde
+  caneca: caneca branca
+
+# Só para a simulação: posição real dos alvos, desconhecida pelo coordenador.
+simulacao:
+  ruido: 0.12            # m de erro na posição estimada pela percepção simulada
+  alvos:
+    - {id: garrafa, x: -2.55, y: -2.9, cor: [1.0, 0.85, 0.0]}
+    - {id: caixa, x: 7.6, y: -1.7, cor: [0.85, 0.1, 0.1]}
+    - {id: mochila, x: -4.6, y: 2.9, cor: [0.1, 0.3, 0.9]}
+    - {id: cone, x: 3.2, y: 3.4, cor: [1.0, 0.5, 0.0]}
+    # Fora do pedido padrão: servem para testar pedidos novos no meio da missão e avistamentos.
+    - {id: bola, x: 6.82, y: -6.3, cor: [0.1, 0.7, 0.2]}
+    - {id: caneca, x: -4.66, y: 8.61, cor: [0.95, 0.95, 0.95]}
+  # Objetos parecidos com os alvos, fora do catálogo: só existem no Gazebo. A percepção simulada os
+  # ignora; a câmera não pode concluir um alvo a partir deles.
+  distratores:
+    - {id: amarelo_caixa, x: -2.55, y: -1.7, forma: caixa, cor: [1.0, 0.85, 0.0]}   # cor da garrafa
+    - {id: azul_caixa, x: -4.6, y: 4.1, forma: caixa, cor: [0.1, 0.3, 0.9]}         # cor da mochila
+    - {id: vermelho_caixa, x: 7.6, y: -0.5, forma: caixa, cor: [0.85, 0.1, 0.1]}    # cor da caixa
+    - {id: roxo_cilindro, x: 3.2, y: 4.6, forma: cilindro, cor: [0.6, 0.1, 0.8]}    # forma dos alvos, cor nova
