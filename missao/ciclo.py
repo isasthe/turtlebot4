@@ -170,7 +170,7 @@ class Ciclo:
             return
         self.evento('comando', texto=texto)
         robos = list(self.m.robos)
-        ordem = OD.interpretar(texto, robos, self.m.lugares)
+        ordem = OD.interpretar(texto, robos, self.m.lugares, self.catalogo or self.m.catalogo)
         pergunta = OD.interpretar_pergunta(texto, robos)
         if ordem:
             # Sem LLM: a ordem não espera o modelo. A pergunta junto ("onde está? vá para a doca")
@@ -364,7 +364,7 @@ class Ciclo:
                 respostas.append(f'{nome} está em falha e não consegue voltar sozinho')
             else:
                 self._largar_para_ordem(nome, agora)
-                r.suspenso, r.ordem, r.area, r.fila = None, None, None, []
+                r.suspenso, r.ordem, r.area, r.fila, r.retido = None, None, None, [], False
                 self.voltar_ordenado.add(nome)
                 self.m.doca_por_operador.add(nome)
                 self.evento('ordem_aceita', robo=nome, destino='doca')
@@ -380,9 +380,10 @@ class Ciclo:
         for nome in nomes:
             r = self.m.robos[nome]
             self.evento('ordem_recebida', robo=nome, destino='parar')
-            if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.EM_ORDEM):
+            if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.EM_ORDEM, L.RETORNANDO, L.PARADO):
                 self._largar_para_ordem(nome, agora)
-                r.suspenso, r.ordem, r.area, r.fila = None, None, None, []
+                r.suspenso, r.ordem, r.area, r.fila, r.retido = None, None, None, [], True
+                self.m.doca_por_operador.discard(nome)
                 self.fase(nome, L.PARADO, motivo='ordem do operador')
                 self.evento('ordem_aceita', robo=nome, destino='parar')
                 respostas.append(f'{nome} parado em ({r.pose[0]:.1f}; {r.pose[1]:.1f})')
@@ -425,6 +426,15 @@ class Ciclo:
         if destino[0] == 'lugar':
             x, y, yaw = self.m.lugares[destino[1]]['pose']
             return x, y, yaw, destino[1]
+        if destino[0] == 'objeto':
+            # Objeto já encontrado (relatado, em confirmação, concluído) ou só avistado. yaw None: o
+            # ponto de onde vê-lo é escolhido por robô (_aceitar_ordem), porque o objeto é obstáculo.
+            objeto = destino[1]
+            alvo = self.m.objetos.get(objeto)
+            onde = alvo.relato if alvo and alvo.relato else self.m.avistamentos.get(objeto)
+            if not onde:
+                return f'{objeto} ainda não foi encontrado: não sei onde está.'
+            return onde['x'], onde['y'], None, objeto
         x, y = destino[1:]
         motivo = self.m.ponto_invalido(x, y) if self.m.ponto_invalido else None
         if motivo:
@@ -436,16 +446,18 @@ class Ciclo:
         x, y, yaw, rotulo = destino
         r = self.m.robos[nome]
         self.evento('ordem_recebida', robo=nome, destino=rotulo)
-        motivo = None
-        if r.fase not in L.ELEGIVEIS_ORDEM:
+        if r.fase not in L.ELEGIVEIS_ORDEM:       # acoplado, acoplando, saindo ou em falha
             motivo = f'está {r.fase}'
-        elif not self.m.cabe(nome, (x, y), agora):
-            motivo = 'ida, volta e acoplamento não cabem no prazo'
-        if motivo:
             self.evento('ordem_recusada', robo=nome, destino=rotulo, motivo=motivo)
             return motivo
-        if r.fase != L.EM_ORDEM:      # uma ordem nova não sobrescreve a rota já guardada
+        if yaw is None:                           # objeto: vai a um ponto de onde vê-lo
+            x, y, yaw = self.m.pose_para_ver(x, y, nome)
+        if r.fase == L.RETORNANDO:                # desiste da volta; não há rota a retomar
+            r.suspenso = None
+        elif r.fase not in (L.EM_ORDEM, L.PARADO):  # uma ordem nova não sobrescreve a rota guardada
             r.suspenso = {'area': r.area, 'fila': list(r.fila), 'foco': r.foco}
+        r.retido = True
+        self.m.doca_por_operador.discard(nome)
         self._largar_para_ordem(nome, agora)
         r.area, r.fila = None, []
         limite = 2 * self.m.estimar(r.pose, (x, y)) + TEMPO_EXTRA_ORDEM
@@ -466,7 +478,7 @@ class Ciclo:
         elif tarefa and tarefa.tipo == 'CONFIRMAR':
             self.m.devolver_confirmacao(tarefa.objeto, agora, f'ordem do operador a {nome}')
         r.tarefa = None
-        if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.EM_ORDEM):
+        if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.EM_ORDEM, L.RETORNANDO):
             self.exec[nome].cancelar()
         for pendente in (self.espera, self.esperando, self.na_fila):
             pendente.pop(nome, None)
@@ -481,6 +493,12 @@ class Ciclo:
         r.foco = guardado.get('foco', 'fraca')
         r.suspenso, r.ordem, r.tarefa = None, None, None
         self.evento(f'ordem_{motivo}', robo=nome, destino=destino, **dados)
+        if motivo == 'concluida' and not self.m.pendentes():
+            # Tudo concluído: quem o operador mandou a algum lugar fica lá até a próxima ordem dele.
+            self.fase(nome, L.PARADO, motivo='ordem concluida; aguardando o operador')
+            self.responder(f'{nome} chegou a {destino} e aguarda nova ordem (todos os objetos já concluídos).')
+            return
+        r.retido = False
         self.fase(nome, L.LIVRE, motivo=f'ordem {motivo}')
         self.avisar(f'{nome} voltou à operação (ordem {motivo})')
 
@@ -569,6 +587,11 @@ class Ciclo:
         alvos = list(self.m.robos) if acao.robo == 'todos' else [acao.robo]
         for nome in alvos:
             r = self.m.robos[nome]
+            if (r.retido or nome in self.m.doca_por_operador) and acao.tipo in ('voltar', 'parar'):
+                # O que o operador mandou (ficar, ir, voltar à doca) a LLM não desfaz. Em 02/12 um
+                # parar(todos) parou o robot3 no meio da volta que o operador tinha mandado.
+                self.evento('acao_recusada', acao=acao.tipo, robo=nome, motivo='ordem do operador')
+                continue
             if acao.tipo == 'voltar':
                 self.voltar_ordenado.add(nome)
                 r.suspenso, r.ordem = None, None
@@ -665,7 +688,7 @@ class Ciclo:
             del self.esperando[nome]
             rota = plano.get(nome, {}).get('rota', [])
             if not rota:
-                self.voltar(nome, 'regra de reserva: nenhuma área cabe no prazo')
+                self._sem_pontos(nome)
             else:
                 self.evento('regra_reserva', robo=nome, rota=rota)
                 self._seguir_rota(nome, rota, 'regra_reserva')
@@ -705,6 +728,12 @@ class Ciclo:
             self._consultar()
         else:
             self.priorizar()
+
+    def _sem_pontos(self, nome):
+        """Sem ponto por visitar e objetos pendentes: o robô para onde está e espera o operador
+        (ou um objeto a confirmar). Antes de 02/12 ele voltava à doca."""
+        self.fase(nome, L.PARADO, motivo='sem pontos por visitar')
+        self.responder(f'{nome} não tem mais pontos por visitar; aguardando ordem.')
 
     def voltar(self, robo, motivo):
         r = self.m.robos[robo]
@@ -786,7 +815,8 @@ class Ciclo:
             elif r.fase == L.EM_ORDEM:
                 if ok:
                     self._retomar(nome, 'concluida')
-                    self.responder(f'{nome} chegou ao destino da ordem e voltou à operação.')
+                    if r.fase == L.LIVRE:          # com tudo concluído, _retomar já respondeu
+                        self.responder(f'{nome} chegou ao destino da ordem e voltou à operação.')
                 else:
                     self._retomar(nome, 'falhou', status=status)
                     self.responder(f'{nome} não chegou ao destino (navegação falhou, status {status}) '
@@ -940,22 +970,17 @@ class Ciclo:
                 r.tarefa = None
                 self.fase(nome, L.LIVRE)
 
-        # Prazo: quem precisa voltar volta, independentemente da LLM (e da ordem do operador).
+        # Todos concluídos: volta à doca, exceto quem o operador segura (ordem ou "pare"). Desde
+        # 02/12 não há volta por prazo: só por ordem do operador ou com tudo concluído.
         for nome, r in self.m.robos.items():
-            if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.PARADO, L.EM_ORDEM) and (
-                    todos_concluidos or self.m.precisa_voltar(nome, agora)):
-                if r.fase == L.EM_ORDEM:
-                    self.evento('ordem_abandonada', robo=nome, destino=r.ordem['destino'],
-                                motivo='todos concluídos' if todos_concluidos else 'prazo')
-                    self.responder(f'{nome} abandonou a ordem: hora de voltar à doca.')
-                    r.suspenso, r.ordem = None, None
+            if todos_concluidos and not r.retido and r.fase in (
+                    L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.PARADO):
                 self.exec[nome].cancelar()
                 self.esperando.pop(nome, None)
                 r.area, r.fila = None, []
-                self.voltar(nome, 'todos concluídos' if todos_concluidos else 'prazo')
+                self.voltar(nome, 'todos concluídos')
 
-        # Ordem que passou do tempo máximo: o robô volta à rota guardada. Vem depois do prazo,
-        # que tem prioridade: quem já precisa voltar à doca abandona a ordem, não a conclui.
+        # Ordem que passou do tempo máximo: o robô volta à rota guardada.
         for nome, r in self.m.robos.items():
             if r.fase == L.EM_ORDEM and agora - r.tarefa.inicio > r.ordem['limite']:
                 self.exec[nome].cancelar()
@@ -990,7 +1015,7 @@ class Ciclo:
                 continue
             tarefa = self.m.proxima_busca(nome, agora)
             if tarefa is None:
-                self.voltar(nome, 'sem ponto que caiba no prazo')
+                self._sem_pontos(nome)
                 continue
             r.tarefa = tarefa
             self.exec[nome].navegar(tarefa.x, tarefa.y, tarefa.yaw)
@@ -1016,9 +1041,8 @@ class Ciclo:
                 r.area = None
             tarefa = self.m.proxima_na_area(nome, agora)
             if tarefa is None:
-                # Nenhum ponto cabe no prazo: volta, como na regra de prazo.
                 r.area, r.fila = None, []
-                self.voltar(nome, 'nenhum ponto cabe no prazo')
+                self._sem_pontos(nome)
                 continue
             r.tarefa = tarefa
             self.exec[nome].navegar(tarefa.x, tarefa.y, tarefa.yaw)

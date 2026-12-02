@@ -151,18 +151,18 @@ def test_ordem_que_passa_do_tempo_maximo_expira():
     assert eventos(m, 'ordem_expirada') and r.fase != L.EM_ORDEM and r.area == 'A1'
 
 
-def test_recusa_se_nao_cabe_no_prazo_e_nao_mexe_no_robo():
-    m, c, ex, _, respostas = montar()
+def test_sem_prazo_aceita_ordem_longe():
+    # Decisão de 02/12: a ordem do operador vence o prazo.
+    m, c, ex, relogio, respostas = montar()
     r = buscando(m, c)
-    tarefa = r.tarefa
+    relogio['t'] = 590.0
     c.comando('robot1, vá até longe')
-    assert r.fase == L.BUSCANDO and r.tarefa is tarefa and 'não cabem no prazo' in respostas[-1]
-    assert ex['robot1'].ordens == [] and eventos(m, 'ordem_recusada')
+    assert r.fase == L.EM_ORDEM and 'robot1 vai para longe' in respostas[-1]
 
 
-def test_recusa_se_o_robo_esta_acoplado_ou_voltando():
+def test_recusa_se_o_robo_esta_acoplado_ou_saindo():
     m, c, ex, _, respostas = montar()
-    for fase in (L.ACOPLADO, L.RETORNANDO, L.SAINDO):
+    for fase in (L.ACOPLADO, L.SAINDO):
         m.robos['robot1'].fase = fase
         c.comando('robot1, vá até o ponto_leste')
         assert m.robos['robot1'].fase == fase and f'está {fase}' in respostas[-1]
@@ -214,14 +214,14 @@ def test_ordem_interrompe_confirmacao_sem_penalizar_o_verificador():
     assert eventos(m, 'confirmacao_devolvida') and r.fase == L.EM_ORDEM
 
 
-def test_prazo_manda_o_robo_em_ordem_para_a_doca():
+def test_prazo_nao_tira_o_robo_da_ordem_nem_da_busca():
     m, c, ex, relogio, respostas = montar()
-    r = buscando(m, c)
+    r1, r2 = buscando(m, c), buscando(m, c, 'robot2')
+    relogio['t'] = 700.0                                  # passou do limite de 600 s
     c.comando('robot1, vá até o ponto_leste')
-    relogio['t'] = 560.0
     c.passo()
-    assert eventos(m, 'ordem_abandonada') and r.fase == L.RETORNANDO
-    assert r.suspenso is None and r.ordem is None
+    assert r1.fase == L.EM_ORDEM and r2.fase != L.RETORNANDO
+    assert not eventos(m, 'ordem_abandonada')
 
 
 def test_outro_robo_nao_e_tocado_pela_ordem():
@@ -498,3 +498,118 @@ def test_relato_falso_e_retirado_quando_dois_robos_nao_veem_o_objeto():
         assert m.robos[verificador].fase != L.CONFIRMANDO
     assert alvo.estado == L.NAO_ENCONTRADO and alvo.relato is None
     assert eventos(m, 'retratado')[0]['robos'] == ['robot2', 'robot3']
+
+
+# ---------- o operador manda mais que tudo (02/12) ----------
+
+def concluir(m, objeto='garrafa', x=4.0, y=0.0):
+    o = m.objetos[objeto]
+    o.estado, o.relato = L.CONCLUIDO, {'robo': 'robot2', 'x': x, 'y': y, 't': 0.0}
+
+
+def test_todos_concluidos_voltam_mas_pare_segura_na_volta():
+    m, c, ex, _, respostas = montar()
+    concluir(m)
+    c.passo()
+    assert m.robos['robot1'].fase == L.RETORNANDO and m.robos['robot2'].fase == L.RETORNANDO
+    c.comando('robot1, pare')
+    assert m.robos['robot1'].fase == L.PARADO and ex['robot1'].ordens[-1] == 'cancelar'
+    c.passo()
+    c.passo()
+    assert m.robos['robot1'].fase == L.PARADO                 # não volta sozinho
+    assert m.robos['robot2'].fase == L.RETORNANDO             # o outro segue voltando
+
+
+def test_parem_todos_na_volta_e_voltem_depois():
+    m, c, ex, _, respostas = montar()
+    concluir(m)
+    c.passo()
+    c.comando('parem todos')
+    c.passo()
+    assert all(r.fase == L.PARADO for r in m.robos.values())
+    c.comando('voltem para as docas')
+    assert all(r.fase == L.RETORNANDO and not r.retido for r in m.robos.values())
+
+
+def test_ordem_na_volta_vai_ao_destino_e_espera_la():
+    m, c, ex, _, respostas = montar()
+    concluir(m)
+    c.passo()
+    r = m.robos['robot1']
+    c.comando('robot1, vá até x=6 y=0')
+    assert r.fase == L.EM_ORDEM and (r.tarefa.x, r.tarefa.y) == (6.0, 0.0) and r.suspenso is None
+    c.passo()
+    assert r.fase == L.EM_ORDEM                               # "todos concluídos" não o leva embora
+    r.pose = (6.0, 0.0, 0.0)
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    c.passo()
+    assert r.fase == L.PARADO and 'aguarda nova ordem' in respostas[-1]
+    c.comando('robot1, volte para a doca')
+    assert r.fase == L.RETORNANDO
+
+
+def test_ordem_nova_troca_o_destino_no_caminho():
+    m, c, ex, _, _ = montar()
+    r = buscando(m, c)
+    c.comando('robot1, vá até x=6 y=0')
+    c.comando('robot1, vá até o ponto_leste')
+    assert r.fase == L.EM_ORDEM and (r.tarefa.x, r.tarefa.y) == (10.0, 0.0)
+    assert r.suspenso == {'area': 'A1', 'fila': ['A2'], 'foco': 'forte'}
+
+
+def test_interpreta_objeto_como_destino():
+    catalogo = {'garrafa': 'garrafa amarela', 'mochila': 'mochila azul'}
+    assert interpretar('robot1, vá até a mochila', ROBOS, LUGARES, catalogo) == \
+        Ordem('ir', ('robot1',), ('objeto', 'mochila'))
+    assert interpretar('robot2, volte até a garrafa amarela', ROBOS, LUGARES, catalogo) is None   # sem verbo de ir
+    assert interpretar('robot2, vá até o ponto_leste', ROBOS, LUGARES, catalogo).destino == ('lugar', 'ponto_leste')
+
+
+def test_volta_ao_objeto_encontrado_para_perto_dele():
+    m, c, ex, _, respostas = montar()
+    r = buscando(m, c)
+    c.comando('robot1, vá até a garrafa')
+    assert r.fase == L.BUSCANDO and 'ainda não foi encontrado' in respostas[-1]
+    concluir(m, x=4.0, y=0.0)
+    c.passo()
+    c.comando('robot1, vá até a garrafa')
+    assert r.fase == L.EM_ORDEM and r.retido and 'robot1 vai para garrafa' in respostas[-1]
+    distancia = ((r.tarefa.x - 4.0) ** 2 + (r.tarefa.y - 0.0) ** 2) ** 0.5
+    assert 0.5 <= distancia <= 1.7                            # perto, mas não em cima do objeto
+
+
+def test_volta_ao_objeto_so_avistado():
+    m, c, ex, _, respostas = montar()
+    r = buscando(m, c)
+    m.avistamentos['caneca'] = {'robo': 'robot2', 'x': 2.0, 'y': 6.0, 't': 0.0, 'lugar': None}
+    c.comando('robot1, vá até a caneca')
+    assert r.fase == L.EM_ORDEM and 'robot1 vai para caneca' in respostas[-1]
+
+
+def test_llm_nao_mexe_em_robo_parado_pelo_operador():
+    m, c, ex, _, _ = montar()
+    buscando(m, c)
+    c.comando('robot1, pare')
+    assert 'cumprindo ordem' in O.validar(m, O.Acao('buscar', 'robot1', area='A2'), 0.0)
+    concluir(m)
+    c._executar(O.Acao('voltar', 'todos'), 0.0)
+    assert m.robos['robot1'].fase == L.PARADO and eventos(m, 'acao_recusada')
+
+
+def test_llm_nao_para_quem_volta_a_doca_por_ordem_do_operador():
+    m, c, ex, _, _ = montar()
+    buscando(m, c)
+    c.comando('robot1, volte para a doca')
+    assert m.robos['robot1'].fase == L.RETORNANDO
+    c._executar(O.Acao('parar', 'todos'), 0.0)
+    assert m.robos['robot1'].fase == L.RETORNANDO
+    assert 'por ordem do operador' in O.validar(m, O.Acao('buscar', 'robot1', area='A2'), 0.0)
+
+
+def test_sem_pontos_o_robo_espera_em_vez_de_voltar():
+    m, c, ex, _, respostas = montar()
+    for p in m.pontos:
+        p.visitado = True
+    c.passo()
+    assert m.robos['robot1'].fase == L.PARADO and 'aguardando ordem' in respostas[-1]

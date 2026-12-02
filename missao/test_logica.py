@@ -36,18 +36,13 @@ def test_cada_robo_recebe_ponto_diferente_e_proximo():
     assert t2.ponto not in (t1.ponto, t3.ponto)
 
 
-def test_nao_atribui_ponto_que_nao_cabe_no_prazo():
+def test_sem_prazo_o_ponto_longe_ainda_e_atribuido():
+    # Decisão de 02/12: o prazo não barra tarefa nem manda voltar. Ida de 10 m e volta de 10,6 m a
+    # 0,2 m/s passam de 120 s, e o ponto é atribuído mesmo assim.
     m = missao(limite=120)
-    # Ida de 10 m e volta de 10,6 m a 0,2 m/s não cabem em 120 s.
     m.pontos = [L.Ponto(0, 'A1', 10.0, 0.0, 0.0)]
-    assert m.proxima_busca('robot1', 0) is None
-
-
-def test_precisa_voltar_quando_o_retorno_encosta_no_prazo():
-    m = missao(limite=600)
-    m.robos['robot1'].pose = (8.6, 0.0, 0.0)   # 9,2 m da aproximação: 46 s + 20 s de acoplar
-    assert not m.precisa_voltar('robot1', 400)
-    assert m.precisa_voltar('robot1', 510)
+    assert m.proxima_busca('robot1', 0) is not None
+    assert m.proxima_busca('robot2', 500) is not None or m.pontos[0].reservado      # depois do prazo
 
 
 def test_confirmacao_exige_outro_robo_e_tolerancia():

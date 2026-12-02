@@ -8,7 +8,8 @@ Branch `feat_visao_objetos`. Design e modos em [visao.md](../../sistema/visao.md
 | T1 | Bancada: quadros de cada objeto a 1, 1,5 e 2 m, com a verdade no nome | aprovado |
 | T2 | Medir `yoloe` e `yoloe_hsv` sobre os quadros | **reprovado**: o YOLOE quase não reconhece os modelos do Fuel |
 | T3 | Busca: modelo × entrada × frases; troca da mochila | concluído: `11s`, 640 px e frases longas servem a caixa, cone e extintor; nenhuma mochila é reconhecida |
-| T4 | Rodadas completas: `yoloe_hsv` (2 sementes), `yoloe`, `hsv` | em andamento |
+| T4 | Rodadas completas | R1, R1b (`yoloe_hsv`) e R2 (`hsv`) feitas; `yoloe` e semente 23 adiadas a pedido do usuário |
+| T5 | Ordens do operador pelo `falar.sh` (4 requisitos) | **aprovado** na simulação |
 
 Critérios:
 - Fase 0 (T1–T3):
@@ -344,3 +345,83 @@ Referência: na rodada com HSV das 18:47, as decisões levavam ~30 s (mediana).
 - aumentar o limite de 60 s.
 
 Nenhum foi testado.
+
+### Rodada 2: `hsv` nas primitivas, semente 11 (regressão; `logs/missao-20261202-210427.jsonl`)
+
+Comando: `./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja' --detector hsv --semente 11`.
+- A rodada trocou sozinha os objetos do Fuel pelas primitivas no Gazebo (10 criados).
+- A taxa agora é 2 quadros/s, herdada do `maze.yaml`; as rodadas HSV anteriores usavam 3.
+
+**Fim:** `FIM valido=True`, mas **3 de 4**: caixa, mochila e cone concluídos, a garrafa não. Os 3 robôs acoplaram, em 542 s, com 75% do mapa coberto. Detector: p50 2 ms.
+
+| Alvo | Localizado | Erro do relato | Concluído |
+| --- | --- | --- | --- |
+| cone | 23 s, robot2 | 0,11 m | 64 s |
+| caixa | 67 s, robot3 | 0,16 m | 116 s |
+| mochila | 176 s, robot3 | 0,27 m | 243 s |
+| garrafa | 360 s, robot1 | **3,65 m**: era a caixa amarela (distrator) | não |
+
+**Por que a garrafa não foi concluída** (o motivo não é a visão):
+1. 360 s: o robot1 relata a garrafa sobre a caixa amarela. Vista de lado, a caixa passou no filtro de forma.
+2. ~18 s depois, **o próprio robot1 vê a garrafa real**: 10 detecções em (−6,28; −1,77), contra a real (−6,30; −1,73). **O coordenador as descarta**, porque a garrafa já estava `localizado` com o relato falso.
+3. 431 s: dois robôs não veem nada no ponto falso, e o relato é retirado. A garrafa volta a `nao_encontrado`, mas ninguém passa por ela de novo até o fim.
+
+**Lacuna da lógica, anterior a esta branch:** com um objeto em `localizado`, uma observação nova, longe do relato pendente (acima da tolerância), deveria virar um relato alternativo em vez de ser descartada. Ela custou um alvo nesta rodada. Na rodada 1b, o hidrante passou pelo mesmo ciclo (relato falso e retirado), mas foi reencontrado depois.
+
+**Regressão do HSV:** o detector continua funcionando (34, 36 e 20 detecções corretas da caixa, do cone e da mochila; 10 da garrafa real). O falso positivo da caixa amarela vista de lado já era conhecido (o filtro de forma depende do ângulo). A mudança do vermelho para V ≥ 25 não gerou falsos positivos vermelhos: 1 detecção de "caixa" perto da caixa vermelha distratora, sem relato.
+
+### Correção sobre a LLM
+
+Na seção "Uso da LLM" acima, atribuí a lentidão da LLM sobretudo ao YOLOE. **A comparação com as rodadas HSV mostra que os timeouts já existiam sem ele:**
+
+| Rodada | Detector | Decisões (mediana) | Timeouts (> 60 s) | Onde |
+| --- | --- | --- | --- | --- |
+| HSV das 18:47 (antes desta branch) | cor, ~2 ms | 33 s | **10** | 158–369 s |
+| R1 `yoloe_hsv`, 16 threads | YOLOE | 47 s | 9 | 23, 46 e 223–355 s |
+| R1b `yoloe_hsv`, 4 threads | YOLOE | 37 s | 4 | 226–338 s |
+| R2 `hsv` | cor, ~2 ms | 42 s | 7 | 225–382 s |
+
+- **Os timeouts são anteriores ao YOLOE** e aparecem sempre no meio da missão, quando há mais eventos e o estado enviado à LLM cresce.
+- **O YOLOE parece alongar as decisões** (33 s para 37–47 s), e o limite de 4 threads parece ajudar. Mas com uma rodada por configuração, a variação entre rodadas (37 s contra 42 s, ambas sem o YOLOE pesando) não permite separar os efeitos.
+- **A causa principal fica em aberto:** é preciso medir o tamanho do texto de cada consulta e o tempo do `llama-server` por token. Os próximos passos da LLM (enxugar o estado enviado, aumentar o limite) valem com ou sem o YOLOE.
+
+## T5. Ordens do operador pelo `falar.sh`
+
+**Pedido do usuário (02/12):** o `falar.sh` é a ordem mais importante. Requisitos:
+1. com todos os objetos achados e os robôs voltando à doca, o operador manda algum ou todos não irem, e eles não vão;
+2. "pare" para um robô ou todos;
+3. indo para um ponto, uma ordem para outro troca o destino;
+4. **voltar a um objeto já encontrado** pela ordem ("vá até a mochila").
+
+**Decisão do usuário:** a volta à doca vem **só** de ordem do operador ou de todos os objetos concluídos. O prazo não manda mais voltar nem barra tarefa, e fica só no registro (`fim valido`).
+
+**Mudança** (commit `26b5392`, depois a proteção da volta mandada pelo operador):
+- ordens e "pare" aceitos durante a volta;
+- robô **retido** pelo operador fica fora do "todos concluídos → voltar" e das ações `voltar`/`parar` da LLM;
+- destino "objeto encontrado ou avistado": o robô vai a um ponto de onde o vê (`pose_para_ver`);
+- sem pontos por visitar, o robô para e espera em vez de voltar.
+
+141 testes passam.
+
+**Demonstração** (`yoloe_hsv`, semente 11, `logs/missao-20261202-213109.jsonl` e `logs/missao-rodada-20261202-213109.log`):
+
+| Tempo | Comando (`falar.sh`) | Requisito | Resultado |
+| --- | --- | --- | --- |
+| 27 s | `robot1, vá até x=-1.5 y=-8.0` | 3 | aceito; `em_ordem` |
+| 31 s | `robot1, vá até o ponto_leste` (ainda no caminho) | 3 | **trocou de destino na hora**; chegou aos 65 s e voltou à busca (havia objetos pendentes) |
+| 63 s | `robot2, vá até o cone` (cone concluído aos 61 s) | 4 | foi a (−2,34; −0,71), **a 1,42 m do cone**, sem ir em cima dele. A câmera dele detectou o cone de 1,7 m até 1,06 m na aproximação ([RViz](evidencias/t5-robot2-no-cone-rviz.png)) |
+| 544 s | (todos os 4 concluídos: os 3 robôs passam a `retornando`) | | |
+| 547 s | `robot3, pare` | 1 e 2 | de `retornando` para **`parado`** em (9,0; −6,6) |
+| 547 s | `robot1, vá até o cone` | 1 e 4 | de `retornando` para `em_ordem`. Chegou aos 573 s a 0,9 m do cone e **ficou `parado`, aguardando nova ordem** |
+| 547–627 s | | 1 | o robot2 acoplou (601 s). O robot1 e o robot3 **ficaram fora da doca por 80 s, passando dos 600 s do prazo antigo**. A LLM tentou `parar(robot3, robot1)` e `parar(todos)`, e as 4 ações foram **recusadas** ("retido pelo operador") |
+| 627 s | `voltem para as docas` | | os dois voltaram; acoplados aos 667 e 723 s |
+
+**Fim:** `FIM valido=False`, com os 4 concluídos e os 3 acoplados, em 723 s. O `valido=False` é esperado: o registro ainda compara com o limite de 600 s, que o operador ultrapassou de propósito.
+
+**Problema achado e corrigido durante a demonstração:**
+- **O que aconteceu:** aos 698 s, um `parar(todos)` da LLM parou o robot3 **no meio da volta que o operador tinha mandado**. A ordem "voltem para as docas" soltava a retenção, e o `parar` passava. A regra "todos concluídos" mandou o robot3 de volta no mesmo ciclo, então o efeito foi só um cancelamento e uma meta reenviada.
+- **O risco:** com objetos pendentes, o robô ficaria parado.
+- **Correção:** a LLM também não aplica `voltar`/`parar` a quem volta por ordem do operador (`doca_por_operador`). Há um teste novo (`test_llm_nao_para_quem_volta_a_doca_por_ordem_do_operador`).
+- **Não verificado na simulação:** a correção entrou depois desta rodada; está coberta só pelo teste.
+
+**Outra observação:** sem volta por prazo, a busca continuou depois do tempo antigo, e o extintor só foi localizado aos 469 s e concluído aos 544 s.
