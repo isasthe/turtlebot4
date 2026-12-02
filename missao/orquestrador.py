@@ -51,7 +51,8 @@ Como decidir bem:
   deve mudar, e diga o motivo.
 - No início, planeje os três robôs. Depois, replaneje só quem precisa: robô sem rota, rota que não
   cabe mais no prazo, ou mudança por achado ou comando.
-- Para confirmar, use "confirmacao_sugerida" (o robô disponível mais próximo que não localizou).
+- Para confirmar, escolha um robô de "pode_confirmar" do objeto (o primeiro é o mais próximo);
+  quem localizou nunca confirma o próprio achado.
 - Não mude a tarefa de um robô que está confirmando, a menos que o operador mande.
 - Ordem do operador tem prioridade: obedeça. Robô com "ordem_do_operador" (um lugar ou "doca")
   está cumprindo ordem: não lhe dê ações. Motivo "já executado por ordem do operador" significa
@@ -123,8 +124,10 @@ def esquema(m, areas, motivos=(), agora=None):
         }}
 
 
-def confirmacoes_sugeridas(m, agora):
-    sugestoes = {}
+def quem_pode_confirmar(m, agora):
+    """objeto localizado -> robôs que podem confirmá-lo agora (não o que localizou, disponível e
+    cabendo no prazo), do mais perto ao mais longe."""
+    opcoes_por_objeto = {}
     for o in m.objetos.values():
         if o.estado != L.LOCALIZADO:
             continue
@@ -136,8 +139,12 @@ def confirmacoes_sugeridas(m, agora):
             if m.cabe(r.nome, (x, y), agora):
                 opcoes.append((m.estimar(r.pose, (x, y)), r.nome))
         if opcoes:
-            sugestoes[o.id] = min(opcoes)[1]
-    return sugestoes
+            opcoes_por_objeto[o.id] = [nome for _, nome in sorted(opcoes)]
+    return opcoes_por_objeto
+
+
+def confirmacoes_sugeridas(m, agora):
+    return {o: robos[0] for o, robos in quem_pode_confirmar(m, agora).items()}
 
 
 PARTICIPAM = (L.NA_DOCA, L.SAINDO, L.LIVRE, L.BUSCANDO, L.AGUARDANDO, L.PARADO, L.CONFIRMANDO,
@@ -263,6 +270,13 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
         if r.tarefa and r.tarefa.tipo == 'CONFIRMAR':
             item['confirmando'] = r.tarefa.objeto
         item['s_para_doca'] = round(m.custo_retorno(r.nome))
+        if m.inicio is not None and r.fase in (L.LIVRE, L.BUSCANDO, L.AGUARDANDO, L.PARADO):
+            # Perto do fim, nem toda área cabe no prazo: a LLM errava mandando a uma que não cabe.
+            com_pontos = [a for a in descricoes if m.restantes(a)]
+            cabem = [a for a in com_pontos if m.cabe(r.nome, min(
+                ((q.x, q.y) for q in m.restantes(a)), key=lambda xy: hypot(xy[0] - r.pose[0], xy[1] - r.pose[1])), agora)]
+            if len(cabem) < len(com_pontos):
+                item['areas_que_cabem'] = cabem
         robos[r.nome] = item
     fixo_areas, sem_visita = {}, {}
     for nome, desc in descricoes.items():
@@ -270,7 +284,7 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
         if total:
             fixo_areas[nome] = {'descricao': desc, 'pontos': total}
             sem_visita[nome] = len(m.restantes(nome))
-    objetos = {}
+    objetos, podem = {}, quem_pode_confirmar(m, agora)
     for o in m.objetos.values():
         item = {'estado': o.estado}
         if o.relato:
@@ -280,6 +294,8 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
             item['confirmador'] = o.verificador
         if o.falharam:
             item['nao_conseguiram_confirmar'] = sorted(o.falharam)
+        if o.id in podem:
+            item['pode_confirmar'] = podem[o.id]     # a LLM errava pedindo ao próprio localizador
         objetos[o.id] = item
     plano, resumo = planejar_rotas(m, agora, list(descricoes))
     estado = {
@@ -288,9 +304,6 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
         'robos': robos, 'areas_sem_visita': sem_visita, 'objetos': objetos,
         'plano_sugerido': plano, 'resumo_do_plano': resumo,
     }
-    sugestao = confirmacoes_sugeridas(m, agora)
-    if sugestao:
-        estado['confirmacao_sugerida'] = sugestao
     if m.avistamentos:
         estado['avistados_fora_do_pedido'] = {
             o: {'pos': [round(a['x'], 1), round(a['y'], 1)], 'lugar': a['lugar'], 'robo': a['robo']}

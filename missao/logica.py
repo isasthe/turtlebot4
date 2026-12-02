@@ -128,6 +128,7 @@ class Missao:
     avistamentos: dict = field(default_factory=dict) # id fora do pedido -> {robo, x, y, t, lugar}
     doca_por_operador: set = field(default_factory=set)  # robôs que o operador mandou à doca
     docas_vizinhas: float = 3.0   # m: docas mais próximas que isso acoplam uma de cada vez
+    docas_coladas: float = 1.0    # m: docas mais próximas que isso também desacoplam uma de cada vez
 
     # ---------- construção ----------
 
@@ -146,7 +147,8 @@ class Missao:
                    float(cfg.confirmacao['tolerancia']), float(cfg.percepcao['alcance']),
                    visibilidade=visibilidade, lugares=dict(getattr(cfg, 'lugares', None) or {}),
                    catalogo=dict(cfg.catalogo),
-                   docas_vizinhas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_vizinhas', 3.0)))
+                   docas_vizinhas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_vizinhas', 3.0)),
+                   docas_coladas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_coladas', 1.0)))
 
     def registrar(self, agora, tipo, **dados):
         inicio = agora if self.inicio is None else self.inicio

@@ -62,6 +62,7 @@ class Ciclo:
         self.m.voltando = self.voltar_ordenado   # o otimizador não sugere busca a esses robôs
         self.espera = {}
         self.na_fila = {}             # robo -> instante a partir do qual pode acoplar
+        self.fila_saida = []          # docas coladas: robôs que esperam a vez de desacoplar
         self.consulta = None
         self.resposta_llm = None
         self.latencia_llm = 0.0
@@ -553,7 +554,11 @@ class Ciclo:
         for acao in acoes:
             recusa = O.validar(self.m, acao, agora)
             if recusa:
-                self.evento('acao_recusada', acao=acao.tipo, robo=acao.robo, motivo=recusa)
+                # Decisão que envelheceu durante a consulta (objeto concluído, área esgotada) não é
+                # erro da LLM: registra à parte, para medir só os erros de verdade.
+                obsoleta = recusa.endswith(L.CONCLUIDO) or 'sem pontos por visitar' in recusa
+                self.evento('acao_obsoleta' if obsoleta else 'acao_recusada', acao=acao.tipo, robo=acao.robo,
+                            motivo=recusa)
                 continue
             self._executar(acao, agora)
         prefixo = 'comando do operador: '
@@ -595,7 +600,9 @@ class Ciclo:
         r = self.m.robos[nome]
         if not rota:
             return
-        if r.fase in (L.ACOPLADO, L.NA_DOCA):
+        if nome in self.fila_saida:
+            r.area, r.fila = rota[0], rota[1:]       # desacopla na sua vez (_desacoplar_em_fila)
+        elif r.fase in (L.ACOPLADO, L.NA_DOCA):
             r.area, r.fila = rota[0], rota[1:]
             r.tentativas_acoplar = 0
             self.exec[nome].desacoplar()
@@ -679,9 +686,19 @@ class Ciclo:
         self.m.pedido = self.pedido          # a LLM vê o pedido original, com eventuais pistas
         self.evento('inicio', pedido=self.pedido, alvos=list(self.m.objetos),
                     limite=self.m.tempo['limite'], estrategia=self.m.estrategia)
+        saindo = []
         for nome, ex in self.exec.items():
+            # Docas coladas (laboratório, ~0,5 m): um robô desacopla por vez, para não se tocarem.
+            if any(hypot(*(a - b for a, b in zip(self.m.robos[nome].doca[:2], self.m.robos[o].doca[:2])))
+                   < self.m.docas_coladas
+                   for o in saindo + self.fila_saida):     # em cadeia: colada a quem sai ou espera
+                self.fila_saida.append(nome)
+                continue
             ex.desacoplar()
             self.fase(nome, L.SAINDO)
+            saindo.append(nome)
+        if self.fila_saida:
+            self.evento('fila_saida', robos=list(self.fila_saida))
         if self.por_llm:
             # A primeira decisão sai enquanto os robôs desacoplam.
             self.avisar('início da missão: distribua os três robôs pelas áreas')
@@ -759,7 +776,9 @@ class Ciclo:
                 if ok:
                     r.tarefa = None
                     longe = hypot(r.pose[0] - r.doca[0], r.pose[1] - r.doca[1])
-                    if longe > DOCA_TROCADA:      # docas próximas: pode ter entrado na de outro robô
+                    vizinha = min((hypot(r.doca[0] - o.doca[0], r.doca[1] - o.doca[1]) for o in self.m.robos.values()
+                                   if o.nome != nome), default=1e9)
+                    if longe > min(DOCA_TROCADA, 0.4 * vizinha):   # entrou na doca de outro robô?
                         self.evento('doca_trocada', robo=nome, distancia=round(longe, 2))
                     self.fase(nome, L.ACOPLADO, restante=round(self.m.restante(agora), 1))
                 else:
@@ -801,6 +820,26 @@ class Ciclo:
         self.exec[nome].navegar(t.x, t.y, t.yaw)
         return True
 
+    def _desacoplar_em_fila(self):
+        """Docas coladas: o próximo da fila desacopla quando nenhum vizinho está saindo e ninguém
+        em movimento está a menos de 1 m da sua doca."""
+        if not self.fila_saida:
+            return
+        nome = self.fila_saida[0]
+        r = self.m.robos[nome]
+        if nome in self.m.doca_por_operador:         # mandado à doca antes de sair: fica
+            self.fila_saida.pop(0)
+            self.fase(nome, L.ACOPLADO, motivo='ordem do operador antes de sair')
+            return
+        for o in self.m.robos.values():
+            if o.nome == nome or o.fase in (L.NA_DOCA, L.ACOPLADO):
+                continue
+            if o.fase == L.SAINDO or hypot(o.pose[0] - r.doca[0], o.pose[1] - r.doca[1]) < 1.0:
+                return
+        self.fila_saida.pop(0)
+        self.exec[nome].desacoplar()
+        self.fase(nome, L.SAINDO, motivo='vez de desacoplar')
+
     def _acoplar_em_fila(self, agora):
         """Inicia o Dock de quem chegou, um por vez entre docas vizinhas."""
         for nome, chegada in sorted(self.na_fila.items(), key=lambda i: i[1]):
@@ -835,6 +874,7 @@ class Ciclo:
         else:
             self.aplicar_llm()
         self._resultados(agora)
+        self._desacoplar_em_fila()
         self._acoplar_em_fila(agora)
         todos_concluidos = not self.m.pendentes()
 

@@ -195,3 +195,49 @@ def test_busca_dada_como_cumprida_longe_do_ponto_e_reenviada_sem_marcar_visitado
     c.passo()
     assert r.fase == L.BUSCANDO and not m.pontos[ponto].visitado
     assert 'chegada_falsa' in [e['evento'] for e in m.eventos]
+
+
+# ---------- docas coladas (laboratório: ~0,5 m) ----------
+
+def montar_na_doca(docas):
+    cfg = SimpleNamespace(
+        robos=[Robo(f'robot{i + 1}', d, 0.6) for i, d in enumerate(docas)],
+        tempo={'limite': 600, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20},
+        confirmacao={'tolerancia': 0.5}, percepcao={'alcance': 2.0},
+        catalogo={'garrafa': 'garrafa amarela'})
+    m = L.Missao.criar(cfg, {'A1': [(5.0, 5.0, 0.0)]}, ['garrafa'])
+    relogio = {'t': 0.0}
+    ex = {nome: Falso() for nome in m.robos}
+    c = Ciclo(m, ex, lambda: relogio['t'], imprimir=False)
+    for r in m.robos.values():
+        r.fase, r.pose = L.NA_DOCA, r.doca
+    return m, c, ex, relogio
+
+
+def test_docas_coladas_desacoplam_uma_por_vez():
+    m, c, ex, relogio = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 1.0, 0.0)])
+    c.iniciar()
+    assert [r.fase for r in m.robos.values()] == [L.SAINDO, L.NA_DOCA, L.NA_DOCA]
+    ex['robot1'].resultado = (1, 'desacoplar', True, 4)
+    m.robos['robot1'].pose = (0.4, 0.0, 180.0)       # recuou e girou, ainda perto das docas
+    c.passo()
+    assert m.robos['robot2'].fase == L.NA_DOCA        # espera o robot1 se afastar 1 m
+    m.robos['robot1'].pose = (2.0, 0.0, 0.0)
+    c.passo()
+    assert m.robos['robot2'].fase == L.SAINDO and m.robos['robot3'].fase == L.NA_DOCA
+
+
+def test_docas_afastadas_desacoplam_juntas():
+    m, c, ex, relogio = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 2.5, 0.0)])
+    c.iniciar()
+    assert all(r.fase == L.SAINDO for r in m.robos.values())
+
+
+def test_doca_trocada_com_docas_a_meio_metro():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    m.robos['robot1'].pose = (0.0, 0.45, 0.0)       # acoplou na doca do robot2
+    ex['robot1'].resultado = (2, 'acoplar', True, 4)
+    c.passo()
+    assert any(e['evento'] == 'doca_trocada' and e['robo'] == 'robot1' for e in m.eventos)

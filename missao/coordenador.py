@@ -246,6 +246,12 @@ class Ros:
               max(ys) + 1.5, 0.5,
               f'Restante {max(0, resumo["restante"]):.0f} s | concluidos {concluidos}/{len(m.objetos)}'
               f' | cobertura {resumo["cobertura"] * 100:.0f}%')
+        # Requisito 8 (supervisão numa só visão): a última decisão da LLM, abaixo do placar.
+        decisao = next((e for e in reversed(m.eventos) if e['evento'] == 'decisao_llm'), None)
+        if decisao:
+            marca(41, Marker.TEXT_VIEW_FACING, 0.4, (0.7, 0.9, 1.0), (min(xs) + max(xs)) / 2,
+                  max(ys) + 0.8, 0.5,
+                  f'LLM ({decisao["t"]:.0f} s, {decisao["segundos"]:.0f} s): ' + ', '.join(decisao['acoes'])[:90])
         self.marcadores.publish(marcas)
 
 

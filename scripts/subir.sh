@@ -36,11 +36,20 @@ if ((llm)) && ! docker ps --format '{{.Names}}' | grep -qx isac-llm; then
   ISAC_DESTACADO=1 ./scripts/llm.sh >/dev/null
 fi
 
+# Docas: lidas de missao/config/maze.yaml (linhas "- {nome: robotN, doca: [x, y, yaw]}"), para o
+# Gazebo e o coordenador não divergirem. Para ensaiar outro arranjo, mude só o YAML.
+docas=''
+for n in 1 2 3; do
+  linha=$(grep -E "nome: robot$n, doca: \[" missao/config/maze.yaml) || { echo "robot$n sem doca no maze.yaml" >&2; exit 1; }
+  read -r x y yaw < <(sed -E 's/.*doca: \[ *([-0-9.]+) *, *([-0-9.]+) *, *([-0-9.]+).*/\1 \2 \3/' <<<"$linha")
+  docas+=" x$n:=$x y$n:=$y yaw$n:=$(awk -v g="$yaw" 'BEGIN {printf "%.4f", g * 3.14159265 / 180}')"   # YAML em graus
+done
+
 marca=$(date +%Y%m%d-%H%M%S)
 log=logs/sim-$marca.log
 echo "[2/3] Gazebo e frota (janela do Gazebo: $gui${passo:+, passo $passo s}${lidar:+, lidar $lidar Hz}${create3:+, Create 3 $create3 Hz}, câmeras: $cameras${camera_hz:+ a $camera_hz Hz}). Log: $log"
 ISAC_LIDAR_HZ=$lidar ISAC_CREATE3_HZ=$create3 ISAC_CAMERA_HZ=$camera_hz ISAC_DESTACADO=1 ./scripts/sim.sh bash -c "ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 \
-  model:=lite cameras:=$cameras rviz_config:=$rviz_config x2:=-2.5 y2:=0.0 x3:=2.0 y3:=-1.5 gazebo_gui:=$gui \
+  model:=lite cameras:=$cameras rviz_config:=$rviz_config $docas gazebo_gui:=$gui \
   ${passo:+passo_fisica:=$passo} > /work/$log 2>&1" >/dev/null
 
 echo '[3/3] Esperando os três robôs (AMCL e rodas ativos)...'

@@ -31,7 +31,10 @@ confirmacao:
   tolerancia: 0.5        # m entre a posição relatada e a confirmada
 
 percepcao:
-  alcance: 2.0           # m em que a câmera reconhece um alvo
+  # Alcance único: planejador, avaliador, percepção simulada e câmera (que descarta além dele).
+  # 2 m: um objeto de 30 cm ocupa ~35 px de altura na imagem de 320x240 da OAK-D, o mínimo
+  # razoável para um detector de vocabulário aberto conferir classe e cor. Medir no robô real.
+  alcance: 2.0
   campo_visao: 70        # graus, centrado na frente do robô
   # Tópicos da câmera simulada (ponte do Gazebo, com subir.sh --visao). A profundidade é 32FC1 em metros.
   topicos:

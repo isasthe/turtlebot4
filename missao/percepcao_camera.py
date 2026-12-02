@@ -145,11 +145,14 @@ def main():
     minima = args.confianca_minima if args.confianca_minima is not None \
         else float(cfg.percepcao.get('confianca_minima', 0.5))
     intervalo = 1.0 / float(cfg.percepcao.get('taxa_hz', 3.0))
+    # O mesmo alcance do planejador e da percepção simulada: além dele a detecção só vai para o
+    # registro. No Gazebo um cilindro liso aparece a 5 m; no robô real, com 320x240, não.
+    alcance = float(cfg.percepcao.get('alcance', 2.0))
     detector = DETECTORES[args.detector](cfg.catalogo, **cfg.percepcao.get('deteccao', {}))
     logs = Path(__file__).resolve().parent.parent / 'logs'
     logs.mkdir(exist_ok=True)
     registro = (logs / f'percepcao-{datetime.now():%Y%m%d-%H%M%S}.jsonl').open('w', encoding='utf-8')
-    print(f'Registro: {registro.name} | detector {args.detector} | confiança mínima {minima} '
+    print(f'Registro: {registro.name} | detector {args.detector} | alcance {alcance:g} m | confiança mínima {minima} '
           f'| {1 / intervalo:g} quadros/s por robô', flush=True)
 
     rclpy.init(args=['--ros-args', *[a for a in ros_args if a != '--ros-args']])
@@ -197,9 +200,12 @@ def main():
                         linha['profundidade_m'] = round(linha['profundidade_m'], 3)
                         if isfinite(x) and isfinite(y):
                             linha['x'], linha['y'] = round(x, 3), round(y, 3)
-                            linha['publicada'] = d.confianca >= minima
-                            if not linha['publicada']:
+                            if linha['profundidade_m'] > alcance:
+                                linha['motivo'] = f'além do alcance de {alcance:g} m'
+                            elif d.confianca < minima:
                                 linha['motivo'] = f'confiança abaixo de {minima}'
+                            else:
+                                linha['publicada'] = True
                 if linha['publicada']:
                     pub_obs.publish(String(data=json.dumps(
                         {'robo': robo, 'objeto': d.objeto, 'x': linha['x'], 'y': linha['y'],

@@ -6,14 +6,22 @@
 #   bash missao/rodada_sim.sh --aguardar      (espera o pedido por ./scripts/falar.sh)
 #   bash missao/rodada_sim.sh '…' --visao     (observações pela câmera, detector por cor; a simulação
 #                                              precisa ter subido com ./scripts/subir.sh --visao)
+#   Os alvos são sorteados a cada rodada (semente no log); --semente N repete um sorteio e
+#   --alvos-fixos usa as posições de simulacao.alvos.
 # Opções do coordenador vêm depois do pedido, por exemplo: --estrategia proxima --limite 240 --sem-llm
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 : "${IGN_PARTITION:?Execute no container da simulação (./scripts/sim.sh)}"
-visao=0; resto=()
-for argumento in "$@"; do
-  if [[ $argumento == --visao ]]; then visao=1; else resto+=("$argumento"); fi
+visao=0; semente=$((RANDOM % 1000)); resto=()
+while (($#)); do
+  case $1 in
+    --visao) visao=1 ;;
+    --semente) semente=${2:?Informe a semente}; shift ;;       # mesmas posições dos alvos
+    --alvos-fixos) semente='' ;;                               # posições de simulacao.alvos
+    *) resto+=("$1") ;;
+  esac
+  shift
 done
 set -- ${resto[@]+"${resto[@]}"}
 pedido=${1:?Informe o pedido em português entre aspas, ou --aguardar}
@@ -22,6 +30,7 @@ if [[ $pedido == --aguardar ]]; then inicial=(); else inicial=(--pedido "$pedido
 config=${ISAC_MISSAO_CONFIG:-missao/config/maze.yaml}
 export PYTHONDONTWRITEBYTECODE=1
 marca=$(date +%Y%m%d-%H%M%S)
+sorteio=(--registro "logs/alvos-$marca.json"); [[ -n $semente ]] && sorteio+=(--sortear "$semente")
 
 if ! curl -fsS -m 3 "${ISAC_LLM_URL:-http://127.0.0.1:8080}/health" >/dev/null 2>&1 && [[ " $* " != *' --sem-llm '* ]]; then
   echo 'LLM local fora do ar: rode ./scripts/llm.sh no host ou use --sem-llm.' >&2
@@ -35,17 +44,17 @@ if ((visao)); then
     echo 'Sem imagens das câmeras: suba a simulação com ./scripts/subir.sh --visao.' >&2
     exit 1
   fi
-  python3 missao/percepcao_simulada.py "$config" --gazebo --so-alvos   # só cria os objetos no Gazebo
+  python3 missao/percepcao_simulada.py "$config" --gazebo --so-alvos "${sorteio[@]}"   # só cria os objetos no Gazebo
   python3 missao/percepcao_camera.py "$config" --detector cor --ros-args -p use_sim_time:=true \
     > "logs/missao-percepcao-$marca.log" 2>&1 &
 else
-  python3 missao/percepcao_simulada.py "$config" --gazebo --ros-args -p use_sim_time:=true \
+  python3 missao/percepcao_simulada.py "$config" --gazebo "${sorteio[@]}" --ros-args -p use_sim_time:=true \
     > "logs/missao-percepcao-$marca.log" 2>&1 &
 fi
 percepcao=$!
 trap 'kill "$percepcao" 2>/dev/null || true' EXIT
 sleep 3
-grep -E 'Gazebo:|Registro:' "logs/missao-percepcao-$marca.log" || true
+grep -E 'Gazebo:|Registro:|sorteados' "logs/missao-percepcao-$marca.log" || true
 
 set -o pipefail
 python3 missao/coordenador.py "$config" "${inicial[@]}" "$@" --ros-args -p use_sim_time:=true \

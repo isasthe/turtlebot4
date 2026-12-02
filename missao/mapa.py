@@ -144,6 +144,24 @@ def ponto_invalido(mapa, seguro, acessivel, x, y):
     return None
 
 
+def sortear_objetos(mapa, seguro, docas_xy, ids, aleatorio, longe_das_docas=1.5, entre=1.0):
+    """Posições sorteadas para os objetos da simulação: células alcançáveis das docas, a mais de
+    `longe_das_docas` m de qualquer doca e a mais de `entre` m umas das outras."""
+    celulas = np.argwhere(alcancaveis_das_docas(mapa, seguro, docas_xy))
+    escolhidos = []
+    for _ in range(10000):
+        if len(escolhidos) == len(ids):
+            break
+        linha, coluna = celulas[aleatorio.randrange(len(celulas))]
+        x, y = mapa.para_metros(linha, coluna)
+        if min(hypot(x - d[0], y - d[1]) for d in docas_xy) < longe_das_docas:
+            continue
+        if any(hypot(x - a['x'], y - a['y']) < entre for a in escolhidos):
+            continue
+        escolhidos.append({'id': ids[len(escolhidos)], 'x': round(float(x), 2), 'y': round(float(y), 2)})
+    return escolhidos
+
+
 def pontos_de_observacao(mapa, inicios_xy, espacamento=1.5, raio_robo=0.35, alcance=2.0):
     """Amostra pontos alcançáveis em grade e orienta cada um para a área livre mais aberta.
 

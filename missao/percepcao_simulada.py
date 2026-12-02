@@ -25,12 +25,16 @@ from std_msgs.msg import String
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao.config import carregar_config  # noqa: E402
-from missao.mapa import carregar  # noqa: E402
+from missao.mapa import carregar, folga, sortear_objetos  # noqa: E402
 
 REPETIR = 3.0   # s entre observações do mesmo par robô-alvo
 
 
 def criar_no_gazebo(mundo, alvo):
+    # Rodadas seguidas na mesma simulação sorteiam outras posições: remove o modelo anterior.
+    subprocess.run(['ign', 'service', '-s', f'/world/{mundo}/remove', '--reqtype', 'ignition.msgs.Entity',
+                    '--reptype', 'ignition.msgs.Boolean', '--timeout', '3000',
+                    '--req', f'name: "alvo_{alvo["id"]}" type: MODEL'], capture_output=True, text=True, timeout=10)
     r, g, b = alvo.get('cor', [0.8, 0.8, 0.8])
     sdf = (f"<sdf version='1.6'><model name='alvo_{alvo['id']}'><static>true</static>"
            f"<pose>{alvo['x']} {alvo['y']} 0.15 0 0 0</pose><link name='l'><visual name='v'>"
@@ -53,12 +57,25 @@ def main():
     parser.add_argument('--so-alvos', action='store_true',
                         help='Só cria os objetos no Gazebo e sai (com a percepção por câmera, rodada.sh --visao)')
     parser.add_argument('--mundo', default='maze')
-    parser.add_argument('--semente', type=int, default=7)
+    parser.add_argument('--semente', type=int, default=7, help='Ruído das observações simuladas')
+    parser.add_argument('--sortear', type=int, metavar='SEMENTE',
+                        help='Sorteia as posições dos alvos (mesma semente, mesmas posições); sem a opção, '
+                             'usa as posições fixas de simulacao.alvos')
+    parser.add_argument('--registro', help='Grava aqui as posições usadas (JSON), para conferir o erro depois')
     args, ros_args = parser.parse_known_args()
 
     cfg = carregar_config(args.config)
     mapa = carregar(cfg.mapa)
     alvos = cfg.simulacao['alvos']
+    if args.sortear is not None:
+        seguro = folga(mapa, cfg.geracao['raio_robo'])
+        sorteio = sortear_objetos(mapa, seguro, [r.doca[:2] for r in cfg.robos], [a['id'] for a in alvos],
+                                  random.Random(args.sortear))
+        alvos = [{**a, **s} for a, s in zip(alvos, sorteio)]
+        print(f'Alvos sorteados (semente {args.sortear}): '
+              + ', '.join(f'{a["id"]} ({a["x"]}, {a["y"]})' for a in alvos), flush=True)
+    if args.registro:
+        Path(args.registro).write_text(json.dumps({'semente': args.sortear, 'alvos': alvos}, ensure_ascii=False))
     alcance = float(cfg.percepcao['alcance'])
     meio_campo = float(cfg.percepcao['campo_visao']) / 2
     ruido = float(cfg.simulacao.get('ruido', 0.1))
