@@ -52,10 +52,27 @@ else
     > "logs/missao-percepcao-$marca.log" 2>&1 &
 fi
 percepcao=$!
-trap 'kill "$percepcao" 2>/dev/null || true' EXIT
+# Um vigia por robô: se o coordenador cair, cada um traz o seu robô à doca (missao/vigia.py).
+vigias=()
+for robo in $(python3 -c "import sys; sys.path.insert(0, '.'); from missao.config import carregar_config; print(' '.join(r.nome for r in carregar_config('$config', aceitar_provisorio=True).robos))"); do
+  python3 missao/vigia.py "$config" "$robo" --ros-args -p use_sim_time:=true > "logs/vigia-$robo-$marca.log" 2>&1 &
+  vigias+=($!)
+done
+trap 'kill "$percepcao" "${vigias[@]}" 2>/dev/null || true' EXIT
 sleep 3
 grep -E 'Gazebo:|Registro:|sorteados' "logs/missao-percepcao-$marca.log" || true
 
 set -o pipefail
-python3 missao/coordenador.py "$config" "${inicial[@]}" "$@" --ros-args -p use_sim_time:=true \
-  2>&1 | tee "logs/missao-rodada-$marca.log"
+if python3 missao/coordenador.py "$config" "${inicial[@]}" "$@" --ros-args -p use_sim_time:=true \
+  2>&1 | tee "logs/missao-rodada-$marca.log"; then
+  exit 0
+fi
+# Coordenador caiu: os vigias assumem. Cada um termina ao acoplar o seu robô (até 10 min).
+echo 'Coordenador encerrado com erro: os vigias trazem os robôs às docas.' >&2
+for _ in $(seq 600); do
+  vivos=0; for v in "${vigias[@]}"; do kill -0 "$v" 2>/dev/null && vivos=$((vivos + 1)); done
+  ((vivos == 0)) && break
+  sleep 1
+done
+grep -h 'vigia' logs/vigia-*-"$marca".log
+exit 1

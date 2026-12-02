@@ -23,7 +23,7 @@ from missao.mapa import Distancias, Geodesia, alcancaveis_das_docas, carregar, f
 ESPERA_CONFIRMACAO = 10.0     # s parado no ponto de verificação aguardando a observação
 PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
 PAUSA_ACOPLAR_RECUSADO = 15.0 # s quando a Create 3 recusou o Dock por já haver um em andamento
-APROXIMACAO_MAXIMA = 0.5      # m: o Dock só começa com o robô a até isso da pose de aproximação
+APROXIMACAO_MAXIMA = 0.75     # m: o Dock só começa a até isso da aproximação (o amcl_pose atrasa ~0,25 m)
 TENTATIVAS_ACOPLAR = 3
 ESPERA_ORQUESTRADOR = 20.0    # s sem decisão da LLM antes da regra de reserva
 TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por expirada
@@ -840,7 +840,9 @@ class Ciclo:
         if t is None or r.fase not in (L.BUSCANDO, L.CONFIRMANDO, L.RETORNANDO, L.EM_ORDEM):
             return False
         distancia = hypot(r.pose[0] - t.x, r.pose[1] - t.y)
-        if r.fase == L.RETORNANDO:
+        if r.fase == L.RETORNANDO and t.tipo == 'ESPERA_DOCA':
+            limite = CHEGADA_MAXIMA if ok else float('inf')     # ponto de espera: precisão não importa
+        elif r.fase == L.RETORNANDO:
             limite = APROXIMACAO_MAXIMA if ok else RETORNO_LONGE
         else:
             limite = CHEGADA_MAXIMA if ok else float('inf')
