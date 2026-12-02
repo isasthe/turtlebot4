@@ -53,11 +53,50 @@ Na raiz de Isac, um comando por etapa, no estilo dos scripts de Vidal. A simula�
 
 O `subir.sh` sobe o servidor da LLM, se não estiver no ar, e abre o Gazebo e o RViz. Depois espera o AMCL e o controle de rodas dos três. Se um robô travar na subida com `Aborting bringup`, ele ativa os nós que faltaram e confere de novo. Na primeira vez, a LLM baixa o Qwen3.5-4B (cerca de 2,7 GB).
 
-As docas ficam a pelo menos 2,5 m uma da outra (robot1 em (0, 0), robot2 em (−2,5; 0) e robot3 em (2,0; −1,5)); com 0,96 m entre duas docas, os robôs chegaram a trocar de doca e o `Dock` foi recusado (E5). `missao/config/maze.yaml` e as posições de `subir.sh` precisam coincidir.
+O `subir.sh` lê as docas de `missao/config/maze.yaml` (`robos:`) e cria os robôs nessas poses; para ensaiar outro arranjo, mude só o YAML.
+
+### Docas coladas no laboratório (0,5 m)
+
+No laboratório, as docas ficarão a ~0,5 m uma da outra, ou menos. O que o código já faz para isso:
+- **Saída em fila:** abaixo de `acoplamento.docas_coladas` (1 m), um robô desacopla por vez. O próximo só sai quando o anterior terminou e está a mais de 1 m da sua doca. Isso custa ~15 s por robô no início.
+- **Ponto de saída:** com docas coladas, o robô que desacopla vai primeiro a 1,2 m da doca, pelo lado da aproximação, e só depois para a busca. No primeiro ensaio a 0,5 m (02/12), sem essa regra, o `robot1` seguiu direto para a busca passando rente às docas. As docas são baixas demais para o lidar; com 16 cm de folga entre os robôs, ele bateu e **empurrou o `robot2` para fora da doca**. O desacoplamento seguinte foi recusado com "Robot already undocked". Desacoplamento recusado agora vira `ja_fora_da_doca`, e o robô segue, em vez de entrar em falha.
+- **Chegada em fila:** abaixo de `acoplamento.docas_vizinhas` (3 m), um `Dock` por vez, na ordem de chegada. Isso custa até ~20 s por robô, se chegarem juntos. Com docas coladas, quem volta **espera a vez no ponto de saída** (1,2 m da doca), longe da manobra do vizinho, e só vai à aproximação quando a fila libera.
+- **Prazo com fila:** com docas coladas, a estimativa de volta de cada robô soma um acoplamento (`tempo.acoplar`) por vizinho colado. Na 2ª rodada a 0,5 m (02/12), sem isso, o `robot1` acoplou 22 s depois do prazo esperando a vez.
+- O `Dock` só começa com o robô a até 0,5 m da sua pose de aproximação. Se a Create 3 ficar com um `Dock` preso, ele é cancelado antes da nova tentativa.
+- **`doca_trocada`:** é registrado quando o robô acopla mais perto da doca de outro robô que da própria. Distância absoluta não serve: o AMCL erra ~0,3 m ao longo da doca.
+
+O que só se resolve medindo no laboratório:
+- **Infravermelho cruzado:** o robô pode seguir o feixe da doca vizinha e acoplar nela.
+- **Vizinho acoplado como obstáculo:** a aproximação a 0,6 m da doca deve continuar livre para o Nav2.
+- **Docas invisíveis ao lidar:** o Nav2 pode traçar caminho por cima de uma doca vazia. No mapa do laboratório, marque a fileira de docas como área proibida (célula ocupada no mapa ou filtro de keepout).
+
+Ensaio sugerido, nesta ordem:
+1. `missao/testar_docas.sh` com um robô.
+2. Dois vizinhos, um de cada vez.
+3. Os três numa rodada curta (`--limite 180`).
+
+Se houver troca de doca, nesta ordem:
+1. Afastar a aproximação (0,6 → 0,8 m).
+2. Pôr um anteparo entre as docas, que bloqueie o infravermelho lateral.
+3. Afastar as docas para ~1 m.
+
+Se nada disso bastar, o espaçamento deve ser revisto com o trio.
+
+**Ensaio na simulação (02/12).** O `maze.yaml` passou a ter as docas a 0,5 m, em (0, 0), (0; 0,5) e (0; −0,5), como no laboratório. Alvos sorteados.
+
+| Rodada | Resultado | O que mostrou |
+| --- | --- | --- |
+| b (semente 169) | Interrompida | Sem ponto de saída, o `robot1` bateu no `robot2` e o tirou da doca |
+| c (semente 990) | `FIM valido=False`, 3 de 4 | A saída em fila funcionou (12 s por robô). O `Dock` do `robot2` foi cancelado pela Create 3 e ficou preso ("already running"); o `robot1` esperou a vez e acoplou 22 s depois do prazo. Daí a espera no ponto de saída e a fila no prazo |
+| **d (semente 544)** | **`FIM valido=True`, 4 de 4, 88 s de sobra** | Saída um por vez; volta com espera no ponto de saída; `Dock` um por vez (`robot1` 451,7 s, `robot2` 497,4 s, `robot3` 511,9 s); nenhuma batida nem recusa da Create 3. Logs: `logs/rodada-02-12-d.txt` |
+
+Uma rodada válida não prova robustez: é preciso repetir (no Gazebo e no laboratório) para medir a taxa de sucesso a 0,5 m. Na simulação, uma Create 3 com `Dock` preso só volta reiniciando a simulação.
+
+As docas do `maze` estavam a 2,5 m (robot1 em (0, 0), robot2 em (−2,5; 0) e robot3 em (2,0; −1,5)). A 0,96 m, uma rodada de 01/12 falhou no acoplamento; a causa era o sucesso falso do Nav2, e não o espaçamento (E5).
 
 As taxas `--lidar-hz 10 --create3-hz 10` deixam a simulação perto do tempo real. Elas mudam só a frequência dos sensores simulados: o lidar principal (oficial 62 Hz; o RPLIDAR A1 real gira a 5,5–10 Hz) e os 11 sensores de desnível e infravermelho de cada Create 3 (oficial 62 Hz), que eram o maior custo da simulação. Sem as opções, valem os valores oficiais. Outras opções: `--sem-janela` (Gazebo só com o servidor), `--passo 0.006` (passo da física) e `--sem-llm`.
 
-O `rodada.sh` prepara a frota (pose da doca no AMCL e Nav2 ativo), liga a percepção simulada, que coloca quatro cilindros coloridos no Gazebo, e roda o coordenador. A rodada termina sozinha quando os três acoplam, com a linha `FIM valido=…`. O registro na tela também vai para `logs/missao-rodada-<data>.log`. Opções depois do pedido: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
+O `rodada.sh` prepara a frota (pose da doca no AMCL e Nav2 ativo), liga a percepção simulada e roda o coordenador. A percepção simulada coloca os cilindros coloridos no Gazebo em **posições sorteadas** a cada rodada: células alcançáveis, a mais de 1,5 m das docas e a mais de 1 m entre si. A semente fica no log e em `logs/alvos-<data>.json`; `--semente N` repete um sorteio e `--alvos-fixos` usa as posições de `simulacao.alvos`. A rodada termina sozinha quando os três acoplam, com a linha `FIM valido=…`. O registro na tela também vai para `logs/missao-rodada-<data>.log`. Opções depois do pedido: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
 
 No RViz, a camada **Missão** mostra os pontos não visitados em azul e os visitados em cinza, o destino de cada robô em rosa, e os objetos em amarelo (localizado), laranja (em confirmação) ou verde (concluído). Também mostra a fase de cada robô e o tempo restante.
 
@@ -226,6 +265,8 @@ Teste de docas na mesma configuração (`missao/testar_docas.sh`, 3 ciclos nos t
 | `buscar(robô, área)` | Só uma área |
 | `confirmar(robô, objeto)` | Outro robô vai conferir um objeto localizado |
 | `voltar(robô/todos)`, `parar(robô/todos)` | Retorno e parada decididos pela LLM (prazo apertado, objetos concluídos, comando em frase livre). Doca e parar ditos de forma direta já são cumpridos pelo código |
+
+**Menos erros (02/12, à noite).** Cada objeto localizado traz `pode_confirmar` (robôs aptos, do mais perto ao mais longe), e cada robô traz `areas_que_cabem` quando alguma área deixou de caber no prazo. Ação que envelheceu durante a consulta (objeto já concluído, área esgotada) é registrada como `acao_obsoleta`, separada de `acao_recusada`. No avaliador, os erros reais caíram de 4,4 para 1,5 por cenário (3,75 objetos nos dois casos). Análise em [arquitetura](arquitetura.md#a-llm-coordena-de-fato).
 
 **Contexto enxuto (02/12).** A mensagem tem duas partes: `MISSAO` (pedido, objetos, áreas; muda raramente) e `ESTADO` (o resto, com os motivos no fim), em JSON compacto e sem campos nulos. Como o prompt de sistema e a parte `MISSAO` se repetem, o `llama-server` reaproveita esse prefixo do cache e só processa o estado. Sem comando do operador, o campo `resposta` vem vazio (ninguém o lê). Medido no mesmo estado de missão, Qwen3.5-4B Q4_K_M:
 

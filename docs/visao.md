@@ -46,6 +46,22 @@ Relatório completo, com as rodadas no Gazebo, as medições e o que falta: [BUI
 
 ## Alcance da câmera (revisão de 02/12)
 
-O nó de câmera não tem limite de distância: na rodada 4, as detecções foram de 0,7 a 4,9 m (mediana 2,6 m), e as primeiras de cada objeto vieram de 2,9 a 4,5 m. O planejador, o avaliador e a percepção simulada supõem `percepcao.alcance: 2.0`. O erro cresce com a distância (p90 de 0,20 m até 2 m; 0,43 m entre 3 e 4 m, perto da tolerância de 0,5 m). Cilindros de cor lisa no Gazebo aparecem de longe; objetos reais na OAK-D a 320×240 provavelmente não. **Proposta, ainda não feita:** um só `alcance` para tudo, com descarte acima dele no nó de câmera (3 m para começar), e alvos sorteados por semente. Detalhes em [revisão de 02/12](revisao-02-12.md#2-a-visão-detecta-de-muito-longe).
+Antes, o nó de câmera não tinha limite: na rodada 4 de 01/12, as detecções iam de 0,7 a 4,9 m (mediana 2,6 m), e o erro crescia com a distância (p90 de 0,20 m até 2 m e de 0,43 m entre 3 e 4 m). Os 4 objetos saíam em ~2 min com 11% do mapa visto. Os robôs quase não se deslocavam, e as estratégias deixavam de se distinguir.
+
+**Agora há um alcance único:** `percepcao.alcance` vale para o planejador, o avaliador, a percepção simulada e a câmera. A câmera descarta o que estiver além dele (`motivo: além do alcance` no registro). O valor é **2 m**, pela conta do robô real: um objeto de 30 cm, na imagem de preview da OAK-D (~320×240, ~55° na vertical), ocupa ~69/d pixels de altura. São ~35 px a 2 m, ~23 px a 3 m e ~15 px a 4,5 m. Abaixo de ~30 px, um detector de vocabulário aberto não confere com segurança classe e cor. **Medir no robô real** com o detector escolhido e ajustar o YAML.
 
 A imagem Docker precisa ter sido construída depois de 01/12 (`./scripts/build.sh`) para `--camera-hz` valer; numa imagem antiga a opção é ignorada e as câmeras rodam a 30 Hz.
+
+## Do pedido à detecção (plano)
+
+Hoje o pedido é casado com um **catálogo fechado** (`catalogo` no YAML: id → descrição). O detector por cor procura a primeira cor da descrição. Serve à simulação, não aos objetos reais. No desafio, os objetos virão em linguagem natural e específicos ("a garrafa amarela com tampa preta"). Proposta, sem mudar o contrato `/missao/observacao`:
+
+1. **Pedido → descrição estruturada.** A LLM devolve, para cada objeto, `{id, classe, atributos}`. Por exemplo: `{id: garrafa_amarela, classe: "bottle", atributos: {cor: "amarela", detalhe: "tampa preta"}}`. A classe vai em inglês, porque é como os detectores abertos funcionam melhor. O catálogo do YAML fica como lista de objetos conhecidos e exemplos, e não como limite.
+2. **Detecção por classe:** YOLOE ou YOLO-World com as classes do pedido como vocabulário, num só nó no PC para os três robôs. Para conter CPU e Wi-Fi, vale 2–3 quadros/s por robô.
+3. **Verificação de atributos só no recorte do candidato:**
+   - a cor, por HSV no recorte (rápido; é o que o detector por cor já faz);
+   - os detalhes ("tampa preta", "de papelão"), por pergunta sim/não a um modelo que lê imagens (o Qwen3.5-4B com `ISAC_LLM_VISAO=1`, o mesmo servidor), só quando aparece um candidato.
+4. **Confiança e confirmação:** a confiança combina detector e verificação. A confirmação por outro robô continua sendo a prova; o `retratado` desfaz um falso positivo.
+
+**O que medir antes de escolher:** acerto e falsos positivos com objetos parecidos (mesma classe e outra cor), latência por quadro com três robôs, memória junto da LLM e alcance útil (acima). **Para amanhã não é necessário**; é o trabalho de visão da semana 2.
+

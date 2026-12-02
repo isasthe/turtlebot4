@@ -25,6 +25,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 - [Primeira semana](docs/semana-1.md) reúne os marcos, a divisão no trio e as evidências da entrega.
 - [Balanço de 01/12](docs/balanco-01-12.md) resume a orquestração pela LLM, os resultados, os pontos de revisão e os próximos passos.
 - [Revisão de 02/12](docs/revisao-02-12.md) analisa a visão, as ordens e o acoplamento que entraram depois, com os próximos passos.
+- [Arquitetura](docs/arquitetura.md): diagrama dos agentes, ferramentas e comunicação (entrega 2), comparação com a macroarquitetura de referência e pontos fracos.
 - [Visão na simulação](docs/visao.md) explica o detector por cor, `--visao` e onde ver as imagens e os registros.
 - [Lacunas de escopo na simulação](docs/lacunas-simulacao.md) descreve o que ainda falta planejar e implementar: visão nos robôs simulados e comando de ida a um lugar nomeado.
 - [Análise das fontes](docs/referencias.md) detalha a documentação, os papers e o código externo que orientam as decisões.

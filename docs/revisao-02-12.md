@@ -82,30 +82,28 @@ Isso não dificulta a tarefa de propósito: deixa a simulação fiel ao que o ro
 | --- | --- |
 | 1A, 1B: `Dock` só a até 0,5 m da aproximação; cancelar `Dock` preso; pausa de 15 s após recusa | **Feito** (`abe7543`), com testes. No Gazebo, os três acoplaram; a recusa não se repetiu |
 | 1C: cancelar antes de enviar a meta de volta | Não feito: o `_chegada_falsa` já cobre o efeito |
-| 1D: docas próximas no laboratório | `acoplamento.docas_vizinhas` (3 m em `maze.yaml` e `lab.yaml`): a fila vale também no `maze`. Evento `doca_trocada` se o robô acoplar longe da própria doca. **Medir no laboratório** |
-| 2: alcance da visão | **Pendente** |
-| 3.1: lentidão da LLM | **Melhorada:** contexto em duas partes (prefixo em cache), JSON compacto, resposta vazia sem comando. Por decisão: 8,2 → 4,9 s (GPU) e 31 → 15 s (CPU, 4 threads). No Gazebo, mediana de ~13 s e nenhum tempo esgotado. Avaliador, 8 cenários: 3,62 objetos e 93% de cobertura (antes 3,50 e 87%), mas 6,5 ações recusadas por cenário (antes 3,9) |
+| 1D: docas próximas no laboratório (~0,5 m) | Fila de chegada (`docas_vizinhas`, 3 m) e, à noite, **fila de saída** para docas a menos de 1 m (`docas_coladas`); `doca_trocada` proporcional ao espaçamento. O `maze` passou a ter docas a 0,5 m. Depois de duas rodadas com falha, que levaram ao ponto de saída e à espera nele, a terceira foi **válida: 4 de 4, 88 s de sobra** ([ensaio e plano para o laboratório](missao.md#docas-coladas-no-laboratório-05-m)) |
+| 2: alcance da visão | **Feito** (`e7cf0f6`): `percepcao.alcance` (2 m) vale para tudo; a câmera descarta além dele. Alvos **sorteados** a cada rodada (`--semente`, `--alvos-fixos`) |
+| 3.1: lentidão da LLM | **Melhorada:** contexto em duas partes (prefixo em cache), JSON compacto, resposta vazia sem comando. Por decisão: 8,2 → 4,9 s (GPU) e 31 → 15 s (CPU, 4 threads). No Gazebo, mediana de ~13 s e nenhum tempo esgotado. Avaliador, 8 cenários: 3,62 objetos e 93% de cobertura (antes 3,50 e 87%), mas 6,5 ações recusadas por cenário (antes 3,9). **Causa investigada à noite:** 13 de 35 recusas eram a LLM pedindo ao localizador que confirmasse o próprio achado, 12 eram decisões que envelheceram durante a consulta e 10 eram tarefas fora do prazo. Com `pode_confirmar` e `areas_que_cabem` no contexto, os erros reais caíram para **1,5 por cenário**, com o mesmo resultado (3,75 objetos). Detalhes em [arquitetura](arquitetura.md#a-llm-coordena-de-fato) |
 | 3.2: "onde está" e "vá para a doca" | **Feito:** o código cumpre doca e parar e responde perguntas de estado na hora. Verificado no Gazebo |
 | 3.4: prompt com os campos novos | **Feito** |
 | 3.6: imagem antiga | **Reconstruída** (`eb10a11aaad1`) |
 | 3.9: documentos desencontrados | **Alinhados** (`visao.md`, `missao.md`, `lacunas-simulacao.md`) |
 
-## Próximos passos, em ordem
+## Próximos passos, em ordem (atualizado em 02/12, à noite)
 
-**Para a entrega de 03/12, só a simulação:**
-1. **Respostas de estado e "vá para a doca" no código,** sem a LLM: onde está, o que faz, quanto falta, voltar à doca. É pequeno, como as ordens de `ordem.py`, e fecha 3.2 e o O3.
-2. **Acoplamento:** fazer A e B do item 1 e conferir em `testar_docas.sh` e numa rodada.
-3. **Reconstruir a imagem** neste notebook (3.6) e subir a LLM na GPU.
-4. **Gravar a rodada da semana 1.** Para a prova, sugiro **sem `--visao`**, que já deu 4/4 válida, e mostrar a visão numa segunda gravação. Se a LLM ficar fora do circuito com as câmeras, a rodada com visão não demonstra a orquestração.
+**Para a entrega de 03/12:**
+1. Gravar uma rodada (Gazebo e RViz lado a lado), com uma ordem do operador no meio ("mande robô 2 para a doca", "quanto tempo falta?").
 
 **Logo depois:**
-5. Alcance único da percepção e alvos sorteados (item 2). Depois disso, repetir o avaliador entre `plano` e `llm`.
-6. Explicar no prompt os campos novos (3.4) e testar um modelo maior. Se a latência continuar acima de 20 s, rodar a LLM fora do PC da simulação.
-7. Alinhar os documentos (3.9).
+2. Ensaiar as docas a 0,5 m no laboratório ([plano](missao.md#docas-coladas-no-laboratório-05-m)).
+3. Enxugar o código ([tamanho do código](arquitetura.md#tamanho-do-código)).
+4. Testar um modelo maior para a orquestração, pelo avaliador.
+5. Vigia por robô, se o coordenador cair ([comparação com a referência](arquitetura.md#comparação-com-a-macroarquitetura-de-referência)).
 
-**Depois da entrega (sem mudança de rumo):**
-- mapa do laboratório com nomes reais nas áreas;
+**Depois da entrega (semana 2):**
+- mapa do laboratório com nomes reais nas áreas e reserva da porta;
 - `subir_lab.sh`;
 - rede da frota;
 - docas físicas;
-- detector para objetos reais (YOLOE ou YOLO-World com verificação de cor), testado com imagens da OAK-D e com o alcance medido.
+- visão para objetos reais, do pedido à detecção ([plano](visao.md#do-pedido-à-detecção-plano)).

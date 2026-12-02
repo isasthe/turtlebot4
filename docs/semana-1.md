@@ -29,6 +29,12 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 - Acoplamento mais robusto para docas próximas: `Dock` só perto da aproximação, cancelamento de `Dock` preso, fila configurável (`acoplamento.docas_vizinhas: 3`).
 - **Rodada válida no Gazebo** com ordem de doca no meio da busca: 3 de 4 objetos, os três acoplados, fila de docas funcionando ([registro](missao.md#rodada-orquestrada-no-gazebo-em-02122026-com-ordens-do-operador)).
 
+**Feito em 02/12, à noite** ([revisão da arquitetura](arquitetura.md#revisão-de-02122026)):
+- Ações barradas da LLM investigadas: eram o localizador pedindo para confirmar o próprio achado, decisões que envelheceram e tarefas fora do prazo. Com `pode_confirmar` e `areas_que_cabem` no contexto, os erros reais caíram de 4,4 para 1,5 por cenário.
+- **Docas a 0,5 m, como no laboratório:** saída um por vez, com ponto de saída a 1,2 m; espera da volta no ponto de saída; `Dock` um por vez; fila no cálculo do prazo. Rodada válida no Gazebo: 4 de 4, 88 s de sobra ([ensaio](missao.md#docas-coladas-no-laboratório-05-m)).
+- Alcance único da visão (2 m, a câmera descarta além dele) e alvos sorteados a cada rodada.
+- O RViz mostra a última decisão da LLM. O `subir.sh` lê as docas do `maze.yaml`.
+
 **Falta para fechar a semana 1:** gravar uma rodada (vídeo do Gazebo e do RViz) e escolher qual vai como prova. Depois: alcance único da percepção e alvos sorteados ([revisão, item 2](revisao-02-12.md#2-a-visão-detecta-de-muito-longe)) e as ações recusadas da LLM de 4B.
 
 ## Onde paramos em 01/12/2026
