@@ -40,9 +40,8 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 - **Docas a 0,5 m encostadas na parede**, como no laboratório: 3/3 rodadas curtas válidas.
 - **Diagrama da arquitetura** ([`arquitetura.png`](arquitetura.png)) e **relatório da entrega** ([entrega 1](entrega-1.md)).
 
-**Falta para fechar a semana 1:** gravar a demonstração ([como](entrega-1.md#como-gravar-a-demonstração)) e uma pessoa do trio repeti-la pelos guias. Detalhes abaixo.
+**Falta para fechar a semana 1:** gravar a demonstração ([como](entrega-1.md#como-gravar-a-demonstração)) e uma pessoa do trio repeti-la pelos guias. Pontos a revisar e em aberto: [entrega 1](entrega-1.md#pontos-a-revisar-e-em-aberto).
 
-**Falta para fechar a semana 1 (lista anterior):** gravar uma rodada (vídeo do Gazebo e do RViz) e escolher qual vai como prova. Depois: alcance único da percepção e alvos sorteados ([revisão, item 2](revisao-02-12.md#2-a-visão-detecta-de-muito-longe)) e as ações recusadas da LLM de 4B.
 
 ## Onde paramos em 01/12/2026
 

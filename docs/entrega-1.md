@@ -92,3 +92,34 @@ Ordens diretas são cumpridas pelo código na hora, e a LLM só é avisada: "man
 - **LLM de 4B:** decide bem com as restrições, mas ainda erra ~1,5 ação por cenário, barrada pelo código. No `maze`, sem nomes de lugar, ela empata com o planejador.
 - **Docas a 0,5 m:** validadas no Gazebo, não no robô real (infravermelho cruzado).
 - **Sem o coordenador,** o vigia garante a volta, mas a busca para.
+
+## Pontos a revisar e em aberto
+
+Lista única, atualizada em 02/12/2026. Os detalhes estão nos links.
+
+**Para a entrega (03/12):**
+1. Gravar a demonstração e escolher a rodada que vai como prova (commit, semente, log).
+2. Uma pessoa do trio repetir a rodada do zero pelos guias.
+
+**A revisar pelo trio (decisões e ajustes):**
+- **Limite de "prazo apertado"** em `orquestrador.esquema` (1,5 × margem), que decide quando a LLM pode mandar voltar. Na rodada final, a LLM e a regra de prazo trouxeram os robôs com 69 s de sobra; pode estar conservador.
+- **Alcance de 2 m** (`percepcao.alcance`): escolhido pela conta de pixels da OAK-D. Medir com o detector real ([visão](visao.md#alcance-da-câmera-revisão-de-0212)).
+- **Constantes das docas** em `ciclo.py` (`SAIDA` 1,2 m, `APROXIMACAO_MAXIMA` 0,75 m, `PAUSA_ACOPLAR_RECUSADO` 15 s) e `acoplamento` no YAML (3 m e 1 m). Calibradas só no Gazebo.
+- **Vigia:** 15 s de silêncio antes de assumir. Curto demais se o coordenador for reiniciado de propósito; longo demais se o prazo estiver no fim.
+- **Modelo da LLM:** o 4B ainda erra ~1,5 ação por cenário (barrada pelo código). Um modelo maior não foi testado.
+- **Tamanho do código:** enxugar depois da entrega ([plano](arquitetura.md#tamanho-do-código)).
+
+**Em aberto (semana 2 em diante):**
+- **Laboratório:**
+  - mapa `mapa_lab_novo` ampliado (sala, porta, corredor), com nomes reais nas áreas;
+  - reserva da porta;
+  - docas encostadas na parede e marcadas como área proibida;
+  - ensaio do infravermelho a 0,5 m ([plano](missao.md#docas-coladas-no-laboratório-05-m)).
+- **Robôs físicos:** `subir_lab.sh`, rede da frota e Discovery Server ([rede](rede-frota.md)), vigia rodando em cada robô.
+- **Visão para objetos reais:** do pedido em linguagem natural à detecção, com classe, atributos e verificação ([plano](visao.md#do-pedido-à-detecção-plano)).
+- **Descentralizar mais:** a busca continuar sem o coordenador, com cada robô escolhendo os próprios pontos. Hoje o vigia só garante a volta ([arquitetura](arquitetura.md#comparação-com-a-macroarquitetura-de-referência)).
+- **Melhorias pequenas:**
+  - instante da imagem em `/missao/observacao`;
+  - investigar as 4 detecções perto de distratores da rodada 4 de 01/12;
+  - a caneca branca, que não é detectável por cor.
+
