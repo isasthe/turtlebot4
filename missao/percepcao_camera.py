@@ -14,14 +14,17 @@ Saída:
 Observa todo o catálogo, não só o pedido: o coordenador guarda os avistamentos fora do pedido.
 Configuração em `percepcao` do YAML: confianca_minima, taxa_hz (quadros/s por robô), deteccao.
 
-O detector é plugável (`--detector`, em missao/detectores.py): `cor` (segmentação HSV da cor
-dita no catálogo) ou `nenhum`, que não detecta nada e serve para testar o encanamento. Um
-modelo de aprendizado (YOLOE, YOLO-World, VLM) entra como outra classe com `detectar`.
+O detector é plugável (missao/detectores.py), escolhido em `percepcao.detector` ou por
+`--detector`: `hsv` (ou `cor`, segmentação HSV da cor dita no catálogo), `yoloe` (só a classe),
+`yoloe_hsv` (classe e cor na máscara) ou `nenhum`, que não detecta nada e serve para testar o
+encanamento. Os parâmetros do HSV vêm de `percepcao.deteccao`; os do YOLOE, de `percepcao.yoloe`.
+Com máscara (YOLOE), a profundidade é a mediana na máscara, e não no miolo da caixa.
 """
 
 import argparse
 import json
 import sys
+import time
 from datetime import datetime
 from math import isfinite
 from pathlib import Path
@@ -93,6 +96,27 @@ def profundidade_da_caixa(profundidade, caixa, escala=0.001):
     return float(np.median(validos))
 
 
+def profundidade_da_mascara(profundidade_m, mascara):
+    """Mediana da profundidade (metros, NaN = inválido) na máscara erodida de 1 px, ou None.
+
+    A máscara vem na resolução do RGB e é amostrada na da profundidade. A erosão tira a borda do
+    objeto, onde a profundidade mistura o objeto e o fundo; se ela apagar tudo, usa a máscara inteira.
+    """
+    alt, larg = profundidade_m.shape[:2]
+    m = np.asarray(mascara, bool)
+    linhas = (np.arange(alt) * m.shape[0] / alt).astype(int)
+    colunas = (np.arange(larg) * m.shape[1] / larg).astype(int)
+    m = m[np.ix_(linhas, colunas)]
+    miolo = m.copy()
+    miolo[1:, :] &= m[:-1, :]
+    miolo[:-1, :] &= m[1:, :]
+    miolo[:, 1:] &= m[:, :-1]
+    miolo[:, :-1] &= m[:, 1:]
+    valores = profundidade_m[miolo if miolo.any() else m]
+    valores = valores[np.isfinite(valores) & (valores > 0)]
+    return float(np.median(valores)) if valores.size else None
+
+
 def transformar(ponto, translacao, quaternio):
     """Aplica a transformação (translação, quatérnio x,y,z,w) a um ponto 3D."""
     x, y, z, w = quaternio
@@ -104,12 +128,21 @@ def transformar(ponto, translacao, quaternio):
     return tuple(R @ np.array(ponto, dtype=float) + np.array(translacao, dtype=float))
 
 
-def ponto_no_mapa(caixa, profundidade_m, forma_rgb, K, translacao, quaternio):
-    """(x, y, z) no mapa do centro da caixa (pixels do RGB), ou None sem profundidade válida.
+def ponto_no_mapa(caixa, profundidade_m, forma_rgb, K, translacao, quaternio, mascara=None):
+    """(x, y, z) no mapa do objeto, ou None sem profundidade válida.
 
-    `profundidade_m`: imagem em metros (NaN = inválido), possivelmente de outra resolução que o
-    RGB (preview da OAK-D). `translacao` e `quaternio`: transformação câmera → map.
+    Sem `mascara`, usa o centro e o miolo da caixa (pixels do RGB); com ela (bool, do tamanho do
+    RGB), o centróide e a mediana na máscara. `profundidade_m`: imagem em metros (NaN = inválido),
+    possivelmente de outra resolução que o RGB (preview da OAK-D). `translacao` e `quaternio`:
+    transformação câmera → map.
     """
+    if mascara is not None and np.any(mascara):
+        z = profundidade_da_mascara(profundidade_m, mascara)
+        if z is None:
+            return None
+        vs, us = np.nonzero(mascara)
+        u, v = float(us.mean()), float(vs.mean())
+        return transformar(ponto_na_camera(u, v, z, K), translacao, quaternio), z
     fu, fv = profundidade_m.shape[1] / forma_rgb[1], profundidade_m.shape[0] / forma_rgb[0]
     z = profundidade_da_caixa(profundidade_m, (caixa[0] * fu, caixa[1] * fv, caixa[2] * fu, caixa[3] * fv),
                               escala=1.0)
@@ -122,8 +155,12 @@ def ponto_no_mapa(caixa, profundidade_m, forma_rgb, K, translacao, quaternio):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')
-    parser.add_argument('--detector', default='nenhum', choices=sorted(DETECTORES))
+    parser.add_argument('--detector', choices=sorted(DETECTORES),
+                        help='Substitui percepcao.detector (padrão do YAML; sem ele, nenhum)')
     parser.add_argument('--confianca-minima', type=float, help='Substitui percepcao.confianca_minima (0,5)')
+    parser.add_argument('--salvar-quadros', metavar='PASTA',
+                        help='Grava cada quadro processado (PNG, RGB cru) para medir detectores fora da '
+                             'simulação: missao/medir_detector.py')
     args, ros_args = parser.parse_known_args()
 
     import cv2
@@ -148,7 +185,9 @@ def main():
     # O mesmo alcance do planejador e da percepção simulada: além dele a detecção só vai para o
     # registro. No Gazebo um cilindro liso aparece a 5 m; no robô real, com 320x240, não.
     alcance = float(cfg.percepcao.get('alcance', 2.0))
-    detector = DETECTORES[args.detector](cfg.catalogo, **cfg.percepcao.get('deteccao', {}))
+    args.detector = args.detector or cfg.percepcao.get('detector', 'nenhum')
+    secao = 'yoloe' if args.detector.startswith('yoloe') else 'deteccao'
+    detector = DETECTORES[args.detector](cfg.catalogo, **(cfg.percepcao.get(secao) or {}))
     logs = Path(__file__).resolve().parent.parent / 'logs'
     logs.mkdir(exist_ok=True)
     registro = (logs / f'percepcao-{datetime.now():%Y%m%d-%H%M%S}.jsonl').open('w', encoding='utf-8')
@@ -179,12 +218,19 @@ def main():
                 return
             ultimo[robo] = t_sim
             imagem = ponte.imgmsg_to_cv2(rgb, 'rgb8')
+            if args.salvar_quadros:
+                Path(args.salvar_quadros).mkdir(parents=True, exist_ok=True)
+                cv2.imwrite(str(Path(args.salvar_quadros) / f'{robo}-{t_sim:010.3f}.png'),
+                            cv2.cvtColor(imagem, cv2.COLOR_RGB2BGR))
             mapa_prof = profundidade_em_metros(ponte.imgmsg_to_cv2(prof), prof.encoding)
             anotada = cv2.cvtColor(imagem, cv2.COLOR_RGB2BGR)
-            for d in detector.detectar(imagem):
+            inicio = time.perf_counter()
+            achadas = detector.detectar(imagem)
+            ms = round((time.perf_counter() - inicio) * 1000, 1)
+            for d in achadas:
                 linha = {'robo': robo, 'objeto': d.objeto, 'caixa': list(d.caixa), 'confianca': d.confianca,
-                         'profundidade_m': None, 'x': None, 'y': None, 't_sim': round(t_sim, 3),
-                         'detector': args.detector, 'publicada': False}
+                         'fracao_cor': d.fracao_cor, 'profundidade_m': None, 'x': None, 'y': None,
+                         't_sim': round(t_sim, 3), 'detector': args.detector, 'ms': ms, 'publicada': False}
                 try:
                     tf = buffer.lookup_transform('map', rgb.header.frame_id, Time.from_msg(rgb.header.stamp))
                 except Exception as erro:  # TF ausente ou atrasado: registra e descarta
@@ -192,7 +238,7 @@ def main():
                 else:
                     tr, q = tf.transform.translation, tf.transform.rotation
                     achado = ponto_no_mapa(d.caixa, mapa_prof, imagem.shape, K, (tr.x, tr.y, tr.z),
-                                           (q.x, q.y, q.z, q.w))
+                                           (q.x, q.y, q.z, q.w), d.mascara)
                     if achado is None:
                         linha['motivo'] = 'sem profundidade válida'
                     else:
@@ -216,6 +262,10 @@ def main():
                 u0, v0, u1, v1 = d.caixa
                 cor = (0, 200, 0) if linha['publicada'] else (0, 165, 255)
                 cv2.rectangle(anotada, (u0, v0), (u1, v1), cor, 1)
+                if d.mascara is not None:
+                    contornos, _ = cv2.findContours(np.asarray(d.mascara, np.uint8), cv2.RETR_EXTERNAL,
+                                                    cv2.CHAIN_APPROX_SIMPLE)
+                    cv2.drawContours(anotada, contornos, -1, cor, 1)
                 cv2.putText(anotada, f'{d.objeto} {d.confianca:.2f}', (u0, max(10, v0 - 3)),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.35, cor, 1)
             saida = ponte.cv2_to_imgmsg(anotada, 'bgr8')
