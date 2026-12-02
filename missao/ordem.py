@@ -15,7 +15,7 @@ from dataclasses import dataclass
 class Ordem:
     tipo: str                   # 'ir', 'cancelar', 'doca' ou 'parar'
     robos: tuple = ()           # nomes citados; vazio em 'cancelar', 'doca' e 'parar' significa todos
-    destino: tuple = None       # ('lugar', nome) ou ('xy', x, y); None se não reconhecido
+    destino: tuple = None       # ('lugar', nome), ('xy', x, y) ou ('objeto', id); None se não reconhecido
     quantidade: int = None      # robôs a mandar quando nenhum é nomeado ('todos' = TODOS)
 
 
@@ -82,7 +82,8 @@ def _quantidade(norma, solto=True):
     return QUANTIDADES.get(palavra) or max(1, int(palavra))
 
 
-def _destino(norma, lugares):
+def _destino(norma, lugares, catalogo=None):
+    """Coordenadas, lugar cadastrado ou, por último, um objeto do catálogo ("vá até a mochila")."""
     for padrao in XY:
         achado = padrao.search(norma)
         if achado:
@@ -93,16 +94,18 @@ def _destino(norma, lugares):
             if re.search(rf'(?<!\w){re.escape(variante)}(?!\w)', norma):
                 achados.append((len(variante), nome))
     if not achados:
-        return None
+        objetos = _ids(norma, catalogo) if catalogo else []
+        return ('objeto', objetos[0]) if len(objetos) == 1 else None
     maior = max(tamanho for tamanho, _ in achados)
     candidatos = {nome for tamanho, nome in achados if tamanho == maior}
     return ('lugar', candidatos.pop()) if len(candidatos) == 1 else None
 
 
-def interpretar(texto, robos, lugares):
+def interpretar(texto, robos, lugares, catalogo=None):
     """Devolve uma `Ordem` ou None, se a frase não for uma ordem de movimento.
 
-    `robos`: nomes dos robôs da missão. `lugares`: nomes dos lugares cadastrados.
+    `robos`: nomes dos robôs da missão. `lugares`: nomes dos lugares cadastrados. `catalogo`
+    (id → descrição): permite um objeto como destino ("robot1, vá até a mochila").
     "robot2, vá para a doca" e "voltem para as docas" viram `doca`; "robot1, pare" vira `parar`.
     Sem robô citado, `doca` e `parar` só valem no plural ("voltem", "parem", "todos").
     """
@@ -124,11 +127,11 @@ def interpretar(texto, robos, lugares):
     if not VERBOS_IR & palavras:
         return None
     if citados:
-        return Ordem('ir', citados, _destino(norma, lugares))
+        return Ordem('ir', citados, _destino(norma, lugares, catalogo))
     quantidade = _quantidade(norma)       # sem nomes: precisa dizer quantos robôs
     if quantidade is None:
         return None
-    return Ordem('ir', (), _destino(norma, lugares), quantidade)
+    return Ordem('ir', (), _destino(norma, lugares, catalogo), quantidade)
 
 
 def interpretar_pergunta(texto, robos):

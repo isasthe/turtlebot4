@@ -28,7 +28,7 @@ Tudo vai para o registro `.jsonl`, com o tempo desde o início.
 
 - A confirmação exige outro robô, o mesmo objeto e posição dentro da tolerância.
 - Uma tarefa só é atribuída se ida, volta e acoplamento couberem no tempo restante com margem.
-- A cada ciclo, o robô cuja volta encosta no prazo é chamado de volta.
+- O robô volta à doca só por ordem do operador ou com todos os objetos concluídos (desde 02/12, o prazo não chama mais de volta).
 - Uma consulta lenta à LLM nunca para um robô: ela roda em paralelo e a regra determinística vale enquanto não há resposta.
 - Se o processo do coordenador cair, o vigia de cada robô o leva à doca (`missao/vigia.py`; testado com `kill -9` em 02/12).
 

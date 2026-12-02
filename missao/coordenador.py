@@ -330,8 +330,6 @@ def main():
                 if ciclo.agora() - ultimo >= 1.0:
                     ultimo = ciclo.agora()
                     ros.publicar()
-                if missao.restante(ciclo.agora()) < -120:
-                    raise RuntimeError('Prazo excedido em mais de 2 min sem todos acoplados')
             ros.publicar()
             ciclo.finalizar()
         except (KeyboardInterrupt, RuntimeError) as erro:

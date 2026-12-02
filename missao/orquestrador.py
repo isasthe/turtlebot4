@@ -84,8 +84,8 @@ def esquema(m, areas, motivos=(), agora=None):
     esgotada) e erra leituras de tempo (mandou todos voltarem com 323 s restantes). Restringir a
     gramática impede que ele gere essas ações:
     - só entram objetos confirmáveis agora e áreas com pontos por visitar;
-    - voltar e parar só com ordem do operador, todos os objetos concluídos ou prazo apertado
-      (a volta pelo prazo também é garantida pelo código);
+    - voltar e parar só com ordem do operador ou todos os objetos concluídos (desde 02/12 não há
+      volta por prazo);
     - foco forte só no início (o pedido pode trazer pistas) ou com comando do operador.
     """
     robos = list(m.robos)
@@ -93,11 +93,8 @@ def esquema(m, areas, motivos=(), agora=None):
     com_pontos = [a for a in areas if m.restantes(a)] if m.pendentes() else []
     comando = any(mo.startswith(PREFIXO_COMANDO) for mo in motivos)
     inicio = any(mo.startswith('início') for mo in motivos)
-    apertado = False
-    if agora is not None and m.inicio is not None:
-        pior_volta = max(m.custo_retorno(r) for r in m.robos)
-        apertado = m.restante(agora) < pior_volta + 1.5 * m.tempo['margem']
-    acoes = ['voltar', 'parar'] if (comando or not m.pendentes() or apertado) else []
+    # Sem volta por prazo (02/12): a LLM só manda voltar ou parar por comando ou com tudo concluído.
+    acoes = ['voltar', 'parar'] if (comando or not m.pendentes()) else []
     if com_pontos:
         acoes = ['planejar', 'buscar', *acoes]
     if com_pontos or confirmaveis:
@@ -377,7 +374,7 @@ def validar(m, acao, agora):
     r = m.robos[acao.robo]
     if r.fase == L.FALHA:
         return f'{acao.robo} está em falha'
-    if r.fase == L.EM_ORDEM:
+    if r.fase == L.EM_ORDEM or r.retido:
         return f'{acao.robo} está cumprindo ordem do operador'
     if acao.robo in getattr(m, 'doca_por_operador', ()):
         return f'{acao.robo} voltou à doca por ordem do operador'

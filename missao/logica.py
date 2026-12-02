@@ -41,7 +41,8 @@ ESTRATEGIAS = ('llm', 'plano', 'proxima', 'gulosa', 'particao')
 
 # Fases em que uma ordem do operador é aceita; nas demais o robô está saindo, na doca,
 # voltando, acoplando ou em falha, e a ordem é recusada.
-ELEGIVEIS_ORDEM = (LIVRE, BUSCANDO, CONFIRMANDO, AGUARDANDO, PARADO, EM_ORDEM)
+# O operador manda até em quem já volta à doca (02/12): a ordem dele é a mais importante.
+ELEGIVEIS_ORDEM = (LIVRE, BUSCANDO, CONFIRMANDO, AGUARDANDO, PARADO, EM_ORDEM, RETORNANDO)
 
 # Fases em que o sistema escolhe o robô para redirecionar a uma ordem por quantidade: quem
 # confirma ou já cumpre ordem não é interrompido.
@@ -105,6 +106,7 @@ class EstadoRobo:
     foco: str = 'fraca'           # força da preferência pela rota: fraca ou forte
     suspenso: dict = None         # rota guardada durante uma ordem: area, fila, foco
     ordem: dict = None            # ordem em curso: destino (rótulo) e limite de tempo (s)
+    retido: bool = False          # segurado pelo operador (ordem ou "pare"): só outra ordem dele o tira
 
 
 @dataclass
@@ -199,13 +201,10 @@ class Missao:
         return self.estimar(de or r.pose, r.aproximacao) + self.tempo['acoplar'] * (1 + coladas)
 
     def cabe(self, robo, destino, agora):
-        """A tarefa até `destino` e a volta à doca cabem no tempo restante, com margem."""
-        r = self.robos[robo]
-        gasto = self.estimar(r.pose, destino) + self.custo_retorno(robo, destino)
-        return gasto + self.tempo['margem'] <= self.restante(agora)
-
-    def precisa_voltar(self, robo, agora):
-        return self.custo_retorno(robo) + self.tempo['margem'] >= self.restante(agora)
+        """Sempre cabe. Decisão de 02/12: o prazo não manda mais o robô de volta nem barra tarefa; a
+        volta à doca vem só de ordem do operador ou de todos os objetos concluídos. O prazo segue
+        no registro (tempo restante, `fim valido`). Mantida para não mexer nos chamadores."""
+        return True
 
     # ---------- alocação ----------
 
@@ -370,7 +369,11 @@ class Missao:
 
     def pose_de_verificacao(self, alvo, robo):
         """Ponto de observação ao alcance e com visada para o alvo, mais perto do verificador."""
-        ox, oy = alvo.relato['x'], alvo.relato['y']
+        return self.pose_para_ver(alvo.relato['x'], alvo.relato['y'], robo)
+
+    def pose_para_ver(self, ox, oy, robo):
+        """Ponto de observação ao alcance e com visada para (ox, oy), mais perto de `robo`, de frente
+        para ele. Serve à confirmação e à ordem "vá até a mochila" (o objeto é obstáculo)."""
         r = self.robos[robo]
         candidatos = []
         for p in self.pontos:

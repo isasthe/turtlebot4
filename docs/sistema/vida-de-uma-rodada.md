@@ -69,7 +69,7 @@ Passo a passo:
 3. **A busca continua.** Os outros dois robôs não param. Só o verificador interrompe a rota (que fica guardada).
 4. **Confirmação.** O verificador vai a `pose_de_verificacao`: um ponto com visada para o objeto, virado para ele. Chegando, espera até 10 s (`ESPERA_CONFIRMACAO`) a observação.
 5. **Resultado.** Observação de outro robô a ≤ tolerância → `concluido` (evento `concluido`, com a distância). A mais que a tolerância → evento `divergente`. Sem observação → volta a `localizado`, com o verificador marcado como "já falhou" para tentar outro.
-6. **Fim da rodada.** Com todos os objetos concluídos, os três voltam; senão, voltam quando o prazo manda.
+6. **Fim da rodada.** Com todos os objetos concluídos, os três voltam (menos quem o operador segura); senão, só voltam por ordem do operador (desde 02/12, o prazo não manda voltar).
 
 Objetos do catálogo que **não** foram pedidos também geram avistamento (`avistado`): o coordenador guarda a posição, e um pedido novo do operador pode usá-lo sem buscar de novo.
 
