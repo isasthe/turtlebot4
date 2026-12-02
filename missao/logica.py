@@ -191,8 +191,12 @@ class Missao:
         self.regiao = {i: nomes[j] for j in range(k) for i in grupos[melhor[j]]}
 
     def custo_retorno(self, robo, de=None):
+        """Ida à aproximação e acoplamento. Com docas coladas, soma a espera pelos vizinhos, que
+        acoplam um de cada vez (em 02/12 um robô acoplou 22 s depois do prazo esperando a vez)."""
         r = self.robos[robo]
-        return self.estimar(de or r.pose, r.aproximacao) + self.tempo['acoplar']
+        coladas = sum(hypot(r.doca[0] - o.doca[0], r.doca[1] - o.doca[1]) < self.docas_coladas
+                      for o in self.robos.values() if o.nome != robo)
+        return self.estimar(de or r.pose, r.aproximacao) + self.tempo['acoplar'] * (1 + coladas)
 
     def cabe(self, robo, destino, agora):
         """A tarefa até `destino` e a volta à doca cabem no tempo restante, com margem."""

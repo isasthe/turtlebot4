@@ -128,16 +128,6 @@ def test_dock_so_comeca_perto_da_aproximacao():
     assert r.fase == L.RETORNANDO and 'acoplar' not in ex['robot1'].ordens
 
 
-def test_acoplado_na_doca_de_outro_robo_fica_registrado():
-    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
-    ex['robot1'].resultado = (1, 'navegar', True, 4)
-    c.passo()
-    m.robos['robot1'].pose = (1.0, 0.0, 0.0)
-    ex['robot1'].resultado = (2, 'acoplar', True, 4)
-    c.passo()
-    assert any(e['evento'] == 'doca_trocada' for e in m.eventos)
-
-
 # ---------- sucesso falso do Nav2 (E5) ----------
 
 def test_sucesso_do_nav2_com_o_robo_longe_nao_inicia_o_dock():
@@ -219,12 +209,25 @@ def test_docas_coladas_desacoplam_uma_por_vez():
     c.iniciar()
     assert [r.fase for r in m.robos.values()] == [L.SAINDO, L.NA_DOCA, L.NA_DOCA]
     ex['robot1'].resultado = (1, 'desacoplar', True, 4)
-    m.robos['robot1'].pose = (0.4, 0.0, 180.0)       # recuou e girou, ainda perto das docas
+    m.robos['robot1'].pose = (-0.4, 0.0, 180.0)      # recuou e girou, ainda perto das docas
     c.passo()
-    assert m.robos['robot2'].fase == L.NA_DOCA        # espera o robot1 se afastar 1 m
-    m.robos['robot1'].pose = (2.0, 0.0, 0.0)
+    r1 = m.robos['robot1']
+    assert r1.fase == L.SAINDO and r1.tarefa.tipo == 'SAIR' and r1.tarefa.x == pytest.approx(-1.2)
+    assert m.robos['robot2'].fase == L.NA_DOCA        # espera o robot1 se afastar
+    ex['robot1'].resultado = (2, 'navegar', True, 4)
+    m.robos['robot1'].pose = (-1.2, 0.0, 180.0)
     c.passo()
+    assert r1.fase in (L.LIVRE, L.BUSCANDO)           # saiu da fase de saída
     assert m.robos['robot2'].fase == L.SAINDO and m.robos['robot3'].fase == L.NA_DOCA
+
+
+def test_desacoplar_recusado_por_ja_estar_fora_segue_para_a_saida():
+    m, c, ex, relogio = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0)])
+    c.iniciar()
+    ex['robot1'].resultado = (1, 'desacoplar', False, 'rejeitada')
+    c.passo()
+    assert m.robos['robot1'].fase == L.SAINDO and m.robos['robot1'].tarefa.tipo == 'SAIR'
+    assert any(e['evento'] == 'ja_fora_da_doca' for e in m.eventos)
 
 
 def test_docas_afastadas_desacoplam_juntas():
@@ -233,11 +236,35 @@ def test_docas_afastadas_desacoplam_juntas():
     assert all(r.fase == L.SAINDO for r in m.robos.values())
 
 
-def test_doca_trocada_com_docas_a_meio_metro():
-    m, c, ex, relogio = montar([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0)])
+def test_docas_coladas_esperam_no_ponto_de_saida_e_acoplam_um_por_vez():
+    m, c, ex, relogio = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0)])
+    m.inicio = 0.0
+    for nome in m.robos:
+        m.robos[nome].fase = L.BUSCANDO
+        c.voltar(nome, 'teste')
+    r1, r2 = m.robos['robot1'], m.robos['robot2']
+    assert r1.tarefa.tipo == 'ESPERA_DOCA' and r1.tarefa.x == pytest.approx(-1.2)
+    r1.pose, r2.pose = (-1.2, 0.0, 0.0), (-1.2, 0.5, 0.0)
     ex['robot1'].resultado = (1, 'navegar', True, 4)
+    ex['robot2'].resultado = (1, 'navegar', True, 4)
     c.passo()
-    m.robos['robot1'].pose = (0.0, 0.45, 0.0)       # acoplou na doca do robot2
-    ex['robot1'].resultado = (2, 'acoplar', True, 4)
+    # robot1 chegou primeiro à espera: vai à aproximação; robot2 espera a vez.
+    assert r1.tarefa.tipo == 'RETORNAR' and r2.tarefa.tipo == 'ESPERA_DOCA'
+    r1.pose = r1.aproximacao
+    ex['robot1'].resultado = (2, 'navegar', True, 4)
+    c.passo()
+    assert r1.fase == L.ACOPLANDO and r2.fase == L.RETORNANDO
+    r1.pose = (0.0, 0.45, 0.0)                      # acoplou na doca do robot2
+    ex['robot1'].resultado = (3, 'acoplar', True, 4)
     c.passo()
     assert any(e['evento'] == 'doca_trocada' and e['robo'] == 'robot1' for e in m.eventos)
+    assert r2.tarefa.tipo == 'RETORNAR'             # a vez passou ao robot2
+
+
+def test_volta_com_docas_coladas_conta_a_espera_na_fila():
+    m, *_ = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 1.0, 0.0)])
+    sozinho, *_ = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 5.0, 0.0), (0.0, 10.0, 0.0)])
+    for missao in (m, sozinho):
+        missao.robos['robot1'].pose = (3.0, 0.0, 0.0)
+    extra = m.custo_retorno('robot1') - sozinho.custo_retorno('robot1')
+    assert extra == pytest.approx(20.0)              # um vizinho colado (robot2): +1 acoplamento

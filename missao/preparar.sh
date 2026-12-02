@@ -24,8 +24,12 @@ for linha in "${robos[@]}"; do
   if [[ -n ${IGN_PARTITION:-} ]]; then
     python3 sim/esperar_robo.py "$robo"
   fi
-  acoplado=$(timeout 12 ros2 topic echo "/$robo/dock_status" --once --field is_docked \
-    --qos-reliability best_effort | head -1)
+  # Logo depois da subida, a descoberta do ROS pode não conhecer o tópico ainda: até 3 tentativas.
+  for _ in 1 2 3; do
+    acoplado=$(timeout 12 ros2 topic echo "/$robo/dock_status" --once --field is_docked \
+      --qos-reliability best_effort 2>/dev/null | head -1)
+    [[ -n $acoplado ]] && break
+  done
   if [[ ${acoplado,,} != true ]]; then
     echo "$robo não está acoplado. Leve-o à doca antes de iniciar a missão." >&2
     exit 1

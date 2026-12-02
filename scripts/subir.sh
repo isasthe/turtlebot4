@@ -42,7 +42,7 @@ docas=''
 for n in 1 2 3; do
   linha=$(grep -E "nome: robot$n, doca: \[" missao/config/maze.yaml) || { echo "robot$n sem doca no maze.yaml" >&2; exit 1; }
   read -r x y yaw < <(sed -E 's/.*doca: \[ *([-0-9.]+) *, *([-0-9.]+) *, *([-0-9.]+).*/\1 \2 \3/' <<<"$linha")
-  docas+=" x$n:=$x y$n:=$y yaw$n:=$(awk -v g="$yaw" 'BEGIN {printf "%.4f", g * 3.14159265 / 180}')"   # YAML em graus
+  docas+=" x$n:=$x y$n:=$y yaw$n:=$(LC_ALL=C awk -v g="$yaw" 'BEGIN {printf "%.4f", g * 3.14159265 / 180}')"   # YAML em graus
 done
 
 marca=$(date +%Y%m%d-%H%M%S)

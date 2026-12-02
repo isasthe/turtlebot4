@@ -10,7 +10,7 @@ Contrato do executor (um por robô):
 
 import json
 import threading
-from math import hypot
+from math import cos, hypot, radians, sin
 from time import monotonic
 
 from missao import llm
@@ -24,12 +24,12 @@ ESPERA_CONFIRMACAO = 10.0     # s parado no ponto de verificação aguardando a 
 PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
 PAUSA_ACOPLAR_RECUSADO = 15.0 # s quando a Create 3 recusou o Dock por já haver um em andamento
 APROXIMACAO_MAXIMA = 0.5      # m: o Dock só começa com o robô a até isso da pose de aproximação
-DOCA_TROCADA = 0.5            # m: acoplado mais longe que isso da própria doca = doca de outro robô
 TENTATIVAS_ACOPLAR = 3
 ESPERA_ORQUESTRADOR = 20.0    # s sem decisão da LLM antes da regra de reserva
 TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por expirada
 CHEGADA_MAXIMA = 1.0          # m: sucesso do Nav2 com o robô mais longe que isso do destino é falso
 CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o resultado
+SAIDA = 1.2                   # m: com docas coladas, o robô se afasta isso da doca antes de buscar
 RETORNO_LONGE = 1.5           # m da pose de aproximação além dos quais o Dock não deve começar
 REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 
@@ -713,7 +713,14 @@ class Ciclo:
             self.m.confirmacao_falhou(r.tarefa.objeto, self.agora(), 'verificador voltou à doca')
         self.espera.pop(robo, None)
         ax, ay, ayaw = r.aproximacao
-        r.tarefa = L.Tarefa('RETORNAR', ax, ay, ayaw, inicio=self.agora())
+        if self._docas_coladas(robo):
+            # Docas coladas: espera a vez no ponto de saída (1,2 m), longe da manobra dos vizinhos;
+            # vai à aproximação só quando a fila libera (_acoplar_em_fila).
+            x, y, yaw = r.doca
+            ax, ay = x - SAIDA * cos(radians(yaw)), y - SAIDA * sin(radians(yaw))
+            r.tarefa = L.Tarefa('ESPERA_DOCA', ax, ay, ayaw, inicio=self.agora())
+        else:
+            r.tarefa = L.Tarefa('RETORNAR', ax, ay, ayaw, inicio=self.agora())
         self.exec[robo].navegar(ax, ay, ayaw)
         self.fase(robo, L.RETORNANDO, motivo=motivo,
                   estimativa=round(self.m.custo_retorno(robo), 1))
@@ -724,8 +731,26 @@ class Ciclo:
             res = ex.colher()
             if res is None:
                 continue
-            _, _, ok, status = res
+            _, tipo, ok, status = res
             if self._chegada_falsa(nome, r, ok, agora):
+                continue
+            if r.fase == L.SAINDO and tipo == 'desacoplar' and (ok or status == 'rejeitada') \
+                    and self._docas_coladas(nome):
+                # Docas coladas: antes de buscar, o robô se afasta pelo lado da aproximação. Indo
+                # direto, o robot1 passou rente às docas (baixas, fora do lidar) e empurrou o robot2
+                # para fora da sua (02/12). Recusa aqui = Create 3 diz que já está fora da doca.
+                if not ok:
+                    self.evento('ja_fora_da_doca', robo=nome)
+                x, y, yaw = r.doca
+                sx, sy = x - SAIDA * cos(radians(yaw)), y - SAIDA * sin(radians(yaw))
+                r.tarefa = L.Tarefa('SAIR', sx, sy, yaw + 180.0, inicio=agora)
+                ex.navegar(sx, sy, yaw + 180.0)
+                continue
+            if r.fase == L.SAINDO and tipo == 'navegar' and r.tarefa and r.tarefa.tipo == 'SAIR':
+                r.tarefa = None
+                self.fase(nome, L.LIVRE, motivo='afastou-se das docas' if ok else f'saída status {status}')
+                if nome in self.m.doca_por_operador:
+                    self.voltar(nome, 'ordem do operador')
                 continue
             if r.fase == L.SAINDO:
                 if ok and nome in self.m.doca_por_operador:
@@ -769,17 +794,24 @@ class Ciclo:
             elif r.fase == L.RETORNANDO:
                 if not ok:
                     self.evento('falha', robo=nome, acao='retornar', status=status)
-                # Mesmo sem chegar à aproximação, o Dock procura a doca visível.
-                # A fila (abaixo) garante uma doca vizinha por vez.
-                self.na_fila.setdefault(nome, agora)
+                if r.tarefa and r.tarefa.tipo == 'RETORNAR' and self._docas_coladas(nome):
+                    # Chegou à aproximação na sua vez: acopla já (a fila foi decidida antes).
+                    self.exec[nome].acoplar()
+                    self.fase(nome, L.ACOPLANDO, espera=0.0)
+                else:
+                    # Mesmo sem chegar à aproximação, o Dock procura a doca visível.
+                    # A fila (abaixo) garante uma doca vizinha por vez.
+                    self.na_fila.setdefault(nome, agora)
             elif r.fase == L.ACOPLANDO:
                 if ok:
                     r.tarefa = None
-                    longe = hypot(r.pose[0] - r.doca[0], r.pose[1] - r.doca[1])
-                    vizinha = min((hypot(r.doca[0] - o.doca[0], r.doca[1] - o.doca[1]) for o in self.m.robos.values()
-                                   if o.nome != nome), default=1e9)
-                    if longe > min(DOCA_TROCADA, 0.4 * vizinha):   # entrou na doca de outro robô?
-                        self.evento('doca_trocada', robo=nome, distancia=round(longe, 2))
+                    # Doca trocada: acoplado mais perto da doca de outro robô que da própria. Distância
+                    # absoluta não serve: o AMCL erra ~0,3 m ao longo da doca (visto em 02/12).
+                    propria = hypot(r.pose[0] - r.doca[0], r.pose[1] - r.doca[1])
+                    outra = min(((hypot(r.pose[0] - o.doca[0], r.pose[1] - o.doca[1]), o.nome)
+                                 for o in self.m.robos.values() if o.nome != nome), default=(1e9, None))
+                    if outra[0] < propria:
+                        self.evento('doca_trocada', robo=nome, doca_de=outra[1], distancia=round(propria, 2))
                     self.fase(nome, L.ACOPLADO, restante=round(self.m.restante(agora), 1))
                 else:
                     r.tentativas_acoplar += 1
@@ -820,6 +852,11 @@ class Ciclo:
         self.exec[nome].navegar(t.x, t.y, t.yaw)
         return True
 
+    def _docas_coladas(self, nome):
+        r = self.m.robos[nome]
+        return any(hypot(r.doca[0] - o.doca[0], r.doca[1] - o.doca[1]) < self.m.docas_coladas
+                   for o in self.m.robos.values() if o.nome != nome)
+
     def _desacoplar_em_fila(self):
         """Docas coladas: o próximo da fila desacopla quando nenhum vizinho está saindo e ninguém
         em movimento está a menos de 1 m da sua doca."""
@@ -846,7 +883,7 @@ class Ciclo:
             r = self.m.robos[nome]
             if r.fase != L.RETORNANDO or agora < r.pausa_ate:
                 continue
-            ocupada = any(o.fase == L.ACOPLANDO and o.nome != nome and
+            ocupada = any((o.fase == L.ACOPLANDO or self._aproximando(o.nome)) and o.nome != nome and
                           hypot(o.doca[0] - r.doca[0], o.doca[1] - r.doca[1]) < self.m.docas_vizinhas
                           for o in self.m.robos.values())
             if ocupada:
@@ -856,8 +893,20 @@ class Ciclo:
                 continue
             del self.na_fila[nome]
             r.aguardando_doca = False
+            if r.tarefa and r.tarefa.tipo == 'ESPERA_DOCA':
+                ax, ay, ayaw = r.aproximacao        # sua vez: do ponto de espera à aproximação
+                r.tarefa = L.Tarefa('RETORNAR', ax, ay, ayaw, inicio=agora)
+                self.exec[nome].navegar(ax, ay, ayaw)
+                self.evento('vez_de_acoplar', robo=nome, espera=round(agora - chegada, 1))
+                continue
             self.exec[nome].acoplar()
             self.fase(nome, L.ACOPLANDO, espera=round(agora - chegada, 1))
+
+    def _aproximando(self, nome):
+        """Docas coladas: robô que saiu da espera e vai à aproximação ocupa a vez na fila."""
+        r = self.m.robos[nome]
+        return (r.fase == L.RETORNANDO and r.tarefa is not None and r.tarefa.tipo == 'RETORNAR'
+                and nome not in self.na_fila and self._docas_coladas(nome))
 
     def passo(self):
         self._passo()
