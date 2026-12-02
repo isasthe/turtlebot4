@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Rodada completa na simulação: prepara a frota, liga a percepção simulada,
+# Rodada completa na simulação: prepara a frota, liga a percepção (câmera por padrão),
 # roda o coordenador e encerra a percepção no fim.
 # Uso, no container da simulação, com o launch da frota já aberto:
 #   bash missao/rodada_sim.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
 #   bash missao/rodada_sim.sh --aguardar      (espera o pedido por ./scripts/falar.sh)
-#   bash missao/rodada_sim.sh '…' --visao     (observações pela câmera, detector por cor; a simulação
-#                                              precisa ter subido com ./scripts/subir.sh --visao)
+#   Por padrão as observações vêm da câmera dos robôs (detector por cor).
+#   bash missao/rodada_sim.sh '…' --sem-visao (percepção simulada, com a posição real dos alvos)
 #   Os alvos são sorteados a cada rodada (semente no log); --semente N repete um sorteio e
 #   --alvos-fixos usa as posições de simulacao.alvos.
 # Opções do coordenador vêm depois do pedido, por exemplo: --estrategia proxima --limite 240 --sem-llm
@@ -13,10 +13,11 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 : "${IGN_PARTITION:?Execute no container da simulação (./scripts/sim.sh)}"
-visao=0; semente=$((RANDOM % 1000)); resto=()
+visao=1; semente=$((RANDOM % 1000)); resto=()
 while (($#)); do
   case $1 in
-    --visao) visao=1 ;;
+    --visao) visao=1 ;;                                        # padrão
+    --sem-visao) visao=0 ;;
     --semente) semente=${2:?Informe a semente}; shift ;;       # mesmas posições dos alvos
     --alvos-fixos) semente='' ;;                               # posições de simulacao.alvos
     *) resto+=("$1") ;;
@@ -41,7 +42,7 @@ bash missao/preparar.sh "$config"
 if ((visao)); then
   topicos=$(timeout 15 ros2 topic list 2>/dev/null || true)     # sem pipe: grep -q + pipefail dá falso erro
   if ! grep -q '/oakd/rgb/preview/image_raw' <<<"$topicos"; then
-    echo 'Sem imagens das câmeras: suba a simulação com ./scripts/subir.sh --visao.' >&2
+    echo 'Sem imagens das câmeras: suba a simulação sem --sem-visao (ou rode com --sem-visao).' >&2
     exit 1
   fi
   python3 missao/percepcao_simulada.py "$config" --gazebo --so-alvos "${sorteio[@]}"   # só cria os objetos no Gazebo

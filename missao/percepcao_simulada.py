@@ -55,7 +55,7 @@ def main():
     parser.add_argument('config')
     parser.add_argument('--gazebo', action='store_true', help='Cria os alvos e os distratores no Gazebo')
     parser.add_argument('--so-alvos', action='store_true',
-                        help='Só cria os objetos no Gazebo e sai (com a percepção por câmera, rodada.sh --visao)')
+                        help='Só cria os objetos no Gazebo e sai (com a percepção por câmera, rodada.sh, padrão)')
     parser.add_argument('--mundo', default='maze')
     parser.add_argument('--semente', type=int, default=7, help='Ruído das observações simuladas')
     parser.add_argument('--sortear', type=int, metavar='SEMENTE',

@@ -13,8 +13,8 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 
 | Arquivo | O que faz |
 | --- | --- |
-| [`subir.sh`](subir.sh) | Sobe a frota simulada em segundo plano (docas lidas de `missao/config/maze.yaml`) e espera os três robôs prontos. Opções: taxas dos sensores, `--visao`, `--sem-janela`, `--sem-llm` |
-| [`rodada.sh`](rodada.sh) | Roda uma missão completa na simulação aberta. Opções: `--limite`, `--visao`, `--semente`, `--alvos-fixos`, `--sem-llm` |
+| [`subir.sh`](subir.sh) | Sobe a frota simulada em segundo plano (docas lidas de `missao/config/maze.yaml`) e espera os três robôs prontos. Opções: taxas dos sensores, `--sem-visao` (desliga as câmeras), `--sem-janela`, `--sem-llm` |
+| [`rodada.sh`](rodada.sh) | Roda uma missão completa na simulação aberta. Opções: `--limite`, `--sem-visao` (percepção simulada), `--semente`, `--alvos-fixos`, `--sem-llm` |
 | [`falar.sh`](falar.sh) | Comando em português ao orquestrador: pedido, "mande robô 2 para a doca", "quanto tempo falta?" |
 | [`estado.sh`](estado.sh) | O que está no ar e a velocidade da simulação em relação ao tempo real |
 | [`descer.sh`](descer.sh) | Encerra a simulação; com `--tudo`, também a LLM |

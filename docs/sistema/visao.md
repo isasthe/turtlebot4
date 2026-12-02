@@ -5,11 +5,11 @@ Os robôs simulados podem "enxergar" pela câmera em vez de ler a posição real
 ## Como rodar
 
 ```bash
-./scripts/subir.sh --lidar-hz 10 --create3-hz 10 --visao [--camera-hz 10]   # liga as câmeras e abre as imagens no RViz
-./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja' --visao
+./scripts/subir.sh --lidar-hz 10 --create3-hz 10 [--camera-hz 10]   # câmeras ligadas por padrão, com as imagens no RViz
+./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
 ```
 
-Sem `--visao`, nada muda: as câmeras ficam desligadas e a percepção é a simulada.
+Com `--sem-visao` (em `subir.sh` e em `rodada.sh`), as câmeras ficam desligadas e a percepção é a simulada.
 
 ## Onde ver
 

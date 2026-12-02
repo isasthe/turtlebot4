@@ -8,6 +8,6 @@ Peças da simulação que rodam **dentro do container** (`scripts/sim.sh`). Os l
 | [`esperar_robo.py`](esperar_robo.py) | Espera a localização e o controle de rodas de um robô antes de subir o próximo |
 | [`retomar_nav2.py`](retomar_nav2.py) | Ativa os nós do Nav2 que ficaram parados numa subida parcial ("Aborting bringup") |
 | [`frota.rviz`](frota.rviz) | Configuração do RViz da frota: mapa, robôs, metas e marcadores da missão |
-| [`frota-visao.rviz`](frota-visao.rviz) | Igual à `frota.rviz`, mais as imagens e detecções das três câmeras (`subir.sh --visao`). Ao mudar uma, mude a outra |
+| [`frota-visao.rviz`](frota-visao.rviz) | Igual à `frota.rviz`, mais as imagens e detecções das três câmeras (`subir.sh`, padrão; `--sem-visao` usa a `frota.rviz`). Ao mudar uma, mude a outra |
 | [`coordenar.py`](coordenar.py) | Ensaio do dia 4: reserva de passagem e dupla verificação com três robôs, antes da missão completa ([guia 6](../docs/guias/6-coordenacao-ensaio-dia-4.md)) |
 | [`preparar_coordenacao.sh`](preparar_coordenacao.sh) | Posiciona os três robôs para o ensaio do dia 4 |

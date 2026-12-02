@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # Sobe a frota simulada em segundo plano e espera os três robôs prontos.
-# Uso: ./scripts/subir.sh [--lidar-hz 10] [--create3-hz 10] [--visao [--camera-hz 10]] [--sem-janela] [--passo 0.006] [--sem-llm]
+# Uso: ./scripts/subir.sh [--lidar-hz 10] [--create3-hz 10] [--sem-visao] [--camera-hz 10] [--sem-janela] [--passo 0.006] [--sem-llm]
 #   --lidar-hz N  taxa do lidar simulado (oficial 62 Hz; o RPLIDAR A1 real gira a 5,5-10 Hz)
 #   --create3-hz N  taxa dos sensores de desnível e infravermelho da base (oficial 62 Hz)
 #   --sem-janela  Gazebo só com o servidor (mais rápido; o RViz continua)
 #   --passo S     passo da física em segundos (o maze usa 0.003)
 #   --sem-llm     não sobe o servidor da LLM
-#   --visao       liga as câmeras RGB-D dos robôs e abre as imagens no RViz (sem a opção, ficam desligadas)
-#   --camera-hz N taxa das câmeras com --visao (oficial 30 Hz)
+#   --sem-visao   desliga as câmeras RGB-D dos robôs (por padrão ficam ligadas, com as imagens no RViz);
+#                 a rodada então precisa de ./scripts/rodada.sh --sem-visao (percepção simulada)
+#   --camera-hz N taxa das câmeras (oficial 30 Hz)
 # Depois: ./scripts/rodada.sh 'pedido'  ·  ./scripts/estado.sh  ·  ./scripts/descer.sh
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-gui=true passo='' llm=1 lidar='' create3='' cameras=false camera_hz='' rviz_config=/work/sim/frota.rviz
+gui=true passo='' llm=1 lidar='' create3='' cameras=true camera_hz='' rviz_config=/work/sim/frota-visao.rviz
 while (($#)); do
   case $1 in
     --sem-janela) gui=false ;;
@@ -20,7 +21,8 @@ while (($#)); do
     --sem-llm) llm=0 ;;
     --lidar-hz) lidar=${2:?Informe a taxa em Hz}; shift ;;
     --create3-hz) create3=${2:?Informe a taxa em Hz}; shift ;;
-    --visao) cameras=true; rviz_config=/work/sim/frota-visao.rviz ;;
+    --sem-visao) cameras=false; rviz_config=/work/sim/frota.rviz ;;
+    --visao) ;;                                   # padrão; mantida por compatibilidade
     --camera-hz) camera_hz=${2:?Informe a taxa em Hz}; shift ;;
     *) echo "Opção desconhecida: $1" >&2; exit 1 ;;
   esac
