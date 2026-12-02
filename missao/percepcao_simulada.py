@@ -15,7 +15,7 @@ import json
 import random
 import subprocess
 import sys
-from math import atan2, degrees, hypot
+from math import atan2, degrees, hypot, radians
 from pathlib import Path
 
 import rclpy
@@ -30,23 +30,57 @@ from missao.mapa import carregar, folga, sortear_objetos  # noqa: E402
 REPETIR = 3.0   # s entre observações do mesmo par robô-alvo
 
 
-def criar_no_gazebo(mundo, alvo):
-    # Rodadas seguidas na mesma simulação sorteiam outras posições: remove o modelo anterior.
+def remover_do_gazebo(mundo, ident):
     subprocess.run(['ign', 'service', '-s', f'/world/{mundo}/remove', '--reqtype', 'ignition.msgs.Entity',
                     '--reptype', 'ignition.msgs.Boolean', '--timeout', '3000',
-                    '--req', f'name: "alvo_{alvo["id"]}" type: MODEL'], capture_output=True, text=True, timeout=10)
+                    '--req', f'name: "alvo_{ident}" type: MODEL'], capture_output=True, text=True, timeout=10)
+
+
+def ids_de_outras_configs(config):
+    """Ids dos objetos simulados nas outras configurações da mesma pasta (maze.yaml, maze-primitivas.yaml).
+
+    Ao trocar de modo na mesma simulação (primitivas ↔ modelos do Fuel), os objetos do outro modo saem.
+    """
+    import yaml
+    ids = set()
+    for outra in Path(config).resolve().parent.glob('*.yaml'):
+        if outra.resolve() == Path(config).resolve():
+            continue
+        try:
+            sim = (yaml.safe_load(outra.read_text(encoding='utf-8')) or {}).get('simulacao') or {}
+        except (yaml.YAMLError, AttributeError):
+            continue
+        ids |= {o['id'] for o in [*sim.get('alvos', []), *sim.get('distratores', [])] if 'id' in o}
+    return ids
+
+
+def sdf_do_objeto(alvo):
+    """SDF de um objeto: modelo do Fuel (`modelo:` com a URI) ou primitiva colorida (`forma`, `cor`)."""
+    nome, x, y = f"alvo_{alvo['id']}", alvo['x'], alvo['y']
+    if alvo.get('modelo'):
+        # O modelo do Fuel tem a origem na base: z vem do YAML só para os que não têm. Guinada em graus.
+        z, guinada = alvo.get('z', 0.0), radians(alvo.get('guinada', 0.0))
+        return (f"<sdf version='1.6'><include><uri>{alvo['modelo']}</uri><name>{nome}</name>"
+                f"<pose>{x} {y} {z} 0 0 {guinada:.4f}</pose><static>true</static></include></sdf>")
     r, g, b = alvo.get('cor', [0.8, 0.8, 0.8])
-    sdf = (f"<sdf version='1.6'><model name='alvo_{alvo['id']}'><static>true</static>"
-           f"<pose>{alvo['x']} {alvo['y']} 0.15 0 0 0</pose><link name='l'><visual name='v'>"
-           + ("<geometry><box><size>0.25 0.25 0.3</size></box></geometry>" if alvo.get('forma') == 'caixa' else
-              "<geometry><cylinder><radius>0.08</radius><length>0.3</length></cylinder></geometry>") +
-           f"<material><ambient>{r} {g} {b} 1</ambient><diffuse>{r} {g} {b} 1</diffuse></material>"
-           "</visual></link></model></sdf>")
-    pedido = f'sdf: "{sdf}"'
+    return (f"<sdf version='1.6'><model name='{nome}'><static>true</static>"
+            f"<pose>{x} {y} 0.15 0 0 0</pose><link name='l'><visual name='v'>"
+            + ("<geometry><box><size>0.25 0.25 0.3</size></box></geometry>" if alvo.get('forma') == 'caixa' else
+               "<geometry><cylinder><radius>0.08</radius><length>0.3</length></cylinder></geometry>") +
+            f"<material><ambient>{r} {g} {b} 1</ambient><diffuse>{r} {g} {b} 1</diffuse></material>"
+            "</visual></link></model></sdf>")
+
+
+def criar_no_gazebo(mundo, alvo):
+    # Rodadas seguidas na mesma simulação sorteiam outras posições: remove o modelo anterior.
+    remover_do_gazebo(mundo, alvo['id'])
+    pedido = 'sdf: "' + sdf_do_objeto(alvo).replace('"', '\\"') + '"'
+    # Um modelo do Fuel fora do cache é baixado pelo Gazebo durante o pedido (scripts/baixar_visao.sh evita).
     saida = subprocess.run(
         ['ign', 'service', '-s', f'/world/{mundo}/create', '--reqtype', 'ignition.msgs.EntityFactory',
-         '--reptype', 'ignition.msgs.Boolean', '--timeout', '5000', '--req', pedido],
-        capture_output=True, text=True, timeout=15)
+         '--reptype', 'ignition.msgs.Boolean', '--timeout', '30000' if alvo.get('modelo') else '5000',
+         '--req', pedido],
+        capture_output=True, text=True, timeout=40)
     return 'data: true' in saida.stdout
 
 
@@ -84,6 +118,9 @@ def main():
     if args.gazebo:
         # Distratores: objetos parecidos com os alvos (mesma cor e outra forma, ou outra cor), que a
         # percepção simulada ignora e a câmera precisa saber descartar.
+        meus = {o['id'] for o in [*alvos, *cfg.simulacao.get('distratores', [])]}
+        for ident in sorted(ids_de_outras_configs(args.config) - meus):
+            remover_do_gazebo(args.mundo, ident)
         for alvo in [*alvos, *cfg.simulacao.get('distratores', [])]:
             ok = criar_no_gazebo(args.mundo, alvo)
             print(f'Gazebo: alvo_{alvo["id"]} {"criado" if ok else "NÃO criado"}', flush=True)

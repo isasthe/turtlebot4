@@ -75,3 +75,28 @@ def test_caixa_na_imagem_vira_posicao_no_mapa_com_profundidade_de_outra_resoluca
     assert z == pytest.approx(2.0)
     assert (x, y) == pytest.approx((3.0, 2.0), abs=0.05)
     assert ponto_no_mapa((10, 10, 30, 40), prof, (250, 250), K, (1.0, 2.0, 0.3), q) is None
+
+
+def test_profundidade_da_mascara_ignora_a_borda_e_o_fundo():
+    from missao.percepcao_camera import profundidade_da_mascara
+    prof = np.full((100, 100), 5.0, dtype=np.float32)               # fundo a 5 m
+    prof[30:70, 30:70] = 2.0                                         # objeto a 2 m
+    mascara = np.zeros((100, 100), bool)
+    mascara[29:71, 29:71] = True                                     # 1 px a mais: borda pega o fundo
+    assert profundidade_da_mascara(prof, mascara) == pytest.approx(2.0)
+    meia = np.full((50, 50), 2.0, dtype=np.float32)                  # profundidade na metade da resolução
+    assert profundidade_da_mascara(meia, mascara) == pytest.approx(2.0)
+    assert profundidade_da_mascara(np.full((100, 100), np.nan, np.float32), mascara) is None
+
+
+def test_com_mascara_a_posicao_vem_do_centroide_e_nao_do_centro_da_caixa():
+    # Objeto em L: a caixa vai de 105 a 145, mas a massa do objeto fica à esquerda (centróide ~115).
+    prof = np.full((250, 250), 2.0, dtype=np.float32)
+    mascara = np.zeros((250, 250), bool)
+    mascara[100:150, 105:125] = True
+    mascara[140:150, 125:146] = True
+    q = (-0.5, 0.5, -0.5, 0.5)
+    (_, y_caixa, _), _ = ponto_no_mapa((105, 100, 145, 149), prof, (250, 250), K, (1.0, 2.0, 0.3), q)
+    (_, y_masc, _), z = ponto_no_mapa((105, 100, 145, 149), prof, (250, 250), K, (1.0, 2.0, 0.3), q, mascara)
+    assert z == pytest.approx(2.0)
+    assert y_masc > y_caixa                                          # mais à esquerda da câmera = +y no mapa

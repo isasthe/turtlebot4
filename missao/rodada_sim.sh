@@ -4,7 +4,11 @@
 # Uso, no container da simulação, com o launch da frota já aberto:
 #   bash missao/rodada_sim.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
 #   bash missao/rodada_sim.sh --aguardar      (espera o pedido por ./scripts/falar.sh)
-#   Por padrão as observações vêm da câmera dos robôs (detector por cor).
+#   Por padrão as observações vêm da câmera dos robôs, com o detector de percepcao.detector do YAML
+#   (no maze.yaml, yoloe_hsv sobre os objetos do Fuel). Para testar cada peça separada:
+#   bash missao/rodada_sim.sh '…' --detector hsv        só cor, nas primitivas (maze-primitivas.yaml)
+#   bash missao/rodada_sim.sh '…' --detector yoloe      só a classe, sem conferir a cor
+#   bash missao/rodada_sim.sh '…' --detector yoloe_hsv  classe e cor na máscara (padrão)
 #   bash missao/rodada_sim.sh '…' --sem-visao (percepção simulada, com a posição real dos alvos)
 #   Os alvos são sorteados a cada rodada (semente no log); --semente N repete um sorteio e
 #   --alvos-fixos usa as posições de simulacao.alvos.
@@ -13,11 +17,12 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 : "${IGN_PARTITION:?Execute no container da simulação (./scripts/sim.sh)}"
-visao=1; semente=$((RANDOM % 1000)); resto=()
+visao=1; semente=$((RANDOM % 1000)); detector=''; resto=()
 while (($#)); do
   case $1 in
     --visao) visao=1 ;;                                        # padrão
     --sem-visao) visao=0 ;;
+    --detector) detector=${2:?Informe hsv, yoloe ou yoloe_hsv}; shift ;;
     --semente) semente=${2:?Informe a semente}; shift ;;       # mesmas posições dos alvos
     --alvos-fixos) semente='' ;;                               # posições de simulacao.alvos
     *) resto+=("$1") ;;
@@ -28,7 +33,10 @@ set -- ${resto[@]+"${resto[@]}"}
 pedido=${1:?Informe o pedido em português entre aspas, ou --aguardar}
 shift
 if [[ $pedido == --aguardar ]]; then inicial=(); else inicial=(--pedido "$pedido"); fi
-config=${ISAC_MISSAO_CONFIG:-missao/config/maze.yaml}
+# O modo só HSV usa as primitivas de cor lisa; os do YOLOE, os objetos do Fuel (maze.yaml).
+padrao=missao/config/maze.yaml
+[[ $detector == hsv || $detector == cor ]] && padrao=missao/config/maze-primitivas.yaml
+config=${ISAC_MISSAO_CONFIG:-$padrao}
 export PYTHONDONTWRITEBYTECODE=1
 marca=$(date +%Y%m%d-%H%M%S)
 sorteio=(--registro "logs/alvos-$marca.json"); [[ -n $semente ]] && sorteio+=(--sortear "$semente")
@@ -46,7 +54,7 @@ if ((visao)); then
     exit 1
   fi
   python3 missao/percepcao_simulada.py "$config" --gazebo --so-alvos "${sorteio[@]}"   # só cria os objetos no Gazebo
-  python3 missao/percepcao_camera.py "$config" --detector cor --ros-args -p use_sim_time:=true \
+  python3 missao/percepcao_camera.py "$config" ${detector:+--detector "$detector"} --ros-args -p use_sim_time:=true \
     > "logs/missao-percepcao-$marca.log" 2>&1 &
 else
   python3 missao/percepcao_simulada.py "$config" --gazebo "${sorteio[@]}" --ros-args -p use_sim_time:=true \

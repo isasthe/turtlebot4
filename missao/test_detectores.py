@@ -117,3 +117,96 @@ def test_objeto_cortado_pela_borda_da_imagem_e_descartado():
     assert deteccoes(cena([(AMARELO, (150, 0, 18, 34))])) == {}        # topo
     assert 'garrafa' in deteccoes(cena([(AMARELO, (1, 114, 18, 34))]))  # inteiro, a 1 px da borda
     assert 'garrafa' in deteccoes(cena([(AMARELO, (0, 114, 13, 18))]), descartar_borda=False)
+
+
+# --- YOLOE (classe) e YOLOE + HSV na máscara, com um modelo falso: sem PyTorch nem pesos ---------------
+
+from missao.detectores import DETECTORES, DetectorSoYoloe, DetectorYoloe, fracao_da_cor  # noqa: E402
+
+REAIS = {'mochila': 'mochila vermelha', 'caixa': 'caixa de papelão marrom',
+         'extintor': 'extintor de incêndio vermelho', 'cone': 'cone laranja de sinalização'}
+CLASSES = {'mochila': 'backpack', 'caixa': 'cardboard box', 'extintor': 'fire extinguisher', 'cone': 'traffic cone'}
+MARROM = (15, 120, 170)              # papelão: laranja escuro e pouco saturado (provisório, ver CORES)
+
+
+class ModeloFalso:
+    """Devolve as detecções dadas, como o ModeloYoloe: (classe, confiança, caixa, máscara bool)."""
+
+    def __init__(self, *achados):
+        self.achados = achados
+
+    def __call__(self, imagem):
+        saida = []
+        for classe, conf, (x, y, w, h) in self.achados:
+            mascara = np.zeros(imagem.shape[:2], bool)
+            mascara[y:y + h, x:x + w] = True
+            saida.append((classe, conf, (x, y, x + w - 1, y + h - 1), mascara))
+        return saida
+
+
+def yoloe(imagem, *achados, cor=True, **params):
+    classe = DetectorYoloe if cor else DetectorSoYoloe
+    detector = classe(REAIS, classes=CLASSES, modelo=ModeloFalso(*achados), **params)
+    return {d.objeto: d for d in detector.detectar(imagem)}
+
+
+def test_fracao_da_cor_conta_so_os_pixels_da_mascara():
+    imagem = cv2.cvtColor(cena([(VERMELHO, (100, 100, 10, 20))]), cv2.COLOR_RGB2HSV)
+    mascara = np.zeros((240, 320), bool)
+    mascara[100:120, 100:120] = True                                   # metade vermelha, metade chão
+    assert fracao_da_cor(imagem, mascara, 'vermelh') == pytest.approx(0.5)
+    assert fracao_da_cor(imagem, np.zeros((240, 320), bool), 'vermelh') == 0.0
+
+
+def test_yoloe_hsv_aceita_mochila_vermelha_e_descarta_a_azul():
+    imagem = cena([(VERMELHO, (60, 100, 30, 40)), (AZUL, (200, 100, 30, 40))])
+    d = yoloe(imagem, ('backpack', 0.8, (60, 100, 30, 40)), ('backpack', 0.9, (200, 100, 30, 40)))
+    assert list(d) == ['mochila']
+    assert d['mochila'].caixa == (60, 100, 89, 139) and d['mochila'].fracao_cor == 1.0
+    assert d['mochila'].confianca == pytest.approx(0.8) and d['mochila'].mascara is not None
+
+
+def test_so_yoloe_nao_confere_a_cor_e_fica_com_a_mais_confiante():
+    imagem = cena([(VERMELHO, (60, 100, 30, 40)), (AZUL, (200, 100, 30, 40))])
+    d = yoloe(imagem, ('backpack', 0.8, (60, 100, 30, 40)), ('backpack', 0.9, (200, 100, 30, 40)), cor=False)
+    assert list(d) == ['mochila'] and d['mochila'].caixa[0] == 200     # a azul: o erro que o modo mostra
+    assert d['mochila'].fracao_cor == 0.0                               # registrada, mas sem filtrar
+
+
+def test_classe_fora_do_pedido_e_ignorada_mesmo_com_a_cor_certa():
+    # Hidrante vermelho: o YOLOE só procura as classes do catálogo; se vier outra classe, não vira alvo.
+    assert yoloe(cena([(VERMELHO, (60, 100, 30, 40))]), ('fire hydrant', 0.9, (60, 100, 30, 40))) == {}
+
+
+def test_caixa_marrom_e_cone_laranja_nao_se_confundem():
+    imagem = cena([(MARROM, (40, 100, 40, 30)), (R_LARANJA, (200, 100, 20, 40))])
+    d = yoloe(imagem, ('cardboard box', 0.7, (40, 100, 40, 30)), ('traffic cone', 0.7, (200, 100, 20, 40)))
+    assert set(d) == {'caixa', 'cone'}
+    assert yoloe(cena([(R_LARANJA, (40, 100, 40, 30))]), ('cardboard box', 0.7, (40, 100, 40, 30))) == {}
+    assert yoloe(cena([(MARROM, (40, 100, 20, 40))]), ('traffic cone', 0.7, (40, 100, 20, 40))) == {}
+
+
+def test_cor_parcial_reduz_a_confianca_e_abaixo_da_minima_descarta():
+    meio = cena([(VERMELHO, (60, 100, 30, 16))])                        # 40% da máscara (30x40) vermelha
+    d = yoloe(meio, ('backpack', 0.8, (60, 100, 30, 40)))
+    assert d['mochila'].fracao_cor == pytest.approx(0.4)
+    assert d['mochila'].confianca == pytest.approx(0.8 * 0.4 / 0.6, abs=0.01)
+    assert yoloe(meio, ('backpack', 0.8, (60, 100, 30, 40)), fracao_cor_minima=0.5) == {}
+
+
+def test_yoloe_descarta_so_a_lateral_e_respeita_os_alvos():
+    imagem = cena([(VERMELHO, (0, 100, 30, 40)), (MARROM, (150, 100, 40, 30))])
+    achados = (('backpack', 0.9, (0, 100, 30, 40)), ('cardboard box', 0.9, (150, 100, 40, 30)))
+    assert list(yoloe(imagem, *achados)) == ['caixa']
+    assert 'mochila' in yoloe(imagem, *achados, descartar_borda=False)
+    topo = cena([(VERMELHO, (100, 0, 30, 60))])                        # hidrante a 1 m passa do topo
+    assert 'mochila' in yoloe(topo, ('backpack', 0.9, (100, 0, 30, 60)))
+    detector = DetectorYoloe(REAIS, classes=CLASSES, modelo=ModeloFalso(*achados), descartar_borda=False)
+    assert [d.objeto for d in detector.detectar(imagem, alvos={'mochila'})] == ['mochila']
+
+
+def test_yoloe_sem_classes_avisa_e_os_modos_estao_registrados():
+    with pytest.raises(ValueError):
+        DetectorYoloe(REAIS, classes={}, modelo=ModeloFalso())
+    assert {'hsv', 'cor', 'yoloe', 'yoloe_hsv', 'nenhum'} <= set(DETECTORES)
+    assert DETECTORES['hsv'] is DetectorCor

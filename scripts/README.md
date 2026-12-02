@@ -13,6 +13,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 
 | Arquivo | O que faz |
 | --- | --- |
+| [`baixar_visao.sh`](baixar_visao.sh) | Uma vez, antes da primeira rodada com YOLOE: baixa os modelos do Gazebo Fuel dos YAML e os pesos do YOLOE, num container avulso |
 | [`subir.sh`](subir.sh) | Sobe a frota simulada em segundo plano (docas lidas de `missao/config/maze.yaml`) e espera os três robôs prontos. Opções: taxas dos sensores, `--sem-visao` (desliga as câmeras), `--sem-janela`, `--sem-llm` |
 | [`rodada.sh`](rodada.sh) | Roda uma missão completa na simulação aberta. Opções: `--limite`, `--sem-visao` (percepção simulada), `--semente`, `--alvos-fixos`, `--sem-llm` |
 | [`falar.sh`](falar.sh) | Comando em português ao orquestrador: pedido, "mande robô 2 para a doca", "quanto tempo falta?" |

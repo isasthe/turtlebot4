@@ -24,7 +24,8 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`ordem.py`](ordem.py) | Interpreta, sem LLM, as ordens diretas do operador: doca, parar, ir a um lugar, perguntas de estado, pedido novo e troca de objeto |
 | [`llm.py`](llm.py) | Chamada ao servidor `llama.cpp` (JSON com esquema) e interpretação do pedido inicial em ids do catálogo |
 | [`mapa.py`](mapa.py) | Mapa de ocupação: área livre com a folga do robô, alcançabilidade, distâncias pelo caminho, visada, validação de pontos e sorteio de posições |
-| [`detectores.py`](detectores.py) | Detectores de imagem: `cor` (HSV, para os cilindros do Gazebo) e `nenhum`. Novos detectores entram aqui com o método `detectar` |
+| [`detectores.py`](detectores.py) | Detectores de imagem, em três modos: `hsv` (ou `cor`, só cor, para as primitivas), `yoloe` (só a classe) e `yoloe_hsv` (classe pelo YOLOE e cor por HSV na máscara); e `nenhum` |
+| [`medir_detector.py`](medir_detector.py) | Mede os detectores sobre quadros gravados por `percepcao_camera.py --salvar-quadros`: o que acharam e a latência |
 | [`config.py`](config.py) | Lê e valida o YAML da missão: robôs e docas, tempo, catálogo, lugares, percepção, acoplamento |
 
 ## Ferramentas
@@ -49,7 +50,8 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`test_orquestrador.py`](test_orquestrador.py) | Orquestração com uma LLM falsa: esquema, validação, comandos, perguntas |
 | [`test_ordem.py`](test_ordem.py) | Ordens do operador: interpretação e execução |
 | [`test_percepcao.py`](test_percepcao.py) | Geometria pixel → mapa da percepção pela câmera |
-| [`test_detectores.py`](test_detectores.py) | Detector por cor com imagens sintéticas |
+| [`test_detectores.py`](test_detectores.py) | Detectores com imagens sintéticas: por cor, e YOLOE com e sem cor (com um modelo falso, sem PyTorch) |
+| [`test_config.py`](test_config.py) | Herança entre configurações (`base:`) e os dois modos do maze |
 | [`test_llm.py`](test_llm.py) | Interpretação do pedido sem servidor: casamento por nome ou atributo e regra de reserva por palavras |
 | [`test_vigia.py`](test_vigia.py) | Quando o vigia assume a volta |
 
@@ -57,7 +59,8 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 
 | Arquivo | O que é |
 | --- | --- |
-| [`maze.yaml`](config/maze.yaml) | Missão na simulação: mapa, docas (a 0,5 m, na parede), tempos, percepção, acoplamento, catálogo, alvos e distratores |
+| [`maze.yaml`](config/maze.yaml) | Missão na simulação: mapa, docas (a 0,5 m, na parede), tempos, percepção (YOLOE + cor), acoplamento, catálogo, alvos e distratores do Gazebo Fuel |
+| [`maze-primitivas.yaml`](config/maze-primitivas.yaml) | Modo só HSV: herda do `maze.yaml` (`base:`) e troca o catálogo, o mundo (cilindros e caixas de cor lisa) e o detector |
 | [`maze-pontos.yaml`](config/maze-pontos.yaml) / [`.png`](config/maze-pontos.png) | Pontos de observação e áreas do `maze`, gerados por `gerar_pontos.py` |
 | [`maze-lugares.yaml`](config/maze-lugares.yaml) | Lugares com nome, para as ordens "vá até…" |
 | [`lab.yaml`](config/lab.yaml) | Missão no laboratório. As docas ainda são provisórias: o coordenador recusa rodar até medi-las |

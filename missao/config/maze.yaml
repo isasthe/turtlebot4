@@ -1,4 +1,5 @@
-# Missão no maze oficial do simulador TurtleBot 4 (Humble).
+# Missão no maze oficial do simulador TurtleBot 4 (Humble), com objetos reais do Gazebo Fuel e o
+# detector YOLOE + cor. O modo só HSV, com as primitivas de cor lisa, está em maze-primitivas.yaml.
 # Coordenadas no referencial map, em metros; ângulos em graus.
 # No maze, o referencial do mundo Gazebo coincide com o do mapa.
 
@@ -43,9 +44,31 @@ percepcao:
     rgb: oakd/rgb/preview/image_raw
     profundidade: oakd/rgb/preview/depth
     camera_info: oakd/rgb/preview/camera_info
-  confianca_minima: 0.5  # detecções abaixo disso só vão para o registro, não para o coordenador
-  taxa_hz: 3             # quadros por segundo processados por robô
-  deteccao:              # detector por cor (missao/detectores.py)
+  # hsv (primitivas), yoloe (só a classe) ou yoloe_hsv (classe e cor na máscara). Ver docs/sistema/visao.md.
+  detector: yoloe_hsv
+  # Detecções abaixo disso só vão para o registro, não para o coordenador. Provisório para o YOLOE
+  # (a confiança dele em renderização do Gazebo é mais baixa): calibrar nos quadros do Fuel.
+  confianca_minima: 0.35
+  # 2: o YOLOE a 640 px leva ~150 ms por quadro na CPU; 3 robôs a 2 quadros/s dão ~0,9 s de CPU por segundo.
+  taxa_hz: 2             # quadros por segundo processados por robô
+  yoloe:                 # detectores yoloe e yoloe_hsv (missao/detectores.py)
+    pesos: yoloe-11s-seg.pt     # baixado em .cache/visao/pesos (scripts/baixar_visao.sh)
+    # 640: a 320 px (o tamanho da câmera) a caixa, o cone e o extintor não passam de 0,25 (fase 0, 02/12).
+    imgsz: 640
+    conf_classe: 0.25           # confiança mínima do YOLOE para a classe
+    # Threads do PyTorch. O padrão (16) ocupa ~14 núcleos por quadro e dobrou o tempo da LLM na rodada de 02/12.
+    threads: 4
+    fracao_cor_minima: 0.3      # yoloe_hsv: fração mínima da máscara na cor do catálogo
+    fracao_cor_cheia: 0.6       # fração que dá o fator de cor máximo na confiança
+    # id do catálogo → frase em inglês dada ao YOLOE. Com cor e descrição: na fase 0 (02/12), só assim a
+    # caixa, o cone e o extintor passaram de 0,25. O hidrante, sem cor: "red fire hydrant" puxava o extintor.
+    # A cor conferida pelo HSV vem da descrição do catálogo.
+    classes:
+      hidrante: fire hydrant
+      caixa: brown cardboard box
+      extintor: red fire extinguisher
+      cone: orange and white traffic cone
+  deteccao:              # detector hsv (missao/detectores.py)
     area_minima: 100     # px
     area_maxima: 0.25    # fração da imagem
     proporcao: [1.3, 3.5]   # altura/largura: descarta o que não tem forma de cilindro em pé
@@ -56,29 +79,29 @@ geracao:
   areas: 6               # áreas nomeadas para o coordenador e a LLM
 
 # Objetos possíveis, informados antes da rodada.
+# A mochila saiu dos alvos: nenhuma das 5 mochilas do Fuel é reconhecida pelo YOLOE (fase 0, 02/12).
 catalogo:
-  garrafa: garrafa amarela com tampa preta
-  caixa: caixa vermelha de papelão
-  mochila: mochila azul
-  cone: cone laranja de sinalização
-  bola: bola verde
-  caneca: caneca branca
+  hidrante: hidrante vermelho
+  caixa: caixa de papelão marrom
+  extintor: extintor de incêndio vermelho
+  # Sem cor: o cone do Fuel é branco com faixas salmão pálidas (S < 41); o HSV não teria o que conferir.
+  cone: cone de sinalização listrado
 
-# Só para a simulação: posição real dos alvos, desconhecida pelo coordenador.
+# Só para a simulação: posição real dos alvos, desconhecida pelo coordenador. `modelo`: URI do Gazebo
+# Fuel (baixado antes por scripts/baixar_visao.sh); `guinada` em graus; `z` se a origem não for a base.
 simulacao:
   ruido: 0.12            # m de erro na posição estimada pela percepção simulada
   alvos:
-    - {id: garrafa, x: -2.55, y: -2.9, cor: [1.0, 0.85, 0.0]}
-    - {id: caixa, x: 7.6, y: -1.7, cor: [0.85, 0.1, 0.1]}
-    - {id: mochila, x: -4.6, y: 2.9, cor: [0.1, 0.3, 0.9]}
-    - {id: cone, x: 3.2, y: 3.4, cor: [1.0, 0.5, 0.0]}
-    # Fora do pedido padrão: servem para testar pedidos novos no meio da missão e avistamentos.
-    - {id: bola, x: 6.82, y: -6.3, cor: [0.1, 0.7, 0.2]}
-    - {id: caneca, x: -4.66, y: 8.61, cor: [0.95, 0.95, 0.95]}
-  # Objetos parecidos com os alvos, fora do catálogo: só existem no Gazebo. A percepção simulada os
-  # ignora; a câmera não pode concluir um alvo a partir deles (rodada.sh --visao).
+    - {id: hidrante, x: -4.6, y: 2.9, modelo: "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Fire hydrant"}
+    - {id: caixa, x: 7.6, y: -1.7, modelo: "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Cardboard box"}
+    - {id: extintor, x: -2.55, y: -2.9, modelo: "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Fire Extinguisher"}
+    - {id: cone, x: 3.2, y: 3.4, modelo: "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Construction Cone"}
+  # Objetos parecidos com os alvos, fora do catálogo: só existem no Gazebo. O yoloe_hsv precisa
+  # descartá-los; o yoloe (sem cor) deve confundir os de mesma classe, e isso é o que se mede.
   distratores:
-    - {id: amarelo_caixa, x: -2.55, y: -1.7, forma: caixa, cor: [1.0, 0.85, 0.0]}   # cor da garrafa
-    - {id: azul_caixa, x: -4.6, y: 4.1, forma: caixa, cor: [0.1, 0.3, 0.9]}         # cor da mochila
-    - {id: vermelho_caixa, x: 7.6, y: -0.5, forma: caixa, cor: [0.85, 0.1, 0.1]}    # cor da caixa
-    - {id: roxo_cilindro, x: 3.2, y: 4.6, forma: cilindro, cor: [0.6, 0.1, 0.8]}    # forma dos alvos, cor nova
+    - {id: mochila_azul, x: -4.6, y: 4.1, modelo: "https://fuel.gazebosim.org/1.0/GoogleResearch/models/Jansport_School_Backpack_Blue_Streak"}   # objeto qualquer
+    - {id: vermelho_caixa, x: 7.6, y: -0.5, forma: caixa, cor: [0.85, 0.1, 0.1]}    # vermelha como o hidrante e o extintor; forma de caixa
+    - {id: mochila, x: -2.55, y: -1.7, modelo: "https://fuel.gazebosim.org/1.0/OpenRobotics/models/JanSport Backpack Red"}   # vermelha, outra classe
+    - {id: cone_azul, x: 3.2, y: 4.6, modelo: "https://fuel.gazebosim.org/1.0/fruffers/models/cone_blue"}            # mesma classe, outra cor
+    - {id: cone_amarelo, x: 6.82, y: -6.3, modelo: "https://fuel.gazebosim.org/1.0/fruffers/models/cone_yellow"}     # mesma classe, outra cor
+    - {id: cadeira, x: -4.66, y: 8.61, modelo: "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Chair"}           # objeto qualquer

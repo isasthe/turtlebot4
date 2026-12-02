@@ -1,6 +1,6 @@
 # Documentação de Isac
 
-Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Na dúvida, comece pela entrega atual ou pela missão completa.
+Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Para estudar o projeto, siga o [guia de leitura](guia-de-leitura.md). Na dúvida, comece pela entrega atual ou pela missão completa.
 
 | Pasta | Para que serve | Atualizada? |
 | --- | --- | --- |
@@ -25,6 +25,10 @@ Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Na dúvida, co
 | [Missão completa](sistema/missao-completa.md) | Como rodar a missão na simulação, regras de decisão, comandos do operador, docas coladas, vigia, orquestração pela LLM e o registro de todas as rodadas |
 | [Arquitetura](sistema/arquitetura.md) | Diagrama ([PNG](sistema/arquitetura.png) · [SVG](sistema/arquitetura.svg)), papéis dos agentes, nós e tópicos, comparação com a arquitetura de referência, pontos fracos, tamanho do código e o caminho para o robô real |
 | [Visão](sistema/visao.md) | Câmeras na simulação, detector por cor, alcance de 2 m e o plano do pedido em linguagem natural até a detecção |
+| [Requisitos do enunciado](sistema/requisitos-do-enunciado.md) | Os 8 requisitos e as regras da rodada, cada um ligado ao doc, ao código e ao que falta |
+| [Vida de uma rodada](sistema/vida-de-uma-rodada.md) | A rodada no tempo: mapa único, percepção, vida de um objeto, retorno, frequências |
+| [Registro e supervisão](sistema/registro-e-supervisao.md) | Tópicos, marcadores do RViz e catálogo de eventos do `.jsonl` |
+| [Glossário](sistema/glossario.md) | Termos do diagrama, dos docs e do código |
 
 ## guias
 
