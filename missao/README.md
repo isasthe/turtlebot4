@@ -1,0 +1,64 @@
+# missao/
+
+A missão do desafio: docas → busca → confirmação por outro robô → docas. O mesmo código roda na simulação e no laboratório; muda só o YAML de `config/`. Como rodar e como decide: [missão completa](../docs/sistema/missao-completa.md). Visão geral: [arquitetura](../docs/sistema/arquitetura.md).
+
+Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) são testados com `pytest`. Os arquivos com ROS são finos e só ligam tópicos e ações a eles.
+
+## Nós ROS (processos que rodam na missão)
+
+| Arquivo | O que faz |
+| --- | --- |
+| [`coordenador.py`](coordenador.py) | Nó central. Liga o ciclo de decisão ao ROS: ações `undock`, `navigate_to_pose` e `dock` de cada robô, `amcl_pose`, `/missao/observacao`, `/missao/comando`. Publica `/missao/resposta`, `/missao/estado` (1 Hz) e os marcadores do RViz |
+| [`vigia.py`](vigia.py) | Um processo por robô, independente do coordenador. Se `/missao/estado` calar por 15 s ou o prazo encostar, leva o robô à doca |
+| [`percepcao_camera.py`](percepcao_camera.py) | Percepção pela câmera dos três robôs: detector, profundidade e TF → posição no mapa, em `/missao/observacao`. Descarta além de `percepcao.alcance` |
+| [`percepcao_simulada.py`](percepcao_simulada.py) | Substitui a câmera na simulação: publica um alvo quando ele está ao alcance e à vista. Cria os alvos (sorteados ou fixos) e os distratores no Gazebo |
+| [`falar.py`](falar.py) | Envia um comando em português a `/missao/comando` e mostra a resposta. Use por `scripts/falar.sh` |
+
+## Lógica (sem ROS)
+
+| Arquivo | O que faz |
+| --- | --- |
+| [`logica.py`](logica.py) | Memória da missão: robôs e fases, pontos, objetos (não encontrado → localizado → concluído), confirmação por outro robô, estimativas de tempo e prazo de retorno |
+| [`ciclo.py`](ciclo.py) | Ciclo de decisão (5 Hz no coordenador): aplica as decisões da LLM, executa as ordens do operador, conduz cada robô (busca, confirmação, volta), filas de saída e de acoplamento, chegada falsa do Nav2, regra de reserva |
+| [`orquestrador.py`](orquestrador.py) | A LLM orquestradora: monta o contexto (`MISSAO` + `ESTADO`), restringe as ações possíveis, valida o que ela devolve. Inclui o planejador conjunto de rotas, que é a ferramenta da LLM |
+| [`ordem.py`](ordem.py) | Interpreta, sem LLM, as ordens diretas do operador: doca, parar, ir a um lugar, perguntas de estado, pedido novo e troca de objeto |
+| [`llm.py`](llm.py) | Chamada ao servidor `llama.cpp` (JSON com esquema) e interpretação do pedido inicial em ids do catálogo |
+| [`mapa.py`](mapa.py) | Mapa de ocupação: área livre com a folga do robô, alcançabilidade, distâncias pelo caminho, visada, validação de pontos e sorteio de posições |
+| [`detectores.py`](detectores.py) | Detectores de imagem: `cor` (HSV, para os cilindros do Gazebo) e `nenhum`. Novos detectores entram aqui com o método `detectar` |
+| [`config.py`](config.py) | Lê e valida o YAML da missão: robôs e docas, tempo, catálogo, lugares, percepção, acoplamento |
+
+## Ferramentas
+
+| Arquivo | O que faz |
+| --- | --- |
+| [`rodada_sim.sh`](rodada_sim.sh) | Uma rodada na simulação, dentro do container: prepara a frota, sorteia e cria os alvos, sobe a percepção e os vigias e roda o coordenador. Use por `scripts/rodada.sh` |
+| [`preparar.sh`](preparar.sh) | Confere os robôs acoplados, informa a pose da doca ao AMCL e ativa o Nav2 |
+| [`avaliar.py`](avaliar.py) | Avaliador rápido sem Gazebo: o mesmo ciclo em dezenas de cenários sorteados, para comparar estratégias, parâmetros e a LLM |
+| [`gerar_pontos.py`](gerar_pontos.py) | Gera os pontos de observação e as áreas de busca a partir do mapa (`config/*-pontos.yaml` e a imagem de conferência) |
+| [`testar_docas.sh`](testar_docas.sh) | Ciclos de undock → aproximação → dock, com tempos. Serve na simulação e no laboratório, um robô por vez |
+| [`testar_llm.py`](testar_llm.py) | Banco de perguntas para comparar modelos de LLM na interpretação de pedidos |
+
+## Testes
+
+`docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work isac-tb4:humble python3 -m pytest -q -p no:cacheprovider missao`
+
+| Arquivo | Testa |
+| --- | --- |
+| [`test_logica.py`](test_logica.py) | Estados dos objetos, confirmação, prazo, avistamentos |
+| [`test_ciclo.py`](test_ciclo.py) | Ciclo com executores falsos: docas (filas, docas coladas, chegada falsa, ponto de saída) |
+| [`test_orquestrador.py`](test_orquestrador.py) | Orquestração com uma LLM falsa: esquema, validação, comandos, perguntas |
+| [`test_ordem.py`](test_ordem.py) | Ordens do operador: interpretação e execução |
+| [`test_percepcao.py`](test_percepcao.py) | Geometria pixel → mapa da percepção pela câmera |
+| [`test_detectores.py`](test_detectores.py) | Detector por cor com imagens sintéticas |
+| [`test_llm.py`](test_llm.py) | Interpretação do pedido sem servidor: casamento por nome ou atributo e regra de reserva por palavras |
+| [`test_vigia.py`](test_vigia.py) | Quando o vigia assume a volta |
+
+## config/
+
+| Arquivo | O que é |
+| --- | --- |
+| [`maze.yaml`](config/maze.yaml) | Missão na simulação: mapa, docas (a 0,5 m, na parede), tempos, percepção, acoplamento, catálogo, alvos e distratores |
+| [`maze-pontos.yaml`](config/maze-pontos.yaml) / [`.png`](config/maze-pontos.png) | Pontos de observação e áreas do `maze`, gerados por `gerar_pontos.py` |
+| [`maze-lugares.yaml`](config/maze-lugares.yaml) | Lugares com nome, para as ordens "vá até…" |
+| [`lab.yaml`](config/lab.yaml) | Missão no laboratório. As docas ainda são provisórias: o coordenador recusa rodar até medi-las |
+| [`lab-pontos.yaml`](config/lab-pontos.yaml) / [`.png`](config/lab-pontos.png) | Pontos de observação do mapa atual do laboratório |

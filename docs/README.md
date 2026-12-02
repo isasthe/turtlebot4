@@ -65,8 +65,13 @@ Revisões datadas, em ordem cronológica. Leia para entender **por que** algo fo
 | [Roberto e Vidal](referencias/roberto-e-vidal.md) | O que as duas referências locais ensinam |
 | [Trabalhar com o Codex](referencias/trabalhar-com-codex.md) | Quando usar scripts, o subagente leve ou o agente principal |
 
+## Código
+
+Cada pasta de código tem o seu sumário, com uma linha por arquivo: [`missao/`](../missao/README.md) (a missão e os testes), [`scripts/`](../scripts/README.md) (comandos do host) e [`sim/`](../sim/README.md) (launch e RViz).
+
 ## Regras para manter organizado
 
 - O estado atual vai em `entregas/` e `sistema/`. Uma revisão datada nova vai em `registros/AAAA-MM-DD-assunto.md` e não é editada depois.
 - Nome de arquivo diz o conteúdo. Guias levam número na ordem de uso.
 - Ao mover um arquivo, use `git mv` e confira os links: nenhum link relativo pode ficar quebrado.
+- Arquivo de código novo ganha uma linha no `README.md` da sua pasta.

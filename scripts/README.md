@@ -1,0 +1,36 @@
+# scripts/
+
+Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no estilo dos scripts de Vidal. O uso de cada um está no cabeçalho do próprio arquivo.
+
+## Uso diário: a missão na simulação
+
+```bash
+./scripts/subir.sh --lidar-hz 10 --create3-hz 10   # 1. sobe Gazebo, 3 robôs, RViz e a LLM
+./scripts/rodada.sh 'Encontre a garrafa amarela…'  # 2. roda uma missão
+./scripts/falar.sh 'robot2, onde você está?'       #    fala com o orquestrador durante a missão
+./scripts/descer.sh --tudo                         # 3. encerra tudo
+```
+
+| Arquivo | O que faz |
+| --- | --- |
+| [`subir.sh`](subir.sh) | Sobe a frota simulada em segundo plano (docas lidas de `missao/config/maze.yaml`) e espera os três robôs prontos. Opções: taxas dos sensores, `--visao`, `--sem-janela`, `--sem-llm` |
+| [`rodada.sh`](rodada.sh) | Roda uma missão completa na simulação aberta. Opções: `--limite`, `--visao`, `--semente`, `--alvos-fixos`, `--sem-llm` |
+| [`falar.sh`](falar.sh) | Comando em português ao orquestrador: pedido, "mande robô 2 para a doca", "quanto tempo falta?" |
+| [`estado.sh`](estado.sh) | O que está no ar e a velocidade da simulação em relação ao tempo real |
+| [`descer.sh`](descer.sh) | Encerra a simulação; com `--tudo`, também a LLM |
+| [`llm.sh`](llm.sh) | Servidor da LLM local (`llama.cpp`, Qwen3.5-4B). `ISAC_LLM_GPU=1` usa a GPU; `ISAC_LLM_MODELO` troca o modelo |
+
+## Ambiente
+
+| Arquivo | O que faz |
+| --- | --- |
+| [`build.sh`](build.sh) | Constrói a imagem `isac-tb4:humble` (`docker/Dockerfile`) com o UID do usuário e o grupo da GPU |
+| [`check.sh`](check.sh) | Confere a imagem: Ubuntu 22.04, ROS Humble, Gazebo, pacotes do TurtleBot 4 e mundos |
+| [`sim.sh`](sim.sh) | Abre o container da simulação na rede Docker `isac`, com tela e GPU. Os outros scripts o usam; direto, serve para um terminal dentro do container |
+
+## Utilitários
+
+| Arquivo | O que faz |
+| --- | --- |
+| [`capturar_janela.py`](capturar_janela.py) | Salva uma janela X11 (por exemplo, o RViz) em PNG |
+| [`patrulha.py`](patrulha.py) | Patrulha contínua de um robô por rotas cadastradas, com início por frase. Ensaio do [guia 4](../docs/guias/4-patrulha-e-llm.md), anterior à missão |

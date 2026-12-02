@@ -33,9 +33,9 @@ Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas
 ## Estrutura
 
 - `docker/` guarda a receita do ambiente ROS Humble e Gazebo Fortress.
-- `scripts/` guarda os comandos de construir, conferir e abrir o ambiente.
-- `missao/` reúne o coordenador, a lógica testável, a percepção simulada e as configurações do `maze` e do laboratório.
-- `sim/` reúne o launch da frota e a configuração do RViz. Os launches de navegação, localização e simulação vêm dos pacotes oficiais.
+- `scripts/` guarda os comandos de construir, conferir e abrir o ambiente e de rodar a missão ([o que é cada um](scripts/README.md)).
+- `missao/` reúne o coordenador, a lógica testável, a percepção, os vigias e as configurações do `maze` e do laboratório ([o que é cada arquivo](missao/README.md)).
+- `sim/` reúne o launch da frota e a configuração do RViz. Os launches de navegação, localização e simulação vêm dos pacotes oficiais ([o que é cada arquivo](sim/README.md)).
 - `mapas/` guarda o mapa original do laboratório. Os testes do Gazebo usam pares de mundo e mapa do simulador oficial.
 - `docs/` reúne a documentação em pastas: `entregas/`, `sistema/`, `guias/`, `laboratorio/`, `registros/` e `referencias/` ([sumário](docs/README.md)).
 
