@@ -1,0 +1,136 @@
+robot1 com AMCL e controlador de rodas ativos.
+robot1 acoplado, pose inicial em (0.0, 0.0).
+robot2 com AMCL e controlador de rodas ativos.
+robot2 acoplado, pose inicial em (-2.5, 0.0).
+robot3 com AMCL e controlador de rodas ativos.
+robot3 acoplado, pose inicial em (2.0, -1.5).
+robot1 com Nav2 ativo.
+robot2 com Nav2 ativo.
+robot3 com Nav2 ativo.
+Frota pronta para a missão.
+Gazebo: alvo_garrafa criado
+Gazebo: alvo_caixa criado
+Gazebo: alvo_mochila criado
+Gazebo: alvo_cone criado
+Gazebo: alvo_bola criado
+Gazebo: alvo_caneca criado
+Gazebo: alvo_amarelo_caixa criado
+Gazebo: alvo_azul_caixa criado
+Gazebo: alvo_vermelho_caixa criado
+Gazebo: alvo_roxo_cilindro criado
+Registro: /work/logs/percepcao-20261201-220557.jsonl | detector cor | confiança mínima 0.5 | 3 quadros/s por robô
+Alvos (llm): garrafa, caixa, mochila, cone
+Calculando distâncias pelo mapa...
+Registro: /work/logs/missao-20261201-220634.jsonl
+    0.0s INTERPRETACAO origem=llm alvos=['garrafa', 'caixa', 'mochila', 'cone']
+    0.0s INICIO pedido=Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja alvos=['garrafa', 'caixa', 'mochila', 'cone'] limite=600 estrategia=llm
+    0.0s FASE robo=robot1 fase=saindo pose=[0.0, 0.0]
+    0.0s FASE robo=robot2 fase=saindo pose=[-2.5, 0.0]
+    0.0s FASE robo=robot3 fase=saindo pose=[2.0, -1.5]
+    4.2s LOCALIZADO objeto=cone robo=robot3 x=2.96 y=3.39
+    5.3s LOCALIZADO objeto=mochila robo=robot2 x=-4.79 y=2.73
+    5.7s CONCLUIDO objeto=mochila robo=robot1 distancia=0.13 relato=robot2
+    9.4s FASE robo=robot1 fase=livre pose=[-0.4, 0.04]
+    9.4s FASE robo=robot2 fase=livre pose=[-2.88, 0.0]
+    9.4s FASE robo=robot3 fase=livre pose=[1.62, -1.47]
+    9.4s BUSCA robo=robot1 ponto=82 area=sul x=-0.61 y=-0.45
+    9.4s BUSCA robo=robot2 ponto=27 area=noroeste x=-4.6 y=0.46
+    9.4s BUSCA robo=robot3 ponto=88 area=sul x=2.54 y=-2.73
+   10.0s COMANDO texto=robot2, pare tudo e vá até o ponto_noroeste
+   10.0s ORDEM_RECEBIDA robo=robot2 destino=ponto_noroeste
+   10.0s ORDEM_ACEITA robo=robot2 destino=ponto_noroeste limite=86
+   10.0s FASE robo=robot2 fase=em_ordem pose=[-2.88, 0.0] destino=ponto_noroeste
+   10.0s RESPOSTA texto=robot2 vai para ponto_noroeste. para=robot2, pare tudo e vá até o ponto_noroeste
+>>> robot2 vai para ponto_noroeste.
+   10.2s LOCALIZADO objeto=garrafa robo=robot1 x=-2.34 y=-2.95
+   16.0s BUSCA robo=robot1 ponto=76 area=sul x=-2.16 y=0.54
+   16.6s DECISAO_LLM segundos=38.9 motivos=['início da missão: distribua os três robôs pelas áreas'] acoes=['seguir_plano(todos)']
+   16.6s VERIFICACAO objeto=garrafa robo=robot3 x=-2.04 y=-4.2
+   16.6s FASE robo=robot3 fase=confirmando pose=[2.07, -2.42] objeto=garrafa
+   16.6s VERIFICACAO objeto=cone robo=robot1 x=2.61 y=2.13
+   16.6s FASE robo=robot1 fase=confirmando pose=[-0.66, -0.21] objeto=cone
+   16.6s RESPOSTA texto=Os robôs seguirão o plano sugerido para cobrir as áreas nordeste, noroeste e sul/leste. O objetivo é encontrar os quatro objetos antes de terminarem a missão. para=None
+>>> Os robôs seguirão o plano sugerido para cobrir as áreas nordeste, noroeste e sul/leste. O objetivo é encontrar os quatro objetos antes de terminarem a missão.
+   20.6s COMANDO texto=robot2, onde você está?
+   21.0s CONCLUIDO objeto=garrafa robo=robot3 distancia=0.42 relato=robot1
+   21.0s FASE robo=robot3 fase=livre pose=[2.01, -3.14] motivo=garrafa confirmado por robot3
+   21.0s BUSCA robo=robot3 ponto=87 area=sul x=1.46 y=-2.76
+   27.8s BUSCA robo=robot3 ponto=91 area=sul x=0.69 y=-3.74
+   31.6s ORDEM_CONCLUIDA robo=robot2 destino=ponto_noroeste
+   31.6s FASE robo=robot2 fase=livre pose=[-2.39, 4.96] motivo=ordem concluida
+   31.6s RESPOSTA texto=robot2 chegou ao destino da ordem e voltou à operação. para=None
+>>> robot2 chegou ao destino da ordem e voltou à operação.
+   31.6s BUSCA robo=robot2 ponto=19 area=noroeste x=-2.2 y=3.72
+   40.2s LLM_INDISPONIVEL erro=timed out motivos=['cone localizado por robot3', 'mochila localizado por robot2', 'mochila concluido por robot1', 'garrafa localizado por robot1'] segundos=60.1
+   41.9s BUSCA robo=robot3 ponto=90 area=sul x=-0.63 y=-3.54
+   43.4s BUSCA robo=robot2 ponto=18 area=noroeste x=-3.76 y=3.72
+   55.5s BUSCA robo=robot3 ponto=89 area=sul x=-2.04 y=-4.2
+   56.4s BUSCA robo=robot2 ponto=13 area=noroeste x=-3.76 y=5.32
+   63.4s LLM_INDISPONIVEL erro=timed out motivos=['cone localizado por robot3', 'mochila localizado por robot2', 'mochila concluido por robot1', 'garrafa localizado por robot1', 'comando do operador: robot2, onde você está?', 'garrafa concluido por robot3', 'robot2 voltou à operação (ordem concluida)'] segundos=60.1
+   67.2s BUSCA robo=robot2 ponto=8 area=noroeste x=-3.76 y=6.4
+   69.0s BUSCA robo=robot3 ponto=85 area=sul x=-2.16 y=-2.64
+   71.7s DIVERGENTE objeto=cone robo=robot1 distancia=2.22
+   72.1s DIVERGENTE objeto=cone robo=robot1 distancia=1.72
+   72.5s DIVERGENTE objeto=cone robo=robot1 distancia=1.17
+   73.0s DIVERGENTE objeto=cone robo=robot1 distancia=1.16
+   73.3s DIVERGENTE objeto=cone robo=robot1 distancia=0.63
+   73.7s CONCLUIDO objeto=cone robo=robot1 distancia=0.24 relato=robot3
+   73.7s FASE robo=robot1 fase=livre pose=[2.35, 0.42] motivo=cone confirmado por robot1
+   73.8s BUSCA robo=robot1 ponto=49 area=nordeste x=2.61 y=2.13
+   76.2s BUSCA robo=robot2 ponto=9 area=noroeste x=-2.2 y=6.4
+   78.7s BUSCA robo=robot3 ponto=58 area=sudoeste x=-3.7 y=-2.76
+   79.7s BUSCA robo=robot1 ponto=48 area=nordeste x=1.58 y=2.13
+   86.8s LLM_INDISPONIVEL erro=timed out motivos=['cone localizado por robot3', 'mochila localizado por robot2', 'mochila concluido por robot1', 'garrafa localizado por robot1', 'comando do operador: robot2, onde você está?', 'garrafa concluido por robot3', 'robot2 voltou à operação (ordem concluida)'] segundos=60.1
+   87.2s BUSCA robo=robot2 ponto=12 area=noroeste x=-5.28 y=5.7
+   88.6s BUSCA robo=robot1 ponto=42 area=nordeste x=1.58 y=3.72
+   91.2s BUSCA robo=robot3 ponto=62 area=sudoeste x=-4.26 y=-3.69
+   99.2s BUSCA robo=robot1 ponto=43 area=nordeste x=2.61 y=3.72
+  102.3s BUSCA robo=robot1 ponto=37 area=nordeste x=2.85 y=4.62
+  102.9s BUSCA robo=robot3 ponto=61 area=sudoeste x=-5.34 y=-4.23
+  103.2s BUSCA robo=robot2 ponto=7 area=noroeste x=-5.52 y=6.75
+  106.6s DECISAO_LLM segundos=50.3 motivos=['cone localizado por robot3', 'mochila localizado por robot2', 'mochila concluido por robot1', 'garrafa localizado por robot1', 'comando do operador: robot2, onde você está?', 'garrafa concluido por robot3', 'robot2 voltou à operação (ordem concluida)', 'cone concluido por robot1'] acoes=['seguir_plano(todos)']
+  106.6s FASE robo=robot1 fase=livre pose=[2.74, 4.19] rota=['sudoeste']
+  106.6s FASE robo=robot2 fase=livre pose=[-4.94, 6.22] rota=['noroeste']
+  106.6s FASE robo=robot3 fase=livre pose=[-4.05, -3.43] rota=['sul', 'sudeste']
+  106.6s RESPOSTA texto=O plano sugere que os robôs cobrem 75 pontos restantes antes do prazo. Como a garrafa amarela já foi confirmada, continuaremos a busca conforme o plano para encontrar a caixa vermelha. para=robot2, onde você está?
+>>> O plano sugere que os robôs cobrem 75 pontos restantes antes do prazo. Como a garrafa amarela já foi confirmada, continuaremos a busca conforme o plano para encontrar a caixa vermelha.
+  106.6s BUSCA robo=robot1 ponto=44 area=nordeste x=3.6 y=3.93
+  106.6s BUSCA robo=robot2 ponto=7 area=noroeste x=-5.52 y=6.75
+  106.6s BUSCA robo=robot3 ponto=80 area=sul x=-3.49 y=-0.89
+  113.2s BUSCA robo=robot2 ponto=6 area=noroeste x=-6.94 y=6.91
+  114.0s BUSCA robo=robot1 ponto=38 area=nordeste x=4.16 y=5.25
+  120.8s BUSCA robo=robot1 ponto=39 area=nordeste x=5.3 y=5.76
+  121.4s BUSCA robo=robot3 ponto=81 area=sul x=-2.16 y=-1.04
+  126.1s BUSCA robo=robot3 ponto=76 area=sul x=-2.16 y=0.54
+  127.1s BUSCA robo=robot1 ponto=32 area=nordeste x=4.67 y=6.88
+  127.1s BUSCA robo=robot2 ponto=11 area=noroeste x=-6.94 y=5.76
+  136.1s BUSCA robo=robot1 ponto=33 area=nordeste x=5.75 y=6.96
+  136.1s BUSCA robo=robot3 ponto=83 area=sul x=1.07 y=-0.96
+  136.3s BUSCA robo=robot2 ponto=10 area=noroeste x=-8.52 y=5.76
+  139.5s BUSCA robo=robot1 ponto=29 area=nordeste x=6.44 y=8.13
+  148.5s BUSCA robo=robot1 ponto=34 area=nordeste x=7.01 y=7.47
+  150.6s BUSCA robo=robot2 ponto=5 area=noroeste x=-8.52 y=6.91
+  151.9s BUSCA robo=robot3 ponto=92 area=sul x=2.61 y=-3.5
+  156.6s BUSCA robo=robot1 ponto=30 area=nordeste x=7.37 y=8.46
+  159.9s BUSCA robo=robot2 ponto=0 area=noroeste x=-8.52 y=8.5
+  161.5s BUSCA robo=robot1 ponto=31 area=nordeste x=8.4 y=8.86
+  167.4s LOCALIZADO objeto=caixa robo=robot3 x=7.39 y=-1.57
+  167.4s BUSCA robo=robot3 ponto=106 area=leste x=4.28 y=-2.76
+  170.2s DECISAO_LLM segundos=59.1 motivos=['revisão periódica do plano'] acoes=['seguir_plano(todos)']
+  170.2s VERIFICACAO objeto=caixa robo=robot1 x=7.37 y=-2.64
+  170.2s FASE robo=robot1 fase=confirmando pose=[8.21, 8.74] objeto=caixa
+  170.2s RESPOSTA texto=O plano atual cobre 61 pontos restantes em 403 segundos, dentro do prazo de 453 segundos. A garrafa, mochila e cone já foram encontrados e confirmados; o foco agora é localizar a caixa vermelha. para=None
+>>> O plano atual cobre 61 pontos restantes em 403 segundos, dentro do prazo de 453 segundos. A garrafa, mochila e cone já foram encontrados e confirmados; o foco agora é localizar a caixa vermelha.
+  170.3s CHEGADA_FALSA robo=robot1 fase=confirmando distancia=11.4 sucesso=True tentativa=1
+  170.8s BUSCA robo=robot2 ponto=1 area=noroeste x=-6.94 y=8.5
+  175.5s BUSCA robo=robot3 ponto=110 area=leste x=4.35 y=-3.81
+  176.2s BUSCA robo=robot2 ponto=2 area=noroeste x=-5.46 y=8.61
+  182.5s BUSCA robo=robot2 ponto=3 area=noroeste x=-3.76 y=8.86
+  187.3s BUSCA robo=robot3 ponto=102 area=leste x=4.64 y=-1.08
+  191.3s BUSCA robo=robot2 ponto=4 area=noroeste x=-2.2 y=8.86
+  192.7s LLM_INDISPONIVEL erro=timed out motivos=['caixa localizado por robot3'] segundos=60.1
+  201.6s BUSCA robo=robot3 ponto=103 area=leste x=5.78 y=-1.08
+  202.5s BUSCA robo=robot2 ponto=17 area=noroeste x=-5.28 y=3.36
+  205.1s BUSCA robo=robot3 ponto=107 area=leste x=5.78 y=-2.64
+  215.2s BUSCA robo=robot3 ponto=111 area=leste x=5.78 y=-3.5
+  215.9s LLM_INDISPONIVEL erro=timed out motivos=['caixa localizado por robot3'] segundos=60.1

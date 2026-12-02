@@ -86,6 +86,8 @@ Testes (34): `docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTEC
 2. Testar um modelo maior e gratuito na orquestração, por exemplo Qwen3-8B Q4: `ISAC_LLM_MODELO=<repo>:<quant> ./scripts/llm.sh`, nos mesmos 8 cenários do avaliador. No notebook, com o Gazebo aberto, pode faltar memória; sem Gazebo, cabe.
 3. Fazer o código responder direto às perguntas de estado ("onde está", "o que faz", "quanto falta") com as coordenadas reais. A LLM fica com as ordens e decisões, e o O3 se resolve.
 
+**Lacunas da simulação, levantadas depois deste balanço:** visão nos robôs simulados e comando de ida a um lugar nomeado. Requisitos e propostas em [lacunas de escopo](lacunas-simulacao.md).
+
 **Depois da entrega (a arquitetura já está pronta para receber):**
 1. **Mapa do laboratório:** escanear o `mapa_lab_novo` ampliado, com o corredor, e rodar `gerar_pontos.py`. Depois, **dar às áreas os nomes reais** e repetir o avaliador nesse mapa.
 2. **Robôs físicos:**

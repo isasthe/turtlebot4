@@ -48,6 +48,13 @@ RUN cd /opt/ros/humble/share/irobot_create_description/urdf/sensors \
     && grep -q 'optenv ISAC_CREATE3_HZ' cliff_sensor.urdf.xacro \
     && grep -q 'optenv ISAC_CREATE3_HZ' ir_intensity.urdf.xacro
 
+# A câmera RGB-D da OAK-D simulada publica a 30 Hz. ISAC_CAMERA_HZ reduz essa taxa (scripts/subir.sh
+# --camera-hz); sem a variável, fica o valor oficial de 30 Hz.
+RUN sed -i 's|<update_rate>30</update_rate>|<update_rate>$(optenv ISAC_CAMERA_HZ 30)</update_rate>|' \
+        /opt/ros/humble/share/turtlebot4_description/urdf/sensors/oakd.urdf.xacro \
+    && grep -q 'optenv ISAC_CAMERA_HZ' \
+        /opt/ros/humble/share/turtlebot4_description/urdf/sensors/oakd.urdf.xacro
+
 # Match the host user's file ownership without an anonymous UID in the shell.
 ARG HOST_UID=1000
 ARG HOST_GID=1000

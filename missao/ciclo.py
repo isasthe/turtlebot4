@@ -16,13 +16,19 @@ from time import monotonic
 from missao import llm
 from missao import logica as L
 from missao import orquestrador as O
-from missao.mapa import Distancias, Geodesia, carregar, folga
+from missao import ordem as OD
+from missao.ordem import TODOS
+from missao.mapa import Distancias, Geodesia, alcancaveis_das_docas, carregar, folga, ponto_invalido
 
 ESPERA_CONFIRMACAO = 10.0     # s parado no ponto de verificação aguardando a observação
 DOCAS_VIZINHAS = 2.0          # m: docas mais próximas que isso acoplam uma de cada vez
 PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
 TENTATIVAS_ACOPLAR = 3
 ESPERA_ORQUESTRADOR = 20.0    # s sem decisão da LLM antes da regra de reserva
+TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por expirada
+CHEGADA_MAXIMA = 1.0          # m: sucesso do Nav2 com o robô mais longe que isso do destino é falso
+CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o resultado
+RETORNO_LONGE = 1.5           # m da pose de aproximação além dos quais o Dock não deve começar
 REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 
 
@@ -160,6 +166,16 @@ class Ciclo:
         if not texto:
             return
         self.evento('comando', texto=texto)
+        ordem = OD.interpretar(texto, list(self.m.robos), self.m.lugares)
+        if ordem:
+            self.responder(self._ordem(ordem), texto)     # sem LLM: a ordem não espera o modelo
+            return
+        if self.m.inicio is not None:
+            pedido = OD.interpretar_pedido(texto, list(self.m.robos), self.m.lugares,
+                                           self.catalogo or self.m.catalogo)
+            if pedido:
+                self.responder(self._pedido_novo(pedido), texto)
+                return
         if self.m.inicio is None:
             alvos, origem = llm.interpretar_pedido(texto, self.catalogo) if self.catalogo else ([], '')
             if not alvos:
@@ -173,6 +189,211 @@ class Ciclo:
             return
         self.motivos.insert(0, f'comando do operador: {texto}')
         self._consultar()
+
+    # ---------- pedido novo durante a missão ----------
+
+    def _pedido_novo(self, p):
+        """Acrescenta objetos à missão sem reiniciá-la. Devolve a resposta ao operador."""
+        m, agora = self.m, self.agora()
+        respostas, aceitos = [], []
+        novos = [o for o in p.objetos if o not in m.objetos]
+        for o in p.objetos:
+            if o in m.objetos:                                                      # Q2
+                respostas.append(f'{o} já está na missão ({m.objetos[o].estado})')
+        sai = p.substituir
+        if sai and not m.substituivel(sai):                                         # Q4
+            motivo = (f'{sai} não está na missão' if sai not in m.objetos
+                      else f'{sai} já está {m.objetos[sai].estado}; só troco objeto ainda não encontrado')
+            return self._recusar_pedido(novos or list(p.objetos), motivo)
+        vagas = max(0, L.MAX_OBJETOS - len(m.objetos) + (1 if sai else 0))
+        aceitos, sem_vaga = novos[:vagas], novos[vagas:]
+        if sem_vaga:                                                                # Q3
+            trocaveis = [o.id for o in m.objetos.values() if o.estado == L.NAO_ENCONTRADO]
+            motivo = (f'a missão já tem {L.MAX_OBJETOS} objetos; para incluir {", ".join(sem_vaga)}, diga qual '
+                      f'troco: {", ".join(trocaveis) or "nenhum pode ser trocado, todos já foram localizados"}')
+            respostas.append(self._recusar_pedido(sem_vaga, motivo))
+        # Q9: um objeto sem avistamento precisa de robô elegível a quem o prazo permita buscar.
+        busca = [o for o in aceitos if o not in m.avistamentos]
+        pares = self._robos_para_busca(p, agora) if busca else []
+        if busca and not pares:
+            respostas.append(self._recusar_pedido(busca, 'nenhum robô elegível consegue buscar dentro do prazo'))
+            aceitos = [o for o in aceitos if o not in busca]
+        if not aceitos:
+            return '; '.join(respostas) + '.'
+        if sai:
+            m.substituir(sai, agora)
+            respostas.append(f'{sai} saiu da missão')
+        for objeto in aceitos:
+            visto = m.avistamentos.get(objeto)
+            m.acrescentar(objeto, agora)
+            if visto:                                                               # Q6
+                onde = f' perto de {visto["lugar"]}' if visto['lugar'] else ''
+                respostas.append(f'{objeto} entrou como localizado (avistado por {visto["robo"]}{onde}); '
+                                 'outro robô vai confirmar')
+            else:
+                respostas.append(f'{objeto} entrou na busca')
+        self.log()
+        if busca and pares:                                                         # Q7, Q8
+            for nome, area in pares:
+                r = m.robos[nome]
+                antigo = ([r.area] if r.area else []) + list(r.fila)
+                r.foco = 'forte'
+                self._seguir_rota(nome, [area] + [a for a in antigo if a != area and m.restantes(a)], 'pedido')
+            self.evento('busca_redirecionada', objetos=busca, robos=[n for n, _ in pares],
+                        areas=[a for _, a in pares], lugar=p.lugar)
+            respostas.append('redirecionados: ' + ', '.join(f'{n} → {a}' for n, a in pares))
+        self.avisar(f'pedido acrescentado: {", ".join(aceitos)}')
+        return '; '.join(respostas) + '.'
+
+    def _recusar_pedido(self, objetos, motivo):
+        for objeto in objetos:
+            self.evento('pedido_recusado', objeto=objeto, motivo=motivo)
+        return motivo[0].upper() + motivo[1:]
+
+    def _robos_para_busca(self, p, agora):
+        """[(robô, área)] para buscar o objeto novo: N robôs elegíveis de menor custo (N dito pelo
+        operador, senão 1), cada um indo à área com pontos sem visita que alcança mais cedo ou,
+        com pista de lugar, à área mais perto dele. Quem não é escolhido não muda de tarefa."""
+        m = self.m
+        restantes = {a: [q for q in m.pontos if q.area == a and not q.visitado] for a in
+                     dict.fromkeys(q.area for q in m.pontos)}
+        restantes = {a: pts for a, pts in restantes.items() if pts}
+        nomes = p.robos or list(m.robos)
+        custos = {}                 # (robô, área) -> segundos até o ponto mais próximo da área
+        for nome in nomes:
+            r = m.robos[nome]
+            if r.fase not in L.ELEGIVEIS_REDIRECIONAR:
+                continue
+            for area, pts in restantes.items():
+                ponto = min(pts, key=lambda q: m.estimar(r.pose, (q.x, q.y)))
+                if m.cabe(nome, (ponto.x, ponto.y), agora):
+                    custos[nome, area] = m.estimar(r.pose, (ponto.x, ponto.y))
+        validos = sorted({nome for nome, _ in custos})
+        if not validos:
+            return []
+        quantos = len(validos) if (p.quantidade or 1) >= TODOS else (p.quantidade or 1)
+        usadas, pares = set(), []
+        if p.lugar:
+            xy = m.lugares[p.lugar]['pose'][:2]
+            ordem_areas = sorted(restantes, key=lambda a: min(m.metros(xy, (q.x, q.y)) for q in restantes[a]))
+            escolhidos = sorted(validos, key=lambda n: m.estimar(m.robos[n].pose, xy))[:quantos]
+            for nome in escolhidos:
+                opcoes = [a for a in ordem_areas if (nome, a) in custos]
+                area = next((a for a in opcoes if a not in usadas), opcoes[0])
+                usadas.add(area)
+                pares.append((nome, area))
+        else:
+            melhor = {n: min(c for (nn, _), c in custos.items() if nn == n) for n in validos}
+            for nome in sorted(validos, key=melhor.get)[:quantos]:
+                opcoes = sorted((c, a) for (n, a), c in custos.items() if n == nome)
+                area = next((a for _, a in opcoes if a not in usadas), opcoes[0][1])
+                usadas.add(area)
+                pares.append((nome, area))
+        return pares
+
+    # ---------- ordens do operador (sem LLM) ----------
+
+    def _ordem(self, ordem):
+        """Executa uma ordem de movimento do operador. Devolve a resposta a ele."""
+        agora = self.agora()
+        if self.m.inicio is None:
+            return 'A missão ainda não começou: dê primeiro o pedido de busca.'
+        if ordem.tipo == 'cancelar':
+            alvos = [n for n in (ordem.robos or self.m.robos) if self.m.robos[n].fase == L.EM_ORDEM]
+            if not alvos:
+                return 'Nenhum robô está cumprindo ordem.'
+            for nome in alvos:
+                self._retomar(nome, 'cancelada')
+                self.exec[nome].cancelar()
+            return f'Ordem cancelada; voltaram à operação: {", ".join(alvos)}.'
+        destino = self._destino_da_ordem(ordem.destino)
+        if isinstance(destino, str):
+            for nome in ordem.robos or [None]:
+                self.evento('ordem_recebida', robo=nome, destino=None)
+                self.evento('ordem_recusada', robo=nome, destino=None, motivo=destino)
+            return destino
+        robos, aviso = ordem.robos, ''
+        if not robos:                 # por quantidade: os de menor custo de ida (O14)
+            robos = self.m.escolher_robos(ordem.quantidade, destino[:2], agora)
+            if not robos:
+                motivo = 'nenhum robô disponível cabe no prazo (quem confirma ou cumpre ordem não é movido)'
+                self.evento('ordem_recebida', robo=None, destino=destino[3])
+                self.evento('ordem_recusada', robo=None, destino=destino[3], motivo=motivo)
+                return motivo
+            if ordem.quantidade != TODOS and len(robos) < ordem.quantidade:
+                aviso = f' (pediu {ordem.quantidade}, só {len(robos)} disponível)'
+        respostas = []
+        for nome in robos:
+            motivo = self._aceitar_ordem(nome, destino, agora)
+            respostas.append(f'{nome}: {motivo}' if motivo else f'{nome} vai para {destino[3]}')
+        return '; '.join(respostas) + aviso + '.'
+
+    def _destino_da_ordem(self, destino):
+        """(x, y, yaw, rótulo) ou, se não servir, o texto da recusa."""
+        conhecidos = ', '.join(self.m.lugares) or 'nenhum cadastrado'
+        if destino is None:
+            return f'Não reconheci o destino. Lugares conhecidos: {conhecidos}; ou diga x=<m> y=<m>.'
+        if destino[0] == 'lugar':
+            x, y, yaw = self.m.lugares[destino[1]]['pose']
+            return x, y, yaw, destino[1]
+        x, y = destino[1:]
+        motivo = self.m.ponto_invalido(x, y) if self.m.ponto_invalido else None
+        if motivo:
+            return f'({x:g}, {y:g}) não serve: {motivo}. Lugares conhecidos: {conhecidos}.'
+        return x, y, 0.0, f'({x:g}, {y:g})'
+
+    def _aceitar_ordem(self, nome, destino, agora):
+        """Aceita a ordem e devolve None, ou recusa e devolve o motivo."""
+        x, y, yaw, rotulo = destino
+        r = self.m.robos[nome]
+        self.evento('ordem_recebida', robo=nome, destino=rotulo)
+        motivo = None
+        if r.fase not in L.ELEGIVEIS_ORDEM:
+            motivo = f'está {r.fase}'
+        elif not self.m.cabe(nome, (x, y), agora):
+            motivo = 'ida, volta e acoplamento não cabem no prazo'
+        if motivo:
+            self.evento('ordem_recusada', robo=nome, destino=rotulo, motivo=motivo)
+            return motivo
+        if r.fase != L.EM_ORDEM:      # uma ordem nova não sobrescreve a rota já guardada
+            r.suspenso = {'area': r.area, 'fila': list(r.fila), 'foco': r.foco}
+        self._largar_para_ordem(nome, agora)
+        r.area, r.fila = None, []
+        limite = 2 * self.m.estimar(r.pose, (x, y)) + TEMPO_EXTRA_ORDEM
+        r.tarefa = L.Tarefa('ORDEM', x, y, yaw, inicio=agora)
+        r.ordem = {'destino': rotulo, 'limite': limite}
+        self.exec[nome].navegar(x, y, yaw)
+        self.evento('ordem_aceita', robo=nome, destino=rotulo, limite=round(limite))
+        self.fase(nome, L.EM_ORDEM, destino=rotulo)
+        return None
+
+    def _largar_para_ordem(self, nome, agora):
+        """Solta o que o robô fazia, sem penalizá-lo: a busca volta ao ponto, a confirmação
+        volta a ficar disponível para outro robô."""
+        r = self.m.robos[nome]
+        tarefa = r.tarefa
+        if tarefa and tarefa.tipo == 'BUSCAR':
+            self.m.liberar_ponto(tarefa, False)
+        elif tarefa and tarefa.tipo == 'CONFIRMAR':
+            self.m.devolver_confirmacao(tarefa.objeto, agora, f'ordem do operador a {nome}')
+        r.tarefa = None
+        if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.EM_ORDEM):
+            self.exec[nome].cancelar()
+        for pendente in (self.espera, self.esperando, self.na_fila):
+            pendente.pop(nome, None)
+        self.voltar_ordenado.discard(nome)
+
+    def _retomar(self, nome, motivo, **dados):
+        """Fim da ordem (concluida, cancelada, falhou, expirada): o robô volta à rota guardada."""
+        r = self.m.robos[nome]
+        destino = (r.ordem or {}).get('destino')
+        guardado = r.suspenso or {}
+        r.area, r.fila = guardado.get('area'), list(guardado.get('fila', []))
+        r.foco = guardado.get('foco', 'fraca')
+        r.suspenso, r.ordem, r.tarefa = None, None, None
+        self.evento(f'ordem_{motivo}', robo=nome, destino=destino, **dados)
+        self.fase(nome, L.LIVRE, motivo=f'ordem {motivo}')
+        self.avisar(f'{nome} voltou à operação (ordem {motivo})')
 
     def responder(self, texto, para=None):
         """Resposta ao operador; `para` é o comando a que ela responde, se houver."""
@@ -257,14 +478,16 @@ class Ciclo:
             r = self.m.robos[nome]
             if acao.tipo == 'voltar':
                 self.voltar_ordenado.add(nome)
+                r.suspenso, r.ordem = None, None
                 r.area, r.fila = None, []
                 if r.fase not in (L.RETORNANDO, L.ACOPLANDO, L.ACOPLADO, L.NA_DOCA, L.FALHA):
                     self.exec[nome].cancelar()
                     self.voltar(nome, 'ordem do orquestrador')
             elif acao.tipo == 'parar':
-                if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.RETORNANDO):
+                if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.RETORNANDO, L.EM_ORDEM):
                     self._largar_tarefa(nome)
                     self.exec[nome].cancelar()
+                    r.suspenso, r.ordem = None, None
                     r.area, r.fila = None, []
                     self.fase(nome, L.PARADO, motivo='ordem do orquestrador')
             elif acao.tipo in ('buscar', 'planejar'):
@@ -397,6 +620,8 @@ class Ciclo:
             if res is None:
                 continue
             _, _, ok, status = res
+            if self._chegada_falsa(nome, r, ok, agora):
+                continue
             if r.fase == L.SAINDO:
                 if ok:
                     self.fase(nome, L.LIVRE)
@@ -425,6 +650,14 @@ class Ciclo:
                     self.m.confirmacao_falhou(r.tarefa.objeto, agora, f'navegação status {status}', excluir=nome)
                     r.tarefa = None
                     self.fase(nome, L.LIVRE)
+            elif r.fase == L.EM_ORDEM:
+                if ok:
+                    self._retomar(nome, 'concluida')
+                    self.responder(f'{nome} chegou ao destino da ordem e voltou à operação.')
+                else:
+                    self._retomar(nome, 'falhou', status=status)
+                    self.responder(f'{nome} não chegou ao destino (navegação falhou, status {status}) '
+                                   'e voltou à operação.')
             elif r.fase == L.RETORNANDO:
                 if not ok:
                     self.evento('falha', robo=nome, acao='retornar', status=status)
@@ -445,6 +678,27 @@ class Ciclo:
                         r.pausa_ate = agora + PAUSA_ACOPLAR
                     else:
                         self.fase(nome, L.FALHA, motivo='acoplamento')
+
+    def _chegada_falsa(self, nome, r, ok, agora):
+        """Reenvia a meta se o Nav2 deu a navegação por cumprida (ou, no retorno, abortada) com o
+        robô longe do destino. Devolve True se reenviou.
+
+        Em 01/12 o `robot2` recebeu "Goal succeeded" 0,16 s depois de a meta de retorno preemptar a
+        anterior, a 4,7 m da doca: o Dock partiu de longe, travou na Create 3 e recusou as tentativas
+        seguintes (o E5). Depois de CHEGADAS_FALSAS reenvios o resultado vale como veio.
+        """
+        t = r.tarefa
+        if t is None or r.fase not in (L.BUSCANDO, L.CONFIRMANDO, L.RETORNANDO, L.EM_ORDEM):
+            return False
+        distancia = hypot(r.pose[0] - t.x, r.pose[1] - t.y)
+        limite = CHEGADA_MAXIMA if ok else (RETORNO_LONGE if r.fase == L.RETORNANDO else float('inf'))
+        if distancia <= limite or t.chegadas_falsas >= CHEGADAS_FALSAS:
+            return False
+        t.chegadas_falsas += 1
+        self.evento('chegada_falsa', robo=nome, fase=r.fase, distancia=round(distancia, 1),
+                    sucesso=ok, tentativa=t.chegadas_falsas)
+        self.exec[nome].navegar(t.x, t.y, t.yaw)
+        return True
 
     def _acoplar_em_fila(self, agora):
         """Inicia o Dock de quem chegou, um por vez entre docas vizinhas."""
@@ -489,17 +743,32 @@ class Ciclo:
             if agora - chegada > ESPERA_CONFIRMACAO:
                 del self.espera[nome]
                 self.m.confirmacao_falhou(r.tarefa.objeto, agora, 'sem observação no ponto', excluir=nome)
+                if self.m.sem_deteccao(r.tarefa.objeto, nome, agora):
+                    self.avisar(f'{r.tarefa.objeto} retratado: dois robôs não o viram no ponto relatado')
                 r.tarefa = None
                 self.fase(nome, L.LIVRE)
 
-        # Prazo: quem precisa voltar volta, independentemente da LLM.
+        # Prazo: quem precisa voltar volta, independentemente da LLM (e da ordem do operador).
         for nome, r in self.m.robos.items():
-            if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.PARADO) and (
+            if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.PARADO, L.EM_ORDEM) and (
                     todos_concluidos or self.m.precisa_voltar(nome, agora)):
+                if r.fase == L.EM_ORDEM:
+                    self.evento('ordem_abandonada', robo=nome, destino=r.ordem['destino'],
+                                motivo='todos concluídos' if todos_concluidos else 'prazo')
+                    self.responder(f'{nome} abandonou a ordem: hora de voltar à doca.')
+                    r.suspenso, r.ordem = None, None
                 self.exec[nome].cancelar()
                 self.esperando.pop(nome, None)
                 r.area, r.fila = None, []
                 self.voltar(nome, 'todos concluídos' if todos_concluidos else 'prazo')
+
+        # Ordem que passou do tempo máximo: o robô volta à rota guardada. Vem depois do prazo,
+        # que tem prioridade: quem já precisa voltar à doca abandona a ordem, não a conclui.
+        for nome, r in self.m.robos.items():
+            if r.fase == L.EM_ORDEM and agora - r.tarefa.inicio > r.ordem['limite']:
+                self.exec[nome].cancelar()
+                self._retomar(nome, 'expirada', limite=round(r.ordem['limite']))
+                self.responder(f'A ordem de {nome} passou do tempo máximo; ele voltou à operação.')
 
         if self.por_llm:
             self._passo_agentes(agora)
@@ -586,10 +855,20 @@ class Ciclo:
 def criar_missao(cfg, alvos, estrategia):
     """Missão com distâncias pelo mapa. Compartilhada com o avaliador rápido."""
     mapa = carregar(cfg.mapa)
-    geodesia = Geodesia(mapa, folga(mapa, cfg.geracao['raio_robo']))
+    seguro = folga(mapa, cfg.geracao['raio_robo'])
+    geodesia = Geodesia(mapa, seguro)
     distancias = Distancias(geodesia)
     areas = cfg.areas()
     m = L.Missao.criar(cfg, areas, alvos, visibilidade=mapa.visivel)
     m.distancia, m.estrategia = distancias, estrategia
-    distancias.preparar([(p.x, p.y) for p in m.pontos] + [r.aproximacao[:2] for r in m.robos.values()])
+    # R1: os lugares e as coordenadas ditas pelo operador precisam estar em área livre,
+    # com a folga do robô e alcançável a partir das docas.
+    acessivel = alcancaveis_das_docas(mapa, seguro, [r.aproximacao[:2] for r in m.robos.values()])
+    m.ponto_invalido = lambda x, y: ponto_invalido(mapa, seguro, acessivel, x, y)
+    ruins = {n: m.ponto_invalido(*l['pose'][:2]) for n, l in m.lugares.items()}
+    ruins = {n: motivo for n, motivo in ruins.items() if motivo}
+    if ruins:
+        raise ValueError('Lugares inválidos: ' + '; '.join(f'{n} ({motivo})' for n, motivo in ruins.items()))
+    distancias.preparar([(p.x, p.y) for p in m.pontos] + [r.aproximacao[:2] for r in m.robos.values()]
+                        + [l['pose'][:2] for l in m.lugares.values()])
     return m, areas, mapa

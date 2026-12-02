@@ -8,17 +8,21 @@ Entrada, por robô (nomes em `percepcao.topicos` na configuração; confirme com
     imagem RGB, profundidade alinhada e camera_info da OAK-D, e o TF do robô.
 Saída:
     /missao/observacao  JSON {"robo", "objeto", "x", "y", "confianca"} no referencial map
-    /missao/deteccoes   JSON com todas as detecções, para depuração
+    /missao/deteccoes   JSON com todas as detecções (publicadas ou não), para depuração
+    /missao/<robô>/deteccoes_imagem  o quadro com as caixas desenhadas (RViz: frota-visao.rviz)
+    logs/percepcao-<data>.jsonl      uma linha por detecção, com o motivo de não publicar
+Observa todo o catálogo, não só o pedido: o coordenador guarda os avistamentos fora do pedido.
+Configuração em `percepcao` do YAML: confianca_minima, taxa_hz (quadros/s por robô), deteccao.
 
-O detector é plugável (`--detector`). Hoje só existe `nenhum`, que não detecta
-nada: serve para testar o encanamento com o robô. O modelo de visão (YOLO-World,
-YOLOE ou um VLM sobre recortes) entra como uma classe com o método `detectar`.
+O detector é plugável (`--detector`, em missao/detectores.py): `cor` (segmentação HSV da cor
+dita no catálogo) ou `nenhum`, que não detecta nada e serve para testar o encanamento. Um
+modelo de aprendizado (YOLOE, YOLO-World, VLM) entra como outra classe com `detectar`.
 """
 
 import argparse
 import json
 import sys
-from dataclasses import dataclass
+from datetime import datetime
 from math import isfinite
 from pathlib import Path
 
@@ -26,23 +30,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao.config import carregar_config  # noqa: E402
-
-
-@dataclass
-class Deteccao:
-    objeto: str              # id do catálogo
-    caixa: tuple             # (u_min, v_min, u_max, v_max) em pixels da imagem RGB
-    confianca: float
-
-
-class DetectorNenhum:
-    """Não detecta nada. Para validar tópicos, TF e o fluxo até o coordenador."""
-
-    def detectar(self, imagem_rgb, alvos):
-        return []
-
-
-DETECTORES = {'nenhum': DetectorNenhum}
+from missao.detectores import DETECTORES  # noqa: E402
 
 
 def ponto_na_camera(u, v, profundidade_m, K):
@@ -54,6 +42,40 @@ def ponto_na_camera(u, v, profundidade_m, K):
     fx, fy, cx, cy = K[0][0], K[1][1], K[0][2], K[1][2]
     z = float(profundidade_m)
     return ((u - cx) * z / fx, (v - cy) * z / fy, z)
+
+
+def profundidade_em_metros(imagem, codificacao):
+    """Imagem de profundidade em float32 e metros; leitura inválida vira NaN.
+
+    32FC1: já em metros (a simulação marca "sem retorno" com inf). 16UC1: milímetros, como a
+    OAK-D real (0 = sem leitura). Outra codificação é erro, para não errar a escala em silêncio.
+    """
+    if codificacao == '32FC1':
+        metros = np.array(imagem, dtype=np.float32)
+    elif codificacao in ('16UC1', 'mono16'):
+        metros = np.array(imagem, dtype=np.float32) * 0.001
+    else:
+        raise ValueError(f'codificação de profundidade não suportada: {codificacao}')
+    metros[~np.isfinite(metros) | (metros <= 0)] = np.nan
+    return metros
+
+
+def topicos_tf(robo):
+    """Tópicos de TF do namespace do robô. A simulação com vários robôs não tem /tf global."""
+    return f'/{robo}/tf', f'/{robo}/tf_static'
+
+
+def ligar_tf(node, buffer, robo):
+    """Alimenta o `buffer` com o TF do próprio robô (o TransformListener padrão assina /tf)."""
+    from rclpy.qos import DurabilityPolicy, QoSProfile
+    from tf2_msgs.msg import TFMessage
+    tf, estatico = topicos_tf(robo)
+    node.create_subscription(
+        TFMessage, tf, lambda m: [buffer.set_transform(x, 'percepcao') for x in m.transforms],
+        QoSProfile(depth=100))
+    node.create_subscription(
+        TFMessage, estatico, lambda m: [buffer.set_transform_static(x, 'percepcao') for x in m.transforms],
+        QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL))
 
 
 def profundidade_da_caixa(profundidade, caixa, escala=0.001):
@@ -82,20 +104,37 @@ def transformar(ponto, translacao, quaternio):
     return tuple(R @ np.array(ponto, dtype=float) + np.array(translacao, dtype=float))
 
 
+def ponto_no_mapa(caixa, profundidade_m, forma_rgb, K, translacao, quaternio):
+    """(x, y, z) no mapa do centro da caixa (pixels do RGB), ou None sem profundidade válida.
+
+    `profundidade_m`: imagem em metros (NaN = inválido), possivelmente de outra resolução que o
+    RGB (preview da OAK-D). `translacao` e `quaternio`: transformação câmera → map.
+    """
+    fu, fv = profundidade_m.shape[1] / forma_rgb[1], profundidade_m.shape[0] / forma_rgb[0]
+    z = profundidade_da_caixa(profundidade_m, (caixa[0] * fu, caixa[1] * fv, caixa[2] * fu, caixa[3] * fv),
+                              escala=1.0)
+    if z is None:
+        return None
+    u, v = (caixa[0] + caixa[2]) / 2, (caixa[1] + caixa[3]) / 2
+    return transformar(ponto_na_camera(u, v, z, K), translacao, quaternio), z
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')
     parser.add_argument('--detector', default='nenhum', choices=sorted(DETECTORES))
-    parser.add_argument('--confianca-minima', type=float, default=0.5)
+    parser.add_argument('--confianca-minima', type=float, help='Substitui percepcao.confianca_minima (0,5)')
     args, ros_args = parser.parse_known_args()
 
+    import cv2
     import rclpy
     from cv_bridge import CvBridge
     from message_filters import ApproximateTimeSynchronizer, Subscriber
+    from rclpy.qos import QoSProfile, ReliabilityPolicy
     from rclpy.time import Time
     from sensor_msgs.msg import CameraInfo, Image
     from std_msgs.msg import String
-    from tf2_ros import Buffer, TransformListener
+    from tf2_ros import Buffer
 
     cfg = carregar_config(args.config, aceitar_provisorio=True)
     topicos = cfg.percepcao.get('topicos', {
@@ -103,52 +142,79 @@ def main():
         'profundidade': 'oakd/stereo/image_raw',
         'camera_info': 'oakd/rgb/preview/camera_info',
     })
-    alvos = dict(cfg.catalogo)
-    detector = DETECTORES[args.detector]()
+    minima = args.confianca_minima if args.confianca_minima is not None \
+        else float(cfg.percepcao.get('confianca_minima', 0.5))
+    intervalo = 1.0 / float(cfg.percepcao.get('taxa_hz', 3.0))
+    detector = DETECTORES[args.detector](cfg.catalogo, **cfg.percepcao.get('deteccao', {}))
+    logs = Path(__file__).resolve().parent.parent / 'logs'
+    logs.mkdir(exist_ok=True)
+    registro = (logs / f'percepcao-{datetime.now():%Y%m%d-%H%M%S}.jsonl').open('w', encoding='utf-8')
+    print(f'Registro: {registro.name} | detector {args.detector} | confiança mínima {minima} '
+          f'| {1 / intervalo:g} quadros/s por robô', flush=True)
+
     rclpy.init(args=['--ros-args', *[a for a in ros_args if a != '--ros-args']])
     node = rclpy.create_node('percepcao_camera')
     pub_obs = node.create_publisher(String, '/missao/observacao', 20)
     pub_det = node.create_publisher(String, '/missao/deteccoes', 20)
     ponte = CvBridge()
-    intrinsecas, ouvintes = {}, []
+    intrinsecas, ultimo = {}, {}
 
     for robo in (r.nome for r in cfg.robos):
         # TF de cada robô fica no próprio namespace (/robotN/tf), como no TurtleBot 4.
         buffer = Buffer()
-        ouvintes.append(TransformListener(buffer, node, qos=10))
+        ligar_tf(node, buffer, robo)
+        pub_img = node.create_publisher(Image, f'/missao/{robo}/deteccoes_imagem',
+                                        QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         node.create_subscription(CameraInfo, f'/{robo}/{topicos["camera_info"]}',
                                  lambda msg, r=robo: intrinsecas.__setitem__(r, np.array(msg.k).reshape(3, 3)),
                                  10)
 
-        def processar(rgb, prof, robo=robo, buffer=buffer):
+        def processar(rgb, prof, robo=robo, buffer=buffer, pub_img=pub_img):
             K = intrinsecas.get(robo)
-            if K is None:
+            t_sim = rgb.header.stamp.sec + rgb.header.stamp.nanosec * 1e-9
+            if K is None or t_sim - ultimo.get(robo, -1e9) < intervalo:
                 return
+            ultimo[robo] = t_sim
             imagem = ponte.imgmsg_to_cv2(rgb, 'rgb8')
-            mapa_prof = ponte.imgmsg_to_cv2(prof)
-            # Profundidade e RGB podem ter resoluções diferentes (preview da OAK-D).
-            fu, fv = mapa_prof.shape[1] / imagem.shape[1], mapa_prof.shape[0] / imagem.shape[0]
-            for d in detector.detectar(imagem, alvos):
-                caixa_prof = (d.caixa[0] * fu, d.caixa[1] * fv, d.caixa[2] * fu, d.caixa[3] * fv)
-                z = profundidade_da_caixa(mapa_prof, caixa_prof)
-                registro = {'robo': robo, 'objeto': d.objeto, 'confianca': round(d.confianca, 2),
-                            'caixa': [round(c) for c in d.caixa], 'profundidade': z}
-                if z is not None and d.confianca >= args.confianca_minima:
-                    u, v = (d.caixa[0] + d.caixa[2]) / 2, (d.caixa[1] + d.caixa[3]) / 2
-                    p_cam = ponto_na_camera(u, v, z, K)
-                    try:
-                        tf = buffer.lookup_transform('map', rgb.header.frame_id, Time.from_msg(rgb.header.stamp))
-                    except Exception as erro:  # TF ausente ou atrasado: registra e descarta
-                        registro['erro'] = f'TF: {erro}'[:120]
+            mapa_prof = profundidade_em_metros(ponte.imgmsg_to_cv2(prof), prof.encoding)
+            anotada = cv2.cvtColor(imagem, cv2.COLOR_RGB2BGR)
+            for d in detector.detectar(imagem):
+                linha = {'robo': robo, 'objeto': d.objeto, 'caixa': list(d.caixa), 'confianca': d.confianca,
+                         'profundidade_m': None, 'x': None, 'y': None, 't_sim': round(t_sim, 3),
+                         'detector': args.detector, 'publicada': False}
+                try:
+                    tf = buffer.lookup_transform('map', rgb.header.frame_id, Time.from_msg(rgb.header.stamp))
+                except Exception as erro:  # TF ausente ou atrasado: registra e descarta
+                    linha['motivo'] = f'TF: {erro}'[:120]
+                else:
+                    tr, q = tf.transform.translation, tf.transform.rotation
+                    achado = ponto_no_mapa(d.caixa, mapa_prof, imagem.shape, K, (tr.x, tr.y, tr.z),
+                                           (q.x, q.y, q.z, q.w))
+                    if achado is None:
+                        linha['motivo'] = 'sem profundidade válida'
                     else:
-                        t, q = tf.transform.translation, tf.transform.rotation
-                        x, y, _ = transformar(p_cam, (t.x, t.y, t.z), (q.x, q.y, q.z, q.w))
+                        (x, y, _), linha['profundidade_m'] = achado
+                        linha['profundidade_m'] = round(linha['profundidade_m'], 3)
                         if isfinite(x) and isfinite(y):
-                            registro.update(x=round(x, 3), y=round(y, 3))
-                            pub_obs.publish(String(data=json.dumps(
-                                {'robo': robo, 'objeto': d.objeto, 'x': registro['x'], 'y': registro['y'],
-                                 'confianca': registro['confianca']})))
-                pub_det.publish(String(data=json.dumps(registro)))
+                            linha['x'], linha['y'] = round(x, 3), round(y, 3)
+                            linha['publicada'] = d.confianca >= minima
+                            if not linha['publicada']:
+                                linha['motivo'] = f'confiança abaixo de {minima}'
+                if linha['publicada']:
+                    pub_obs.publish(String(data=json.dumps(
+                        {'robo': robo, 'objeto': d.objeto, 'x': linha['x'], 'y': linha['y'],
+                         'confianca': linha['confianca']})))
+                registro.write(json.dumps(linha, ensure_ascii=False) + '\n')
+                registro.flush()
+                pub_det.publish(String(data=json.dumps(linha, ensure_ascii=False)))
+                u0, v0, u1, v1 = d.caixa
+                cor = (0, 200, 0) if linha['publicada'] else (0, 165, 255)
+                cv2.rectangle(anotada, (u0, v0), (u1, v1), cor, 1)
+                cv2.putText(anotada, f'{d.objeto} {d.confianca:.2f}', (u0, max(10, v0 - 3)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.35, cor, 1)
+            saida = ponte.cv2_to_imgmsg(anotada, 'bgr8')
+            saida.header = rgb.header
+            pub_img.publish(saida)
 
         sincronizador = ApproximateTimeSynchronizer(
             [Subscriber(node, Image, f'/{robo}/{topicos["rgb"]}'),
@@ -161,6 +227,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        registro.close()
         node.destroy_node()
         rclpy.try_shutdown()
 

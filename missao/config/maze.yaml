@@ -4,14 +4,15 @@
 
 mapa: /opt/ros/humble/share/turtlebot4_navigation/maps/maze.yaml
 pontos: maze-pontos.yaml          # gerado por missao/gerar_pontos.py
+lugares: maze-lugares.yaml         # destinos nomeados das ordens do operador
 estrategia: llm          # llm (orquestrador); proxima, gulosa ou particao só para comparação
 
 # Docas: pose do robô acoplado. Coincidem com o spawn do launch da frota
 # (x1..x3, y1..y3, yaw 0). A aproximação fica atrás da doca, de frente para ela.
 robos:
   - {nome: robot1, doca: [0.0, 0.0, 0.0]}
-  - {nome: robot2, doca: [0.6, -0.75, 0.0]}
-  - {nome: robot3, doca: [1.7, 0.2, 0.0]}
+  - {nome: robot2, doca: [-2.5, 0.0, 0.0]}
+  - {nome: robot3, doca: [2.0, -1.5, 0.0]}
 
 tempo:
   limite: 600            # s do comando inicial até os três acoplados (relógio ROS)
@@ -27,6 +28,17 @@ confirmacao:
 percepcao:
   alcance: 2.0           # m em que a câmera reconhece um alvo
   campo_visao: 70        # graus, centrado na frente do robô
+  # Tópicos da câmera simulada (ponte do Gazebo, com subir.sh --visao). A profundidade é 32FC1 em metros.
+  topicos:
+    rgb: oakd/rgb/preview/image_raw
+    profundidade: oakd/rgb/preview/depth
+    camera_info: oakd/rgb/preview/camera_info
+  confianca_minima: 0.5  # detecções abaixo disso só vão para o registro, não para o coordenador
+  taxa_hz: 3             # quadros por segundo processados por robô
+  deteccao:              # detector por cor (missao/detectores.py)
+    area_minima: 100     # px
+    area_maxima: 0.25    # fração da imagem
+    proporcao: [1.3, 3.5]   # altura/largura: descarta o que não tem forma de cilindro em pé
 
 geracao:
   espacamento: 1.6       # m entre pontos de observação
@@ -50,3 +62,13 @@ simulacao:
     - {id: caixa, x: 7.6, y: -1.7, cor: [0.85, 0.1, 0.1]}
     - {id: mochila, x: -4.6, y: 2.9, cor: [0.1, 0.3, 0.9]}
     - {id: cone, x: 3.2, y: 3.4, cor: [1.0, 0.5, 0.0]}
+    # Fora do pedido padrão: servem para testar pedidos novos no meio da missão e avistamentos.
+    - {id: bola, x: 6.82, y: -6.3, cor: [0.1, 0.7, 0.2]}
+    - {id: caneca, x: -4.66, y: 8.61, cor: [0.95, 0.95, 0.95]}
+  # Objetos parecidos com os alvos, fora do catálogo: só existem no Gazebo. A percepção simulada os
+  # ignora; a câmera não pode concluir um alvo a partir deles (rodada.sh --visao).
+  distratores:
+    - {id: amarelo_caixa, x: -2.55, y: -1.7, forma: caixa, cor: [1.0, 0.85, 0.0]}   # cor da garrafa
+    - {id: azul_caixa, x: -4.6, y: 4.1, forma: caixa, cor: [0.1, 0.3, 0.9]}         # cor da mochila
+    - {id: vermelho_caixa, x: 7.6, y: -0.5, forma: caixa, cor: [0.85, 0.1, 0.1]}    # cor da caixa
+    - {id: roxo_cilindro, x: 3.2, y: 4.6, forma: cilindro, cor: [0.6, 0.1, 0.8]}    # forma dos alvos, cor nova

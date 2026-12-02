@@ -81,6 +81,14 @@ def test_inicio_distribui_os_robos_pela_llm():
     assert m.robos['robot1'].tarefa.x in (-4.0, -5.0)
 
 
+def chegar(m, ex, nome):
+    """O robô chega de verdade ao destino da tarefa e o Nav2 informa o sucesso (a chegada falsa,
+    com o robô longe do destino, é reenviada: ver ciclo._chegada_falsa)."""
+    r = m.robos[nome]
+    r.pose = (r.tarefa.x, r.tarefa.y, 0.0)
+    ex[nome].resultado = (9, 'navegar', True, 4)
+
+
 def test_pedido_antecipado_entra_na_fila():
     m, c, ex, relogio, chamadas = montar(regras_padrao)
     c.iniciar()
@@ -89,7 +97,7 @@ def test_pedido_antecipado_entra_na_fila():
     c.passo()                           # aplica a decisão: norte fica como próxima área
     r = m.robos['robot2']
     assert r.area == 'leste' and r.fila == ['norte'] and r.fase == L.BUSCANDO
-    ex['robot2'].resultado = (9, 'navegar', True, 4)
+    chegar(m, ex, 'robot2')
     relogio['t'] = 30.0
     c.passo()                           # leste acabou: segue direto para o norte
     assert r.area == 'norte' and r.fase == L.BUSCANDO
@@ -184,7 +192,7 @@ def test_planejar_da_rota_inteira_ao_robo():
     assert r1.area == 'oeste' and r1.fila == ['norte']
     desacoplar_todos(c, ex)
     for _ in range(2):                       # dois pontos do oeste
-        ex['robot1'].resultado = (9, 'navegar', True, 4)
+        chegar(m, ex, 'robot1')
         relogio['t'] += 10
         c.passo()
     assert r1.area == 'norte' and r1.fase == L.BUSCANDO

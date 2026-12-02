@@ -245,6 +245,7 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
         restam = len(m.restantes(r.area)) if r.area else 0
         robos[r.nome] = {
             'fase': r.fase, 'pos': [round(r.pose[0], 1), round(r.pose[1], 1)],
+            'ordem_do_operador': (r.ordem or {}).get('destino'),
             'rota': ([r.area] if r.area else []) + list(r.fila), 'foco': r.foco,
             'tarefa': r.tarefa.tipo.lower() if r.tarefa else None,
             'pontos_restantes_na_area': restam,
@@ -276,6 +277,8 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
         'cobertura': f'{sum(p.visitado for p in m.pontos)} de {total} pontos vistos',
         'motivos': motivos, 'robos': robos, 'areas': areas, 'objetos': objetos,
         'plano_sugerido': plano, 'resumo_do_plano': resumo,
+        'avistados_fora_do_pedido': {o: {'pos': [round(a['x'], 1), round(a['y'], 1)], 'lugar': a['lugar'],
+                                         'robo': a['robo']} for o, a in m.avistamentos.items()},
         'confirmacao_sugerida': confirmacoes_sugeridas(m, agora),
     }
 
@@ -335,6 +338,8 @@ def validar(m, acao, agora):
     r = m.robos[acao.robo]
     if r.fase == L.FALHA:
         return f'{acao.robo} está em falha'
+    if r.fase == L.EM_ORDEM:
+        return f'{acao.robo} está cumprindo ordem do operador'
     if acao.tipo == 'planejar':
         if not m.pendentes():
             return 'todos os objetos já foram concluídos'

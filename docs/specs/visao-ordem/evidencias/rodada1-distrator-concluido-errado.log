@@ -1,0 +1,89 @@
+robot1 com AMCL e controlador de rodas ativos.
+robot1 acoplado, pose inicial em (0.0, 0.0).
+robot2 com AMCL e controlador de rodas ativos.
+robot2 acoplado, pose inicial em (0.6, -0.75).
+robot3 com AMCL e controlador de rodas ativos.
+robot3 acoplado, pose inicial em (1.7, 0.2).
+robot1 com Nav2 ativo.
+robot2 com Nav2 ativo.
+robot3 com Nav2 ativo.
+Frota pronta para a missão.
+Gazebo: alvo_garrafa criado
+Gazebo: alvo_caixa criado
+Gazebo: alvo_mochila criado
+Gazebo: alvo_cone criado
+Gazebo: alvo_bola criado
+Gazebo: alvo_caneca criado
+Gazebo: alvo_amarelo_caixa criado
+Gazebo: alvo_azul_caixa criado
+Gazebo: alvo_vermelho_caixa criado
+Gazebo: alvo_roxo_cilindro criado
+Registro: /work/logs/percepcao-20261201-210849.jsonl | detector cor | confiança mínima 0.5 | 3 quadros/s por robô
+Alvos (llm): garrafa, caixa, mochila, cone
+Calculando distâncias pelo mapa...
+Registro: /work/logs/missao-20261201-210937.jsonl
+    0.0s INTERPRETACAO origem=llm alvos=['garrafa', 'caixa', 'mochila', 'cone']
+    0.0s INICIO pedido=Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja alvos=['garrafa', 'caixa', 'mochila', 'cone'] limite=600 estrategia=llm
+    0.0s FASE robo=robot1 fase=saindo pose=[0.0, 0.0]
+    0.0s FASE robo=robot2 fase=saindo pose=[0.6, -0.75]
+    0.0s FASE robo=robot3 fase=saindo pose=[1.7, 0.2]
+    3.6s LOCALIZADO objeto=cone robo=robot2 x=3.15 y=3.37
+    3.9s CONCLUIDO objeto=cone robo=robot3 distancia=0.03 relato=robot2
+    6.0s LOCALIZADO objeto=mochila robo=robot1 x=-4.75 y=2.62
+    7.9s LOCALIZADO objeto=garrafa robo=robot3 x=-2.36 y=-1.74
+    8.4s CONCLUIDO objeto=mochila robo=robot2 distancia=0.15 relato=robot1
+    9.4s FASE robo=robot1 fase=livre pose=[-0.43, 0.02]
+    9.4s FASE robo=robot2 fase=livre pose=[0.22, -0.7]
+    9.4s FASE robo=robot3 fase=livre pose=[1.32, 0.24]
+    9.4s BUSCA robo=robot1 ponto=76 area=sul x=-2.16 y=0.54
+    9.4s BUSCA robo=robot2 ponto=83 area=sul x=1.07 y=-0.96
+    9.4s BUSCA robo=robot3 ponto=50 area=nordeste x=3.83 y=1.68
+    9.6s CONCLUIDO objeto=garrafa robo=robot1 distancia=0.3 relato=robot3
+   16.1s BUSCA robo=robot2 ponto=87 area=sul x=1.46 y=-2.76
+   21.2s BUSCA robo=robot1 ponto=81 area=sul x=-2.16 y=-1.04
+   22.7s BUSCA robo=robot3 ponto=49 area=nordeste x=2.61 y=2.13
+   23.9s DECISAO_LLM segundos=55.1 motivos=['início da missão: distribua os três robôs pelas áreas'] acoes=['seguir_plano(todos)']
+   23.9s FASE robo=robot1 fase=livre pose=[-1.76, 0.25] rota=['noroeste']
+   23.9s FASE robo=robot2 fase=livre pose=[1.51, -2.28] rota=['sul', 'sudoeste']
+   23.9s FASE robo=robot3 fase=livre pose=[3.6, 1.7] rota=['nordeste', 'leste']
+   23.9s RESPOSTA texto=O plano sugere cobrir 92 pontos em 522 segundos, cobrindo todas as áreas do mapa. Os robôs iniciarão suas rotas agora para maximizar a cobertura antes do prazo de 600 segundos. para=None
+>>> O plano sugere cobrir 92 pontos em 522 segundos, cobrindo todas as áreas do mapa. Os robôs iniciarão suas rotas agora para maximizar a cobertura antes do prazo de 600 segundos.
+   23.9s BUSCA robo=robot1 ponto=24 area=noroeste x=-2.2 y=2.13
+   23.9s BUSCA robo=robot2 ponto=88 area=sul x=2.54 y=-2.73
+   23.9s BUSCA robo=robot3 ponto=49 area=nordeste x=2.61 y=2.13
+   25.6s LOCALIZADO objeto=caixa robo=robot2 x=7.42 y=-1.97
+   28.6s BUSCA robo=robot2 ponto=92 area=sul x=2.61 y=-3.5
+   32.9s BUSCA robo=robot3 ponto=43 area=nordeste x=2.61 y=3.72
+   35.4s BUSCA robo=robot2 ponto=91 area=sul x=0.69 y=-3.74
+   35.5s BUSCA robo=robot1 ponto=23 area=noroeste x=-3.76 y=2.13
+   41.7s BUSCA robo=robot3 ponto=42 area=nordeste x=1.58 y=3.72
+   45.6s VERIFICACAO objeto=caixa robo=robot3 x=7.37 y=-2.64
+   45.6s REGRA_RESERVA robo=robot3 objeto=caixa
+   45.6s VERIFICACAO objeto=caixa robo=robot3 x=7.37 y=-2.64
+   45.6s FASE robo=robot3 fase=confirmando pose=[2.28, 3.83] objeto=caixa
+   47.4s BUSCA robo=robot1 ponto=18 area=noroeste x=-3.76 y=3.72
+   48.0s DECISAO_LLM segundos=54.7 motivos=['cone localizado por robot2', 'cone concluido por robot3', 'mochila localizado por robot1', 'garrafa localizado por robot3', 'mochila concluido por robot2', 'garrafa concluido por robot1'] acoes=['seguir_plano(todos)']
+   48.0s RESPOSTA texto=O plano atual cobre 107 pontos, mas faltam 22 pontos na região sudoeste e 12 no leste. Com 576 segundos restantes, os robôs devem continuar seguindo o plano sugerido para completar a cobertura antes o para=None
+>>> O plano atual cobre 107 pontos, mas faltam 22 pontos na região sudoeste e 12 no leste. Com 576 segundos restantes, os robôs devem continuar seguindo o plano sugerido para completar a cobertura antes o
+   49.5s BUSCA robo=robot2 ponto=90 area=sul x=-0.63 y=-3.54
+   61.2s BUSCA robo=robot1 ponto=19 area=noroeste x=-2.2 y=3.72
+   62.5s BUSCA robo=robot2 ponto=89 area=sul x=-2.04 y=-4.2
+   68.6s BUSCA robo=robot1 ponto=14 area=noroeste x=-2.2 y=5.32
+   72.7s CONCLUIDO objeto=caixa robo=robot3 distancia=0.44 relato=robot2
+   72.7s FASE robo=robot3 fase=livre pose=[2.83, -2.45] motivo=caixa confirmado por robot3
+   72.7s FASE robo=robot1 fase=retornando pose=[-2.24, 4.5] motivo=todos concluídos estimativa=45.9
+   72.7s FASE robo=robot2 fase=retornando pose=[-1.88, -4.02] motivo=todos concluídos estimativa=46.0
+   72.7s FASE robo=robot3 fase=retornando pose=[2.83, -2.45] motivo=todos concluídos estimativa=37.0
+   74.7s LLM_INDISPONIVEL erro=timed out motivos=['caixa localizado por robot2'] segundos=60.1
+   92.8s FASE robo=robot3 fase=acoplando pose=[1.15, 0.02] espera=0.0
+   94.0s DECISAO_LLM segundos=46.3 motivos=['caixa localizado por robot2', 'caixa concluido por robot3'] acoes=['voltar(robot1)', 'voltar(robot2)', 'voltar(robot3)']
+   94.0s RESPOSTA texto=Todos os objetos foram localizados e confirmados. Os robôs estão retornando para as docas para finalizar a missão. para=None
+>>> Todos os objetos foram localizados e confirmados. Os robôs estão retornando para as docas para finalizar a missão.
+   96.6s FILA_DOCA robo=robot2
+   97.4s FILA_DOCA robo=robot1
+  110.4s FASE robo=robot3 fase=acoplado pose=[1.44, 0.18] restante=489.6
+  110.4s FASE robo=robot2 fase=acoplando pose=[-0.15, -0.56] espera=13.9
+  126.4s FASE robo=robot2 fase=acoplado pose=[0.29, -0.73] restante=473.6
+  126.4s FASE robo=robot1 fase=acoplando pose=[-0.79, 0.1] espera=29.0
+  138.4s FASE robo=robot1 fase=acoplado pose=[-0.07, 0.01] restante=461.6
+  138.4s FIM valido=True concluidos=['garrafa', 'caixa', 'mochila', 'cone'] acoplados=['robot1', 'robot2', 'robot3'] cobertura=0.178 duracao=138.4

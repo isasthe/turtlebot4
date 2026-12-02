@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Sobe a frota simulada em segundo plano e espera os três robôs prontos.
-# Uso: ./scripts/subir.sh [--lidar-hz 10] [--create3-hz 10] [--sem-janela] [--passo 0.006] [--sem-llm]
+# Uso: ./scripts/subir.sh [--lidar-hz 10] [--create3-hz 10] [--visao [--camera-hz 10]] [--sem-janela] [--passo 0.006] [--sem-llm]
 #   --lidar-hz N  taxa do lidar simulado (oficial 62 Hz; o RPLIDAR A1 real gira a 5,5-10 Hz)
 #   --create3-hz N  taxa dos sensores de desnível e infravermelho da base (oficial 62 Hz)
 #   --sem-janela  Gazebo só com o servidor (mais rápido; o RViz continua)
 #   --passo S     passo da física em segundos (o maze usa 0.003)
 #   --sem-llm     não sobe o servidor da LLM
+#   --visao       liga as câmeras RGB-D dos robôs e abre as imagens no RViz (sem a opção, ficam desligadas)
+#   --camera-hz N taxa das câmeras com --visao (oficial 30 Hz)
 # Depois: ./scripts/rodada.sh 'pedido'  ·  ./scripts/estado.sh  ·  ./scripts/descer.sh
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-gui=true passo='' llm=1 lidar='' create3=''
+gui=true passo='' llm=1 lidar='' create3='' cameras=false camera_hz='' rviz_config=/work/sim/frota.rviz
 while (($#)); do
   case $1 in
     --sem-janela) gui=false ;;
@@ -18,6 +20,8 @@ while (($#)); do
     --sem-llm) llm=0 ;;
     --lidar-hz) lidar=${2:?Informe a taxa em Hz}; shift ;;
     --create3-hz) create3=${2:?Informe a taxa em Hz}; shift ;;
+    --visao) cameras=true; rviz_config=/work/sim/frota-visao.rviz ;;
+    --camera-hz) camera_hz=${2:?Informe a taxa em Hz}; shift ;;
     *) echo "Opção desconhecida: $1" >&2; exit 1 ;;
   esac
   shift
@@ -34,9 +38,9 @@ fi
 
 marca=$(date +%Y%m%d-%H%M%S)
 log=logs/sim-$marca.log
-echo "[2/3] Gazebo e frota (janela do Gazebo: $gui${passo:+, passo $passo s}${lidar:+, lidar $lidar Hz}${create3:+, Create 3 $create3 Hz}). Log: $log"
-ISAC_LIDAR_HZ=$lidar ISAC_CREATE3_HZ=$create3 ISAC_DESTACADO=1 ./scripts/sim.sh bash -c "ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 \
-  model:=lite cameras:=false x2:=0.6 y2:=-0.75 x3:=1.7 y3:=0.2 gazebo_gui:=$gui \
+echo "[2/3] Gazebo e frota (janela do Gazebo: $gui${passo:+, passo $passo s}${lidar:+, lidar $lidar Hz}${create3:+, Create 3 $create3 Hz}, câmeras: $cameras${camera_hz:+ a $camera_hz Hz}). Log: $log"
+ISAC_LIDAR_HZ=$lidar ISAC_CREATE3_HZ=$create3 ISAC_CAMERA_HZ=$camera_hz ISAC_DESTACADO=1 ./scripts/sim.sh bash -c "ros2 launch /work/sim/sim.launch.py world:=maze robos:=3 \
+  model:=lite cameras:=$cameras rviz_config:=$rviz_config x2:=-2.5 y2:=0.0 x3:=2.0 y3:=-1.5 gazebo_gui:=$gui \
   ${passo:+passo_fisica:=$passo} > /work/$log 2>&1" >/dev/null
 
 echo '[3/3] Esperando os três robôs (AMCL e rodas ativos)...'

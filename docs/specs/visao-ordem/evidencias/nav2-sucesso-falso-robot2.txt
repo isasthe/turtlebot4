@@ -1,0 +1,11 @@
+Log do Nav2 e da Create 3 do robot2 na rodada 3 (01/12/2026, com --visao). O robô estava em (-6,72; -2,50),
+a 4,7 m da pose de aproximação (-3,10; 0,00). Meta de retorno enviada pelo coordenador.
+
+[bt_navigator-39] [INFO] [1796162386.932966363] [robot2.bt_navigator]: Received goal preemption request
+[bt_navigator-39] [INFO] [1796162386.933304435] [robot2.bt_navigator]: Begin navigating from current location (-6.72, -2.50) to (-3.10, 0.00)
+[controller_server-35] [INFO] [1796162387.089426730] [robot2.controller_server]: Reached the goal!       <- 0,16 s depois, a 4,7 m do destino
+[bt_navigator-39] [INFO] [1796162387.123510014] [robot2.bt_navigator]: Goal succeeded
+[motion_control-21] [INFO] [1796162387.347891156] [robot2.motion_control]: Received new dock servo goal  <- o coordenador mandou o Dock de longe
+[motion_control-21] [WARN] [1796162387.371373967] [robot2.motion_control]: Ignoring velocities commanded while an autonomous behavior is running!
+
+Depois (mesmo log): a 1796162528.5 "A docking behavior is already running, reject" nas duas tentativas seguintes.

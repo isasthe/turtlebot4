@@ -2,6 +2,8 @@
 
 from types import SimpleNamespace
 
+import pytest
+
 from missao import logica as L
 from missao.ciclo import Ciclo, PAUSA_ACOPLAR
 from missao.config import Robo
@@ -84,3 +86,62 @@ def test_falha_de_acoplar_tenta_de_novo_depois_da_pausa():
     c.passo()
     assert m.robos['robot1'].fase == L.ACOPLANDO
     assert ex['robot1'].ordens.count('acoplar') == 2
+
+
+# ---------- sucesso falso do Nav2 (E5) ----------
+
+def test_sucesso_do_nav2_com_o_robo_longe_nao_inicia_o_dock():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    r = m.robos['robot1']
+    r.pose = (-4.7, 0.0, 0.0)                 # a 4,1 m da aproximação (-0,6; 0)
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert r.fase == L.RETORNANDO and 'robot1' not in c.na_fila and 'acoplar' not in ex['robot1'].ordens
+    assert ex['robot1'].ordens.count('navegar') == 2             # a meta foi reenviada
+    falso = [e for e in m.eventos if e['evento'] == 'chegada_falsa'][0]
+    assert falso['sucesso'] is True and falso['distancia'] == pytest.approx(4.1, abs=0.1)
+
+
+def test_depois_de_tres_reenvios_o_resultado_vale_como_veio():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    m.robos['robot1'].pose = (-4.7, 0.0, 0.0)
+    for _ in range(3):
+        ex['robot1'].resultado = (1, 'navegar', True, 4)
+        c.passo()
+        assert m.robos['robot1'].fase == L.RETORNANDO and 'robot1' not in c.na_fila
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert m.robos['robot1'].fase == L.ACOPLANDO                  # sem mais reenvios: segue o fluxo antigo
+
+
+def test_chegada_de_verdade_segue_direto_para_o_dock():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    m.robos['robot1'].pose = (-0.5, 0.1, 0.0)                     # a 0,14 m da aproximação
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert m.robos['robot1'].fase == L.ACOPLANDO
+    assert not [e for e in m.eventos if e['evento'] == 'chegada_falsa']
+
+
+def test_navegacao_abortada_longe_da_doca_tenta_de_novo_antes_do_dock():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    m.robos['robot1'].pose = (-4.7, 0.0, 0.0)
+    ex['robot1'].resultado = (1, 'navegar', False, 6)
+    c.passo()
+    assert m.robos['robot1'].fase == L.RETORNANDO and ex['robot1'].ordens.count('navegar') == 2
+    m.robos['robot1'].pose = (-1.0, 0.0, 0.0)                     # perto o bastante (0,4 m)
+    ex['robot1'].resultado = (1, 'navegar', False, 6)
+    c.passo()
+    assert m.robos['robot1'].fase == L.ACOPLANDO                  # abortou, mas já está junto da doca
+
+
+def test_busca_dada_como_cumprida_longe_do_ponto_e_reenviada_sem_marcar_visitado():
+    from missao.test_ordem import buscando, montar as montar_missao
+    m, c, ex, _, _ = montar_missao()
+    r = buscando(m, c)
+    ponto = r.tarefa.ponto
+    r.pose = (30.0, 30.0, 0.0)
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert r.fase == L.BUSCANDO and not m.pontos[ponto].visitado
+    assert 'chegada_falsa' in [e['evento'] for e in m.eventos]

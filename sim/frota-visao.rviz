@@ -1,0 +1,113 @@
+# Igual a frota.rviz, mais as câmeras dos três robôs (subir.sh --visao). Ao mudar uma, mude a outra.
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Tool Properties
+    Name: Tool Properties
+Visualization Manager:
+  Class: ""
+  Enabled: true
+  Global Options:
+    Fixed Frame: map
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Mapa comum
+      Enabled: true
+      Topic:
+        Value: /robot1/map
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/PoseWithCovariance
+      Name: robot1 (azul)
+      Enabled: true
+      Shape: Arrow
+      Color: 46; 134; 222
+      Topic:
+        Value: /robot1/amcl_pose
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/PoseWithCovariance
+      Name: robot2 (verde)
+      Enabled: true
+      Shape: Arrow
+      Color: 31; 160; 112
+      Topic:
+        Value: /robot2/amcl_pose
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/PoseWithCovariance
+      Name: robot3 (laranja)
+      Enabled: true
+      Shape: Arrow
+      Color: 235; 117; 40
+      Topic:
+        Value: /robot3/amcl_pose
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Missão (pontos, objetos, tempo)
+      Enabled: true
+      Topic:
+        Value: /missao/marcadores
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: câmera robot1
+      Enabled: true
+      Topic:
+        Value: /robot1/oakd/rgb/preview/image_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: câmera robot2
+      Enabled: true
+      Topic:
+        Value: /robot2/oakd/rgb/preview/image_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: câmera robot3
+      Enabled: true
+      Topic:
+        Value: /robot3/oakd/rgb/preview/image_raw
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: detecções robot1
+      Enabled: false
+      Topic:
+        Value: /missao/robot1/deteccoes_imagem
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: detecções robot2
+      Enabled: false
+      Topic:
+        Value: /missao/robot2/deteccoes_imagem
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: detecções robot3
+      Enabled: false
+      Topic:
+        Value: /missao/robot3/deteccoes_imagem
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/SetInitialPose
+      Topic:
+        Value: /robot1/initialpose
+    - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Value: /robot1/goal_pose
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Vista superior
+      Scale: 17
+Window Geometry:
+  Height: 980
+  Width: 1500
+  X: 40
+  Y: 30
