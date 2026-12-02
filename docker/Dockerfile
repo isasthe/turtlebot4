@@ -55,6 +55,22 @@ RUN sed -i 's|<update_rate>30</update_rate>|<update_rate>$(optenv ISAC_CAMERA_HZ
     && grep -q 'optenv ISAC_CAMERA_HZ' \
         /opt/ros/humble/share/turtlebot4_description/urdf/sensors/oakd.urdf.xacro
 
+# Visão por YOLOE (missao/detectores.py, docs/sistema/visao.md). PyTorch só CPU: o PC não tem GPU
+# NVIDIA, e o pacote padrão puxaria ~3 GB de CUDA. numpy < 2: o cv_bridge e o OpenCV do ROS Humble
+# foram compilados com numpy 1.x (o 1.26 é compatível com o 1.21 do apt). O CLIP da Ultralytics
+# tokeniza o texto das classes do YOLOE; o pip 22 do Ubuntu 22.04 o instala como "UNKNOWN", daí o
+# pip atualizado. Os pesos ficam em /work/.cache/visao (YOLO_CONFIG_DIR).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git python3-pip \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m pip install --no-cache-dir --upgrade pip \
+    && pip3 install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu \
+        torch==2.14.1 torchvision==0.29.2 \
+    && pip3 install --no-cache-dir "numpy<2" ultralytics==8.4.225 \
+        git+https://github.com/ultralytics/CLIP.git \
+    && bash -c '. /opt/ros/humble/setup.bash && python3 -c "import cv_bridge, torch, ultralytics, clip, numpy; print(torch.__version__, ultralytics.__version__, numpy.__version__)"'
+ENV YOLO_CONFIG_DIR=/work/.cache/visao/ultralytics
+
 # Match the host user's file ownership without an anonymous UID in the shell.
 ARG HOST_UID=1000
 ARG HOST_GID=1000

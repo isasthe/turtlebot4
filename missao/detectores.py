@@ -1,9 +1,13 @@
 """Detectores de objetos por imagem para a percepção pela câmera (sem ROS).
 
 Interface comum: `detectar(imagem_rgb, alvos) -> [Deteccao]`, uma detecção por objeto do catálogo.
-O detector `cor` procura a cor dita na descrição do catálogo ("garrafa amarela com tampa preta"
-→ amarelo) por segmentação HSV, e descarta o que não tem o tamanho e a proporção de um objeto.
-Serve aos alvos de cor lisa da simulação; objetos reais e atributos compostos pedem outro modelo.
+Três modos, para testar cada peça separada (`percepcao.detector` no YAML ou `--detector`):
+  hsv (ou cor)  procura a cor dita na descrição do catálogo ("garrafa amarela com tampa preta" →
+                amarelo) por segmentação HSV e filtra tamanho e proporção. Objetos simples de cor
+                lisa (as primitivas do maze-primitivas.yaml).
+  yoloe         só a classe: YOLOE com a classe de cada objeto como texto ("backpack"). Não confere
+                a cor; uma mochila azul vira "mochila vermelha".
+  yoloe_hsv     classe pelo YOLOE e cor por HSV só nos pixels da máscara do objeto.
 """
 
 import re
@@ -19,6 +23,8 @@ class Deteccao:
     objeto: str              # id do catálogo
     caixa: tuple             # (u_min, v_min, u_max, v_max) em pixels da imagem RGB
     confianca: float
+    mascara: object = None   # bool, do tamanho da imagem RGB (só o YOLOE), ou None
+    fracao_cor: object = None  # fração da máscara na cor do catálogo (só o YOLOE), ou None
 
 
 class DetectorNenhum:
@@ -39,12 +45,17 @@ class DetectorNenhum:
 # O branco NÃO é detectável por HSV aqui: a caneca branca renderiza em V 159-178, mais escura que
 # o chão (V 198) e o teto (V 218), ambos sem saturação. A faixa abaixo só pega branco vivo (V >= 230).
 CORES = {
-    'vermelh': [((0, 100, 60), (7, 255, 255)), ((172, 100, 60), (179, 255, 255))],
+    # V a partir de 25: os modelos do Fuel renderizam vermelho escuro (02/12, nas máscaras do YOLOE:
+    # hidrante V 37-69, extintor V 9-37, mochila V 45-62). Chão, paredes e sombras não têm S nem H vermelhos.
+    'vermelh': [((0, 100, 25), (7, 255, 255)), ((172, 100, 25), (179, 255, 255))],
     'laranja': [((8, 150, 50), (24, 255, 255))],
     'amarel': [((25, 150, 50), (36, 255, 255))],
     'verde': [((40, 80, 50), (85, 255, 255))],
     'azul': [((100, 100, 90), (130, 255, 255))],
     'branc': [((0, 0, 230), (179, 30, 255))],
+    # Marrom: laranja escuro e menos saturado. A caixa de papelão do Fuel mede H 19, S 157, V 69-78 na máscara
+    # (02/12): fração 0,95. Não entra na faixa do laranja renderizado das primitivas (S 255) nem do chão (S 0).
+    'marrom': [((5, 60, 40), (22, 200, 200))],
 }
 PADRAO = {'area_minima': 100, 'area_maxima': 0.25, 'proporcao': (1.3, 3.5), 'confianca_cheia': 400,
           'descartar_borda': True}
@@ -56,6 +67,29 @@ def cor_do_objeto(descricao):
     texto = ''.join(c for c in texto if not unicodedata.combining(c))
     achados = [(m.start(), radical) for radical in CORES for m in [re.search(rf'\b{radical}', texto)] if m]
     return min(achados)[1] if achados else None
+
+
+def mascara_da_cor(hsv, cor):
+    """Máscara uint8 (0/255) dos pixels na faixa HSV da cor."""
+    mascara = np.zeros(hsv.shape[:2], np.uint8)
+    for baixo, alto in CORES[cor]:
+        mascara |= cv2.inRange(hsv, np.array(baixo, np.uint8), np.array(alto, np.uint8))
+    return mascara
+
+
+def fracao_da_cor(hsv, mascara_objeto, cor):
+    """Fração dos pixels da máscara do objeto que caem na faixa da cor (0 sem pixels)."""
+    dentro = np.asarray(mascara_objeto, bool)
+    total = int(dentro.sum())
+    if total == 0:
+        return 0.0
+    return float((mascara_da_cor(hsv, cor)[dentro] > 0).sum()) / total
+
+
+def toca_a_lateral(caixa, largura):
+    """Cortado na esquerda ou na direita. Corte em cima ou embaixo não importa ao YOLOE: a posição no chão
+    vem da coluna da máscara e da profundidade, e um hidrante a 1 m sempre passa do topo da imagem."""
+    return caixa[0] <= 0 or caixa[2] >= largura - 1
 
 
 class DetectorCor:
@@ -83,10 +117,7 @@ class DetectorCor:
         for objeto, cor in self.cores.items():
             if alvos is not None and objeto not in alvos:
                 continue
-            mascara = np.zeros((altura, largura), np.uint8)
-            for baixo, alto in CORES[cor]:
-                mascara |= cv2.inRange(hsv, np.array(baixo, np.uint8), np.array(alto, np.uint8))
-            mascara = cv2.morphologyEx(mascara, cv2.MORPH_OPEN, self.nucleo)
+            mascara = cv2.morphologyEx(mascara_da_cor(hsv, cor), cv2.MORPH_OPEN, self.nucleo)
             n, _, estatisticas, _ = cv2.connectedComponentsWithStats(mascara, connectivity=8)
             melhor = None
             for i in range(1, n):
@@ -106,4 +137,101 @@ class DetectorCor:
         return achadas
 
 
-DETECTORES = {'nenhum': DetectorNenhum, 'cor': DetectorCor}
+class ModeloYoloe:
+    """YOLOE da Ultralytics com vocabulário fixado por texto. Chamado com a imagem RGB, devolve
+    [(classe, confiança, caixa, máscara bool do tamanho da imagem)].
+
+    Os pesos e o codificador de texto (mobileclip_blt.ts) ficam em `.cache/visao/pesos`, baixados na
+    primeira vez. A Ultralytics baixa ambos com o nome puro na pasta atual, por isso a carga roda de
+    dentro dela. Só é importado aqui: os outros modos não dependem do PyTorch.
+    """
+
+    def __init__(self, pesos, nomes, imgsz=320, conf=0.25, dispositivo='cpu'):
+        import os
+        from pathlib import Path
+
+        from ultralytics import YOLOE
+        pasta = Path(__file__).resolve().parent.parent / '.cache' / 'visao' / 'pesos'
+        pasta.mkdir(parents=True, exist_ok=True)
+        antes = os.getcwd()
+        os.chdir(pasta)
+        try:
+            self.modelo = YOLOE(str(pesos))
+            self.modelo.set_classes(list(nomes))      # calcula os embeddings de texto das classes
+        finally:
+            os.chdir(antes)
+        self.nomes, self.imgsz, self.conf, self.dispositivo = list(nomes), imgsz, conf, dispositivo
+
+    def __call__(self, imagem_rgb):
+        bgr = np.ascontiguousarray(imagem_rgb[:, :, ::-1])
+        r = self.modelo.predict(bgr, imgsz=self.imgsz, conf=self.conf, device=self.dispositivo,
+                                retina_masks=True, verbose=False)[0]
+        if r.boxes is None or len(r.boxes) == 0 or r.masks is None:
+            return []
+        classes = r.boxes.cls.int().tolist()
+        confs = r.boxes.conf.tolist()
+        caixas = r.boxes.xyxy.round().int().tolist()
+        mascaras = r.masks.data.cpu().numpy() > 0.5
+        return [(self.nomes[c], float(p), tuple(b), m) for c, p, b, m in zip(classes, confs, caixas, mascaras)]
+
+
+class DetectorYoloe:
+    """Classe pelo YOLOE e, com `verificar_cor`, cor por HSV dentro da máscara do objeto.
+
+    `classes` (id do catálogo → classe em inglês, `percepcao.yoloe.classes`) diz o que procurar; um
+    objeto do catálogo sem classe fica fora. Com a cor, cada máscara vai para o objeto daquela classe
+    com mais pixels na sua cor, se a fração passar de `fracao_cor_minima`; a confiança é a do YOLOE
+    vezes min(1, fração / fracao_cor_cheia). Sem a cor, vale a classe e a confiança do YOLOE.
+    `modelo`: qualquer chamável como o `ModeloYoloe` (os testes passam um falso).
+    """
+
+    def __init__(self, catalogo, classes=None, pesos='yoloe-11s-seg.pt', imgsz=320, conf_classe=0.25,
+                 fracao_cor_minima=0.3, fracao_cor_cheia=0.6, descartar_borda=True, verificar_cor=True,
+                 dispositivo='cpu', modelo=None, **_):
+        self.classe = {obj: str(c) for obj, c in (classes or {}).items() if obj in catalogo}
+        if not self.classe:
+            raise ValueError('YOLOE sem classes: preencha percepcao.yoloe.classes (id do catálogo → classe)')
+        self.cor = {obj: cor_do_objeto(catalogo[obj]) for obj in self.classe}
+        self.minima, self.cheia = float(fracao_cor_minima), float(fracao_cor_cheia)
+        self.descartar_borda, self.verificar_cor = descartar_borda, verificar_cor
+        nomes = sorted(set(self.classe.values()))
+        self.modelo = modelo or ModeloYoloe(pesos, nomes, imgsz, conf_classe, dispositivo)
+
+    def detectar(self, imagem_rgb, alvos=None):
+        hsv = cv2.cvtColor(imagem_rgb, cv2.COLOR_RGB2HSV)
+        largura = hsv.shape[1]
+        melhores = {}
+        for classe, conf, caixa, mascara in self.modelo(imagem_rgb):
+            if self.descartar_borda and toca_a_lateral(caixa, largura):
+                continue
+            candidatos = []
+            for obj, c in self.classe.items():
+                if c != classe or (alvos is not None and obj not in alvos):
+                    continue
+                cor = self.cor[obj]
+                fracao = round(fracao_da_cor(hsv, mascara, cor), 2) if cor else None
+                if not self.verificar_cor:
+                    confianca = conf
+                elif cor is None:            # nada a conferir: vale a classe
+                    confianca = conf
+                elif fracao < self.minima:
+                    continue
+                else:
+                    confianca = conf * min(1.0, fracao / self.cheia)
+                candidatos.append((fracao or 0.0, Deteccao(obj, tuple(int(v) for v in caixa),
+                                                           round(float(confianca), 2), mascara, fracao)))
+            if self.verificar_cor and candidatos:
+                candidatos = [max(candidatos, key=lambda c: c[0])]   # a máscara é de um objeto só
+            for _, d in candidatos:
+                if d.objeto not in melhores or d.confianca > melhores[d.objeto].confianca:
+                    melhores[d.objeto] = d
+        return list(melhores.values())
+
+
+class DetectorSoYoloe(DetectorYoloe):
+    def __init__(self, catalogo, **params):
+        super().__init__(catalogo, **{**params, 'verificar_cor': False})
+
+
+DETECTORES = {'nenhum': DetectorNenhum, 'cor': DetectorCor, 'hsv': DetectorCor,
+              'yoloe': DetectorSoYoloe, 'yoloe_hsv': DetectorYoloe}
