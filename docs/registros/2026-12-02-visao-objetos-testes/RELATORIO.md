@@ -344,3 +344,42 @@ Referência: na rodada com HSV das 18:47, as decisões levavam ~30 s (mediana).
 - aumentar o limite de 60 s.
 
 Nenhum foi testado.
+
+### Rodada 2: `hsv` nas primitivas, semente 11 (regressão; `logs/missao-20261202-210427.jsonl`)
+
+Comando: `./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja' --detector hsv --semente 11`.
+- A rodada trocou sozinha os objetos do Fuel pelas primitivas no Gazebo (10 criados).
+- A taxa agora é 2 quadros/s, herdada do `maze.yaml`; as rodadas HSV anteriores usavam 3.
+
+**Fim:** `FIM valido=True`, mas **3 de 4**: caixa, mochila e cone concluídos, a garrafa não. Os 3 robôs acoplaram, em 542 s, com 75% do mapa coberto. Detector: p50 2 ms.
+
+| Alvo | Localizado | Erro do relato | Concluído |
+| --- | --- | --- | --- |
+| cone | 23 s, robot2 | 0,11 m | 64 s |
+| caixa | 67 s, robot3 | 0,16 m | 116 s |
+| mochila | 176 s, robot3 | 0,27 m | 243 s |
+| garrafa | 360 s, robot1 | **3,65 m**: era a caixa amarela (distrator) | não |
+
+**Por que a garrafa não foi concluída** (o motivo não é a visão):
+1. 360 s: o robot1 relata a garrafa sobre a caixa amarela. Vista de lado, a caixa passou no filtro de forma.
+2. ~18 s depois, **o próprio robot1 vê a garrafa real**: 10 detecções em (−6,28; −1,77), contra a real (−6,30; −1,73). **O coordenador as descarta**, porque a garrafa já estava `localizado` com o relato falso.
+3. 431 s: dois robôs não veem nada no ponto falso, e o relato é retirado. A garrafa volta a `nao_encontrado`, mas ninguém passa por ela de novo até o fim.
+
+**Lacuna da lógica, anterior a esta branch:** com um objeto em `localizado`, uma observação nova, longe do relato pendente (acima da tolerância), deveria virar um relato alternativo em vez de ser descartada. Ela custou um alvo nesta rodada. Na rodada 1b, o hidrante passou pelo mesmo ciclo (relato falso e retirado), mas foi reencontrado depois.
+
+**Regressão do HSV:** o detector continua funcionando (34, 36 e 20 detecções corretas da caixa, do cone e da mochila; 10 da garrafa real). O falso positivo da caixa amarela vista de lado já era conhecido (o filtro de forma depende do ângulo). A mudança do vermelho para V ≥ 25 não gerou falsos positivos vermelhos: 1 detecção de "caixa" perto da caixa vermelha distratora, sem relato.
+
+### Correção sobre a LLM
+
+Na seção "Uso da LLM" acima, atribuí a lentidão da LLM sobretudo ao YOLOE. **A comparação com as rodadas HSV mostra que os timeouts já existiam sem ele:**
+
+| Rodada | Detector | Decisões (mediana) | Timeouts (> 60 s) | Onde |
+| --- | --- | --- | --- | --- |
+| HSV das 18:47 (antes desta branch) | cor, ~2 ms | 33 s | **10** | 158–369 s |
+| R1 `yoloe_hsv`, 16 threads | YOLOE | 47 s | 9 | 23, 46 e 223–355 s |
+| R1b `yoloe_hsv`, 4 threads | YOLOE | 37 s | 4 | 226–338 s |
+| R2 `hsv` | cor, ~2 ms | 42 s | 7 | 225–382 s |
+
+- **Os timeouts são anteriores ao YOLOE** e aparecem sempre no meio da missão, quando há mais eventos e o estado enviado à LLM cresce.
+- **O YOLOE parece alongar as decisões** (33 s para 37–47 s), e o limite de 4 threads parece ajudar. Mas com uma rodada por configuração, a variação entre rodadas (37 s contra 42 s, ambas sem o YOLOE pesando) não permite separar os efeitos.
+- **A causa principal fica em aberto:** é preciso medir o tamanho do texto de cada consulta e o tempo do `llama-server` por token. Os próximos passos da LLM (enxugar o estado enviado, aumentar o limite) valem com ou sem o YOLOE.
