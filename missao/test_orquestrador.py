@@ -6,6 +6,7 @@ from missao import logica as L
 from missao import orquestrador as O
 from missao.ciclo import ESPERA_ORQUESTRADOR, Ciclo
 from missao.config import Robo
+from missao.ordem import EXECUTADO
 from missao.test_ciclo import Falso
 
 AREAS = {'oeste': [(-4.0, 0.0, 0.0), (-5.0, 0.0, 0.0)], 'leste': [(4.0, 0.0, 0.0)],
@@ -115,9 +116,10 @@ def test_comando_do_operador_tem_prioridade():
     c.comando('voltem para as docas')
     c.passo()
     c.passo()
-    assert any(mo and mo[0] == 'comando do operador: voltem para as docas' for mo in chamadas)
+    # A ordem é cumprida pelo código na hora; a LLM só fica sabendo, para replanejar.
     assert all(r.fase == L.RETORNANDO for r in m.robos.values())
-    assert respostas[-1] == ('Todos voltando.', 'voltem para as docas')
+    assert any(para == 'voltem para as docas' and 'robot1 voltando à doca' in texto for texto, para in respostas)
+    assert any(mo and mo[0].startswith(EXECUTADO + 'voltem para as docas') for mo in chamadas)
 
 
 def test_missao_comeca_pelo_comando():
@@ -144,15 +146,21 @@ def test_sem_resposta_da_llm_os_robos_nao_ficam_parados():
 
 def test_pergunta_do_operador_nao_muda_o_plano():
     def regras(motivos):
-        if any('onde' in mo for mo in motivos):
+        if any('?' in mo for mo in motivos):
             return [O.Acao('buscar', 'robot2', 'norte')], 'robot2 está em (0, -2), buscando no leste.'
         return regras_padrao(motivos)
-    m, c, ex, relogio, _ = montar(regras)
+    m, c, ex, relogio, chamadas = montar(regras)
     c.iniciar()
     c.passo()
     desacoplar_todos(c, ex)
     relogio['t'] = 20.0
-    c.comando('robot2, onde você está e o que está fazendo?')
+    antes = len(chamadas)
+    c.comando('robot2, onde você está e o que está fazendo?')     # respondida pelo código
+    c.passo()
+    c.passo()
+    assert m.robos['robot2'].area == 'leste' and len(chamadas) == antes
+    # Pergunta que não é de estado vai à LLM, e as ações dela são descartadas.
+    c.comando('robot2, por que você está aí?')
     c.passo()
     c.passo()
     assert m.robos['robot2'].area == 'leste'

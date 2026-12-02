@@ -25,6 +25,9 @@ class Falso:
     def cancelar(self):
         self.ordens.append('cancelar')
 
+    def cancelar_acoplamento(self):
+        self.ordens.append('cancelar_acoplamento')
+
     def colher(self):
         r, self.resultado = self.resultado, None
         return r
@@ -43,6 +46,7 @@ def montar(docas):
     m.inicio = 0.0
     for nome in m.robos:
         c.voltar(nome, 'teste')
+        m.robos[nome].pose = m.robos[nome].aproximacao     # chegou à pose de aproximação
     return m, c, ex, relogio
 
 
@@ -86,6 +90,52 @@ def test_falha_de_acoplar_tenta_de_novo_depois_da_pausa():
     c.passo()
     assert m.robos['robot1'].fase == L.ACOPLANDO
     assert ex['robot1'].ordens.count('acoplar') == 2
+    assert 'cancelar_acoplamento' in ex['robot1'].ordens      # encerra o Dock que ficou rodando
+
+
+def test_dock_recusado_espera_mais_antes_de_tentar_de_novo():
+    from missao.ciclo import PAUSA_ACOPLAR_RECUSADO
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    ex['robot1'].resultado = (2, 'acoplar', False, 'rejeitada')   # "docking behavior already running"
+    relogio['t'] = 20.0
+    c.passo()
+    ex['robot1'].resultado = (3, 'navegar', True, 4)
+    relogio['t'] = 20.0 + PAUSA_ACOPLAR + 0.1
+    c.passo()
+    assert m.robos['robot1'].fase == L.RETORNANDO
+    relogio['t'] = 20.0 + PAUSA_ACOPLAR_RECUSADO + 0.1
+    c.passo()
+    assert m.robos['robot1'].fase == L.ACOPLANDO
+
+
+def test_docas_a_2_5_m_acoplam_uma_por_vez():
+    # No laboratório as docas ficam próximas; o padrão (3 m) também cobre as docas do maze (2,5 m).
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0), (2.5, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    ex['robot2'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert sorted(r.fase for r in m.robos.values()) == [L.ACOPLANDO, L.RETORNANDO]
+
+
+def test_dock_so_comeca_perto_da_aproximacao():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    r = m.robos['robot1']
+    r.pose = (r.aproximacao[0] - 0.8, r.aproximacao[1], 0.0)     # Nav2 deu sucesso a 0,8 m
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert r.fase == L.RETORNANDO and 'acoplar' not in ex['robot1'].ordens
+
+
+def test_acoplado_na_doca_de_outro_robo_fica_registrado():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    m.robos['robot1'].pose = (1.0, 0.0, 0.0)
+    ex['robot1'].resultado = (2, 'acoplar', True, 4)
+    c.passo()
+    assert any(e['evento'] == 'doca_trocada' for e in m.eventos)
 
 
 # ---------- sucesso falso do Nav2 (E5) ----------

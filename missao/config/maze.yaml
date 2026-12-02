@@ -14,6 +14,11 @@ robos:
   - {nome: robot2, doca: [-2.5, 0.0, 0.0]}
   - {nome: robot3, doca: [2.0, -1.5, 0.0]}
 
+# Docas a menos de docas_vizinhas (m) uma da outra acoplam uma de cada vez. No laboratório as docas
+# ficam próximas; 3 m também põe as docas do maze (2,5 m) na fila, para a simulação ensaiar o caso real.
+acoplamento:
+  docas_vizinhas: 3.0
+
 tempo:
   limite: 600            # s do comando inicial até os três acoplados (relógio ROS)
   margem: 45             # s de folga sobre a estimativa de retorno

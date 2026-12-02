@@ -17,7 +17,9 @@ if [[ ${ISAC_LLM_VISAO:-0} == 1 ]]; then visao=(); fi
 # Na rede isac, a simulação chega ao servidor por http://isac-llm:8080.
 docker network inspect isac >/dev/null 2>&1 || docker network create isac >/dev/null
 modo=(); if [[ ${ISAC_DESTACADO:-0} == 1 ]]; then modo=(-d); fi
-# ISAC_LLM_GPU=1 usa a GPU pelo Vulkan (Radeon do notebook ou outra placa com Vulkan).
+# ISAC_LLM_GPU=1 usa a GPU pelo Vulkan (Radeon do notebook, Intel integrada ou outra placa com Vulkan).
+# Recomendado com a simulação aberta: na CPU, ler o prompt é o gargalo (~45 tokens/s com 4 threads;
+# ~15 s por decisão sem simulação, 40-60 s com ela e as câmeras). Na GPU do notebook, ~5 s.
 imagem=ghcr.io/ggml-org/llama.cpp@sha256:d69b6baeb6a14f7a40a87154ab98dd76bf043656321c533121d6bd6e9f515cf3
 gpu=()
 if [[ ${ISAC_LLM_GPU:-0} == 1 ]]; then

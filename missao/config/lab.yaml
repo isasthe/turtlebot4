@@ -15,6 +15,10 @@ robos:
   - {nome: robot2, doca: [-0.20, 0.10, 38.5], provisorio: true}
   - {nome: robot3, doca: [-0.20, 0.10, 38.5], provisorio: true}
 
+# Docas próximas no laboratório: acoplam uma de cada vez abaixo desta distância (m).
+acoplamento:
+  docas_vizinhas: 3.0
+
 tempo:
   limite: 600
   margem: 60             # maior que no simulador até medir o retorno real

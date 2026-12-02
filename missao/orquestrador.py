@@ -25,8 +25,9 @@ SISTEMA = """Você é o orquestrador de três robôs TurtleBot 4 que buscam obje
 Regras: cada objeto só é concluído quando um robô o localiza e OUTRO robô o confirma. Os três
 precisam estar acoplados nas docas antes do fim do prazo; isso é obrigatório.
 Você coordena a busca como um todo: cobertura do mapa, rota de cada robô e o trabalho conjunto.
-Recebe o estado em JSON e os motivos da consulta (eventos ou comando do operador).
-Responda com a lista de ações e uma resposta curta ao operador, em português.
+Recebe MISSAO (pedido, objetos, áreas) e ESTADO (tempo, robôs, objetos, plano sugerido e, no fim,
+os motivos da consulta). Responda com a lista de ações e, se houver comando do operador, uma
+resposta curta a ele, em português. JSON numa linha só.
 
 Ações:
 - seguir_plano("todos"): aprova o plano_sugerido inteiro (rotas dos robôs e confirmações
@@ -52,7 +53,9 @@ Como decidir bem:
   cabe mais no prazo, ou mudança por achado ou comando.
 - Para confirmar, use "confirmacao_sugerida" (o robô disponível mais próximo que não localizou).
 - Não mude a tarefa de um robô que está confirmando, a menos que o operador mande.
-- Ordem do operador tem prioridade: obedeça.
+- Ordem do operador tem prioridade: obedeça. Robô com "ordem_do_operador" (um lugar ou "doca")
+  está cumprindo ordem: não lhe dê ações. Motivo "já executado por ordem do operador" significa
+  que o código já cumpriu a ordem; só replaneje os outros robôs, se preciso.
 - Pergunta do operador (onde está, o que faz, quanto falta): responda com posição, fase, área,
   rota e tempo, tirados do estado, e devolva a lista de ações vazia.
 - Resposta curta, no máximo duas frases."""
@@ -115,7 +118,8 @@ def esquema(m, areas, motivos=(), agora=None):
                     'foco': {'type': 'string', 'enum': ['fraca', 'forte', ''] if (comando or inicio)
                              else ['fraca', '']},
                 }}},
-            'resposta': {'type': 'string', 'maxLength': 200},
+            # Sem comando do operador ninguém lê a resposta: texto vazio poupa ~30 tokens de saída.
+            'resposta': {'type': 'string', 'maxLength': 200 if comando else 0},
         }}
 
 
@@ -239,28 +243,36 @@ def planejar_rotas(m, agora, areas):
 
 
 def contexto(m, agora, descricoes, motivos, eventos_recentes):
-    """Estado compacto da frota para a LLM. Tempos em segundos, posições em metros no mapa."""
+    """Estado da frota para a LLM em duas partes: `missao` (muda raramente: pedido, descrições,
+    tamanho das áreas) e `estado` (o resto). Tempos em segundos, posições em metros no mapa.
+    Campos nulos ou no valor padrão ficam de fora: cada token de entrada custa tempo na CPU."""
     robos = {}
     for r in m.robos.values():
         restam = len(m.restantes(r.area)) if r.area else 0
-        robos[r.nome] = {
-            'fase': r.fase, 'pos': [round(r.pose[0], 1), round(r.pose[1], 1)],
-            'ordem_do_operador': (r.ordem or {}).get('destino'),
-            'rota': ([r.area] if r.area else []) + list(r.fila), 'foco': r.foco,
-            'tarefa': r.tarefa.tipo.lower() if r.tarefa else None,
-            'pontos_restantes_na_area': restam,
-            's_para_terminar_area': round(restam * float(m.tempo.get('por_ponto', 10.0))),
-            's_para_doca': round(m.custo_retorno(r.nome)),
-        }
-    areas = {}
+        item = {'fase': r.fase, 'pos': [round(r.pose[0], 1), round(r.pose[1], 1)]}
+        if r.ordem:
+            item['ordem_do_operador'] = r.ordem.get('destino')
+        elif r.nome in getattr(m, 'doca_por_operador', ()):
+            item['ordem_do_operador'] = 'doca'
+        rota = ([r.area] if r.area else []) + list(r.fila)
+        if rota:
+            item['rota'] = rota
+            item['s_para_terminar_area'] = round(restam * float(m.tempo.get('por_ponto', 10.0)))
+        if r.foco != 'fraca':
+            item['foco'] = r.foco
+        if r.tarefa and r.tarefa.tipo == 'CONFIRMAR':
+            item['confirmando'] = r.tarefa.objeto
+        item['s_para_doca'] = round(m.custo_retorno(r.nome))
+        robos[r.nome] = item
+    fixo_areas, sem_visita = {}, {}
     for nome, desc in descricoes.items():
-        pontos = [p for p in m.pontos if p.area == nome]
-        if pontos:
-            areas[nome] = {'descricao': desc, 'sem_visita': len(m.restantes(nome)), 'total': len(pontos),
-                           'robos': [r.nome for r in m.robos.values() if r.area == nome]}
+        total = sum(p.area == nome for p in m.pontos)
+        if total:
+            fixo_areas[nome] = {'descricao': desc, 'pontos': total}
+            sem_visita[nome] = len(m.restantes(nome))
     objetos = {}
     for o in m.objetos.values():
-        item = {'descricao': o.descricao, 'estado': o.estado}
+        item = {'estado': o.estado}
         if o.relato:
             item['localizado_por'] = o.relato['robo']
             item['pos'] = [round(o.relato['x'], 1), round(o.relato['y'], 1)]
@@ -270,23 +282,37 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
             item['nao_conseguiram_confirmar'] = sorted(o.falharam)
         objetos[o.id] = item
     plano, resumo = planejar_rotas(m, agora, list(descricoes))
-    total = len(m.pontos)
-    return {
-        'pedido_do_operador': getattr(m, 'pedido', ''),
+    estado = {
         'tempo_restante_s': round(m.restante(agora)) if m.inicio is not None else m.tempo['limite'],
-        'cobertura': f'{sum(p.visitado for p in m.pontos)} de {total} pontos vistos',
-        'motivos': motivos, 'robos': robos, 'areas': areas, 'objetos': objetos,
+        'pontos_vistos': f'{sum(p.visitado for p in m.pontos)} de {len(m.pontos)}',
+        'robos': robos, 'areas_sem_visita': sem_visita, 'objetos': objetos,
         'plano_sugerido': plano, 'resumo_do_plano': resumo,
-        'avistados_fora_do_pedido': {o: {'pos': [round(a['x'], 1), round(a['y'], 1)], 'lugar': a['lugar'],
-                                         'robo': a['robo']} for o, a in m.avistamentos.items()},
-        'confirmacao_sugerida': confirmacoes_sugeridas(m, agora),
     }
+    sugestao = confirmacoes_sugeridas(m, agora)
+    if sugestao:
+        estado['confirmacao_sugerida'] = sugestao
+    if m.avistamentos:
+        estado['avistados_fora_do_pedido'] = {
+            o: {'pos': [round(a['x'], 1), round(a['y'], 1)], 'lugar': a['lugar'], 'robo': a['robo']}
+            for o, a in m.avistamentos.items()}
+    estado['motivos'] = motivos
+    return {
+        'missao': {'pedido_do_operador': getattr(m, 'pedido', ''), 'prazo_s': m.tempo['limite'],
+                   'objetos': {o.id: o.descricao for o in m.objetos.values()}, 'areas': fixo_areas},
+        'estado': estado,
+    }
+
+
+def mensagem(ctx):
+    """Texto do usuário: a parte fixa primeiro, para o llama-server reaproveitar o prefixo em cache."""
+    compacto = {'ensure_ascii': False, 'separators': (',', ':')}
+    return 'MISSAO ' + json.dumps(ctx['missao'], **compacto) + '\nESTADO ' + json.dumps(ctx['estado'], **compacto)
 
 
 def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)
-    saida = llm._chamar(SISTEMA, json.dumps(ctx, ensure_ascii=False),
+    saida = llm._chamar(SISTEMA, mensagem(ctx),
                         esquema(m, list(descricoes), motivos, agora),
                         url=url, tempo=60, max_tokens=400)
     acoes = []
@@ -340,6 +366,8 @@ def validar(m, acao, agora):
         return f'{acao.robo} está em falha'
     if r.fase == L.EM_ORDEM:
         return f'{acao.robo} está cumprindo ordem do operador'
+    if acao.robo in getattr(m, 'doca_por_operador', ()):
+        return f'{acao.robo} voltou à doca por ordem do operador'
     if acao.tipo == 'planejar':
         if not m.pendentes():
             return 'todos os objetos já foram concluídos'

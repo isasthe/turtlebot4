@@ -6,7 +6,7 @@ from missao import logica as L
 from missao import orquestrador as O
 from missao.ciclo import Ciclo
 from missao.config import Robo
-from missao.ordem import interpretar
+from missao.ordem import EXECUTADO, Ordem, interpretar
 from missao.test_ciclo import Falso
 
 ROBOS = ['robot1', 'robot2', 'robot3']
@@ -48,7 +48,7 @@ def test_destino_desconhecido_vira_ordem_sem_destino():
 
 
 def test_frases_que_ficam_com_a_llm():
-    assert interpretar('robot1, vá para a doca', ROBOS, LUGARES) is None
+    assert interpretar('volte para a doca', ROBOS, LUGARES) is None           # sem robô nem plural
     assert interpretar('robot1, onde você está?', ROBOS, LUGARES) is None
     assert interpretar('vá até a geladeira', ROBOS, LUGARES) is None          # sem robô
     assert interpretar('robot9, vá até a geladeira', ROBOS, LUGARES) is None  # robô inexistente
@@ -254,7 +254,65 @@ def test_quantidade_sem_nomear_robos():
 
 def test_sem_quantidade_nem_nome_fica_com_a_llm():
     assert interpretar('mande alguém até a geladeira', ROBOS, LUGARES) is None
-    assert interpretar('parem todos', ROBOS, LUGARES) is None
+    assert interpretar('pare', ROBOS, LUGARES) is None
+
+
+def test_doca_e_parar_sao_ordens():
+    o = interpretar('mande robô 2 para a doca', ROBOS, LUGARES)
+    assert (o.tipo, o.robos) == ('doca', ('robot2',))
+    assert interpretar('robot1, onde você está? vá para a doca', ROBOS, LUGARES).tipo == 'doca'
+    assert interpretar('voltem para as docas', ROBOS, LUGARES) == Ordem('doca', ())
+    assert interpretar('parem todos', ROBOS, LUGARES) == Ordem('parar', ())
+    assert interpretar('robot3, pare', ROBOS, LUGARES) == Ordem('parar', ('robot3',))
+    assert interpretar('robot1, pare tudo e vá até o ponto_leste', ROBOS, LUGARES).tipo == 'ir'
+
+
+def test_perguntas_de_estado():
+    from missao.ordem import interpretar_pergunta
+    assert interpretar_pergunta('robot2, onde você está?', ROBOS).robos == ('robot2',)
+    assert interpretar_pergunta('quanto tempo falta?', ROBOS).robos == ()
+    assert interpretar_pergunta('o que o robô 3 está fazendo?', ROBOS).robos == ('robot3',)
+    assert interpretar_pergunta('por que o robot2 mudou de área?', ROBOS) is None
+    assert interpretar_pergunta('encontre a garrafa', ROBOS) is None
+
+
+def test_mandar_a_doca_no_meio_da_busca():
+    m, c, ex, relogio, respostas = montar(tres=True)
+    r = buscando(m, c, 'robot2')
+    c.comando('mande robô 2 para a doca')
+    assert r.fase == L.RETORNANDO and 'robot2' in m.doca_por_operador
+    assert r.area is None and r.fila == []
+    assert 'robot2 voltando à doca' in respostas[-1]
+    assert any(mo.startswith(EXECUTADO) for mo in c.motivos)        # a LLM fica sabendo
+    from missao.orquestrador import Acao, validar
+    assert validar(m, Acao('buscar', 'robot2', 'A3'), 0.0) == 'robot2 voltou à doca por ordem do operador'
+
+
+def test_mandar_a_doca_quem_confirma_devolve_o_objeto_sem_penalidade():
+    m, c, ex, relogio, respostas = montar(tres=True)
+    g = m.objetos['garrafa']
+    g.estado, g.relato = L.LOCALIZADO, {'robo': 'robot1', 'x': 4.0, 'y': 0.0, 't': 0.0}
+    c._designar_confirmacao('robot2', 'garrafa', 0.0)
+    c.comando('robot2, volte para a doca')
+    assert g.estado == L.LOCALIZADO and 'robot2' not in g.falharam
+    assert m.robos['robot2'].fase == L.RETORNANDO
+
+
+def test_pergunta_de_estado_responde_sem_llm():
+    m, c, ex, relogio, respostas = montar(tres=True)
+    buscando(m, c, 'robot1')
+    c.comando('robot1, onde você está?')
+    assert respostas[-1].startswith('robot1: buscando em (') and 'rota A1 → A2' in respostas[-1]
+    assert not c.motivos
+    c.comando('robot1, onde está você? vá para a doca')
+    assert respostas[-1].startswith('robot1: buscando') and 'robot1 voltando à doca' in respostas[-1]
+
+
+def test_parar_um_robo():
+    m, c, ex, relogio, respostas = montar(tres=True)
+    r = buscando(m, c, 'robot3')
+    c.comando('robot3, pare')
+    assert r.fase == L.PARADO and 'robot3 parado' in respostas[-1]
 
 
 def montar3():

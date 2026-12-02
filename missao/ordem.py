@@ -13,8 +13,8 @@ from dataclasses import dataclass
 
 @dataclass
 class Ordem:
-    tipo: str                   # 'ir' ou 'cancelar'
-    robos: tuple = ()           # nomes citados; vazio em 'cancelar' significa todos em ordem
+    tipo: str                   # 'ir', 'cancelar', 'doca' ou 'parar'
+    robos: tuple = ()           # nomes citados; vazio em 'cancelar', 'doca' e 'parar' significa todos
     destino: tuple = None       # ('lugar', nome) ou ('xy', x, y); None se não reconhecido
     quantidade: int = None      # robôs a mandar quando nenhum é nomeado ('todos' = TODOS)
 
@@ -29,7 +29,20 @@ class Pedido:
     lugar: str = None           # lugar cadastrado dado como pista
 
 
+@dataclass
+class Pergunta:
+    """Pergunta de estado ("robot2, onde você está?", "quanto tempo falta?"), respondida pelo código."""
+    robos: tuple = ()           # robôs citados; vazio = todos
+
+
 TODOS = 99
+EXECUTADO = 'já executado por ordem do operador: '   # motivo que avisa a LLM
+VOLTAR = {'volte', 'voltem', 'voltar', 'retorne', 'retornem', 'retornar', 'recolha', 'recolham'}
+PARAR = {'pare', 'parem', 'parar', 'pause', 'pausem', 'pausar'}
+PLURAL = {'voltem', 'retornem', 'vao', 'parem', 'pausem', 'sigam', 'todos', 'todas', 'recolham'}
+# Perguntas sobre o estado: o código responde na hora, com a posição e a fase reais.
+ESTADO = re.compile(r'\b(onde|fazendo|falta|faltam|status|situacao|posicao|como (?:esta|estao)|'
+                    r'quanto tempo|tempo restante|quais objetos|o que (?:ja )?(?:achou|acharam|encontr))')
 BUSCAR = {'busque', 'busquem', 'buscar', 'procure', 'procurem', 'procurar', 'encontre', 'encontrem',
           'ache', 'achem', 'localize', 'localizem'}
 
@@ -90,13 +103,25 @@ def interpretar(texto, robos, lugares):
     """Devolve uma `Ordem` ou None, se a frase não for uma ordem de movimento.
 
     `robos`: nomes dos robôs da missão. `lugares`: nomes dos lugares cadastrados.
-    Frases sobre a doca ("vá para a doca") ficam com a LLM, que já trata voltar e acoplar.
+    "robot2, vá para a doca" e "voltem para as docas" viram `doca`; "robot1, pare" vira `parar`.
+    Sem robô citado, `doca` e `parar` só valem no plural ("voltem", "parem", "todos").
     """
     norma = normalizar(texto)
     citados = _robos(norma, robos)
+    palavras = set(re.findall(r'[a-z]+', norma))
     if any(frase in norma for frase in CANCELAR):
         return Ordem('cancelar', citados)
-    if re.search(r'\bdoca', norma) or not VERBOS_IR & set(re.findall(r'[a-z]+', norma)):
+    if re.search(r'\bdocas?\b', norma):
+        if not (VERBOS_IR | VOLTAR) & palavras:
+            return None
+        if citados or PLURAL & palavras:
+            return Ordem('doca', citados)
+        return None
+    if PARAR & palavras and not VERBOS_IR & palavras:
+        if citados or PLURAL & palavras:
+            return Ordem('parar', citados)
+        return None
+    if not VERBOS_IR & palavras:
         return None
     if citados:
         return Ordem('ir', citados, _destino(norma, lugares))
@@ -104,6 +129,17 @@ def interpretar(texto, robos, lugares):
     if quantidade is None:
         return None
     return Ordem('ir', (), _destino(norma, lugares), quantidade)
+
+
+def interpretar_pergunta(texto, robos):
+    """`Pergunta` se a frase pergunta pelo estado (onde está, o que faz, quanto falta), senão None.
+    Também casa com o trecho de pergunta de uma frase mista ("robot1, onde está? vá para a doca")."""
+    norma = normalizar(texto)
+    if not ESTADO.search(norma):
+        return None
+    if '?' not in texto and not re.match(r'\s*(robot?\s*\d+\W*)?(onde|o que|quanto|qual|quais|como|status)', norma):
+        return None
+    return Pergunta(_robos(norma, robos))
 
 
 def _ids(texto, catalogo):

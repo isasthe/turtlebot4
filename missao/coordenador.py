@@ -85,6 +85,10 @@ class AcaoLeve:
         pedido.goal_info.goal_id = goal_id
         self.cancelamento.call_async(pedido)
 
+    def cancelar_todas(self):
+        """Cancela todas as metas do servidor (goal_id e stamp zerados, pelo protocolo de ações)."""
+        self.cancelamento.call_async(self.tipo.Impl.CancelGoalService.Request())
+
 
 class Executor:
     """Uma ação ativa por robô. Resultados antigos são descartados pelo número da ordem."""
@@ -145,6 +149,10 @@ class Executor:
         if self.ativa is not None:
             self.cancelar_pendente = self.ativa
             self.ativa = None
+
+    def cancelar_acoplamento(self):
+        """Encerra um Dock que ficou rodando na Create 3 ("docking behavior already running")."""
+        self.dock.cancelar_todas()
 
     def processar(self):
         """Envia o cancelamento adiado, se nenhuma meta nova o substituiu."""

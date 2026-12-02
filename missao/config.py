@@ -27,6 +27,7 @@ class Config:
     simulacao: dict = field(default_factory=dict)
     estrategia: str = 'gulosa'
     lugares: dict = field(default_factory=dict)   # nome -> {'descricao', 'pose': (x, y, yaw)}
+    acoplamento: dict = field(default_factory=dict)  # docas_vizinhas (m)
 
     def areas(self):
         dados = yaml.safe_load(Path(self.pontos).read_text())
@@ -80,5 +81,6 @@ def carregar_config(caminho, aceitar_provisorio=False):
         catalogo={str(k): str(v) for k, v in dados['catalogo'].items()},
         simulacao=dados.get('simulacao') or {},
         estrategia=dados.get('estrategia', 'gulosa'),
+        acoplamento=dados.get('acoplamento') or {},
         lugares=carregar_lugares(_resolver(base, dados['lugares'])) if dados.get('lugares') else {},
     )

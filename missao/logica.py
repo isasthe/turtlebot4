@@ -126,6 +126,8 @@ class Missao:
     ponto_invalido: object = None  # função (x, y) -> motivo ou None; valida coordenadas do operador
     catalogo: dict = field(default_factory=dict)     # id -> descrição de todos os objetos possíveis
     avistamentos: dict = field(default_factory=dict) # id fora do pedido -> {robo, x, y, t, lugar}
+    doca_por_operador: set = field(default_factory=set)  # robôs que o operador mandou à doca
+    docas_vizinhas: float = 3.0   # m: docas mais próximas que isso acoplam uma de cada vez
 
     # ---------- construção ----------
 
@@ -143,7 +145,8 @@ class Missao:
         return cls(robos, pontos, objetos, dict(cfg.tempo),
                    float(cfg.confirmacao['tolerancia']), float(cfg.percepcao['alcance']),
                    visibilidade=visibilidade, lugares=dict(getattr(cfg, 'lugares', None) or {}),
-                   catalogo=dict(cfg.catalogo))
+                   catalogo=dict(cfg.catalogo),
+                   docas_vizinhas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_vizinhas', 3.0)))
 
     def registrar(self, agora, tipo, **dados):
         inicio = agora if self.inicio is None else self.inicio

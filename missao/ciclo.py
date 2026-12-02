@@ -21,8 +21,10 @@ from missao.ordem import TODOS
 from missao.mapa import Distancias, Geodesia, alcancaveis_das_docas, carregar, folga, ponto_invalido
 
 ESPERA_CONFIRMACAO = 10.0     # s parado no ponto de verificação aguardando a observação
-DOCAS_VIZINHAS = 2.0          # m: docas mais próximas que isso acoplam uma de cada vez
 PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
+PAUSA_ACOPLAR_RECUSADO = 15.0 # s quando a Create 3 recusou o Dock por já haver um em andamento
+APROXIMACAO_MAXIMA = 0.5      # m: o Dock só começa com o robô a até isso da pose de aproximação
+DOCA_TROCADA = 0.5            # m: acoplado mais longe que isso da própria doca = doca de outro robô
 TENTATIVAS_ACOPLAR = 3
 ESPERA_ORQUESTRADOR = 20.0    # s sem decisão da LLM antes da regra de reserva
 TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por expirada
@@ -166,9 +168,21 @@ class Ciclo:
         if not texto:
             return
         self.evento('comando', texto=texto)
-        ordem = OD.interpretar(texto, list(self.m.robos), self.m.lugares)
+        robos = list(self.m.robos)
+        ordem = OD.interpretar(texto, robos, self.m.lugares)
+        pergunta = OD.interpretar_pergunta(texto, robos)
         if ordem:
-            self.responder(self._ordem(ordem), texto)     # sem LLM: a ordem não espera o modelo
+            # Sem LLM: a ordem não espera o modelo. A pergunta junto ("onde está? vá para a doca")
+            # é respondida antes, com o estado de antes da ordem.
+            antes = self.estado_texto(pergunta.robos) + ' ' if pergunta else ''
+            resposta = self._ordem(ordem)
+            self.responder(antes + resposta, texto)
+            if self.m.inicio is not None:
+                # A LLM fica sabendo para replanejar os outros robôs, sem desfazer a ordem.
+                self.avisar(f'{OD.EXECUTADO}{texto} → {resposta}')
+            return
+        if pergunta:
+            self.responder(self.estado_texto(pergunta.robos), texto)   # pergunta de estado: o código sabe
             return
         if self.m.inicio is not None:
             pedido = OD.interpretar_pedido(texto, list(self.m.robos), self.m.lugares,
@@ -298,6 +312,10 @@ class Ciclo:
         agora = self.agora()
         if self.m.inicio is None:
             return 'A missão ainda não começou: dê primeiro o pedido de busca.'
+        if ordem.tipo == 'doca':
+            return self._ordem_doca(ordem.robos or list(self.m.robos), agora)
+        if ordem.tipo == 'parar':
+            return self._ordem_parar(ordem.robos or list(self.m.robos), agora)
         if ordem.tipo == 'cancelar':
             alvos = [n for n in (ordem.robos or self.m.robos) if self.m.robos[n].fase == L.EM_ORDEM]
             if not alvos:
@@ -327,6 +345,76 @@ class Ciclo:
             motivo = self._aceitar_ordem(nome, destino, agora)
             respostas.append(f'{nome}: {motivo}' if motivo else f'{nome} vai para {destino[3]}')
         return '; '.join(respostas) + aviso + '.'
+
+    def _ordem_doca(self, nomes, agora):
+        """O operador manda robôs à doca, em qualquer fase de trabalho. Quem confirmava devolve o
+        objeto sem penalidade; a LLM não pode mandá-los de volta à busca (validar)."""
+        respostas = []
+        for nome in nomes:
+            r = self.m.robos[nome]
+            self.evento('ordem_recebida', robo=nome, destino='doca')
+            if r.fase in (L.RETORNANDO, L.ACOPLANDO):
+                self.m.doca_por_operador.add(nome)
+                respostas.append(f'{nome} já está voltando à doca')
+            elif r.fase in (L.ACOPLADO, L.NA_DOCA):
+                respostas.append(f'{nome} já está na doca')
+            elif r.fase == L.FALHA:
+                self.evento('ordem_recusada', robo=nome, destino='doca', motivo='em falha')
+                respostas.append(f'{nome} está em falha e não consegue voltar sozinho')
+            else:
+                self._largar_para_ordem(nome, agora)
+                r.suspenso, r.ordem, r.area, r.fila = None, None, None, []
+                self.voltar_ordenado.add(nome)
+                self.m.doca_por_operador.add(nome)
+                self.evento('ordem_aceita', robo=nome, destino='doca')
+                if r.fase == L.SAINDO:
+                    respostas.append(f'{nome} termina de sair da doca e volta em seguida')
+                else:
+                    self.voltar(nome, 'ordem do operador')
+                    respostas.append(f'{nome} voltando à doca, ~{round(self.m.custo_retorno(nome))} s')
+        return '; '.join(respostas) + '.'
+
+    def _ordem_parar(self, nomes, agora):
+        respostas = []
+        for nome in nomes:
+            r = self.m.robos[nome]
+            self.evento('ordem_recebida', robo=nome, destino='parar')
+            if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.EM_ORDEM):
+                self._largar_para_ordem(nome, agora)
+                r.suspenso, r.ordem, r.area, r.fila = None, None, None, []
+                self.fase(nome, L.PARADO, motivo='ordem do operador')
+                self.evento('ordem_aceita', robo=nome, destino='parar')
+                respostas.append(f'{nome} parado em ({r.pose[0]:.1f}; {r.pose[1]:.1f})')
+            else:
+                self.evento('ordem_recusada', robo=nome, destino='parar', motivo=f'está {r.fase}')
+                respostas.append(f'{nome} não para: está {r.fase}')
+        return '; '.join(respostas) + '.'
+
+    def estado_texto(self, nomes=()):
+        """Resposta de estado montada pelo código: posição, fase, rota e tempos reais."""
+        m, agora = self.m, self.agora()
+        partes = []
+        for nome in nomes or list(m.robos):
+            r = m.robos[nome]
+            texto = f'{nome}: {r.fase.replace("_", " ")} em ({r.pose[0]:.1f}; {r.pose[1]:.1f})'
+            if r.ordem:
+                texto += f', ordem do operador: ir a {r.ordem["destino"]}'
+            elif nome in m.doca_por_operador and r.fase not in (L.ACOPLADO, L.NA_DOCA):
+                texto += ', voltando à doca por ordem do operador'
+            if r.tarefa and r.tarefa.tipo == 'CONFIRMAR':
+                texto += f', confirmando {r.tarefa.objeto}'
+            rota = ([r.area] if r.area else []) + list(r.fila)
+            if rota:
+                texto += ', rota ' + ' → '.join(rota)
+            if r.fase not in (L.ACOPLADO, L.NA_DOCA):
+                texto += f', ~{round(m.custo_retorno(nome))} s até a doca'
+            partes.append(texto)
+        if m.inicio is None:
+            partes.append('missão ainda não começou')
+        elif not nomes:
+            objetos = ', '.join(f'{o.id} {o.estado.replace("_", " ")}' for o in m.objetos.values())
+            partes.append(f'faltam {round(m.restante(agora))} s; {objetos}')
+        return '; '.join(partes) + '.'
 
     def _destino_da_ordem(self, destino):
         """(x, y, yaw, rótulo) ou, se não servir, o texto da recusa."""
@@ -623,7 +711,10 @@ class Ciclo:
             if self._chegada_falsa(nome, r, ok, agora):
                 continue
             if r.fase == L.SAINDO:
-                if ok:
+                if ok and nome in self.m.doca_por_operador:
+                    self.fase(nome, L.LIVRE)
+                    self.voltar(nome, 'ordem do operador')
+                elif ok:
                     self.fase(nome, L.LIVRE)
                 else:
                     r.falhas += 1
@@ -667,15 +758,22 @@ class Ciclo:
             elif r.fase == L.ACOPLANDO:
                 if ok:
                     r.tarefa = None
+                    longe = hypot(r.pose[0] - r.doca[0], r.pose[1] - r.doca[1])
+                    if longe > DOCA_TROCADA:      # docas próximas: pode ter entrado na de outro robô
+                        self.evento('doca_trocada', robo=nome, distancia=round(longe, 2))
                     self.fase(nome, L.ACOPLADO, restante=round(self.m.restante(agora), 1))
                 else:
                     r.tentativas_acoplar += 1
                     self.evento('falha', robo=nome, acao='acoplar', status=status,
                                 tentativa=r.tentativas_acoplar)
+                    # Um Dock anterior pode seguir rodando na Create 3 e recusar o próximo.
+                    cancelar = getattr(ex, 'cancelar_acoplamento', None)
+                    if cancelar:
+                        cancelar()
                     if r.tentativas_acoplar < TENTATIVAS_ACOPLAR:
                         self.voltar(nome, 'nova tentativa de acoplar')
                         self.na_fila.pop(nome, None)
-                        r.pausa_ate = agora + PAUSA_ACOPLAR
+                        r.pausa_ate = agora + (PAUSA_ACOPLAR_RECUSADO if status == 'rejeitada' else PAUSA_ACOPLAR)
                     else:
                         self.fase(nome, L.FALHA, motivo='acoplamento')
 
@@ -691,7 +789,10 @@ class Ciclo:
         if t is None or r.fase not in (L.BUSCANDO, L.CONFIRMANDO, L.RETORNANDO, L.EM_ORDEM):
             return False
         distancia = hypot(r.pose[0] - t.x, r.pose[1] - t.y)
-        limite = CHEGADA_MAXIMA if ok else (RETORNO_LONGE if r.fase == L.RETORNANDO else float('inf'))
+        if r.fase == L.RETORNANDO:
+            limite = APROXIMACAO_MAXIMA if ok else RETORNO_LONGE
+        else:
+            limite = CHEGADA_MAXIMA if ok else float('inf')
         if distancia <= limite or t.chegadas_falsas >= CHEGADAS_FALSAS:
             return False
         t.chegadas_falsas += 1
@@ -707,7 +808,7 @@ class Ciclo:
             if r.fase != L.RETORNANDO or agora < r.pausa_ate:
                 continue
             ocupada = any(o.fase == L.ACOPLANDO and o.nome != nome and
-                          hypot(o.doca[0] - r.doca[0], o.doca[1] - r.doca[1]) < DOCAS_VIZINHAS
+                          hypot(o.doca[0] - r.doca[0], o.doca[1] - r.doca[1]) < self.m.docas_vizinhas
                           for o in self.m.robos.values())
             if ocupada:
                 if not r.aguardando_doca:
