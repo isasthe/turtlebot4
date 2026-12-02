@@ -36,7 +36,13 @@ Tudo vai para o registro `.jsonl`, com o tempo desde o início.
 
 ### Comparação com a macroarquitetura de referência
 
-A referência é [`contexto/ref_arquitetura.jpeg`](../../contexto/ref_arquitetura.jpeg), um esboço do veterano feito há alguns dias. Serve de comparação, não de regra.
+A referência é um esboço do veterano, feito há alguns dias. A imagem fica só nas máquinas do trio (`contexto/ref_arquitetura.jpeg`, fora do Git). Ela mostra:
+- **um nó central** que recebe o pedido em linguagem natural, com estado do mundo, coordenador LLM, validador (regra fixa se falhar), reserva de zonas e registro com painel;
+- **um agente por robô**, com estado local e prazo, sobre Nav2, doca e câmera;
+- **um detector** compartilhado pelos três robôs;
+- **duas regras:** se o central cair, cada agente segue a sua zona e volta no prazo; a confirmação é sempre feita por outro robô.
+
+Serve de comparação, não de regra.
 
 | Bloco da referência | O que temos | Avaliação |
 | --- | --- | --- |
