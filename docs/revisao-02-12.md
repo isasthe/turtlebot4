@@ -76,6 +76,20 @@ Isso não dificulta a tarefa de propósito: deixa a simulação fiel ao que o ro
 | 3.9 | Documentos desencontrados: `visao.md` diz "não verificado no Gazebo" e `missao.md` diz que a ordem não foi exercitada, mas o BUILD_REPORT mostra as duas no Gazebo. `lacunas-simulacao.md` começa com "nada daqui está implementado" | docs | Baixa |
 | 3.10 | O `.gitignore` local ignora `ref_arquitetura.jpeg`, mas o arquivo está em `contexto/`. A imagem (macroarquitetura: estado do mundo → LLM → validador → reserva de zonas, e um agente por robô) bate com o que foi implementado | `contexto/ref_arquitetura.jpeg` | Baixa |
 
+## Situação em 02/12, à tarde
+
+| Item | Situação |
+| --- | --- |
+| 1A, 1B: `Dock` só a até 0,5 m da aproximação; cancelar `Dock` preso; pausa de 15 s após recusa | **Feito** (`abe7543`), com testes. No Gazebo, os três acoplaram; a recusa não se repetiu |
+| 1C: cancelar antes de enviar a meta de volta | Não feito: o `_chegada_falsa` já cobre o efeito |
+| 1D: docas próximas no laboratório | `acoplamento.docas_vizinhas` (3 m em `maze.yaml` e `lab.yaml`): a fila vale também no `maze`. Evento `doca_trocada` se o robô acoplar longe da própria doca. **Medir no laboratório** |
+| 2: alcance da visão | **Pendente** |
+| 3.1: lentidão da LLM | **Melhorada:** contexto em duas partes (prefixo em cache), JSON compacto, resposta vazia sem comando. Por decisão: 8,2 → 4,9 s (GPU) e 31 → 15 s (CPU, 4 threads). No Gazebo, mediana de ~13 s e nenhum tempo esgotado. Avaliador, 8 cenários: 3,62 objetos e 93% de cobertura (antes 3,50 e 87%), mas 6,5 ações recusadas por cenário (antes 3,9) |
+| 3.2: "onde está" e "vá para a doca" | **Feito:** o código cumpre doca e parar e responde perguntas de estado na hora. Verificado no Gazebo |
+| 3.4: prompt com os campos novos | **Feito** |
+| 3.6: imagem antiga | **Reconstruída** (`eb10a11aaad1`) |
+| 3.9: documentos desencontrados | **Alinhados** (`visao.md`, `missao.md`, `lacunas-simulacao.md`) |
+
 ## Próximos passos, em ordem
 
 **Para a entrega de 03/12, só a simulação:**

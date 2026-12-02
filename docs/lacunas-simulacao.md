@@ -1,6 +1,6 @@
 # Lacunas de escopo na simulação
 
-Levantadas em 01/12/2026. São dois requisitos para a fase de simulação que os documentos anteriores não planejavam. **Nada daqui está implementado.** O que aparece como proposta ainda precisa de acordo do trio. Os achados sobre o código vêm de leitura, sem execução, salvo indicação.
+Levantadas em 01/12/2026. São dois requisitos para a fase de simulação que os documentos anteriores não planejavam. **As duas foram implementadas depois** (ver "Estado" abaixo e o [BUILD_REPORT](specs/visao-ordem/BUILD_REPORT.md)); o texto das seções L1 e L2 é o levantamento original. Os achados sobre o código vêm de leitura, sem execução, salvo indicação.
 
 | # | Lacuna | Tamanho | Depende de |
 | --- | --- | --- | --- |
@@ -10,6 +10,8 @@ Levantadas em 01/12/2026. São dois requisitos para a fase de simulação que os
 A L2 não depende da L1. Sugestão: fazer a L2 primeiro.
 
 **Especificadas em 01/12/2026** em [`specs/visao-ordem/`](specs/visao-ordem/DEFINE.md): requisitos EARS, desenho, plano de medições e a spec leve da ordem. A branch de trabalho é `feat_visao_ordem`. A emenda 1 acrescenta ordem a vários robôs, pedido novo durante a missão, memória de avistamentos e lugares em arquivo.
+
+**Estado em 02/12/2026:** L2 exercitada no Gazebo (ordem aceita, cumprida e rota retomada); além de "vá até X", o código agora cumpre "mande robô N para a doca", "pare" e responde perguntas de estado sem a LLM ([comandos do operador](missao.md#comandos-do-operador-durante-a-missão)). L1 validada no Gazebo com o detector por cor; falta limitar o alcance ([visão](visao.md#alcance-da-câmera-revisão-de-0212)).
 
 **Estado em 01/12/2026:** a L2 (ordem do operador, vários robôs, pedido novo e avistamentos) está implementada e testada sem o simulador, em [`missao/ordem.py`](../missao/ordem.py) e [`missao/ciclo.py`](../missao/ciclo.py); falta exercitá-la no Gazebo. A L1 (visão) tem a primeira versão por cor implementada (câmeras, detector HSV, `rodada.sh --visao`, `retratar`), descrita em [visão na simulação](visao.md); falta a validação no Gazebo e o teste de modelos de aprendizado.
 

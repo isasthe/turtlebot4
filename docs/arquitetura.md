@@ -4,13 +4,13 @@ Visão da arquitetura em 30/11/2026, com a orquestração pela LLM (detalhes em 
 
 ```mermaid
 flowchart TB
-    U["Operador: pedido e comandos<br/>/missao/comando (falar.sh)"] --> LLM
+    U["Operador: pedido e comandos<br/>/missao/comando (falar.sh)"] --> C
     subgraph Central["PC central"]
         LLM["LLM central<br/>Qwen3.5-4B no llama.cpp<br/>scripts/llm.sh"]
         C["Coordenador<br/>missao/coordenador.py<br/>ciclo.py + logica.py"]
         LLM -- "ações: buscar, confirmar, voltar, parar<br/>+ resposta (JSON validado)" --> C
         C -- "/missao/resposta" --> U
-        C -- "estado da frota + sugestão do otimizador<br/>a cada evento e comando" --> LLM
+        C -- "estado da frota + sugestão do otimizador<br/>a cada evento e comando<br/>(doca, parar, ir e perguntas de estado:<br/>o código cumpre e só avisa a LLM)" --> LLM
         P["Percepção<br/>simulada: percepcao_simulada.py<br/>real: câmera OAK-D (a fazer)"]
         V["RViz único<br/>mapa, poses, pontos, objetos, tempo"]
         R[("Registro<br/>logs/missao-*.jsonl")]
@@ -37,7 +37,7 @@ flowchart TB
 | Agente | Decide | Não decide |
 | --- | --- | --- |
 | LLM central (orquestrador) | Os alvos do pedido. A área de cada robô, quem confirma cada objeto, quem volta e quando, e as respostas ao operador. Recebe a sugestão do otimizador (distâncias reais no mapa) como ferramenta | O prazo final e a validade das ações: o código recusa ações impossíveis e chama de volta quem encostar no prazo |
-| Coordenador | Valida e executa as ações da LLM, mantém a memória da missão, aplica a regra de reserva se a LLM não decidir em 20 s, e mantém a fila de docas e o prazo | Planejamento de trajetória e desvio de obstáculos, que ficam com o Nav2 |
+| Coordenador | Valida e executa as ações da LLM, mantém a memória da missão, aplica a regra de reserva se a LLM não decidir em 20 s, e mantém a fila de docas e o prazo. Cumpre na hora as ordens diretas do operador (doca, parar, ir a um lugar) e responde perguntas de estado; a LLM é avisada e não pode desfazê-las (`missao/ordem.py`) | Planejamento de trajetória e desvio de obstáculos, que ficam com o Nav2 |
 | Agente por robô | Executa a ação recebida: percorre os pontos da área (do mais próximo ao mais distante), confirma, volta e acopla, com ações próprias (`Undock`, `NavigateToPose`, `Dock`). Relata eventos ao orquestrador | Qual área buscar |
 | Percepção | Publica o que cada robô vê, com posição no mapa | Estado dos objetos |
 
@@ -70,6 +70,6 @@ A arquitetura é a mesma nos dois casos. O que muda está na configuração e em
 | Subida dos robôs | `sim/sim.launch.py` + `scripts/subir.sh` | Cada robô sobe o próprio bringup; o PC sobe localização e Nav2 por namespace | **A fazer:** um `scripts/subir_lab.sh` no padrão do `up.sh` de Vidal, para três robôs (localização → pose da doca → Nav2, com repetição em `Aborting bringup`) |
 | Percepção | `missao/percepcao_simulada.py` | `missao/percepcao_camera.py` | Contrato, tópicos (`percepcao.topicos`), geometria pixel → mapa e TF prontos e testados. **A fazer:** o detector (classe com `detectar(imagem, alvos)`): YOLO-World ou YOLOE para a classe e verificação de cor e atributo por recorte, ou um VLM. O Qwen3.5-4B já lê imagens (`ISAC_LLM_VISAO=1`) e pode servir para conferir recortes |
 | LLM | Qwen3.5-4B local, na GPU do notebook pelo Vulkan | A mesma, no PC que ficar com o coordenador | Medir a latência no PC do laboratório. O banco `missao/testar_llm.py` compara modelos com os mesmos pedidos |
-| Coordenador e orquestração | `missao/coordenador.py`, `estrategia: llm` | Igual | Nada muda. Comandos pelo `scripts/falar.sh`; "parem todos" e "voltem para as docas" já existem como ações |
+| Coordenador e orquestração | `missao/coordenador.py`, `estrategia: llm` | Igual | Nada muda. Comandos pelo `scripts/falar.sh`; "mande robô 2 para a doca", "parem todos" e perguntas de estado são cumpridos pelo código, sem esperar a LLM. Docas próximas: fila em `acoplamento.docas_vizinhas` |
 
 Riscos que só aparecem no real e já têm onde ser medidos: a rede com três robôs (`rede-frota.md`), o tempo de acoplamento (`testar_docas.sh`), o erro de localização na confirmação (a tolerância em `confirmacao.tolerancia`) e a latência da LLM no PC do laboratório.

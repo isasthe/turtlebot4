@@ -20,7 +20,18 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 
 **Dia 4 concluído em 29/11/2026.** A imagem empacotada rodou a prova de coordenação de ponta a ponta no Gazebo. `robot2` aguardou a liberação da passagem e confirmou o achado simulado enquanto `robot3` mantinha a varredura. O ensaio concluiu em 216,9 s de tempo de parede após iniciar o coordenador. Na retomada, repita e grave a prova pelo [guia de coordenação](coordenacao.md).
 
-## Onde paramos (atualizado em 01/12/2026)
+## Onde paramos (atualizado em 02/12/2026)
+
+**Feito em 02/12** ([revisão](revisao-02-12.md)):
+- Imagem reconstruída (`eb10a11aaad1`): `--camera-hz` passa a valer neste notebook.
+- "Mande robô 2 para a doca", "voltem para as docas", "robot3, pare" e perguntas de estado ("onde você está?", "quanto falta?") são cumpridos pelo código na hora, mesmo com o robô buscando ou confirmando. A LLM é avisada, replaneja os outros e não pode desfazer a ordem.
+- LLM mais rápida: contexto enxuto, com prefixo em cache. Por decisão, 8,2 → 4,9 s na GPU e 31 → 15 s na CPU. No Gazebo, mediana de ~13 s e nenhum tempo esgotado.
+- Acoplamento mais robusto para docas próximas: `Dock` só perto da aproximação, cancelamento de `Dock` preso, fila configurável (`acoplamento.docas_vizinhas: 3`).
+- **Rodada válida no Gazebo** com ordem de doca no meio da busca: 3 de 4 objetos, os três acoplados, fila de docas funcionando ([registro](missao.md#rodada-orquestrada-no-gazebo-em-02122026-com-ordens-do-operador)).
+
+**Falta para fechar a semana 1:** gravar uma rodada (vídeo do Gazebo e do RViz) e escolher qual vai como prova. Depois: alcance único da percepção e alvos sorteados ([revisão, item 2](revisao-02-12.md#2-a-visão-detecta-de-muito-longe)) e as ações recusadas da LLM de 4B.
+
+## Onde paramos em 01/12/2026
 
 **A prova da semana 1 passou na simulação.** Rodada válida no Gazebo: três TurtleBots no mesmo mapa e no mesmo RViz, busca distribuída pelo coordenador, 4 de 4 objetos confirmados por outro robô e os três acoplados aos 475,6 s, com 124 s de sobra. Falta **gravar** uma rodada para fechar o marco. Detalhes em [missão completa](missao.md#rodada-válida-em-30112026-à-noite).
 

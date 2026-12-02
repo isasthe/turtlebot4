@@ -37,7 +37,7 @@ pedido em português ─► LLM (catálogo → alvos) ─┐
 - **Busca:** com `estrategia: llm` (padrão), o orquestrador escolhe a área de cada robô e o agente do robô percorre os pontos dela, do mais próximo ao mais distante. Veja [Orquestração pela LLM](#orquestração-pela-llm-em-andamento-desde-30112026-à-noite). As estratégias `proxima`, `gulosa` e `particao` ficam para comparação. Passar a menos de 0,5 m de um ponto também conta como visita.
 - **Confirmação:** o verificador é o robô disponível mais próximo que não fez o relato. Ele vai a um ponto com visada para o objeto e se orienta para ele. A confirmação exige outro robô, o mesmo objeto e posição dentro da `tolerancia`. Enquanto isso, os demais continuam a busca.
 - **Prazo:** antes de cada tarefa, o coordenador estima ida, volta e acoplamento. A tarefa só é atribuída se couber no tempo restante com `margem`. A cada ciclo, o robô cuja volta encosta no prazo é chamado de volta. Essa regra independe da LLM. Quando todos os objetos são concluídos, os três voltam.
-- **Docas:** ao voltar, o robô só inicia o `Dock` quando nenhum outro está acoplando numa doca a menos de 2 m. Se o `Dock` falhar, ele espera 5 s, volta à pose de aproximação e tenta de novo, até 3 vezes. Falhas de busca não contam nessas tentativas. Um ponto de busca que aborta duas vezes sai da busca.
+- **Docas:** ao voltar, o robô só inicia o `Dock` a até 0,5 m da pose de aproximação e quando nenhum outro está acoplando numa doca a menos de `acoplamento.docas_vizinhas` (3 m no `maze.yaml` e no `lab.yaml`, porque no laboratório as docas ficam próximas). Se o Nav2 der a volta por cumprida com o robô longe, a meta é reenviada (`chegada_falsa`). Se o `Dock` falhar, o coordenador cancela qualquer `Dock` que tenha ficado rodando na Create 3, espera 5 s (15 s se a Create 3 recusou por "already running"), volta à pose de aproximação e tenta de novo, até 3 vezes. Robô acoplado a mais de 0,5 m da própria doca gera o evento `doca_trocada`. Falhas de busca não contam nessas tentativas. Um ponto de busca que aborta duas vezes sai da busca.
 - **LLM:** interpreta o pedido e orquestra: busca, confirmação, retorno e respostas ao operador, com ações validadas pelo código. Sem resposta em 20 s, vale a regra de reserva. Sem servidor, a escolha dos alvos usa palavras do pedido e o registro indica `regra`.
 
 ## Rodar na simulação
@@ -67,9 +67,15 @@ Para guardar uma imagem do RViz: `docker exec isac-sim python3 /work/scripts/cap
 
 ### Comandos do operador durante a missão
 
-O `falar.sh` aceita, depois de a missão começar, ordens de movimento e pedidos novos. As ordens de movimento **não passam pela LLM**: o código as interpreta (`missao/ordem.py`) e age em segundos. O restante continua indo ao orquestrador.
+O `falar.sh` aceita, depois de a missão começar, ordens de movimento, perguntas de estado e pedidos novos. Ordens de movimento (ir, doca, parar) e perguntas de estado **não esperam a LLM**: o código as interpreta (`missao/ordem.py`) e age na hora, em qualquer fase de trabalho do robô. Depois, a LLM recebe o motivo `já executado por ordem do operador: …` e replaneja os outros robôs; ela não pode desfazer a ordem. O restante (frases livres, "por que…", mudanças de plano) continua indo ao orquestrador.
 
 ```bash
+./scripts/falar.sh 'mande robô 2 para a doca'                       # mesmo no meio de uma busca ou confirmação
+./scripts/falar.sh 'voltem para as docas'                           # todos
+./scripts/falar.sh 'robot3, pare'                                   # 'parem todos' também vale
+./scripts/falar.sh 'robot1, onde você está?'                        # estado real: fase, posição, rota, tempo até a doca
+./scripts/falar.sh 'quanto tempo falta?'                            # todos os robôs, tempo restante e objetos
+./scripts/falar.sh 'robot1, onde está você? vá para a doca'         # responde e depois manda
 ./scripts/falar.sh 'robot1, pare tudo e vá até o ponto_leste'      # lugar cadastrado
 ./scripts/falar.sh 'robot1 e robot2, vão até x=3 y=0'               # coordenadas, se em área livre
 ./scripts/falar.sh 'mande dois robôs para o ponto_noroeste'         # os de menor custo; 'todos' também vale
@@ -79,11 +85,13 @@ O `falar.sh` aceita, depois de a missão começar, ordens de movimento e pedidos
 ./scripts/falar.sh 'troque a garrafa pela caneca'                   # missão com 4 objetos
 ```
 
+- **Doca e parar.** "Mande robô 2 para a doca" vale em qualquer fase de trabalho (buscando, confirmando, cumprindo ordem, parado; se estiver saindo da doca, volta assim que sair). Uma confirmação interrompida volta a `localizado`, sem penalizar o robô. Sem robô citado, só vale no plural ("voltem", "parem", "todos"). O robô mandado à doca fica marcado (`ordem_do_operador: doca` no contexto da LLM) e a validação recusa mandá-lo de volta à busca.
+- **Perguntas de estado** ("onde", "o que está fazendo", "quanto falta", "status") são respondidas pelo código com a pose do AMCL, a fase, a rota e o tempo até a doca, sem inventar. Perguntas de outro tipo ("por que…") vão à LLM, e as ações que ela devolver são descartadas.
 - **Ordem de movimento.** O robô larga a tarefa, vai ao destino e **guarda a rota** (área, fila e foco). Retoma a rota ao chegar, ao cancelar, ao falhar ou ao passar de `2 × estimativa + 30 s`. O prazo de retorno continua mandando: se o robô precisar voltar à doca, ele abandona a ordem. Uma confirmação interrompida volta a `localizado`, sem penalizar o robô. A ordem é recusada, com o motivo, se o robô estiver saindo, na doca, voltando, acoplando ou em falha, se ida e volta não couberem no prazo ou se o destino não existir. Um robô que confirma não é movido por ordem de quantidade.
 - **Lugares.** Ficam em `missao/config/maze-lugares.yaml` (chave `lugares:` do YAML da missão). O coordenador recusa iniciar se uma pose estiver fora do mapa, em obstáculo, sem a folga do robô ou inalcançável das docas. Coordenadas ditas na frase passam pela mesma validação: por exemplo, `x=3 y=5` é recusado no `maze` por estar perto demais de um obstáculo.
 - **Pedido novo.** O objeto entra na missão sem reiniciá-la. Se algum robô já o tinha **avistado** (o coordenador guarda a observação de qualquer item do catálogo, mesmo fora do pedido), ele entra como `localizado` e outro robô vai confirmar. Senão, um robô, o de menor custo, é redirecionado à área mais próxima com pontos sem visita (ou dois ou mais, se o operador disser; ou à área mais perto do lugar indicado), e depois retoma a rota antiga. Os outros robôs não mudam de tarefa. O limite é de 4 objetos: com a missão cheia, o objeto novo só entra se o operador disser qual objeto **ainda não encontrado** sai.
 - **Registro.** `logs/missao-*.jsonl` ganha `ordem_recebida`, `ordem_aceita`, `ordem_recusada`, `ordem_concluida`, `ordem_cancelada`, `ordem_falhou`, `ordem_expirada`, `ordem_abandonada`, `confirmacao_devolvida`, `avistado`, `pedido_acrescentado`, `pedido_recusado`, `objeto_substituido` e `busca_redirecionada`.
-- **Verificação.** Coberto por 41 testes com executores falsos (`missao/test_ordem.py`). **Ainda não exercitado no Gazebo.** Para a simulação, `bola` e `caneca` agora existem em `maze.yaml` (`simulacao.alvos`) e servem aos pedidos novos. Especificação em [`specs/visao-ordem/`](specs/visao-ordem/ORDEM.md).
+- **Verificação.** Coberto por testes com executores falsos (`missao/test_ordem.py`). A ordem "vá até" foi exercitada no Gazebo em 01/12 (rodada 4 do [BUILD_REPORT](specs/visao-ordem/BUILD_REPORT.md)); pedido novo e avistamentos, ainda não. Para a simulação, `bola` e `caneca` agora existem em `maze.yaml` (`simulacao.alvos`) e servem aos pedidos novos. Especificação em [`specs/visao-ordem/`](specs/visao-ordem/ORDEM.md).
 
 ### Conferir o resultado
 
@@ -217,11 +225,21 @@ Teste de docas na mesma configuração (`missao/testar_docas.sh`, 3 ciclos nos t
 | `planejar(robô, rota, foco)` | Rota de áreas para o resto da missão. `foco: forte` concentra o robô na rota; para usar só com motivo (pista, ordem, área provável) |
 | `buscar(robô, área)` | Só uma área |
 | `confirmar(robô, objeto)` | Outro robô vai conferir um objeto localizado |
-| `voltar(robô/todos)`, `parar(robô/todos)` | Retorno e parada, inclusive por ordem do operador |
+| `voltar(robô/todos)`, `parar(robô/todos)` | Retorno e parada decididos pela LLM (prazo apertado, objetos concluídos, comando em frase livre). Doca e parar ditos de forma direta já são cumpridos pelo código |
+
+**Contexto enxuto (02/12).** A mensagem tem duas partes: `MISSAO` (pedido, objetos, áreas; muda raramente) e `ESTADO` (o resto, com os motivos no fim), em JSON compacto e sem campos nulos. Como o prompt de sistema e a parte `MISSAO` se repetem, o `llama-server` reaproveita esse prefixo do cache e só processa o estado. Sem comando do operador, o campo `resposta` vem vazio (ninguém o lê). Medido no mesmo estado de missão, Qwen3.5-4B Q4_K_M:
+
+| Onde | Antes | Depois |
+| --- | --- | --- |
+| GPU do notebook (Radeon 680M, Vulkan) | 8,2 s (954 tokens novos + 70 de saída) | **4,9 s** (516 + 43) |
+| CPU, 4 threads, sem simulação | 31 s (954 + 117–164) | **15 s** (516 + 43) |
+| CPU, 8 threads, sem simulação | — | 12 s |
+
+Na CPU, o gargalo é ler o prompt (~45 tokens/s com 4 threads). Com a simulação e as câmeras disputando a CPU, os 40–60 s vistos em 01/12 no outro PC vêm daí. **Use a GPU** (`ISAC_LLM_GPU=1 ./scripts/llm.sh`, que serve a qualquer placa com Vulkan, inclusive Intel integrada) ou rode a LLM em outra máquina da rede (`ISAC_LLM_URL`).
 
 **Quando a LLM é consultada:** no início, a cada objeto localizado ou concluído, quando um robô termina a rota, a cada 60 s e a cada comando do operador. Os motivos de uma consulta que falhou voltam para a fila. A latência de cada decisão fica no registro (`segundos`).
 
-**Garantias do código:** validação de cada ação, prazo de retorno, fila de docas e "pergunta do operador não muda o plano". Robô que falhou ao confirmar um objeto não recebe o mesmo objeto de novo. Sem decisão da LLM, os agentes seguem buscando, e a confirmação sem dono passa à regra de reserva após 20 s.
+**Garantias do código:** validação de cada ação, prazo de retorno, fila de docas, ordens do operador (doca, parar, ir) cumpridas na hora e perguntas de estado respondidas pelo código. Robô que falhou ao confirmar um objeto não recebe o mesmo objeto de novo. Sem decisão da LLM, os agentes seguem buscando, e a confirmação sem dono passa à regra de reserva após 20 s.
 
 ### O que as medições mostraram (avaliador, `maze`, 8 a 30 cenários)
 
@@ -250,6 +268,22 @@ Versão atual (commit `18df27d`), `./scripts/subir.sh --lidar-hz 10 --create3-hz
 | 413 s | A LLM mandou todos voltarem, com 187 s restantes. A ação estava disponível porque o limite de "prazo apertado" (volta + 3× a margem) era largo. A regra do código os chamaria perto de 490 s. **Ajustado** para volta + 1,5× a margem, ainda não exercitado no Gazebo |
 | **480 s** | **`FIM valido=True`: 3 de 4 objetos, os três acoplados, 120 s de sobra.** A fila de docas funcionou. A caixa não foi achada (cobertura 76%) |
 
+### Rodada orquestrada no Gazebo em 02/12/2026, com ordens do operador
+
+Commit `abe7543`, imagem reconstruída (`eb10a11aaad1`), `./scripts/subir.sh --lidar-hz 10 --create3-hz 10`, LLM na GPU do notebook. Logs: `logs/rodada-02-12-a.txt`, `logs/missao-20261202-131100.jsonl`.
+
+| t (s) | Evento |
+| --- | --- |
+| 278,8 | `falar.sh 'robot2, onde você está?'` → resposta do código na hora: "robot2: buscando em (−7,4; −7,6), rota sudoeste, ~68 s até a doca" |
+| 279,9 | `falar.sh 'mande robô 2 para a doca'` → o `robot2` larga a busca e volta na hora |
+| 280,9 | `falar.sh 'quanto tempo falta?'` → estado dos três, 319 s restantes e os objetos |
+| 285,4 | A LLM recebe "já executado por ordem do operador" e replaneja `robot1` e `robot3` |
+| 333,7 | `robot2` acoplado. Depois disso, a validação recusou 3 vezes a LLM tentando mandá-lo buscar de novo |
+| 528,7–537,4 | Fila de docas: `robot1` espera o `robot3` acoplar (8,7 s) e acopla em seguida |
+| **555,6** | **`FIM valido=True`: 3 de 4 objetos, os três acoplados, 44 s de sobra.** A caixa (área leste) não foi achada; cobertura de 81% |
+
+Latência da LLM com o Gazebo aberto: 16 decisões, de 11 a 38 s (mediana ~13 s), **nenhum tempo esgotado**. Fora do Gazebo, na mesma GPU, são 4,9 s: o Gazebo divide a GPU e a CPU. Ações recusadas: 6, a maioria da LLM tentando dar tarefa ao robô mandado à doca ou pedindo a quem localizou que confirme o próprio achado. É limite do modelo de 4B, e a validação as barrou.
+
 ### Problemas da 1ª rodada orquestrada e situação
 
 | # | Problema | Causa e situação |
@@ -265,7 +299,7 @@ Versão atual (commit `18df27d`), `./scripts/subir.sh --lidar-hz 10 --create3-hz
 
 1. Repetir a rodada orquestrada no Gazebo com o limite de prazo ajustado, e gravá-la para fechar a semana 1: `./scripts/subir.sh --lidar-hz 10 --create3-hz 10`, LLM na GPU (`ISAC_LLM_GPU=1 ./scripts/llm.sh`), `./scripts/rodada.sh '…'`.
 2. Testar um modelo maior para a orquestração (por exemplo Qwen3-8B) no avaliador, com os mesmos 8 cenários. O modelo de 4B é o gargalo de qualidade: ~3,9 ações recusadas por cenário, leituras erradas de tempo e respostas com detalhes inventados. No notebook com o Gazebo aberto pode faltar memória; no avaliador, sem Gazebo, cabe.
-3. Responder perguntas de estado (onde está, o que faz, quanto falta) direto pelo código, deixando para a LLM as ordens e decisões.
+3. ~~Responder perguntas de estado direto pelo código~~: feito em 02/12, com doca e parar (ver [comandos do operador](#comandos-do-operador-durante-a-missão)).
 4. Com o mapa do laboratório (sala e corredor): gerar pontos, **nomear as áreas com os lugares reais** e repetir o avaliador nesse mapa. Os nomes reais são o que permite à LLM raciocinar sobre onde cada objeto costuma estar.
 5. O que falta para os robôs físicos e a visão está em [Da simulação para o mundo real](arquitetura.md#da-simulação-para-o-mundo-real).
 

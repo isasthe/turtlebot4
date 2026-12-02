@@ -42,4 +42,10 @@ Relatório completo, com as rodadas no Gazebo, as medições e o que falta: [BUI
 ## Verificação (01/12/2026)
 
 - **Verificado:** 95 testes sem simulador (`missao/test_detectores.py`, `test_percepcao.py`, `test_logica.py`, `test_ordem.py`), com imagens sintéticas montadas com as cores e os fundos medidos no Gazebo; a taxa da câmera por `ISAC_CAMERA_HZ` (xacro: 30 Hz sem a variável, N com ela); os tópicos da câmera simulada (29,4 Hz, `depth` em `32FC1` metros).
-- **Não verificado:** rodada com `--visao` no Gazebo, os limiares HSV em quadros reais, a velocidade com três câmeras ligadas e o TF por robô com a câmera rodando.
+- **Verificado depois, no Gazebo (01/12, [BUILD_REPORT](specs/visao-ordem/BUILD_REPORT.md)):** rodadas com `--visao` (4 de 4 objetos só pela imagem), limiares HSV calibrados em quadros reais do Gazebo, TF por robô, três câmeras a 10 Hz (65–75% do tempo real).
+
+## Alcance da câmera (revisão de 02/12)
+
+O nó de câmera não tem limite de distância: na rodada 4, as detecções foram de 0,7 a 4,9 m (mediana 2,6 m), e as primeiras de cada objeto vieram de 2,9 a 4,5 m. O planejador, o avaliador e a percepção simulada supõem `percepcao.alcance: 2.0`. O erro cresce com a distância (p90 de 0,20 m até 2 m; 0,43 m entre 3 e 4 m, perto da tolerância de 0,5 m). Cilindros de cor lisa no Gazebo aparecem de longe; objetos reais na OAK-D a 320×240 provavelmente não. **Proposta, ainda não feita:** um só `alcance` para tudo, com descarte acima dele no nó de câmera (3 m para começar), e alvos sorteados por semente. Detalhes em [revisão de 02/12](revisao-02-12.md#2-a-visão-detecta-de-muito-longe).
+
+A imagem Docker precisa ter sido construída depois de 01/12 (`./scripts/build.sh`) para `--camera-hz` valer; numa imagem antiga a opção é ignorada e as câmeras rodam a 30 Hz.
