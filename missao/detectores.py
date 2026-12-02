@@ -146,11 +146,16 @@ class ModeloYoloe:
     dentro dela. Só é importado aqui: os outros modos não dependem do PyTorch.
     """
 
-    def __init__(self, pesos, nomes, imgsz=320, conf=0.25, dispositivo='cpu'):
+    def __init__(self, pesos, nomes, imgsz=320, conf=0.25, dispositivo='cpu', threads=None):
         import os
         from pathlib import Path
 
+        import torch
         from ultralytics import YOLOE
+        if threads:
+            # O padrão do PyTorch (16 threads nesta máquina) ocupa ~14 núcleos por quadro e briga com o
+            # Gazebo e a LLM: medido em 02/12, 253 ms por quadro com 16 threads e 209 ms com 4.
+            torch.set_num_threads(int(threads))
         pasta = Path(__file__).resolve().parent.parent / '.cache' / 'visao' / 'pesos'
         pasta.mkdir(parents=True, exist_ok=True)
         antes = os.getcwd()
@@ -187,7 +192,7 @@ class DetectorYoloe:
 
     def __init__(self, catalogo, classes=None, pesos='yoloe-11s-seg.pt', imgsz=320, conf_classe=0.25,
                  fracao_cor_minima=0.3, fracao_cor_cheia=0.6, descartar_borda=True, verificar_cor=True,
-                 dispositivo='cpu', modelo=None, **_):
+                 dispositivo='cpu', threads=None, modelo=None, **_):
         self.classe = {obj: str(c) for obj, c in (classes or {}).items() if obj in catalogo}
         if not self.classe:
             raise ValueError('YOLOE sem classes: preencha percepcao.yoloe.classes (id do catálogo → classe)')
@@ -195,7 +200,7 @@ class DetectorYoloe:
         self.minima, self.cheia = float(fracao_cor_minima), float(fracao_cor_cheia)
         self.descartar_borda, self.verificar_cor = descartar_borda, verificar_cor
         nomes = sorted(set(self.classe.values()))
-        self.modelo = modelo or ModeloYoloe(pesos, nomes, imgsz, conf_classe, dispositivo)
+        self.modelo = modelo or ModeloYoloe(pesos, nomes, imgsz, conf_classe, dispositivo, threads)
 
     def detectar(self, imagem_rgb, alvos=None):
         hsv = cv2.cvtColor(imagem_rgb, cv2.COLOR_RGB2HSV)

@@ -268,6 +268,79 @@ A **mochila vermelha** é o distrator que engana na missão. Ela passou na banca
 - Latência do YOLOE na missão: p50 194 ms, p90 **260 ms**, máximo 364 ms. Com a CPU dividida, é bem mais que os 164 ms da bancada.
 - **LLM:**
   - decisões em 46–56 s, contra ~30 s na rodada com HSV das 18:47;
-  - de 222 a ~380 s, 7 consultas seguidas passaram de 60 s (`llm_indisponivel`). A regra de reserva manteve a busca e as confirmações;
+  - 9 consultas passaram de 60 s (`llm_indisponivel`): 2 no início (23 e 46 s) e 7 seguidas de 223 a 355 s. A regra de reserva manteve a busca e as confirmações;
   - depois voltou: 26 s e 20 s.
 - O container da simulação chegou a ~15 núcleos de CPU, e o nó de percepção sozinho usou ~3,3 núcleos em média: o PyTorch usa todos os núcleos por padrão.
+
+### Rodada 1b: a mesma rodada com o PyTorch limitado a 4 threads (`logs/missao-20261202-203812.jsonl`)
+
+**Mudança:** `percepcao.yoloe.threads: 4` no `maze.yaml`. Antes da rodada, medi o YOLOE nos quadros da bancada, com a simulação aberta:
+
+| Threads | p50 / p90 por quadro | Núcleos ocupados |
+| --- | --- | --- |
+| 16 (padrão) | 253 / 316 ms | ~14 |
+| 8 | 148 / 166 ms | ~8 |
+| 6 | 179 / 188 ms | ~6 |
+| 4 | 209 / 235 ms | ~4 |
+| 2 | 282 / 302 ms | ~2 |
+
+A medição com 1 thread saiu idêntica à de 8 (a troca não tinha pegado) e foi descartada. **Mais threads não é mais rápido:** com 16, as threads disputam os núcleos com o Gazebo e a LLM.
+
+**Mesmo comando, mesma semente:** as posições dos alvos são idênticas às da rodada 1 (`logs/alvos-*.json` conferidos).
+
+**Fim:** `FIM valido=True`. Os 4 concluídos, os 3 acoplados, em **441 s** (a rodada 1 levou 524 s), com 55% do mapa coberto.
+
+| Alvo | Localizado | Erro do relato | Concluído | Observação |
+| --- | --- | --- | --- | --- |
+| cone | 23 s, robot2 | 0,14 m | 59 s | |
+| caixa | 69 s, robot3 | 0,25 m | 118 s | |
+| extintor | 232 s, robot3 | 0,04 m | 307 s | achado sem ordem do operador |
+| hidrante | 143 s, robot3 | **3,74 m** | 341 s | o 1º relato foi **falso positivo sobre a mochila vermelha**, retirado; depois veio o relato real |
+
+**Detecções publicadas:**
+
+| Objeto | Publicadas | A mais de 1 m da posição real | Perto de distrator |
+| --- | --- | --- | --- |
+| caixa | 14 | 0 | |
+| cone | 45 | 14 | cone amarelo (o mini-cone virou "cone" de perto) |
+| extintor | 8 | 2 | mochila vermelha |
+| hidrante | 15 | 7 | mochila vermelha |
+
+**Latência do YOLOE na missão:** p50 202 ms, p90 255 ms (antes 194 e 260 ms). Na prática, igual.
+
+## Uso da LLM durante o teste
+
+**Onde a LLM entrou:** só nas rodadas da missão (T4). A bancada (T0–T3) não usa LLM. A LLM (Qwen local, container `isac-llm`) foi reiniciada pelo `subir.sh` no T0 e ficou no ar o tempo todo (`/health` ok).
+
+**Para que foi consultada:**
+- interpretar o pedido em linguagem natural: nas duas rodadas, os 4 alvos foram entendidos pela LLM (`interpretacao origem=llm`);
+- orquestrar a frota a cada evento (objeto localizado, concluído ou retirado, robô que terminou a área, revisão periódica do plano).
+
+**Ordens do operador** (o `falar.sh` com "vá até x= y=") e o resto da missão (confirmação, retratação, prazo, docas, vigias) **não passam pela LLM**.
+
+| | Rodada 1 (16 threads) | Rodada 1b (4 threads) |
+| --- | --- | --- |
+| Consultas | 19 | 15 |
+| Decisões dentro de 60 s | 10 | 11 |
+| **Timeouts (> 60 s)** | **9** (23, 46 s e 7 seguidas de 223 a 355 s) | **4** (226, 250, 315 e 338 s) |
+| Tempo das decisões: mín / **mediana** / máx | 20 / **47** / 57 s | 18 / **37** / 55 s |
+| Ações decididas | 8 confirmar, 7 buscar, 5 seguir_plano, 2 voltar | 9 buscar, 5 confirmar, 5 seguir_plano, 1 voltar |
+| Ações recusadas pelo código | 2: "confirmar" o próprio relato (quem localiza não confirma) | 3: "buscar" com todos já concluídos |
+| Ações obsoletas | 0 | 1: "confirmar" um objeto já concluído |
+| Regra de reserva (sem LLM a tempo) | 3 vezes | 4 vezes |
+
+Referência: na rodada com HSV das 18:47, as decisões levavam ~30 s (mediana).
+
+**Leitura:**
+- **Com 4 threads, a LLM melhorou, mas não voltou ao normal.** A mediana caiu de 47 s para 37 s, e os timeouts de 9 para 4. Os ~30 s da rodada sem YOLOE não foram alcançados.
+- **Os timeouts se concentram nos momentos de mais eventos** (220–360 s): localizados, retratados e confirmações chegam juntos, a consulta leva mais motivos, e a resposta passa de 60 s.
+- **A LLM nunca fez falta para a correção da missão.** Nas duas rodadas, a regra de reserva cobriu as lacunas, e as recusas mostram o código barrando ações inválidas ou atrasadas.
+- **O custo real é a estratégia atrasada.** Uma decisão de 50 s chega quando a situação já mudou: daí as ações obsoletas e recusadas no fim da rodada 1b.
+- **CPU:** o `docker stats` no fim da rodada 1b mostrou o container da simulação em ~10,6 núcleos e a LLM ociosa. Durante as consultas, a LLM disputa com o Gazebo, que roda 3 robôs com câmeras, e com o YOLOE.
+
+**Possíveis próximos passos:**
+- testar 2 threads no YOLOE, ou exportar para OpenVINO para levá-lo à iGPU ou à NPU;
+- reduzir o texto enviado à LLM por consulta;
+- aumentar o limite de 60 s.
+
+Nenhum foi testado.
