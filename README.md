@@ -22,6 +22,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 
 ## Projeto
 
+- **[Entrega 1](docs/entrega-1.md): checklist das cinco entregas, como gravar a demonstração e o relatório (resultados, intervenções, falhas, limitações).**
 - [Primeira semana](docs/semana-1.md) reúne os marcos, a divisão no trio e as evidências da entrega.
 - [Balanço de 01/12](docs/balanco-01-12.md) resume a orquestração pela LLM, os resultados, os pontos de revisão e os próximos passos.
 - [Revisão de 02/12](docs/revisao-02-12.md) analisa a visão, as ordens e o acoplamento que entraram depois, com os próximos passos.

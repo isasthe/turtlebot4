@@ -82,7 +82,7 @@ Se houver troca de doca, nesta ordem:
 
 Se nada disso bastar, o espaçamento deve ser revisto com o trio.
 
-**Ensaio na simulação (02/12).** O `maze.yaml` passou a ter as docas a 0,5 m, em (0, 0), (0; 0,5) e (0; −0,5), como no laboratório. Alvos sorteados.
+**Ensaio na simulação (02/12).** O `maze.yaml` passou a ter as docas a 0,5 m, como no laboratório: primeiro soltas no meio do salão, depois **encostadas na parede**, em (−0,5; 0,6), (0; 0,6) e (0,5; 0,6), voltadas para o norte. Alvos sorteados.
 
 | Rodada | Resultado | O que mostrou |
 | --- | --- | --- |
@@ -90,7 +90,26 @@ Se nada disso bastar, o espaçamento deve ser revisto com o trio.
 | c (semente 990) | `FIM valido=False`, 3 de 4 | A saída em fila funcionou (12 s por robô). O `Dock` do `robot2` foi cancelado pela Create 3 e ficou preso ("already running"); o `robot1` esperou a vez e acoplou 22 s depois do prazo. Daí a espera no ponto de saída e a fila no prazo |
 | **d (semente 544)** | **`FIM valido=True`, 4 de 4, 88 s de sobra** | Saída um por vez; volta com espera no ponto de saída; `Dock` um por vez (`robot1` 451,7 s, `robot2` 497,4 s, `robot3` 511,9 s); nenhuma batida nem recusa da Create 3. Logs: `logs/rodada-02-12-d.txt` |
 
-Uma rodada válida não prova robustez: é preciso repetir (no Gazebo e no laboratório) para medir a taxa de sucesso a 0,5 m. Na simulação, uma Create 3 com `Dock` preso só volta reiniciando a simulação.
+| curtas, salão | 1 válida, 1 inválida | O `robot2` voltou pelo outro lado da fileira; o Nav2 traçou o caminho **através das docas** (baixas, invisíveis ao lidar) e ele ficou batendo de ré na própria doca por 3 min |
+| **bateria, parede** | **3 de 3 rodadas curtas válidas** (`--limite 150`) | 9 saídas e 9 acoplamentos sem falha: saída ~12 s por robô, `Dock` ~11–14 s. Logs `logs/docas-parede-*.txt` |
+| **vigia, parede** | **Os três acoplados sem o coordenador** | `kill -9` no coordenador aos 122,6 s; os três vigias assumiram 15 s depois e acoplaram (`robot1`, depois `robot3` e `robot2`). Logs `logs/vigia-teste.txt`, `logs/vigia-robot*-20261202-160911.log` |
+
+**Conclusões para o laboratório:**
+- As docas devem ficar **encostadas na parede**, com a frente livre, para ninguém passar por trás.
+- As filas de saída e de chegada e o ponto de espera a 1,2 m resolveram, na simulação, o espaçamento de 0,5 m.
+- Falta medir o infravermelho real ([plano acima](#docas-coladas-no-laboratório-05-m)).
+- Uma Create 3 simulada com `Dock` preso só volta reiniciando a simulação.
+
+### Vigia por robô
+
+Cada robô tem um processo `missao/vigia.py`, independente do coordenador e da LLM. Enquanto o coordenador publica `/missao/estado` (1 Hz), o vigia só observa. Ele assume a volta se o estado sumir por 15 s ou se o prazo encostar:
+1. vai ao ponto de espera;
+2. com docas coladas, espera os vizinhos de nome menor acoplarem;
+3. vai à aproximação e manda o `Dock`, com até 3 tentativas.
+
+A busca não continua sem o coordenador; o vigia garante a validade da rodada, que exige os três acoplados.
+- **Simulação:** o `rodada.sh` sobe um vigia por robô (`logs/vigia-<robô>-<data>.log`). Se o coordenador cair, o script espera os vigias acoplarem (até 10 min).
+- **Laboratório:** rode em cada robô `python3 missao/vigia.py missao/config/lab.yaml robotN`, com o mesmo `ROS_DOMAIN_ID`. Ele precisa só do Nav2 e da doca do próprio robô e do `/missao/estado`.
 
 As docas do `maze` estavam a 2,5 m (robot1 em (0, 0), robot2 em (−2,5; 0) e robot3 em (2,0; −1,5)). A 0,96 m, uma rodada de 01/12 falhou no acoplamento; a causa era o sucesso falso do Nav2, e não o espaçamento (E5).
 

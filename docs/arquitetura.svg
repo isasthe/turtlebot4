@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="980" viewBox="0 0 1500 980" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="setaCinza" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <style>
+      .t { font-size: 15px; fill: #0f172a; }
+      .tb { font-size: 16px; font-weight: bold; fill: #0f172a; }
+      .ts { font-size: 13px; fill: #334155; }
+      .tt { font-size: 12px; fill: #475569; font-family: DejaVu Sans Mono, monospace; }
+      .lig { stroke: #334155; stroke-width: 2; fill: none; marker-end: url(#seta); }
+      .ligc { stroke: #64748b; stroke-width: 2; fill: none; stroke-dasharray: 7 5; marker-end: url(#setaCinza); }
+    </style>
+  </defs>
+  <rect width="1500" height="980" fill="#ffffff"/>
+
+  <text x="40" y="44" font-size="26" font-weight="bold" fill="#0f172a">Isac: busca colaborativa com três TurtleBots 4</text>
+  <text x="40" y="70" class="ts">Arquitetura implementada em 02/12/2026 · a LLM decide o plano; o código garante regras, prazo e ordens; cada robô tem autonomia de reserva</text>
+
+  <!-- Operador -->
+  <rect x="40" y="110" width="230" height="120" rx="14" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+  <text x="155" y="140" text-anchor="middle" class="tb">Operador</text>
+  <text x="155" y="164" text-anchor="middle" class="ts">pedido e comandos</text>
+  <text x="155" y="182" text-anchor="middle" class="ts">em português</text>
+  <text x="155" y="210" text-anchor="middle" class="tt">scripts/falar.sh</text>
+
+  <!-- PC central -->
+  <rect x="320" y="95" width="1140" height="465" rx="18" fill="#f8fafc" stroke="#475569" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="340" y="122" class="tb" fill="#475569">PC central (notebook do laboratório)</text>
+
+  <!-- Coordenador -->
+  <rect x="340" y="140" width="560" height="400" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+  <text x="620" y="168" text-anchor="middle" class="tb">Coordenador · nó ROS 2</text>
+  <text x="620" y="187" text-anchor="middle" class="tt">missao/coordenador.py (5 Hz)</text>
+
+  <rect x="360" y="202" width="255" height="96" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="372" y="224" class="tb" font-size="14">Ordens diretas</text>
+  <text x="372" y="242" class="ts">doca, parar, ir a um lugar e</text>
+  <text x="372" y="258" class="ts">perguntas de estado: cumpre na</text>
+  <text x="372" y="274" class="ts">hora e avisa a LLM</text>
+  <text x="372" y="292" class="tt">ordem.py</text>
+
+  <rect x="625" y="202" width="255" height="96" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="637" y="224" class="tb" font-size="14">Memória da missão</text>
+  <text x="637" y="242" class="ts">robôs, áreas, pontos visitados,</text>
+  <text x="637" y="258" class="ts">objetos: não encontrado →</text>
+  <text x="637" y="274" class="ts">localizado → concluído</text>
+  <text x="637" y="292" class="tt">logica.py</text>
+
+  <rect x="360" y="308" width="255" height="112" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="372" y="330" class="tb" font-size="14">Validador e regras fixas</text>
+  <text x="372" y="350" class="ts">esquema restrito pelo estado,</text>
+  <text x="372" y="367" class="ts">confirmação por outro robô,</text>
+  <text x="372" y="384" class="ts">prazo de retorno, reserva se a</text>
+  <text x="372" y="401" class="ts">LLM não decidir em 20 s</text>
+
+  <rect x="625" y="308" width="255" height="112" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="637" y="330" class="tb" font-size="14">Agentes por robô</text>
+  <text x="637" y="350" class="ts">seguem a rota da LLM, escolhem</text>
+  <text x="637" y="367" class="ts">o próximo ponto, confirmam;</text>
+  <text x="637" y="384" class="ts">filas de saída e de acoplamento</text>
+  <text x="637" y="401" class="ts">(docas a 0,5 m)</text>
+  <text x="637" y="415" class="tt">ciclo.py</text>
+
+  <rect x="360" y="430" width="520" height="94" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="372" y="452" class="tb" font-size="14">Supervisão</text>
+  <text x="372" y="472" class="ts">RViz único: mapa, robôs, pontos, objetos, tempo restante,</text>
+  <text x="372" y="489" class="ts">última decisão da LLM; registro de observações, decisões e tempos</text>
+    <text x="372" y="510" class="tt">/missao/marcadores · /missao/estado · logs/missao-*.jsonl</text>
+
+  <!-- LLM -->
+  <rect x="960" y="140" width="480" height="215" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+  <text x="1200" y="168" text-anchor="middle" class="tb">LLM orquestradora (local, gratuita)</text>
+  <text x="1200" y="187" text-anchor="middle" class="tt">llama.cpp · Qwen3.5-4B Q4 · GPU (Vulkan)</text>
+  <text x="980" y="214" class="ts">Recebe MISSÃO (pedido, objetos, áreas) e ESTADO</text>
+  <text x="980" y="232" class="ts">(robôs, objetos, motivos). Devolve ações em JSON:</text>
+  <text x="980" y="252" class="tt">seguir_plano · planejar(robô, rota, foco)</text>
+  <text x="980" y="270" class="tt">buscar · confirmar · voltar · parar</text>
+  <rect x="980" y="285" width="440" height="56" rx="10" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="992" y="307" class="tb" font-size="14">Ferramenta: planejador conjunto de rotas</text>
+  <text x="992" y="327" class="ts">máx. pontos cobertos no prazo, menor tempo total</text>
+
+  <!-- Percepção -->
+  <rect x="960" y="375" width="480" height="165" rx="14" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
+  <text x="1200" y="403" text-anchor="middle" class="tb">Percepção · nó ROS 2 (um para os 3)</text>
+  <text x="1200" y="422" text-anchor="middle" class="tt">missao/percepcao_camera.py</text>
+  <text x="980" y="448" class="ts">imagem + profundidade + TF → posição no mapa</text>
+  <text x="980" y="467" class="ts">detector: cor (HSV) hoje; YOLOE/YOLO-World</text>
+  <text x="980" y="486" class="ts">+ verificação por VLM na semana 2</text>
+  <text x="980" y="505" class="ts">alcance de 2 m (força o deslocamento)</text>
+  <text x="980" y="526" class="tt">simulação: percepcao_simulada.py</text>
+
+  <!-- Robôs -->
+  <g>
+    <rect x="320" y="650" width="360" height="290" rx="18" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="500" y="680" text-anchor="middle" class="tb">robot1 · namespace /robot1</text>
+    <rect x="340" y="696" width="320" height="52" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="352" y="718" class="tb" font-size="14">Nav2 + AMCL</text>
+    <text x="352" y="737" class="ts">mapa único, metas navigate_to_pose</text>
+    <rect x="340" y="756" width="320" height="52" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="352" y="778" class="tb" font-size="14">Create 3 · OAK-D</text>
+    <text x="352" y="797" class="ts">undock / dock · câmera RGB-D</text>
+    <rect x="340" y="816" width="320" height="108" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="6 4"/>
+    <text x="352" y="838" class="tb" font-size="14">Vigia (agente local de reserva)</text>
+    <text x="352" y="858" class="ts">ouve o pulso /missao/estado; se o</text>
+    <text x="352" y="876" class="ts">coordenador calar 15 s ou o prazo</text>
+    <text x="352" y="894" class="ts">encostar, leva o robô à doca sozinho</text>
+    <text x="352" y="914" class="tt">missao/vigia.py</text>
+  </g>
+  <g>
+    <rect x="710" y="650" width="360" height="290" rx="18" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="890" y="680" text-anchor="middle" class="tb">robot2 · namespace /robot2</text>
+    <rect x="730" y="696" width="320" height="52" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="742" y="718" class="tb" font-size="14">Nav2 + AMCL</text>
+    <text x="742" y="737" class="ts">mapa único, metas navigate_to_pose</text>
+    <rect x="730" y="756" width="320" height="52" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="742" y="778" class="tb" font-size="14">Create 3 · OAK-D</text>
+    <text x="742" y="797" class="ts">undock / dock · câmera RGB-D</text>
+    <rect x="730" y="816" width="320" height="108" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="6 4"/>
+    <text x="742" y="838" class="tb" font-size="14">Vigia (agente local de reserva)</text>
+    <text x="742" y="858" class="ts">mesma regra; com docas coladas,</text>
+    <text x="742" y="876" class="ts">espera a 1,2 m até os vizinhos</text>
+    <text x="742" y="894" class="ts">de nome menor acoplarem</text>
+    <text x="742" y="914" class="tt">missao/vigia.py</text>
+  </g>
+  <g>
+    <rect x="1100" y="650" width="360" height="290" rx="18" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="1280" y="680" text-anchor="middle" class="tb">robot3 · namespace /robot3</text>
+    <rect x="1120" y="696" width="320" height="52" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="1132" y="718" class="tb" font-size="14">Nav2 + AMCL</text>
+    <text x="1132" y="737" class="ts">mapa único, metas navigate_to_pose</text>
+    <rect x="1120" y="756" width="320" height="52" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="1132" y="778" class="tb" font-size="14">Create 3 · OAK-D</text>
+    <text x="1132" y="797" class="ts">undock / dock · câmera RGB-D</text>
+    <rect x="1120" y="816" width="320" height="108" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="6 4"/>
+    <text x="1132" y="838" class="tb" font-size="14">Vigia (agente local de reserva)</text>
+    <text x="1132" y="858" class="ts">não depende da LLM nem do</text>
+    <text x="1132" y="876" class="ts">coordenador: só da própria</text>
+    <text x="1132" y="894" class="ts">navegação e da doca</text>
+    <text x="1132" y="914" class="tt">missao/vigia.py</text>
+  </g>
+
+  <!-- Ligações -->
+  <path class="lig" d="M270,160 C300,160 310,215 355,222"/>
+  <text x="40" y="252" class="tt">→ /missao/comando</text>
+  <path class="lig" d="M355,250 C310,255 300,205 272,200"/>
+  <text x="40" y="270" class="tt">← /missao/resposta</text>
+
+  <path class="lig" d="M900,215 L958,215"/>
+  <text x="905" y="206" class="tt">HTTP</text>
+  <path class="lig" d="M958,250 L902,250"/>
+  <text x="905" y="268" class="tt">ações</text>
+
+  <path class="lig" d="M958,470 L902,470"/>
+  <text x="906" y="490" class="tt" font-size="11">obs.</text>
+
+  <!-- Coordenador → robôs -->
+  <path class="lig" d="M500,540 L500,648"/>
+  <path class="lig" d="M700,540 C700,600 890,600 890,648"/>
+  <path class="lig" d="M860,540 C860,590 1280,590 1280,648"/>
+  <text x="40" y="590" class="tt">↓ ações /robotN/undock · navigate_to_pose · dock</text>
+  <text x="40" y="608" class="tt">↑ /robotN/amcl_pose · dock_status</text>
+  <text x="40" y="626" class="tt">↓ /missao/estado (1 Hz) = pulso para os vigias</text>
+
+  <!-- câmeras → percepção -->
+  <path class="ligc" d="M1440,782 C1480,700 1480,560 1442,520"/>
+  <text x="1488" y="640" class="tt" transform="rotate(-90 1488 640)">câmera + TF → percepção</text>
+
+  <!-- Legenda -->
+  <rect x="40" y="660" width="250" height="270" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="56" y="686" class="tb" font-size="14">Legenda</text>
+  <rect x="56" y="700" width="22" height="16" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="86" y="713" class="ts">nó ROS central</text>
+  <rect x="56" y="726" width="22" height="16" rx="4" fill="#fef3c7" stroke="#d97706"/><text x="86" y="739" class="ts">LLM e sua ferramenta</text>
+  <rect x="56" y="752" width="22" height="16" rx="4" fill="#ede9fe" stroke="#7c3aed"/><text x="86" y="765" class="ts">percepção</text>
+  <rect x="56" y="778" width="22" height="16" rx="4" fill="#dcfce7" stroke="#16a34a"/><text x="86" y="791" class="ts">cada robô (no robô)</text>
+  <rect x="56" y="804" width="22" height="16" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="4 3"/><text x="86" y="817" class="ts">reserva, só age em falha</text>
+  <text x="56" y="848" class="ts">Sem LLM: agentes seguem a</text>
+  <text x="56" y="866" class="ts">rota e a regra de reserva.</text>
+  <text x="56" y="890" class="ts">Sem coordenador: os vigias</text>
+  <text x="56" y="908" class="ts">levam os robôs às docas.</text>
+</svg>

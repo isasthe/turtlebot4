@@ -99,7 +99,7 @@ Isso não dificulta a tarefa de propósito: deixa a simulação fiel ao que o ro
 2. Ensaiar as docas a 0,5 m no laboratório ([plano](missao.md#docas-coladas-no-laboratório-05-m)).
 3. Enxugar o código ([tamanho do código](arquitetura.md#tamanho-do-código)).
 4. Testar um modelo maior para a orquestração, pelo avaliador.
-5. Vigia por robô, se o coordenador cair ([comparação com a referência](arquitetura.md#comparação-com-a-macroarquitetura-de-referência)).
+5. ~~Vigia por robô~~: feito (`missao/vigia.py`), testado com o coordenador derrubado ([vigia](missao.md#vigia-por-robô)).
 
 **Depois da entrega (semana 2):**
 - mapa do laboratório com nomes reais nas áreas e reserva da porta;
