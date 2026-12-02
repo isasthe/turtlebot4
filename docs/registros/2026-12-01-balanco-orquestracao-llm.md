@@ -1,6 +1,6 @@
 # Balanço de 01/12/2026: orquestração pela LLM
 
-Este documento resume o trabalho de 01/12, o estado em que o projeto ficou, os pontos que o trio deve revisar e os próximos passos. Os detalhes técnicos e as medições completas ficam em [Missão completa → Orquestração pela LLM](missao.md#orquestração-pela-llm-atualizado-em-01122026) e em [Arquitetura](arquitetura.md).
+Este documento resume o trabalho de 01/12, o estado em que o projeto ficou, os pontos que o trio deve revisar e os próximos passos. Os detalhes técnicos e as medições completas ficam em [Missão completa → Orquestração pela LLM](../sistema/missao-completa.md#orquestração-pela-llm-atualizado-em-01122026) e em [Arquitetura](../sistema/arquitetura.md).
 
 ## O que foi feito hoje
 
@@ -25,7 +25,7 @@ Este documento resume o trabalho de 01/12, o estado em que o projeto ficou, os p
    - Publica no mesmo contrato da percepção simulada.
    - A conversão de pixel e profundidade para a posição no mapa está pronta e testada.
    - Falta plugar o detector.
-7. **Roteiro da simulação para o real**, camada por camada, em [arquitetura.md](arquitetura.md#da-simulação-para-o-mundo-real).
+7. **Roteiro da simulação para o real**, camada por camada, em [arquitetura.md](../sistema/arquitetura.md#da-simulação-para-o-mundo-real).
 8. **Commits do dia,** de `4cf20fc` a `c0979fd`. Ao todo, 34 testes automáticos passam.
 
 ## Resultados medidos
@@ -86,12 +86,12 @@ Testes (34): `docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTEC
 2. Testar um modelo maior e gratuito na orquestração, por exemplo Qwen3-8B Q4: `ISAC_LLM_MODELO=<repo>:<quant> ./scripts/llm.sh`, nos mesmos 8 cenários do avaliador. No notebook, com o Gazebo aberto, pode faltar memória; sem Gazebo, cabe.
 3. Fazer o código responder direto às perguntas de estado ("onde está", "o que faz", "quanto falta") com as coordenadas reais. A LLM fica com as ordens e decisões, e o O3 se resolve.
 
-**Lacunas da simulação, levantadas depois deste balanço:** visão nos robôs simulados e comando de ida a um lugar nomeado. Requisitos e propostas em [lacunas de escopo](lacunas-simulacao.md).
+**Lacunas da simulação, levantadas depois deste balanço:** visão nos robôs simulados e comando de ida a um lugar nomeado. Requisitos e propostas em [lacunas de escopo](2026-12-01-lacunas-da-simulacao.md).
 
 **Depois da entrega (a arquitetura já está pronta para receber):**
 1. **Mapa do laboratório:** escanear o `mapa_lab_novo` ampliado, com o corredor, e rodar `gerar_pontos.py`. Depois, **dar às áreas os nomes reais** e repetir o avaliador nesse mapa.
 2. **Robôs físicos:**
-   - seguir o roteiro de [rede da frota](rede-frota.md);
+   - seguir o roteiro de [rede da frota](../laboratorio/rede-e-docas-da-frota.md);
    - medir as docas com `missao/testar_docas.sh`;
    - escrever `scripts/subir_lab.sh` no padrão do `up.sh` de Vidal;
    - rodar o coordenador sem `use_sim_time`.

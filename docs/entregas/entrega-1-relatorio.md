@@ -1,20 +1,20 @@
 # Entrega 1: estado e relatório (03/12/2026)
 
-O enunciado ([`contexto/enunciado-desafio.png`](../contexto/enunciado-desafio.png)) pede cinco entregas. A rodada é na **simulação** (`maze`), com três TurtleBots 4, a LLM local orquestrando e a percepção simulada.
+O enunciado ([`contexto/enunciado-desafio.png`](../../contexto/enunciado-desafio.png)) pede cinco entregas. A rodada é na **simulação** (`maze`), com três TurtleBots 4, a LLM local orquestrando e a percepção simulada.
 
 ## Checklist
 
 | # | Entrega | Situação | Onde |
 | --- | --- | --- | --- |
-| 1 | Código, configurações e instruções de execução | Pronto | [README](../README.md), [missão completa](missao.md#rodar-na-simulação), `missao/config/maze.yaml` |
-| 2 | Diagrama dos agentes, ferramentas e comunicação | Pronto (02/12) | [`arquitetura.png`](arquitetura.png) (fonte [`arquitetura.svg`](arquitetura.svg)), explicado em [arquitetura](arquitetura.md) |
+| 1 | Código, configurações e instruções de execução | Pronto | [README](../../README.md), [missão completa](../sistema/missao-completa.md#rodar-na-simulação), `missao/config/maze.yaml` |
+| 2 | Diagrama dos agentes, ferramentas e comunicação | Pronto (02/12) | [`arquitetura.png`](../sistema/arquitetura.png) (fonte [`arquitetura.svg`](../sistema/arquitetura.svg)), explicado em [arquitetura](../sistema/arquitetura.md) |
 | 3 | Demonstração completa: docas → busca → confirmação → docas | Rodadas válidas registradas; **falta gravar o vídeo** | [Como gravar](#como-gravar-a-demonstração) |
-| 4 | Registro de observações, decisões, objetos concluídos e tempos | Pronto: cada rodada gera `logs/missao-*.jsonl` e `logs/missao-rodada-*.log` | [Conferir o resultado](missao.md#conferir-o-resultado) |
+| 4 | Registro de observações, decisões, objetos concluídos e tempos | Pronto: cada rodada gera `logs/missao-*.jsonl` e `logs/missao-rodada-*.log` | [Conferir o resultado](../sistema/missao-completa.md#conferir-o-resultado) |
 | 5 | Relatório: resultados, intervenções, falhas e limitações | Este documento | Abaixo |
 
 **O que falta, em ordem:**
 1. Gravar a demonstração (Gazebo e RViz lado a lado), com uma ordem do operador no meio.
-2. Uma pessoa do trio repetir a rodada do zero pelos guias (critério do dia 5 de [semana 1](semana-1.md)).
+2. Uma pessoa do trio repetir a rodada do zero pelos guias (critério do dia 5 de [semana 1](semana-1-plano-e-diario.md)).
 3. Escolher a rodada que vai como prova e anotar aqui o commit, a semente e o log.
 
 ## Como gravar a demonstração
@@ -87,7 +87,7 @@ Ordens diretas são cumpridas pelo código na hora, e a LLM só é avisada: "man
 
 ## Limitações
 
-- **Percepção simulada:** a posição real dos alvos, com ruído, até 2 m. O detector por cor só serve aos cilindros do Gazebo. A visão para objetos reais é o trabalho da semana 2 ([plano](visao.md#do-pedido-à-detecção-plano)).
+- **Percepção simulada:** a posição real dos alvos, com ruído, até 2 m. O detector por cor só serve aos cilindros do Gazebo. A visão para objetos reais é o trabalho da semana 2 ([plano](../sistema/visao.md#do-pedido-à-detecção-plano)).
 - **O `maze` não é o laboratório:** o mapa real (sala, porta e corredor) ainda não existe; falta a reserva da porta.
 - **LLM de 4B:** decide bem com as restrições, mas ainda erra ~1,5 ação por cenário, barrada pelo código. No `maze`, sem nomes de lugar, ela empata com o planejador.
 - **Docas a 0,5 m:** validadas no Gazebo, não no robô real (infravermelho cruzado).
@@ -103,21 +103,21 @@ Lista única, atualizada em 02/12/2026. Os detalhes estão nos links.
 
 **A revisar pelo trio (decisões e ajustes):**
 - **Limite de "prazo apertado"** em `orquestrador.esquema` (1,5 × margem), que decide quando a LLM pode mandar voltar. Na rodada final, a LLM e a regra de prazo trouxeram os robôs com 69 s de sobra; pode estar conservador.
-- **Alcance de 2 m** (`percepcao.alcance`): escolhido pela conta de pixels da OAK-D. Medir com o detector real ([visão](visao.md#alcance-da-câmera-revisão-de-0212)).
+- **Alcance de 2 m** (`percepcao.alcance`): escolhido pela conta de pixels da OAK-D. Medir com o detector real ([visão](../sistema/visao.md#alcance-da-câmera-revisão-de-0212)).
 - **Constantes das docas** em `ciclo.py` (`SAIDA` 1,2 m, `APROXIMACAO_MAXIMA` 0,75 m, `PAUSA_ACOPLAR_RECUSADO` 15 s) e `acoplamento` no YAML (3 m e 1 m). Calibradas só no Gazebo.
 - **Vigia:** 15 s de silêncio antes de assumir. Curto demais se o coordenador for reiniciado de propósito; longo demais se o prazo estiver no fim.
 - **Modelo da LLM:** o 4B ainda erra ~1,5 ação por cenário (barrada pelo código). Um modelo maior não foi testado.
-- **Tamanho do código:** enxugar depois da entrega ([plano](arquitetura.md#tamanho-do-código)).
+- **Tamanho do código:** enxugar depois da entrega ([plano](../sistema/arquitetura.md#tamanho-do-código)).
 
 **Em aberto (semana 2 em diante):**
 - **Laboratório:**
   - mapa `mapa_lab_novo` ampliado (sala, porta, corredor), com nomes reais nas áreas;
   - reserva da porta;
   - docas encostadas na parede e marcadas como área proibida;
-  - ensaio do infravermelho a 0,5 m ([plano](missao.md#docas-coladas-no-laboratório-05-m)).
-- **Robôs físicos:** `subir_lab.sh`, rede da frota e Discovery Server ([rede](rede-frota.md)), vigia rodando em cada robô.
-- **Visão para objetos reais:** do pedido em linguagem natural à detecção, com classe, atributos e verificação ([plano](visao.md#do-pedido-à-detecção-plano)).
-- **Descentralizar mais:** a busca continuar sem o coordenador, com cada robô escolhendo os próprios pontos. Hoje o vigia só garante a volta ([arquitetura](arquitetura.md#comparação-com-a-macroarquitetura-de-referência)).
+  - ensaio do infravermelho a 0,5 m ([plano](../sistema/missao-completa.md#docas-coladas-no-laboratório-05-m)).
+- **Robôs físicos:** `subir_lab.sh`, rede da frota e Discovery Server ([rede](../laboratorio/rede-e-docas-da-frota.md)), vigia rodando em cada robô.
+- **Visão para objetos reais:** do pedido em linguagem natural à detecção, com classe, atributos e verificação ([plano](../sistema/visao.md#do-pedido-à-detecção-plano)).
+- **Descentralizar mais:** a busca continuar sem o coordenador, com cada robô escolhendo os próprios pontos. Hoje o vigia só garante a volta ([arquitetura](../sistema/arquitetura.md#comparação-com-a-macroarquitetura-de-referência)).
 - **Melhorias pequenas:**
   - instante da imagem em `/missao/observacao`;
   - investigar as 4 detecções perto de distratores da rodada 4 de 01/12;

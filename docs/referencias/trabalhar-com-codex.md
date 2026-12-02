@@ -10,8 +10,8 @@ Um subagente é outro assistente que recebe uma tarefa específica. As chamadas 
 
 ## Como pedir
 
-Abra `physical_ai/isac` como projeto, para o Codex encontrar a configuração versionada do [testador](../.codex/agents/testador.toml). Em um cliente compatível, você pode pedir:
+Abra `physical_ai/isac` como projeto, para o Codex encontrar a configuração versionada do [testador](../../.codex/agents/testador.toml). Em um cliente compatível, você pode pedir:
 
 > Use o subagente testador para ler apenas `logs/base-etapas-nav2.log`, dentro de Isac. Localize a primeira falha de ativação do Nav2. Traga a linha e até duas linhas de contexto. Preserve os arquivos e os processos. Se o log não existir, avise e encerre.
 
-Para qualidade, cada pedido deve dizer **onde olhar, o que fazer, o que conta como sucesso e o que devolver**. Se a revisão depende de saber como funciona a rede ou o container, confirme a afirmação com um comando curto antes de alterar a arquitetura. Use janelas e simulação quando o teste precisar observar vídeo, sensores ou movimento. A LLM Qwen da patrulha roda localmente e tem configuração própria, independente dos subagentes do Codex. [Patrulha e LLM](patrulha.md)
+Para qualidade, cada pedido deve dizer **onde olhar, o que fazer, o que conta como sucesso e o que devolver**. Se a revisão depende de saber como funciona a rede ou o container, confirme a afirmação com um comando curto antes de alterar a arquitetura. Use janelas e simulação quando o teste precisar observar vídeo, sensores ou movimento. A LLM Qwen da patrulha roda localmente e tem configuração própria, independente dos subagentes do Codex. [Patrulha e LLM](../guias/4-patrulha-e-llm.md)

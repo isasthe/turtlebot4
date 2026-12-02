@@ -2,7 +2,7 @@
 
 Este ensaio responde uma pergunta antes de qualquer outra frente: **o PC do laboratório consegue ver e comandar dois e depois três TurtleBots ao mesmo tempo?** A demonstração final depende disso. Faça os passos em ordem e pare no primeiro que falhar. Anote o comando, o robô e a primeira linha de erro.
 
-Base: [Discovery Server no manual](https://turtlebot.github.io/turtlebot4-user-manual/setup/discovery_server.html) · [Rede no manual](https://turtlebot.github.io/turtlebot4-user-manual/setup/networking.html) · [Acesso ao robô em Roberto](../../roberto/docs/guias/acesso-ao-robo.md) · [Perfis de Vidal](../../vidal/scripts/env.sh)
+Base: [Discovery Server no manual](https://turtlebot.github.io/turtlebot4-user-manual/setup/discovery_server.html) · [Rede no manual](https://turtlebot.github.io/turtlebot4-user-manual/setup/networking.html) · [Acesso ao robô em Roberto](../../../roberto/docs/guias/acesso-ao-robo.md) · [Perfis de Vidal](../../../vidal/scripts/env.sh)
 
 ## O que já se sabe
 
@@ -33,7 +33,7 @@ Anote para os três: namespace, domínio, servidor, IP do `wlan0`, nome do Wi-Fi
 
 ## 2. Um robô a partir de Isac
 
-Este passo prova o modo `--lab` de Isac, que ainda não foi usado com hardware. Siga o [guia de um robô](laboratorio.md) até o passo 2, com `robot3` ou o robô que já está no Wi-Fi do PC. Use a rota do manual para a Create 3 desse robô.
+Este passo prova o modo `--lab` de Isac, que ainda não foi usado com hardware. Siga o [guia de um robô](um-robo-no-laboratorio.md) até o passo 2, com `robot3` ou o robô que já está no Wi-Fi do PC. Use a rota do manual para a Create 3 desse robô.
 
 ```bash
 ip route | grep -E '192.168.18[56]'

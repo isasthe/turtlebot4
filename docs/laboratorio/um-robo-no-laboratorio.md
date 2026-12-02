@@ -1,10 +1,10 @@
 # Um TurtleBot no laboratório
 
-Use este procedimento para testar **um robô físico com ROS 2 Humble**. A imagem `isac-tb4:humble` roda no PC, com os processos oficiais de localização, visualização e navegação. O robô usa a instalação dele. O procedimento segue a sequência de Vidal: localização, pose inicial e Nav2. O fluxo ainda aguarda prova com a rede e o robô do laboratório. [Tutorial oficial de navegação Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html) · [Script de Vidal](../../vidal/scripts/up.sh)
+Use este procedimento para testar **um robô físico com ROS 2 Humble**. A imagem `isac-tb4:humble` roda no PC, com os processos oficiais de localização, visualização e navegação. O robô usa a instalação dele. O procedimento segue a sequência de Vidal: localização, pose inicial e Nav2. O fluxo ainda aguarda prova com a rede e o robô do laboratório. [Tutorial oficial de navegação Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html) · [Script de Vidal](../../../vidal/scripts/up.sh)
 
 ## 1. Confirmar a configuração e abrir o container
 
-No terminal gráfico do PC, entre na raiz de Isac e rode `./scripts/check.sh`. Se a imagem estiver ausente ou o UID não corresponder ao do PC, rode `./scripts/build.sh` e confira novamente. [Configuração do Docker e da tela](ambiente.md)
+No terminal gráfico do PC, entre na raiz de Isac e rode `./scripts/check.sh`. Se a imagem estiver ausente ou o UID não corresponder ao do PC, rode `./scripts/build.sh` e confira novamente. [Configuração do Docker e da tela](../guias/1-ambiente-docker.md)
 
 Use o domínio ROS, o namespace e o middleware **do robô que será testado**. Se estiverem em dúvida, consulte a configuração atual do laboratório antes de mexer nos robôs. O namespace enviado ao launcher precisa começar com `/`, como `/robot1`.
 
@@ -86,4 +86,4 @@ python3 scripts/patrulha.py --fisico --arquivo config/rotas-lab.json \
   --rota curta --voltas 1 --ros-args -r "__ns:=$TB4_NS"
 ```
 
-Use Ctrl+C no terminal da patrulha para cancelar uma meta ativa. Confira que o robô parou. Para o ensaio com LLM, inicie `./scripts/llm.sh` no PC e repita a instrução da [prévia](patrulha.md#iniciar-com-uma-frase-em-português) com `--arquivo config/rotas-lab.json`. Só use `--executar --fisico` após verificar a rota e concluir a volta supervisionada. Ao terminar, pare a patrulha, confirme o robô parado e encerre Nav2, RViz, localização e o shell principal.
+Use Ctrl+C no terminal da patrulha para cancelar uma meta ativa. Confira que o robô parou. Para o ensaio com LLM, inicie `./scripts/llm.sh` no PC e repita a instrução da [prévia](../guias/4-patrulha-e-llm.md#iniciar-com-uma-frase-em-português) com `--arquivo config/rotas-lab.json`. Só use `--executar --fisico` após verificar a rota e concluir a volta supervisionada. Ao terminar, pare a patrulha, confirme o robô parado e encerre Nav2, RViz, localização e o shell principal.

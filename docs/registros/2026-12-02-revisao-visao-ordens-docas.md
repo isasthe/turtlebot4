@@ -1,6 +1,6 @@
 # Revisão de 02/12/2026: visão, ordens e acoplamento
 
-Esta revisão cobre o que entrou depois do [balanço de 01/12](balanco-01-12.md): a branch `feat_visao_ordem` (PR #1, de `9caba0f` a `116e8c9`, mesclada em `185d7c2`). Tudo foi lido, e os 103 testes passam. As conclusões abaixo vêm das evidências em [`specs/visao-ordem/evidencias/`](specs/visao-ordem/evidencias/). Não houve rodada nova no Gazebo.
+Esta revisão cobre o que entrou depois do [balanço de 01/12](2026-12-01-balanco-orquestracao-llm.md): a branch `feat_visao_ordem` (PR #1, de `9caba0f` a `116e8c9`, mesclada em `185d7c2`). Tudo foi lido, e os 103 testes passam. As conclusões abaixo vêm das evidências em [`specs/visao-ordem/evidencias/`](2026-12-01-spec-visao-e-ordem/evidencias/). Não houve rodada nova no Gazebo.
 
 ## O que entrou
 
@@ -82,9 +82,9 @@ Isso não dificulta a tarefa de propósito: deixa a simulação fiel ao que o ro
 | --- | --- |
 | 1A, 1B: `Dock` só a até 0,5 m da aproximação; cancelar `Dock` preso; pausa de 15 s após recusa | **Feito** (`abe7543`), com testes. No Gazebo, os três acoplaram; a recusa não se repetiu |
 | 1C: cancelar antes de enviar a meta de volta | Não feito: o `_chegada_falsa` já cobre o efeito |
-| 1D: docas próximas no laboratório (~0,5 m) | Fila de chegada (`docas_vizinhas`, 3 m) e, à noite, **fila de saída** para docas a menos de 1 m (`docas_coladas`); `doca_trocada` proporcional ao espaçamento. O `maze` passou a ter docas a 0,5 m. Depois de duas rodadas com falha, que levaram ao ponto de saída e à espera nele, a terceira foi **válida: 4 de 4, 88 s de sobra** ([ensaio e plano para o laboratório](missao.md#docas-coladas-no-laboratório-05-m)) |
+| 1D: docas próximas no laboratório (~0,5 m) | Fila de chegada (`docas_vizinhas`, 3 m) e, à noite, **fila de saída** para docas a menos de 1 m (`docas_coladas`); `doca_trocada` proporcional ao espaçamento. O `maze` passou a ter docas a 0,5 m. Depois de duas rodadas com falha, que levaram ao ponto de saída e à espera nele, a terceira foi **válida: 4 de 4, 88 s de sobra** ([ensaio e plano para o laboratório](../sistema/missao-completa.md#docas-coladas-no-laboratório-05-m)) |
 | 2: alcance da visão | **Feito** (`e7cf0f6`): `percepcao.alcance` (2 m) vale para tudo; a câmera descarta além dele. Alvos **sorteados** a cada rodada (`--semente`, `--alvos-fixos`) |
-| 3.1: lentidão da LLM | **Melhorada:** contexto em duas partes (prefixo em cache), JSON compacto, resposta vazia sem comando. Por decisão: 8,2 → 4,9 s (GPU) e 31 → 15 s (CPU, 4 threads). No Gazebo, mediana de ~13 s e nenhum tempo esgotado. Avaliador, 8 cenários: 3,62 objetos e 93% de cobertura (antes 3,50 e 87%), mas 6,5 ações recusadas por cenário (antes 3,9). **Causa investigada à noite:** 13 de 35 recusas eram a LLM pedindo ao localizador que confirmasse o próprio achado, 12 eram decisões que envelheceram durante a consulta e 10 eram tarefas fora do prazo. Com `pode_confirmar` e `areas_que_cabem` no contexto, os erros reais caíram para **1,5 por cenário**, com o mesmo resultado (3,75 objetos). Detalhes em [arquitetura](arquitetura.md#a-llm-coordena-de-fato) |
+| 3.1: lentidão da LLM | **Melhorada:** contexto em duas partes (prefixo em cache), JSON compacto, resposta vazia sem comando. Por decisão: 8,2 → 4,9 s (GPU) e 31 → 15 s (CPU, 4 threads). No Gazebo, mediana de ~13 s e nenhum tempo esgotado. Avaliador, 8 cenários: 3,62 objetos e 93% de cobertura (antes 3,50 e 87%), mas 6,5 ações recusadas por cenário (antes 3,9). **Causa investigada à noite:** 13 de 35 recusas eram a LLM pedindo ao localizador que confirmasse o próprio achado, 12 eram decisões que envelheceram durante a consulta e 10 eram tarefas fora do prazo. Com `pode_confirmar` e `areas_que_cabem` no contexto, os erros reais caíram para **1,5 por cenário**, com o mesmo resultado (3,75 objetos). Detalhes em [arquitetura](../sistema/arquitetura.md#a-llm-coordena-de-fato) |
 | 3.2: "onde está" e "vá para a doca" | **Feito:** o código cumpre doca e parar e responde perguntas de estado na hora. Verificado no Gazebo |
 | 3.4: prompt com os campos novos | **Feito** |
 | 3.6: imagem antiga | **Reconstruída** (`eb10a11aaad1`) |
@@ -96,14 +96,14 @@ Isso não dificulta a tarefa de propósito: deixa a simulação fiel ao que o ro
 1. Gravar uma rodada (Gazebo e RViz lado a lado), com uma ordem do operador no meio ("mande robô 2 para a doca", "quanto tempo falta?").
 
 **Logo depois:**
-2. Ensaiar as docas a 0,5 m no laboratório ([plano](missao.md#docas-coladas-no-laboratório-05-m)).
-3. Enxugar o código ([tamanho do código](arquitetura.md#tamanho-do-código)).
+2. Ensaiar as docas a 0,5 m no laboratório ([plano](../sistema/missao-completa.md#docas-coladas-no-laboratório-05-m)).
+3. Enxugar o código ([tamanho do código](../sistema/arquitetura.md#tamanho-do-código)).
 4. Testar um modelo maior para a orquestração, pelo avaliador.
-5. ~~Vigia por robô~~: feito (`missao/vigia.py`), testado com o coordenador derrubado ([vigia](missao.md#vigia-por-robô)).
+5. ~~Vigia por robô~~: feito (`missao/vigia.py`), testado com o coordenador derrubado ([vigia](../sistema/missao-completa.md#vigia-por-robô)).
 
 **Depois da entrega (semana 2):**
 - mapa do laboratório com nomes reais nas áreas e reserva da porta;
 - `subir_lab.sh`;
 - rede da frota;
 - docas físicas;
-- visão para objetos reais, do pedido à detecção ([plano](visao.md#do-pedido-à-detecção-plano)).
+- visão para objetos reais, do pedido à detecção ([plano](../sistema/visao.md#do-pedido-à-detecção-plano)).

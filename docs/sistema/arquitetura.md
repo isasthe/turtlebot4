@@ -1,7 +1,7 @@
 # Agentes, ferramentas e comunicação
 
 Visão da arquitetura em 02/12/2026. Este é o diagrama da entrega 2; a fonte editável é [`arquitetura.svg`](arquitetura.svg). Para regerar o PNG:
-`google-chrome --headless=new --hide-scrollbars --window-size=1500,980 --screenshot=docs/arquitetura.png file://$PWD/docs/arquitetura.svg`
+`google-chrome --headless=new --hide-scrollbars --window-size=1500,980 --screenshot=docs/sistema/arquitetura.png file://$PWD/docs/sistema/arquitetura.svg`
 
 ![Arquitetura de Isac](arquitetura.png)
 
@@ -36,7 +36,7 @@ Tudo vai para o registro `.jsonl`, com o tempo desde o início.
 
 ### Comparação com a macroarquitetura de referência
 
-A referência é [`contexto/ref_arquitetura.jpeg`](../contexto/ref_arquitetura.jpeg), um esboço do veterano feito há alguns dias. Serve de comparação, não de regra.
+A referência é [`contexto/ref_arquitetura.jpeg`](../../contexto/ref_arquitetura.jpeg), um esboço do veterano feito há alguns dias. Serve de comparação, não de regra.
 
 | Bloco da referência | O que temos | Avaliação |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ No `maze`, sem nomes de lugares, a LLM aprova o planejador na maior parte das ve
 1. **Visão real:** só há o detector por cor, que serve aos cilindros do Gazebo. Falta o detector para objetos reais e a interpretação de descrições livres.
 2. **Mapa do laboratório** com o corredor e a reserva da porta.
 3. **Subida no laboratório** (`subir_lab.sh`), rede da frota e Discovery Server.
-4. **Docas a ~0,5 m:** saída e chegada em fila, com ponto de saída. Uma rodada válida no Gazebo; falta repetir e ensaiar no laboratório, onde o infravermelho e as docas reais podem se comportar diferente ([plano](missao.md#docas-coladas-no-laboratório-05-m)).
+4. **Docas a ~0,5 m:** saída e chegada em fila, com ponto de saída. Uma rodada válida no Gazebo; falta repetir e ensaiar no laboratório, onde o infravermelho e as docas reais podem se comportar diferente ([plano](missao-completa.md#docas-coladas-no-laboratório-05-m)).
 5. **Coordenador como ponto único de falha:** mitigado pelo vigia por robô (volta à doca). A busca ainda depende do coordenador.
 6. **Qualidade do modelo de 4B:** ainda erra, mas o código barra. Um modelo maior não foi testado.
 7. **Gravação** da rodada para a entrega.
@@ -108,7 +108,7 @@ A arquitetura é a mesma nos dois casos. O que muda está na configuração e em
 | Mapa e áreas | `maze` oficial, áreas nomeadas por direção | `mapa_lab_novo` ampliado: sala, porta no canto e corredor longo para os dois lados | Escanear o mapa, apontar `mapa` em `missao/config/lab.yaml`, rodar `missao/gerar_pontos.py` e conferir a imagem. **Trocar `nome` e `descricao` das áreas** pelos lugares reais (por exemplo "corredor esquerdo", "bancada da janela"): é disso que a LLM tira o raciocínio semântico |
 | Docas e tempos | Spawn do launch; `velocidade`, `por_ponto` e `acoplar` medidos no Gazebo | Docas físicas | Medir a pose de cada robô acoplado e apagar `provisorio`. Rodar `missao/testar_docas.sh` com um robô por vez e calibrar `velocidade`, `acoplar` e `por_ponto` |
 | Relógio | `use_sim_time:=true` | Relógio do sistema | Rodar o coordenador sem `use_sim_time` |
-| Rede | Rede Docker `isac` | Wi-Fi do laboratório com Discovery Server | [Rede e docas da frota](rede-frota.md). O coordenador já não assina o feedback das ações, o que poupa ~300 mensagens/s no Wi-Fi |
+| Rede | Rede Docker `isac` | Wi-Fi do laboratório com Discovery Server | [Rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md). O coordenador já não assina o feedback das ações, o que poupa ~300 mensagens/s no Wi-Fi |
 | Subida dos robôs | `sim/sim.launch.py` + `scripts/subir.sh` | Cada robô sobe o próprio bringup; o PC sobe localização e Nav2 por namespace | **A fazer:** um `scripts/subir_lab.sh` no padrão do `up.sh` de Vidal, para três robôs (localização → pose da doca → Nav2, com repetição em `Aborting bringup`) |
 | Percepção | `missao/percepcao_simulada.py` | `missao/percepcao_camera.py` | Contrato, tópicos (`percepcao.topicos`), geometria pixel → mapa e TF prontos e testados. **A fazer:** o detector (classe com `detectar(imagem, alvos)`): YOLO-World ou YOLOE para a classe e verificação de cor e atributo por recorte, ou um VLM. O Qwen3.5-4B já lê imagens (`ISAC_LLM_VISAO=1`) e pode servir para conferir recortes |
 | LLM | Qwen3.5-4B local, na GPU do notebook pelo Vulkan | A mesma, no PC que ficar com o coordenador | Medir a latência no PC do laboratório. O banco `missao/testar_llm.py` compara modelos com os mesmos pedidos |

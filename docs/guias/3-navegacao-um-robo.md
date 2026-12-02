@@ -1,6 +1,6 @@
 # Teste de navegação com um robô
 
-Use o ambiente que passou no [teste do Gazebo](gazebo.md). O ensaio usa os launches do tutorial oficial e o par `maze`/`maze.yaml`. A sequência separa Gazebo, localização, pose e Nav2, como no procedimento de Vidal. O objetivo é mandar uma meta curta e obter `SUCCEEDED`. [Tutorial de navegação Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html)
+Use o ambiente que passou no [teste do Gazebo](2-gazebo-e-video.md). O ensaio usa os launches do tutorial oficial e o par `maze`/`maze.yaml`. A sequência separa Gazebo, localização, pose e Nav2, como no procedimento de Vidal. O objetivo é mandar uma meta curta e obter `SUCCEEDED`. [Tutorial de navegação Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html)
 
 ## Iniciar por etapas
 
@@ -36,7 +36,7 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
   "{pose: {header: {frame_id: map}, pose: {position: {x: $x, y: $y}, orientation: {w: 1.0}}}}"
 ```
 
-Encerre com Ctrl+C em cada terminal do launch. Registre mundo, pose, meta, resultado e `docker image inspect isac-tb4:humble --format '{{.Id}}'` no host. Siga para o [teste de patrulha e LLM](patrulha.md) após uma meta concluída.
+Encerre com Ctrl+C em cada terminal do launch. Registre mundo, pose, meta, resultado e `docker image inspect isac-tb4:humble --format '{{.Id}}'` no host. Siga para o [teste de patrulha e LLM](4-patrulha-e-llm.md) após uma meta concluída.
 
 ## Resultado observado no notebook
 

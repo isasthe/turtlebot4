@@ -1,0 +1,72 @@
+# Documentação de Isac
+
+Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Na dúvida, comece pela entrega atual ou pela missão completa.
+
+| Pasta | Para que serve | Atualizada? |
+| --- | --- | --- |
+| [`entregas/`](#entregas) | O que entregar, o que já está pronto e o diário da semana | Sim, a cada avanço |
+| [`sistema/`](#sistema) | Como a missão funciona hoje: comandos, arquitetura, visão | Sim, sempre que o código muda |
+| [`guias/`](#guias) | Passo a passo do ambiente e dos primeiros ensaios, na ordem em que foram feitos | Só quando um passo muda |
+| [`laboratorio/`](#laboratorio) | Robôs físicos: um robô, a rede da frota e as docas | Sim, quando formos ao laboratório |
+| [`registros/`](#registros) | Revisões, balanços e especificações **datados**: o que se sabia naquele dia | Não: são fotografias do dia. O estado atual está em `entregas/` e `sistema/` |
+| [`referencias/`](#referencias) | Fontes externas, o que aprendemos com Roberto e Vidal, uso do Codex | Raramente |
+
+## entregas
+
+| Documento | Conteúdo |
+| --- | --- |
+| [Entrega 1: relatório](entregas/entrega-1-relatorio.md) | **Comece aqui.** Checklist das cinco entregas, como gravar a demonstração, resultados, intervenções, falhas, limitações e a lista única de **pontos a revisar e em aberto** |
+| [Semana 1: plano e diário](entregas/semana-1-plano-e-diario.md) | Plano dos dias 1 a 5, divisão no trio e a seção "Onde paramos", com o que foi feito em cada dia |
+
+## sistema
+
+| Documento | Conteúdo |
+| --- | --- |
+| [Missão completa](sistema/missao-completa.md) | Como rodar a missão na simulação, regras de decisão, comandos do operador, docas coladas, vigia, orquestração pela LLM e o registro de todas as rodadas |
+| [Arquitetura](sistema/arquitetura.md) | Diagrama ([PNG](sistema/arquitetura.png) · [SVG](sistema/arquitetura.svg)), papéis dos agentes, nós e tópicos, comparação com a arquitetura de referência, pontos fracos, tamanho do código e o caminho para o robô real |
+| [Visão](sistema/visao.md) | Câmeras na simulação, detector por cor, alcance de 2 m e o plano do pedido em linguagem natural até a detecção |
+
+## guias
+
+Na ordem em que um colega novo deve seguir:
+
+| Documento | Conteúdo |
+| --- | --- |
+| [1. Ambiente Docker](guias/1-ambiente-docker.md) | Construir e conferir a imagem `isac-tb4:humble` |
+| [2. Gazebo e vídeo](guias/2-gazebo-e-video.md) | Primeira janela do Gazebo; tela preta |
+| [3. Navegação com um robô](guias/3-navegacao-um-robo.md) | Primeira meta do Nav2 no mapa |
+| [4. Patrulha e LLM](guias/4-patrulha-e-llm.md) | Rota contínua e início por frase em português |
+| [5. Frota simulada](guias/5-frota-simulada.md) | Um, dois e três robôs no mesmo mapa e no mesmo RViz (dias 1 a 3) |
+| [6. Coordenação, ensaio do dia 4](guias/6-coordenacao-ensaio-dia-4.md) | Reserva de passagem e confirmação por outro robô, antes da missão completa |
+
+## laboratorio
+
+| Documento | Conteúdo |
+| --- | --- |
+| [Um robô no laboratório](laboratorio/um-robo-no-laboratorio.md) | Robô físico com o mapa da sala |
+| [Rede e docas da frota](laboratorio/rede-e-docas-da-frota.md) | Ver dois ou três robôs a partir do PC e medir as docas |
+
+## registros
+
+Revisões datadas, em ordem cronológica. Leia para entender **por que** algo foi decidido.
+
+| Documento | Conteúdo |
+| --- | --- |
+| [01/12: balanço da orquestração pela LLM](registros/2026-12-01-balanco-orquestracao-llm.md) | Problemas O1–O6, orquestração em três níveis e medições |
+| [01/12: lacunas da simulação](registros/2026-12-01-lacunas-da-simulacao.md) | Visão nos robôs simulados e ida a um lugar nomeado, como foram levantadas |
+| [01/12: spec de visão e ordem](registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md) | Especificação (Brainstorm, Define, Design, Ordem), relatório de implementação e evidências das rodadas |
+| [02/12: revisão de visão, ordens e docas](registros/2026-12-02-revisao-visao-ordens-docas.md) | Acoplamento, alcance da visão, lentidão da LLM e a situação de cada item |
+
+## referencias
+
+| Documento | Conteúdo |
+| --- | --- |
+| [Análise das fontes](referencias/analise-das-fontes.md) | Documentação oficial, papers e código externo que orientam as decisões |
+| [Roberto e Vidal](referencias/roberto-e-vidal.md) | O que as duas referências locais ensinam |
+| [Trabalhar com o Codex](referencias/trabalhar-com-codex.md) | Quando usar scripts, o subagente leve ou o agente principal |
+
+## Regras para manter organizado
+
+- O estado atual vai em `entregas/` e `sistema/`. Uma revisão datada nova vai em `registros/AAAA-MM-DD-assunto.md` e não é editada depois.
+- Nome de arquivo diz o conteúdo. Guias levam número na ordem de uso.
+- Ao mover um arquivo, use `git mv` e confira os links: nenhum link relativo pode ficar quebrado.

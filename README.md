@@ -6,34 +6,29 @@ Três TurtleBots 4 buscam objetos descritos em linguagem natural. Eles operam no
 
 **Para colegas que clonaram do GitHub.** Os guias citam `../roberto` e `../vidal`, duas referências locais que não fazem parte deste repositório. Para os links funcionarem, clone este repositório como `isac` dentro de uma pasta `physical_ai`, ao lado delas. Os originais: [Roberto207/physical_ai](https://github.com/Roberto207/physical_ai) e [vidal56/My_Turtle](https://github.com/vidal56/My_Turtle). Os `logs/` e o `.cache/` ficam fora do Git: cada máquina gera os seus.
 
-Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, rode `cd isac`. Os arquivos Markdown ficam em **`isac/docs/`** e aparecem nos links abaixo. As pastas `roberto` e `vidal`, ao lado de `isac`, são referências de consulta.
+Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, rode `cd isac`. Os arquivos Markdown ficam em **`isac/docs/`**, organizados no [sumário](docs/README.md). As pastas `roberto` e `vidal`, ao lado de `isac`, são referências de consulta.
 
 | Situação | Guia |
 | --- | --- |
-| Primeiro uso do Docker ou dúvida sobre a imagem | [1. Preparar e conferir o ambiente](docs/ambiente.md) |
-| Primeira janela do Gazebo ou tela preta | [2. Testar Gazebo e vídeo](docs/gazebo.md) |
-| Primeira meta no mapa, com um robô no simulador | [3. Testar Nav2](docs/navegacao.md) |
-| Repetir uma rota ou iniciar por uma frase em português | [4. Testar patrulha e LLM local](docs/patrulha.md) |
-| Usar o robô físico com o mapa da sala | [Preparar e testar no laboratório](docs/laboratorio.md) |
-| Testar um namespace e avançar até três robôs | [Simulação da frota](docs/simulacao.md) |
-| Ensaiar reserva de passagem e confirmação por outro robô | [Busca e confirmação em simulação](docs/coordenacao.md) |
-| Rodar a missão inteira: docas, busca, confirmação e retorno | `./scripts/subir.sh --lidar-hz 10 --create3-hz 10` e `./scripts/rodada.sh '…'` · [Missão completa](docs/missao.md) |
-| Ver dois ou três robôs físicos a partir do PC e medir as docas | [Rede e docas da frota física](docs/rede-frota.md) |
+| Primeiro uso do Docker ou dúvida sobre a imagem | [1. Preparar e conferir o ambiente](docs/guias/1-ambiente-docker.md) |
+| Primeira janela do Gazebo ou tela preta | [2. Testar Gazebo e vídeo](docs/guias/2-gazebo-e-video.md) |
+| Primeira meta no mapa, com um robô no simulador | [3. Testar Nav2](docs/guias/3-navegacao-um-robo.md) |
+| Repetir uma rota ou iniciar por uma frase em português | [4. Testar patrulha e LLM local](docs/guias/4-patrulha-e-llm.md) |
+| Usar o robô físico com o mapa da sala | [Preparar e testar no laboratório](docs/laboratorio/um-robo-no-laboratorio.md) |
+| Testar um namespace e avançar até três robôs | [Simulação da frota](docs/guias/5-frota-simulada.md) |
+| Ensaiar reserva de passagem e confirmação por outro robô | [Busca e confirmação em simulação](docs/guias/6-coordenacao-ensaio-dia-4.md) |
+| Rodar a missão inteira: docas, busca, confirmação e retorno | `./scripts/subir.sh --lidar-hz 10 --create3-hz 10` e `./scripts/rodada.sh '…'` · [Missão completa](docs/sistema/missao-completa.md) |
+| Ver dois ou três robôs físicos a partir do PC e medir as docas | [Rede e docas da frota física](docs/laboratorio/rede-e-docas-da-frota.md) |
 
 ## Projeto
 
-- **[Entrega 1](docs/entrega-1.md): checklist das cinco entregas, como gravar a demonstração e o relatório (resultados, intervenções, falhas, limitações).**
-- [Primeira semana](docs/semana-1.md) reúne os marcos, a divisão no trio e as evidências da entrega.
-- [Balanço de 01/12](docs/balanco-01-12.md) resume a orquestração pela LLM, os resultados, os pontos de revisão e os próximos passos.
-- [Revisão de 02/12](docs/revisao-02-12.md) analisa a visão, as ordens e o acoplamento que entraram depois, com os próximos passos.
-- [Arquitetura](docs/arquitetura.md): diagrama dos agentes, ferramentas e comunicação (entrega 2), comparação com a macroarquitetura de referência e pontos fracos.
-- [Visão na simulação](docs/visao.md) explica o detector por cor, `--visao` e onde ver as imagens e os registros.
-- [Lacunas de escopo na simulação](docs/lacunas-simulacao.md) descreve o que ainda falta planejar e implementar: visão nos robôs simulados e comando de ida a um lugar nomeado.
-- [Análise das fontes](docs/referencias.md) detalha a documentação, os papers e o código externo que orientam as decisões.
-- [Roberto e Vidal](docs/roberto-vidal.md) compara as duas referências locais.
-- [Trabalhar com o Codex](docs/codex.md) mostra quando usar scripts, o subagente leve ou o agente principal.
+**[Sumário da documentação](docs/README.md)**: o que há em cada pasta de `docs/` e por onde começar.
 
-Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas no mesmo mapa em um RViz. O coordenador da [missão completa](docs/missao.md) tira os três das docas, distribui a busca, confirma cada achado com outro robô e os traz de volta acoplados dentro do prazo, na simulação e com percepção simulada. Faltam a rede da frota física e a percepção pela câmera.
+- **[Entrega 1: relatório](docs/entregas/entrega-1-relatorio.md):** checklist, como gravar a demonstração, resultados, falhas, limitações e pontos em aberto.
+- **[Missão completa](docs/sistema/missao-completa.md):** como rodar e como o sistema decide.
+- **[Arquitetura](docs/sistema/arquitetura.md):** diagrama dos agentes, ferramentas e comunicação.
+
+Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas no mesmo mapa em um RViz. O coordenador da [missão completa](docs/sistema/missao-completa.md) tira os três das docas, distribui a busca, confirma cada achado com outro robô e os traz de volta acoplados dentro do prazo, na simulação, com percepção simulada ou pela câmera (detector por cor). Um vigia por robô os traz de volta se o coordenador cair. Faltam o mapa do laboratório, a frota física e a visão para objetos reais.
 
 ## Estrutura
 
@@ -42,7 +37,7 @@ Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas
 - `missao/` reúne o coordenador, a lógica testável, a percepção simulada e as configurações do `maze` e do laboratório.
 - `sim/` reúne o launch da frota e a configuração do RViz. Os launches de navegação, localização e simulação vêm dos pacotes oficiais.
 - `mapas/` guarda o mapa original do laboratório. Os testes do Gazebo usam pares de mundo e mapa do simulador oficial.
-- `docs/` reúne os procedimentos e a [comparação entre Roberto e Vidal](docs/roberto-vidal.md).
+- `docs/` reúne a documentação em pastas: `entregas/`, `sistema/`, `guias/`, `laboratorio/`, `registros/` e `referencias/` ([sumário](docs/README.md)).
 
 ## Entrega completa
 

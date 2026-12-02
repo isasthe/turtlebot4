@@ -1,6 +1,6 @@
 # Lacunas de escopo na simulação
 
-Levantadas em 01/12/2026. São dois requisitos para a fase de simulação que os documentos anteriores não planejavam. **As duas foram implementadas depois** (ver "Estado" abaixo e o [BUILD_REPORT](specs/visao-ordem/BUILD_REPORT.md)); o texto das seções L1 e L2 é o levantamento original. Os achados sobre o código vêm de leitura, sem execução, salvo indicação.
+Levantadas em 01/12/2026. São dois requisitos para a fase de simulação que os documentos anteriores não planejavam. **As duas foram implementadas depois** (ver "Estado" abaixo e o [BUILD_REPORT](2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md)); o texto das seções L1 e L2 é o levantamento original. Os achados sobre o código vêm de leitura, sem execução, salvo indicação.
 
 | # | Lacuna | Tamanho | Depende de |
 | --- | --- | --- | --- |
@@ -9,20 +9,20 @@ Levantadas em 01/12/2026. São dois requisitos para a fase de simulação que os
 
 A L2 não depende da L1. Sugestão: fazer a L2 primeiro.
 
-**Especificadas em 01/12/2026** em [`specs/visao-ordem/`](specs/visao-ordem/DEFINE.md): requisitos EARS, desenho, plano de medições e a spec leve da ordem. A branch de trabalho é `feat_visao_ordem`. A emenda 1 acrescenta ordem a vários robôs, pedido novo durante a missão, memória de avistamentos e lugares em arquivo.
+**Especificadas em 01/12/2026** em [`specs/visao-ordem/`](2026-12-01-spec-visao-e-ordem/DEFINE.md): requisitos EARS, desenho, plano de medições e a spec leve da ordem. A branch de trabalho é `feat_visao_ordem`. A emenda 1 acrescenta ordem a vários robôs, pedido novo durante a missão, memória de avistamentos e lugares em arquivo.
 
-**Estado em 02/12/2026:** L2 exercitada no Gazebo (ordem aceita, cumprida e rota retomada); além de "vá até X", o código agora cumpre "mande robô N para a doca", "pare" e responde perguntas de estado sem a LLM ([comandos do operador](missao.md#comandos-do-operador-durante-a-missão)). L1 validada no Gazebo com o detector por cor; falta limitar o alcance ([visão](visao.md#alcance-da-câmera-revisão-de-0212)).
+**Estado em 02/12/2026:** L2 exercitada no Gazebo (ordem aceita, cumprida e rota retomada); além de "vá até X", o código agora cumpre "mande robô N para a doca", "pare" e responde perguntas de estado sem a LLM ([comandos do operador](../sistema/missao-completa.md#comandos-do-operador-durante-a-missão)). L1 validada no Gazebo com o detector por cor; falta limitar o alcance ([visão](../sistema/visao.md#alcance-da-câmera-revisão-de-0212)).
 
-**Estado em 01/12/2026:** a L2 (ordem do operador, vários robôs, pedido novo e avistamentos) está implementada e testada sem o simulador, em [`missao/ordem.py`](../missao/ordem.py) e [`missao/ciclo.py`](../missao/ciclo.py); falta exercitá-la no Gazebo. A L1 (visão) tem a primeira versão por cor implementada (câmeras, detector HSV, `rodada.sh --visao`, `retratar`), descrita em [visão na simulação](visao.md); falta a validação no Gazebo e o teste de modelos de aprendizado.
+**Estado em 01/12/2026:** a L2 (ordem do operador, vários robôs, pedido novo e avistamentos) está implementada e testada sem o simulador, em [`missao/ordem.py`](../../missao/ordem.py) e [`missao/ciclo.py`](../../missao/ciclo.py); falta exercitá-la no Gazebo. A L1 (visão) tem a primeira versão por cor implementada (câmeras, detector HSV, `rodada.sh --visao`, `retratar`), descrita em [visão na simulação](../sistema/visao.md); falta a validação no Gazebo e o teste de modelos de aprendizado.
 
 ## L1. Percepção visual na simulação
 
 ### Situação
 
-- O [enunciado](../contexto/enunciado-desafio.png) pede identificar os objetos e estimar suas posições no mapa (requisito 2).
-- A simulação usa [`percepcao_simulada.py`](../missao/percepcao_simulada.py), que lê a posição real dos alvos no YAML. Nenhum modelo de visão está em uso nem escolhido.
-- [`subir.sh`](../scripts/subir.sh) sobe a frota com `cameras:=false`.
-- O plano anterior levava a visão para o [mundo real](arquitetura.md#da-simulação-para-o-mundo-real), testada em [imagens reais da OAK-D](semana-1.md#revisão-da-rota-em-30112026), e pedia evitar novos contornos na simulação. Esta lacuna amplia esse plano.
+- O [enunciado](../../contexto/enunciado-desafio.png) pede identificar os objetos e estimar suas posições no mapa (requisito 2).
+- A simulação usa [`percepcao_simulada.py`](../../missao/percepcao_simulada.py), que lê a posição real dos alvos no YAML. Nenhum modelo de visão está em uso nem escolhido.
+- [`subir.sh`](../../scripts/subir.sh) sobe a frota com `cameras:=false`.
+- O plano anterior levava a visão para o [mundo real](../sistema/arquitetura.md#da-simulação-para-o-mundo-real), testada em [imagens reais da OAK-D](../entregas/semana-1-plano-e-diario.md#revisão-da-rota-em-30112026), e pedia evitar novos contornos na simulação. Esta lacuna amplia esse plano.
 
 ### Requisito
 
@@ -32,12 +32,12 @@ Na simulação, cada robô deve identificar os alvos pela imagem da própria câ
 
 | Peça | Situação |
 | --- | --- |
-| Nó de câmera | [`percepcao_camera.py`](../missao/percepcao_camera.py) converte caixa e profundidade em posição no mapa. Sem registro de execução com câmera, real ou simulada |
+| Nó de câmera | [`percepcao_camera.py`](../../missao/percepcao_camera.py) converte caixa e profundidade em posição no mapa. Sem registro de execução com câmera, real ou simulada |
 | Detector | Falta. Só existe `nenhum`. A interface é `detectar(imagem_rgb, alvos)` |
 | Câmeras no Gazebo | Desligadas. Quando ligadas, o modelo publica 320×240 a 30 Hz. Não há opção para reduzir a taxa, como há para o lidar |
 | Alvos | Cilindros coloridos, só com geometria visual. Faltam modelos reconhecíveis de cada objeto do catálogo |
 | `bola` e `caneca` | Estão no catálogo, sem posição na simulação |
-| Execução da rodada | [`rodada_sim.sh`](../missao/rodada_sim.sh) só inicia a percepção simulada |
+| Execução da rodada | [`rodada_sim.sh`](../../missao/rodada_sim.sh) só inicia a percepção simulada |
 | Dependências | O detector pode pedir bibliotecas ou um servidor próprio. A orientação anterior é manter o modelo fora da imagem ROS |
 
 ### Problemas prováveis no nó de câmera
@@ -74,15 +74,15 @@ A escolha sai de medição: acertos, falsos positivos entre objetos parecidos, l
 3. Comparar os detectores em imagens gravadas da simulação.
 4. Integrar com três robôs e medir o desempenho.
 
-Acertar no Gazebo não comprova acerto na sala. O [teste com imagens reais](semana-1.md#revisão-da-rota-em-30112026) continua necessário.
+Acertar no Gazebo não comprova acerto na sala. O [teste com imagens reais](../entregas/semana-1-plano-e-diario.md#revisão-da-rota-em-30112026) continua necessário.
 
 ## L2. Ir a um lugar nomeado
 
 ### Situação
 
-- A [orquestração](missao.md#orquestração-pela-llm-atualizado-em-01122026) aceita `seguir_plano`, `planejar`, `buscar`, `confirmar`, `voltar` e `parar`. Nenhuma ação leva um robô a um ponto.
-- As [áreas](../missao/config/maze-pontos.yaml) orientam a busca e não representam um lugar específico.
-- A [patrulha](patrulha.md) escolhe uma rota cadastrada por frase, num script separado do coordenador da frota.
+- A [orquestração](../sistema/missao-completa.md#orquestração-pela-llm-atualizado-em-01122026) aceita `seguir_plano`, `planejar`, `buscar`, `confirmar`, `voltar` e `parar`. Nenhuma ação leva um robô a um ponto.
+- As [áreas](../../missao/config/maze-pontos.yaml) orientam a busca e não representam um lugar específico.
+- A [patrulha](../guias/4-patrulha-e-llm.md) escolhe uma rota cadastrada por frase, num script separado do coordenador da frota.
 - Antes de a missão começar, o `falar.sh` só aceita pedidos de busca.
 
 ### Requisito
@@ -132,4 +132,4 @@ Ação nova `ir_ate(robo, lugar)`. A LLM escolhe somente nomes cadastrados, e o 
 ## A confirmar com o coordenador da disciplina
 
 - A rodada avaliada é no simulador ou no robô físico? A resposta define quanto investir na L1.
-- O comando de ir a um lugar faz parte da avaliação? Ele não aparece no [enunciado](../contexto/enunciado-desafio.png).
+- O comando de ir a um lugar faz parte da avaliação? Ele não aparece no [enunciado](../../contexto/enunciado-desafio.png).

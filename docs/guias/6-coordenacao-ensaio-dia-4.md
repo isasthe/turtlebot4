@@ -4,7 +4,7 @@ Este ensaio usa o `maze` oficial com três TurtleBots Lite. `robot1` atravessa a
 
 ## Abrir a frota e preparar as poses
 
-No Linux, na raiz de Isac, encerre uma sessão antiga de `isac-sim` pelo terminal em que foi aberta. Confira a imagem. No notebook preparado, a versão usada no ensaio começa com `sha256:a24d4495754b`. Em outro computador, siga o [guia de ambiente](ambiente.md).
+No Linux, na raiz de Isac, encerre uma sessão antiga de `isac-sim` pelo terminal em que foi aberta. Confira a imagem. No notebook preparado, a versão usada no ensaio começa com `sha256:a24d4495754b`. Em outro computador, siga o [guia de ambiente](1-ambiente-docker.md).
 
 ```bash
 docker image inspect isac-tb4:humble --format '{{.Id}}'
@@ -30,7 +30,7 @@ set -o pipefail
 bash /work/sim/preparar_coordenacao.sh 2>&1 | tee logs/dia4-preparo.log
 ```
 
-Espere `Três robôs prontos` e confira as três setas no mesmo mapa do RViz. Se a preparação falhar, registre o primeiro erro. Se o mundo estiver preto e der timeout em `/clock` ou nos serviços do Gazebo, encerre o launch no terminal A. Se o mundo continuar respondendo e o log indicar falha do gerenciador de lifecycle, siga a [recuperação de estados do Nav2](simulacao.md#ensaio-registrado-com-três-robôs) para o namespace indicado. Repita a preparação com os robôs parados.
+Espere `Três robôs prontos` e confira as três setas no mesmo mapa do RViz. Se a preparação falhar, registre o primeiro erro. Se o mundo estiver preto e der timeout em `/clock` ou nos serviços do Gazebo, encerre o launch no terminal A. Se o mundo continuar respondendo e o log indicar falha do gerenciador de lifecycle, siga a [recuperação de estados do Nav2](5-frota-simulada.md#ensaio-registrado-com-três-robôs) para o namespace indicado. Repita a preparação com os robôs parados.
 
 ## Executar a busca
 

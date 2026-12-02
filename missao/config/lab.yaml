@@ -22,7 +22,7 @@ acoplamento:
 tempo:
   limite: 600
   margem: 60             # maior que no simulador até medir o retorno real
-  velocidade: 0.2        # m/s: medir no roteiro de rede (docs/rede-frota.md)
+  velocidade: 0.2        # m/s: medir no roteiro de rede (docs/laboratorio/rede-e-docas-da-frota.md)
   por_ponto: 10          # s por ponto de observação dentro de uma área; mediana no Gazebo em 30/11
   fator_caminho: 1.1     # folga sobre a distância pelo mapa
   acoplar: 40            # s: medir no roteiro de rede
