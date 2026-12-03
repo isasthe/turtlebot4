@@ -19,7 +19,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 | [`falar.sh`](falar.sh) | Comando em português ao orquestrador: pedido, "mande robô 2 para a doca", "quanto tempo falta?" |
 | [`estado.sh`](estado.sh) | O que está no ar e a velocidade da simulação em relação ao tempo real |
 | [`descer.sh`](descer.sh) | Encerra a simulação; com `--tudo`, também a LLM |
-| [`llm.sh`](llm.sh) | Servidor da LLM local (`llama.cpp`, Qwen3.5-4B). `ISAC_LLM_GPU=1` usa a GPU; `ISAC_LLM_MODELO` troca o modelo |
+| [`llm.sh`](llm.sh) | Servidor da LLM local (`llama.cpp`, Qwen3.5-4B). Usa a GPU se houver uma (`ISAC_LLM_GPU=0` força a CPU); `ISAC_LLM_MODELO` troca o modelo |
 
 ## Ambiente
 

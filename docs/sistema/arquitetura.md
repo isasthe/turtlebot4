@@ -9,8 +9,8 @@ Visão da arquitetura em 02/12/2026. Este é o diagrama da entrega 2; a fonte ed
 
 | Agente | Decide | Não decide |
 | --- | --- | --- |
-| LLM central (orquestrador) | Os alvos do pedido. A área de cada robô, quem confirma cada objeto, quem volta e quando, e as respostas ao operador. Recebe a sugestão do otimizador (distâncias reais no mapa) como ferramenta | O prazo final e a validade das ações: o código recusa ações impossíveis e chama de volta quem encostar no prazo |
-| Coordenador | Valida e executa as ações da LLM, mantém a memória da missão, aplica a regra de reserva se a LLM não decidir em 20 s, e mantém a fila de docas e o prazo. Cumpre na hora as ordens diretas do operador (doca, parar, ir a um lugar) e responde perguntas de estado; a LLM é avisada e não pode desfazê-las (`missao/ordem.py`) | Planejamento de trajetória e desvio de obstáculos, que ficam com o Nav2 |
+| LLM central (orquestrador) | Os alvos do pedido. A área de cada robô, quem confirma cada objeto, quem volta e quando, e as respostas ao operador. Recebe a sugestão do otimizador (distâncias reais no mapa) como ferramenta | O prazo final e a validade das ações: o código recusa ações impossíveis. Desde 02/12 a volta à doca é só por ordem do operador ou com tudo concluído |
+| Coordenador | Valida e executa as ações da LLM, mantém a memória da missão, aplica a regra de reserva se a LLM não decidir em 20 s, e mantém a fila de docas e o tempo restante no registro. Cumpre na hora as ordens diretas do operador (doca, parar, ir a um lugar) e responde perguntas de estado; a LLM é avisada e não pode desfazê-las (`missao/ordem.py`) | Planejamento de trajetória e desvio de obstáculos, que ficam com o Nav2 |
 | Agente por robô (no coordenador) | Executa a rota decidida: escolhe o próximo ponto da área, confirma, volta e acopla, com ações próprias (`Undock`, `NavigateToPose`, `Dock`). Relata eventos ao orquestrador. Hoje é uma parte do processo do coordenador (`ciclo.py`), não um processo separado | Qual área buscar |
 | Vigia por robô (processo próprio) | Só em falha: se `/missao/estado` calar por 15 s ou o prazo encostar, leva o seu robô à doca, respeitando a fila de docas coladas (`missao/vigia.py`). No laboratório, roda no próprio robô | Nada enquanto o coordenador responde |
 | Percepção | Publica o que cada robô vê, com posição no mapa | Estado dos objetos |
@@ -42,12 +42,12 @@ O diagrama mostra **quem existe**; esta seção diz **o que cada caixa faz de fa
 | **Coordenador (5 Hz)** | Um nó ROS 2 com um laço que decide a cada 0,2 s. É onde ficam a memória, a validação e o registro | `coordenador.py` |
 | **Ordens diretas** | Comandos sem ambiguidade ("mande o robô 2 para a doca", "parem todos", "onde está o robô 1?") são entendidos e cumpridos **pelo código**, sem esperar a LLM; a LLM é só avisada e não pode desfazê-los | `ordem.py`, `ciclo._ordem_doca` |
 | **Memória da missão** | Um objeto `Missao` na RAM: pontos visitados e reservados, estado de cada objeto, fase de cada robô, relatos. É a única fonte de verdade; só o registro `.jsonl` sobrevive à rodada | `logica.py` |
-| **Validador e regras fixas** | Quatro coisas distintas: (1) o **esquema restrito** corta ações impossíveis antes de a LLM responder; (2) `validar` recusa o que sobrou (robô ou área inexistente, não cabe no prazo); (3) a **confirmação por outro robô** é regra do código; (4) a **regra de reserva** (20 s sem decisão) e o **prazo de retorno** valem sempre | `orquestrador.esquema/validar`, `logica.cabe/precisa_voltar`, `ciclo._reserva` |
+| **Validador e regras fixas** | Quatro coisas distintas: (1) o **esquema restrito** corta ações impossíveis antes de a LLM responder; (2) `validar` recusa o que sobrou (robô ou área inexistente, não cabe no prazo); (3) a **confirmação por outro robô** é regra do código; (4) a **regra de reserva** (20 s sem decisão) vale sempre. Desde 02/12 não há volta por prazo (`logica.cabe` sempre aceita) | `orquestrador.esquema/validar`, `ciclo._reserva` |
 | **Agentes por robô** | Para cada robô, uma máquina de fases (`saindo → livre → buscando → confirmando → retornando → acoplando → acoplado`) que escolhe o próximo ponto da área da rota, confirma, volta e acopla **sem esperar a LLM** | `ciclo.py`, `logica.proxima_na_area` |
 | **Filas de saída e de acoplamento** | Docas a ~0,5 m: os robôs desacoplam e acoplam um de cada vez, para não se tocarem | `ciclo._desacoplar_em_fila/_acoplar_em_fila` |
 | **Supervisão** | `/missao/marcadores` desenha o RViz; `/missao/estado` é o resumo e o pulso; o `.jsonl` é o registro | `coordenador.Ros.publicar`, [registro e supervisão](registro-e-supervisao.md) |
 | **LLM orquestradora** | Um `llama-server` local. Cada consulta leva o prompt fixo (`SISTEMA`), o bloco `MISSAO` e o bloco `ESTADO`, e devolve JSON com ações. A saída é presa por um esquema JSON gerado do estado atual | `llm.py`, `orquestrador.py`, `scripts/llm.sh` |
-| **As ações** | `seguir_plano` aprova o plano do planejador; `planejar` dá uma rota de áreas a um robô (com `foco`); `buscar` manda a uma área; `confirmar` designa o verificador; `voltar` e `parar` só entram no esquema se houver comando do operador, objetos concluídos ou prazo apertado | `orquestrador.py` |
+| **As ações** | `seguir_plano` aprova o plano do planejador; `planejar` dá uma rota de áreas a um robô (com `foco`); `buscar` manda a uma área; `confirmar` designa o verificador; `voltar` e `parar` só entram no esquema se houver comando do operador ou todos os objetos concluídos | `orquestrador.py` |
 | **Planejador conjunto (ferramenta)** | Para cada combinação de áreas por robô: ordena as áreas pelo vizinho mais próximo, estima o tempo (ida + `por_ponto` × pontos + volta + acoplamento) e descarta o que passa do prazo. Escolhe a que **cobre mais pontos** e, empatando, a que termina antes. Roda **antes** da LLM; o resultado vai no `ESTADO` como `plano_sugerido` | `orquestrador.planejar_rotas` |
 | **Percepção (um nó para os 3)** | Para cada quadro de cada robô: detector → caixa → profundidade → ponto no frame da câmera → TF → ponto no `map` → `/missao/observacao`. Descarta o que está além do alcance ou abaixo da confiança | `percepcao_camera.py`, `detectores.py` |
 | **Alcance de 2 m (força o deslocamento)** | A percepção ignora detecções a mais de 2 m. Sem isso, um robô num ponto central "veria" a sala inteira e a busca distribuída perderia o sentido; com 2 m, é preciso passar perto. É o mesmo valor no planejador e na percepção simulada | `config/*.yaml` (`percepcao.alcance`) |
@@ -59,7 +59,7 @@ O diagrama mostra **quem existe**; esta seção diz **o que cada caixa faz de fa
 
 Duas leituras que o diagrama sugere e que **não** valem:
 - As setas "ações" do coordenador aos robôs são **ações do ROS 2** (`undock`, `navigate_to_pose`, `dock`), não mensagens a processos de agente. O agente por robô vive dentro do coordenador.
-- "LLM central" não significa que a LLM controla os robôs. Ela escolhe áreas, designa verificadores e responde ao operador; trajetória, desvio e prazo ficam com o Nav2 e o código.
+- "LLM central" não significa que a LLM controla os robôs. Ela escolhe áreas, designa verificadores e responde ao operador; trajetória e desvio ficam com o Nav2, e as regras fixas com o código.
 
 ## Revisão de 02/12/2026
 
@@ -81,7 +81,7 @@ Serve de comparação, não de regra.
 | Validator ("regra fixa se falhar") | Esquema restrito pelo estado, `validar`, regra de reserva após 20 s, prazo pelo código | Alinhado e mais forte: a regra fixa vale também quando a LLM responde errado |
 | Traffic scheduler (reserva de zonas) | Áreas como **preferência** (exclusivas pioraram: 2,60 contra 3,87 objetos), fila de acoplamento e de saída das docas | **Falta a reserva de passagens estreitas.** No `maze` os corredores são largos; no laboratório, a **porta do canto** é o gargalo para três robôs. O ensaio do dia 4 (`sim/coordenar.py`) tinha reserva de passagem, mas ela não foi levada à missão. Fazer quando o mapa existir: passagens no YAML, um robô por vez |
 | Logger + dashboard | `logs/missao-*.jsonl` e RViz (mapa, pontos, objetos, fases, placar e, desde 02/12, a última decisão da LLM) | Alinhado |
-| Agente por robô (estado local, deadline) | Agentes lógicos dentro do coordenador (`ciclo.py`): seguem a rota sozinhos, sem esperar a LLM | Diferença: não são processos separados. Se a **LLM** cair, os agentes seguem e voltam no prazo (visto em 01/12, com 5 consultas sem resposta). Se o **processo do coordenador** cair, ninguém manda os robôs voltarem |
+| Agente por robô (estado local, deadline) | Agentes lógicos dentro do coordenador (`ciclo.py`): seguem a rota sozinhos, sem esperar a LLM | Diferença: não são processos separados. Se a **LLM** cair, os agentes seguem a rota (visto em 01/12, com 5 consultas sem resposta). Se o **processo do coordenador** cair, ninguém manda os robôs voltarem |
 | "Se o central cair, o agente segue a zona e volta no deadline" | Para a LLM: os agentes seguem a rota. Para o coordenador: **vigia por robô** (`missao/vigia.py`, 02/12), um processo próprio que leva o robô à doca se o pulso `/missao/estado` calar | A busca não continua sem o coordenador, só a volta. Garante a validade da rodada, que é obrigatória. Continuar buscando sem o central é o passo seguinte, se o trio quiser descentralizar mais |
 | Nav2 · dock · câmera por robô | Ações oficiais `/robotN/undock`, `navigate_to_pose` e `dock`, `amcl_pose`, câmera OAK-D | Alinhado |
 | Detector: um serviço para os 3, no notebook ou no Pi | `percepcao_camera.py`: um nó no PC para os três robôs, com detector plugável | Alinhado. No Pi, não: o Raspberry Pi 4 do TurtleBot não aguenta um detector de vocabulário aberto |
@@ -99,7 +99,7 @@ A estrutura está boa para o tamanho do projeto: o que é de cada robô fica no 
 
 ### A LLM coordena de fato?
 
-Sim, no nível de **rotas por área, confirmações e ordens**. Os pontos dentro da área, o prazo de retorno e o acoplamento ficam com o código.
+Sim, no nível de **rotas por área, confirmações e ordens**. Os pontos dentro da área e o acoplamento ficam com o código; a volta, desde 02/12, com o operador ou com todos os objetos concluídos.
 
 | Fonte | Decisões da LLM | O que ela pediu |
 | --- | --- | --- |

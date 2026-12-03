@@ -44,6 +44,18 @@ pedido em português ─► LLM (catálogo → alvos) ─┐
 
 Na raiz de Isac, um comando por etapa, no estilo dos scripts de Vidal. A simulação e a LLM ficam em segundo plano, numa rede Docker própria (`isac`), sem depender do Wi-Fi do notebook.
 
+**Antes da primeira rodada** (e sempre que `docker/Dockerfile` mudar, como em 02/12 com o YOLOE):
+
+```bash
+./scripts/build.sh          # reconstrói a imagem isac-tb4:humble (PyTorch CPU + YOLOE, alguns minutos)
+./scripts/check.sh          # confere a imagem
+./scripts/baixar_visao.sh   # uma vez: modelos do Gazebo Fuel e pesos do YOLOE, para .cache/
+```
+
+Para saber se a imagem está velha: `docker images isac-tb4:humble` mostra a data; compare com `git log -1 --format=%ad -- docker/Dockerfile`.
+
+**A cada rodada:**
+
 ```bash
 ./scripts/subir.sh --lidar-hz 10 --create3-hz 10      # LLM + Gazebo + 3 robôs prontos, ~1 min
 ./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
@@ -51,9 +63,11 @@ Na raiz de Isac, um comando por etapa, no estilo dos scripts de Vidal. A simula�
 ./scripts/descer.sh                                   # encerra a simulação (--tudo encerra também a LLM)
 ```
 
-O `subir.sh` sobe o servidor da LLM, se não estiver no ar, e abre o Gazebo e o RViz. Depois espera o AMCL e o controle de rodas dos três. Se um robô travar na subida com `Aborting bringup`, ele ativa os nós que faltaram e confere de novo. Na primeira vez, a LLM baixa o Qwen3.5-4B (cerca de 2,7 GB).
+O `subir.sh` sobe o servidor da LLM, se não estiver no ar (na GPU, quando houver uma; `ISAC_LLM_GPU=0` força a CPU), e abre o Gazebo e o RViz. As câmeras e o YOLOE vêm ligados por padrão; `--sem-visao` (no `subir.sh` e no `rodada.sh`) volta à percepção simulada. Depois espera o AMCL e o controle de rodas dos três. Se um robô travar na subida com `Aborting bringup`, ele ativa os nós que faltaram e confere de novo. Na primeira vez, a LLM baixa o Qwen3.5-4B (cerca de 2,7 GB).
 
 O `subir.sh` lê as docas de `missao/config/maze.yaml` (`robos:`) e cria os robôs nessas poses; para ensaiar outro arranjo, mude só o YAML.
+
+**Fim da rodada (decisão de 02/12):** sem volta automática por prazo, a rodada só termina quando os três acoplam. Com todos os objetos concluídos, eles voltam sozinhos. **Se faltar objeto, mande `./scripts/falar.sh 'voltem para as docas'` com folga antes dos 10 min** (a volta e o acoplamento em fila levam ~1,5–2 min). Senão os robôs ficam parados esperando, e a rodada não acaba nem é válida.
 
 ### Docas coladas no laboratório (0,5 m)
 

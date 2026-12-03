@@ -17,12 +17,18 @@ if [[ ${ISAC_LLM_VISAO:-0} == 1 ]]; then visao=(); fi
 # Na rede isac, a simulação chega ao servidor por http://isac-llm:8080.
 docker network inspect isac >/dev/null 2>&1 || docker network create isac >/dev/null
 modo=(); if [[ ${ISAC_DESTACADO:-0} == 1 ]]; then modo=(-d); fi
-# ISAC_LLM_GPU=1 usa a GPU pelo Vulkan (Radeon do notebook, Intel integrada ou outra placa com Vulkan).
+# ISAC_LLM_GPU=1 usa a GPU pelo Vulkan (Radeon do notebook, Intel integrada ou outra placa com Vulkan);
+# sem a variável, usa a GPU se houver uma.
 # Recomendado com a simulação aberta: na CPU, ler o prompt é o gargalo (~45 tokens/s com 4 threads;
 # ~15 s por decisão sem simulação, 40-60 s com ela e as câmeras). Na GPU do notebook, ~5 s.
 imagem=ghcr.io/ggml-org/llama.cpp@sha256:d69b6baeb6a14f7a40a87154ab98dd76bf043656321c533121d6bd6e9f515cf3
 gpu=()
-if [[ ${ISAC_LLM_GPU:-0} == 1 ]]; then
+# Padrão: GPU se houver uma (/dev/dri/renderD*). Em 02/12 o subir.sh subia a LLM na CPU e as decisões
+# levaram 33-47 s (mediana) com a simulação aberta; na GPU do notebook, ~13 s. ISAC_LLM_GPU=0 força a CPU.
+if [[ -z ${ISAC_LLM_GPU:-} ]]; then
+  ISAC_LLM_GPU=0; for no in /dev/dri/renderD*; do [[ -c $no ]] && ISAC_LLM_GPU=1; done
+fi
+if [[ $ISAC_LLM_GPU == 1 ]]; then
   imagem=ghcr.io/ggml-org/llama.cpp@sha256:d95adef96c407f05bb20532dc88ee1f8398c885aad396743d0cf1e612ed1edd8
   gpu=(--device /dev/dri)
   for no in /dev/dri/card* /dev/dri/renderD*; do
