@@ -72,4 +72,4 @@ if ((llm)); then
   for _ in $(seq 120); do curl -fsS -m 2 http://127.0.0.1:8080/health >/dev/null 2>&1 && break; sleep 2; done
   curl -fsS -m 2 http://127.0.0.1:8080/health >/dev/null 2>&1 && echo 'LLM no ar.' || echo 'LLM ainda carregando; ./scripts/estado.sh mostra quando ficar pronta.'
 fi
-echo "PRONTO. Próximo passo: ./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'"
+echo "PRONTO. Próximo passo: ./scripts/rodada.sh 'Encontre o hidrante vermelho, a caixa de papelão marrom, o extintor vermelho e o cone de sinalização'"

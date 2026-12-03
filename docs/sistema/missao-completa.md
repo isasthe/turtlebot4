@@ -58,7 +58,7 @@ Para saber se a imagem está velha: `docker images isac-tb4:humble` mostra a dat
 
 ```bash
 ./scripts/subir.sh --lidar-hz 10 --create3-hz 10      # LLM + Gazebo + 3 robôs prontos, ~1 min
-./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
+./scripts/rodada.sh 'Encontre o hidrante vermelho, a caixa de papelão marrom, o extintor vermelho e o cone de sinalização'
 ./scripts/estado.sh                                   # o que está no ar, velocidade da simulação, missão
 ./scripts/descer.sh                                   # encerra a simulação (--tudo encerra também a LLM)
 ```
@@ -66,6 +66,8 @@ Para saber se a imagem está velha: `docker images isac-tb4:humble` mostra a dat
 O `subir.sh` sobe o servidor da LLM, se não estiver no ar (na GPU, quando houver uma; `ISAC_LLM_GPU=0` força a CPU), e abre o Gazebo e o RViz. As câmeras e o YOLOE vêm ligados por padrão; `--sem-visao` (no `subir.sh` e no `rodada.sh`) volta à percepção simulada. Depois espera o AMCL e o controle de rodas dos três. Se um robô travar na subida com `Aborting bringup`, ele ativa os nós que faltaram e confere de novo. Na primeira vez, a LLM baixa o Qwen3.5-4B (cerca de 2,7 GB).
 
 O `subir.sh` lê as docas de `missao/config/maze.yaml` (`robos:`) e cria os robôs nessas poses; para ensaiar outro arranjo, mude só o YAML.
+
+**Pedido e catálogo:** o pedido precisa citar objetos do `catalogo` do YAML. No `maze.yaml` (padrão, YOLOE sobre os objetos do Gazebo Fuel) são **hidrante, caixa de papelão, extintor e cone**. O pedido antigo (garrafa, caixa vermelha, mochila, cone) vale só com `--detector hsv`, que usa as primitivas de `maze-primitivas.yaml`. Com o catálogo errado, a missão sai com menos objetos: o pedido antigo no modo padrão vira só caixa e cone.
 
 **Fim da rodada (decisão de 02/12):** sem volta automática por prazo, a rodada só termina quando os três acoplam. Com todos os objetos concluídos, eles voltam sozinhos. **Se faltar objeto, mande `./scripts/falar.sh 'voltem para as docas'` com folga antes dos 10 min** (a volta e o acoplamento em fila levam ~1,5–2 min). Senão os robôs ficam parados esperando, e a rodada não acaba nem é válida.
 

@@ -2,7 +2,7 @@
 
 Uso, no container (simulação):
     python3 missao/coordenador.py missao/config/maze.yaml \
-        --pedido 'Encontre a garrafa amarela, a caixa vermelha, a mochila e o cone' \
+        --pedido 'Encontre o hidrante vermelho, a caixa de papelão marrom, o extintor vermelho e o cone de sinalização' \
         --ros-args -p use_sim_time:=true
 
 Um cliente de ação por robô (Undock, NavigateToPose, Dock). O relógio é o do

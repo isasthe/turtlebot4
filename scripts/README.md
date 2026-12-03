@@ -6,7 +6,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 
 ```bash
 ./scripts/subir.sh --lidar-hz 10 --create3-hz 10   # 1. sobe Gazebo, 3 robôs, RViz e a LLM
-./scripts/rodada.sh 'Encontre a garrafa amarela…'  # 2. roda uma missão
+./scripts/rodada.sh 'Encontre o hidrante vermelho…' # 2. roda uma missão (objetos do catálogo do maze.yaml)
 ./scripts/falar.sh 'robot2, onde você está?'       #    fala com o orquestrador durante a missão
 ./scripts/descer.sh --tudo                         # 3. encerra tudo
 ```

@@ -24,7 +24,7 @@ O enunciado ([`contexto/enunciado-desafio.png`](../../contexto/enunciado-desafio
 ./scripts/baixar_visao.sh                            # uma vez: modelos do Fuel e pesos do YOLOE
 ./scripts/subir.sh --lidar-hz 10 --create3-hz 10     # LLM (na GPU, se houver) + Gazebo + 3 robôs + RViz
 # Comece a gravação de tela (Print Screen no Ubuntu) com o Gazebo e o RViz visíveis.
-./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
+./scripts/rodada.sh 'Encontre o hidrante vermelho, a caixa de papelão marrom, o extintor vermelho e o cone de sinalização'
 # No meio, noutro terminal:
 ./scripts/falar.sh 'robot2, onde você está?'
 ./scripts/falar.sh 'quanto tempo falta?'
