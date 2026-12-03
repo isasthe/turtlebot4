@@ -54,6 +54,8 @@ Na raiz de Isac, um comando por etapa, no estilo dos scripts de Vidal. A simula�
 
 Para saber se a imagem está velha: `docker images isac-tb4:humble` mostra a data; compare com `git log -1 --format=%ad -- docker/Dockerfile`.
 
+**Desempenho:** rode **na tomada**, com o perfil de energia em desempenho (`powerprofilesctl set performance`), e feche o que não precisa (VS Code, navegador). Na bateria, em 03/12, a CPU ficou a ~1,6 GHz de 4,8 GHz e a memória (12 GB) começou a usar swap, e a simulação ficou muito lenta. Sem tomada, use `--sem-janela` (Gazebo sem janela; o RViz continua) ou `--sem-visao` (sem câmeras nem YOLOE). `./scripts/estado.sh` mostra a velocidade em relação ao tempo real: na tomada, ficava entre 75% e 96%.
+
 **A cada rodada:**
 
 ```bash
