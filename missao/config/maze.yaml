@@ -59,7 +59,7 @@ percepcao:
     imgsz: 640
     conf_classe: 0.25           # confiança mínima do YOLOE para a classe
     # Threads do PyTorch. O padrão (16) ocupa ~14 núcleos por quadro e dobrou o tempo da LLM na rodada de 02/12.
-    threads: 4
+    threads: 2           # 03/12: com 1 q/s por robô, 2 threads (~280 ms/quadro, medido em 02/12) cabem e poupam ~0,8 núcleo
     fracao_cor_minima: 0.3      # yoloe_hsv: fração mínima da máscara na cor do catálogo
     fracao_cor_cheia: 0.6       # fração que dá o fator de cor máximo na confiança
     # id do catálogo → frase em inglês dada ao YOLOE. Com cor e descrição: na fase 0 (02/12), só assim a
