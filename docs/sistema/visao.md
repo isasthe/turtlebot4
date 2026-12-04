@@ -80,7 +80,7 @@ A configuração usa herança: `maze-primitivas.yaml` tem `base: maze.yaml` e tr
 **Calibrado na fase 0 (02/12):**
 - o vermelho a partir de V 25, porque os modelos do Fuel renderizam escuros;
 - o marrom, com fração 0,95 na caixa;
-- 640 px e 2 quadros/s por robô: ~150 ms por quadro na bancada, 194–260 ms na missão com a CPU dividida.
+- 640 px e 2 quadros/s por robô: ~150 ms por quadro na bancada, 194–260 ms na missão com a CPU dividida. **Desde 03/12, 1 quadro/s** (`percepcao.taxa_hz`): a 2 q/s a percepção ocupava ~3,7 núcleos e a simulação caía a 43% do tempo real neste notebook.
 
 **Ainda em aberto:**
 - `confianca_minima` (0,35);

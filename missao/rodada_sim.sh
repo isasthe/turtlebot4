@@ -64,7 +64,8 @@ percepcao=$!
 # Um vigia por robô: se o coordenador cair, cada um traz o seu robô à doca (missao/vigia.py).
 vigias=()
 for robo in $(python3 -c "import sys; sys.path.insert(0, '.'); from missao.config import carregar_config; print(' '.join(r.nome for r in carregar_config('$config', aceitar_provisorio=True).robos))"); do
-  python3 missao/vigia.py "$config" "$robo" --ros-args -p use_sim_time:=true > "logs/vigia-$robo-$marca.log" 2>&1 &
+  # Relógio comum, não o simulado: o vigia só mede silêncio, e assinar o /clock custava ~0,2 núcleo cada.
+  python3 missao/vigia.py "$config" "$robo" > "logs/vigia-$robo-$marca.log" 2>&1 &
   vigias+=($!)
 done
 trap 'kill "$percepcao" "${vigias[@]}" 2>/dev/null || true' EXIT

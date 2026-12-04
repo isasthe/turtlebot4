@@ -50,7 +50,9 @@ percepcao:
   # (a confiança dele em renderização do Gazebo é mais baixa): calibrar nos quadros do Fuel.
   confianca_minima: 0.35
   # 2: o YOLOE a 640 px leva ~150 ms por quadro na CPU; 3 robôs a 2 quadros/s dão ~0,9 s de CPU por segundo.
-  taxa_hz: 2             # quadros por segundo processados por robô
+  # Quadros por segundo processados por robô. 1 desde 03/12: o YOLOE ocupava ~3,7 núcleos a 2 q/s e a
+  # simulação caía a 43% do tempo real. A 2 m de alcance e 0,22 m/s, o objeto fica vários s à vista.
+  taxa_hz: 1
   yoloe:                 # detectores yoloe e yoloe_hsv (missao/detectores.py)
     pesos: yoloe-11s-seg.pt     # baixado em .cache/visao/pesos (scripts/baixar_visao.sh)
     # 640: a 320 px (o tamanho da câmera) a caixa, o cone e o extintor não passam de 0,25 (fase 0, 02/12).

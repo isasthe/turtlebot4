@@ -56,6 +56,8 @@ Para saber se a imagem está velha: `docker images isac-tb4:humble` mostra a dat
 
 **Desempenho:** rode **na tomada**, com o perfil de energia em desempenho (`powerprofilesctl set performance`; confira com `powerprofilesctl get`, porque o modo de economia, `power-saver`, às vezes fica ligado mesmo na tomada), e feche o que não precisa (VS Code, navegador). Em 03/12, à noite, em `power-saver` e com a memória cheia (11 de 12 GB, 1,5 GB em swap), a simulação rodou a 33% do tempo real, e o YOLOE levou ~515 ms por imagem (contra ~150 ms medidos antes). Na bateria, em 03/12, a CPU ficou a ~1,6 GHz de 4,8 GHz e a memória (12 GB) começou a usar swap, e a simulação ficou muito lenta. Sem tomada, use `--sem-janela` (Gazebo sem janela; o RViz continua) ou `--sem-visao` (sem câmeras nem YOLOE). `./scripts/estado.sh` mostra a velocidade em relação ao tempo real: na tomada, ficava entre 75% e 96%.
 
+Medido em 03/12, na tomada e em desempenho, com a simulação a 43% do tempo real: a percepção (YOLOE) ocupava ~3,7 núcleos, o Gazebo ~1,35, cada vigia ~0,2 (assinando o `/clock` à toa) e a memória ficou com ~0,6 GB livres. Daí o YOLOE a 1 quadro/s por robô e os vigias no relógio comum. Se ainda ficar abaixo de ~60%, as próximas alavancas são as threads do YOLOE (`percepcao.yoloe.threads`, hoje 4) e o tamanho da imagem (`imgsz`, hoje 640), sabendo que imagens menores reconheceram pior os objetos do Fuel.
+
 **A cada rodada:**
 
 ```bash
