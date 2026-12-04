@@ -122,6 +122,7 @@ Lista única, atualizada em 02/12/2026. Os detalhes estão nos links.
 - **Relato alternativo** ([visão com objetos, rodada 2](../registros/2026-12-02-visao-objetos-testes/RELATORIO.md)): com um objeto já `localizado`, uma observação nova longe do relato pendente é descartada. Custou a garrafa numa rodada; deveria virar um relato alternativo.
 - **LLM com a simulação carregada:** com o YOLOE e as câmeras, as decisões levaram 33–47 s (mediana), com até 9 consultas sem resposta, mas a LLM tinha subido na CPU. Repetir com a LLM na GPU, o padrão desde 03/12.
 - **Rodada com a correção do TF** ([visão](../sistema/visao.md#detecções-perdidas-por-tf-atrasado-0312)): repetir na tomada, em perfil de desempenho, e conferir no `logs/percepcao-*.jsonl` que não sobram descartes por `TF`.
+- **LLM tirando confirmação de quem já confirma** (corrigido em 03/12): a LLM passou a confirmação do hidrante de um robô a 1,5 m do ponto para outro a 15 m, e chegou a mandar dois robôs confirmarem o mesmo objeto na mesma decisão. Agora só objeto sem confirmador pode ser designado, e a validação recusa o resto.
 - **Robô batendo no cone:** na rodada lenta de 03/12, o robot1 encostou no cone. Ver se repete com a simulação perto do tempo real; se repetir, conferir se o lidar e o costmap enxergam o cone.
 - **Melhorias pequenas:**
   - instante da imagem em `/missao/observacao`;

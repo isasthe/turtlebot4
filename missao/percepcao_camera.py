@@ -68,17 +68,18 @@ def topicos_tf(robo):
     return f'/{robo}/tf', f'/{robo}/tf_static'
 
 
-def ligar_tf(node, buffer, robo):
-    """Alimenta o `buffer` com o TF do próprio robô (o TransformListener padrão assina /tf)."""
+def ligar_tf(node, buffer, robo, grupo=None):
+    """Alimenta o `buffer` com o TF do próprio robô (o TransformListener padrão assina /tf).
+    `grupo`: grupo de callbacks próprio, para o TF chegar enquanto o detector trabalha."""
     from rclpy.qos import DurabilityPolicy, QoSProfile
     from tf2_msgs.msg import TFMessage
     tf, estatico = topicos_tf(robo)
     node.create_subscription(
         TFMessage, tf, lambda m: [buffer.set_transform(x, 'percepcao') for x in m.transforms],
-        QoSProfile(depth=100))
+        QoSProfile(depth=100), callback_group=grupo)
     node.create_subscription(
         TFMessage, estatico, lambda m: [buffer.set_transform_static(x, 'percepcao') for x in m.transforms],
-        QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL), callback_group=grupo)
 
 
 def profundidade_da_caixa(profundidade, caixa, escala=0.001):
@@ -129,6 +130,7 @@ def transformar(ponto, translacao, quaternio):
 
 
 ESPERA_TF = 3.0   # s (relógio de parede) tentando de novo uma detecção cujo TF ainda não chegou
+IDADE_MAXIMA = 1.5  # s simulados: imagem mais velha que isso na fila é pulada (o robô já passou)
 
 
 def transformacao_no_mapa(buffer, quadro, instante):
@@ -220,6 +222,11 @@ def main():
     intrinsecas, ultimo = {}, {}
 
     pendentes = []   # (prazo, contexto) de detecções esperando o TF
+    # O TF e o camera_info chegam num grupo próprio, numa segunda thread: com o detector levando
+    # segundos por imagem (03/12), o TF ficava parado na fila e as detecções caíam por TF atrasado.
+    from rclpy.callback_groups import ReentrantCallbackGroup
+    grupo_tf = ReentrantCallbackGroup()
+    puladas = {'n': 0}
 
     def concluir(robo, d, linha, buffer, quadro, instante, mapa_prof, forma, K, ultima=False):
         """Converte a detecção para o mapa, publica e registra. False = TF ainda não chegou
@@ -268,17 +275,22 @@ def main():
     for robo in (r.nome for r in cfg.robos):
         # TF de cada robô fica no próprio namespace (/robotN/tf), como no TurtleBot 4.
         buffer = Buffer()
-        ligar_tf(node, buffer, robo)
+        ligar_tf(node, buffer, robo, grupo_tf)
         pub_img = node.create_publisher(Image, f'/missao/{robo}/deteccoes_imagem',
                                         QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT))
         node.create_subscription(CameraInfo, f'/{robo}/{topicos["camera_info"]}',
                                  lambda msg, r=robo: intrinsecas.__setitem__(r, np.array(msg.k).reshape(3, 3)),
-                                 10)
+                                 10, callback_group=grupo_tf)
 
         def processar(rgb, prof, robo=robo, buffer=buffer, pub_img=pub_img):
             K = intrinsecas.get(robo)
             t_sim = rgb.header.stamp.sec + rgb.header.stamp.nanosec * 1e-9
             if K is None or t_sim - ultimo.get(robo, -1e9) < intervalo:
+                return
+            if node.get_clock().now().nanoseconds * 1e-9 - t_sim > IDADE_MAXIMA:
+                puladas['n'] += 1               # ficou velha na fila enquanto o detector trabalhava
+                if puladas['n'] % 50 == 1:
+                    print(f'{puladas["n"]} imagens puladas por atraso (detector mais lento que a câmera)', flush=True)
                 return
             ultimo[robo] = t_sim
             imagem = ponte.imgmsg_to_cv2(rgb, 'rgb8')
@@ -319,7 +331,10 @@ def main():
         print(f'{robo}: /{robo}/{topicos["rgb"]} + /{robo}/{topicos["profundidade"]}', flush=True)
 
     try:
-        rclpy.spin(node)
+        from rclpy.executors import MultiThreadedExecutor
+        executor = MultiThreadedExecutor(num_threads=2)   # uma para o detector, outra para o TF
+        executor.add_node(node)
+        executor.spin()
     except KeyboardInterrupt:
         pass
     finally:

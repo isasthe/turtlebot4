@@ -235,3 +235,18 @@ def test_seguir_plano_aplica_o_planejador_com_ajustes():
     c.passo()
     assert all(r.area for r in m.robos.values())             # todos receberam rota
     assert m.robos['robot3'].area == 'leste' and m.robos['robot3'].foco == 'forte'
+
+
+def test_llm_nao_tira_confirmacao_de_quem_ja_confirma():
+    """03/12: a LLM passou o hidrante de um robô a 1,5 m do ponto para outro a 15 m."""
+    m, c, ex, relogio, _ = montar(None)
+    m.inicio = 0.0
+    g = m.objetos['garrafa']
+    g.estado, g.relato = L.LOCALIZADO, {'robo': 'robot3', 'x': -4.0, 'y': 0.0, 't': 0.0}
+    for r in m.robos.values():
+        r.fase = L.LIVRE
+    assert O.validar(m, O.Acao('confirmar', 'robot1', objeto='garrafa'), 0.0) is None
+    c._executar(O.Acao('confirmar', 'robot1', objeto='garrafa'), 0.0)
+    assert g.verificador == 'robot1'
+    assert O.validar(m, O.Acao('confirmar', 'robot2', objeto='garrafa'), 0.0) == 'garrafa já está sendo confirmado por robot1'
+    assert 'garrafa' not in str(O.esquema(m, list(AREAS), [], 0.0)['properties']['acoes']['items']['properties']['objeto']['enum'])
