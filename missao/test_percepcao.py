@@ -100,3 +100,18 @@ def test_com_mascara_a_posicao_vem_do_centroide_e_nao_do_centro_da_caixa():
     (_, y_masc, _), z = ponto_no_mapa((105, 100, 145, 149), prof, (250, 250), K, (1.0, 2.0, 0.3), q, mascara)
     assert z == pytest.approx(2.0)
     assert y_masc > y_caixa                                          # mais à esquerda da câmera = +y no mapa
+
+
+def test_tf_atrasado_ancora_no_odom():
+    """Com o map → odom atrasado (CPU cheia, 03/12), a busca exata falha e a ancorada no odom serve."""
+    from missao.percepcao_camera import transformacao_no_mapa
+
+    class Buffer:
+        def lookup_transform(self, alvo, quadro, instante):
+            raise RuntimeError('Lookup would require extrapolation into the future')
+
+        def lookup_transform_full(self, alvo, t_alvo, quadro, instante, fixo):
+            assert (alvo, quadro, fixo) == ('map', 'camera', 'odom')
+            return 'ancorada'
+
+    assert transformacao_no_mapa(Buffer(), 'camera', 0) == 'ancorada'

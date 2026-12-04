@@ -128,6 +128,24 @@ def transformar(ponto, translacao, quaternio):
     return tuple(R @ np.array(ponto, dtype=float) + np.array(translacao, dtype=float))
 
 
+ESPERA_TF = 3.0   # s (relógio de parede) tentando de novo uma detecção cujo TF ainda não chegou
+
+
+def transformacao_no_mapa(buffer, quadro, instante):
+    """Transformação quadro → map para uma imagem do instante `instante`.
+
+    Tenta primeiro tudo no instante da imagem. Se falhar, ancora no `odom`: odom → câmera no instante
+    da imagem (odometria, rápida e local) e map → odom o mais recente (correção do AMCL, que muda
+    devagar). Em 03/12, com a CPU sobrecarregada, o map → odom chegava 1–7 s atrasado e 15 de 36
+    detecções foram descartadas, entre elas o cone visto de frente pelo robot1.
+    """
+    from rclpy.time import Time
+    try:
+        return buffer.lookup_transform('map', quadro, instante)
+    except Exception:
+        return buffer.lookup_transform_full('map', Time(), quadro, instante, 'odom')
+
+
 def ponto_no_mapa(caixa, profundidade_m, forma_rgb, K, translacao, quaternio, mascara=None):
     """(x, y, z) no mapa do objeto, ou None sem profundidade válida.
 
@@ -201,6 +219,52 @@ def main():
     ponte = CvBridge()
     intrinsecas, ultimo = {}, {}
 
+    pendentes = []   # (prazo, contexto) de detecções esperando o TF
+
+    def concluir(robo, d, linha, buffer, quadro, instante, mapa_prof, forma, K, ultima=False):
+        """Converte a detecção para o mapa, publica e registra. False = TF ainda não chegou
+        (tentar de novo); na `ultima` tentativa registra a falha."""
+        try:
+            tf = transformacao_no_mapa(buffer, quadro, instante)
+        except Exception as erro:
+            if not ultima and 'future' in str(erro):
+                return False
+            linha['motivo'] = f'TF: {erro}'[:120]
+        else:
+            tr, q = tf.transform.translation, tf.transform.rotation
+            achado = ponto_no_mapa(d.caixa, mapa_prof, forma, K, (tr.x, tr.y, tr.z),
+                                   (q.x, q.y, q.z, q.w), d.mascara)
+            if achado is None:
+                linha['motivo'] = 'sem profundidade válida'
+            else:
+                (x, y, _), linha['profundidade_m'] = achado
+                linha['profundidade_m'] = round(linha['profundidade_m'], 3)
+                if isfinite(x) and isfinite(y):
+                    linha['x'], linha['y'] = round(x, 3), round(y, 3)
+                    if linha['profundidade_m'] > alcance:
+                        linha['motivo'] = f'além do alcance de {alcance:g} m'
+                    elif d.confianca < minima:
+                        linha['motivo'] = f'confiança abaixo de {minima}'
+                    else:
+                        linha['publicada'] = True
+        if linha['publicada']:
+            pub_obs.publish(String(data=json.dumps(
+                {'robo': robo, 'objeto': d.objeto, 'x': linha['x'], 'y': linha['y'],
+                 'confianca': linha['confianca']})))
+        registro.write(json.dumps(linha, ensure_ascii=False) + '\n')
+        registro.flush()
+        pub_det.publish(String(data=json.dumps(linha, ensure_ascii=False)))
+        return True
+
+    def tentar_pendentes():
+        agora = time.monotonic()
+        for item in list(pendentes):
+            prazo, contexto = item
+            if concluir(*contexto, ultima=agora > prazo):
+                pendentes.remove(item)
+
+    node.create_timer(0.25, tentar_pendentes)
+
     for robo in (r.nome for r in cfg.robos):
         # TF de cada robô fica no próprio namespace (/robotN/tf), como no TurtleBot 4.
         buffer = Buffer()
@@ -231,34 +295,10 @@ def main():
                 linha = {'robo': robo, 'objeto': d.objeto, 'caixa': list(d.caixa), 'confianca': d.confianca,
                          'fracao_cor': d.fracao_cor, 'profundidade_m': None, 'x': None, 'y': None,
                          't_sim': round(t_sim, 3), 'detector': args.detector, 'ms': ms, 'publicada': False}
-                try:
-                    tf = buffer.lookup_transform('map', rgb.header.frame_id, Time.from_msg(rgb.header.stamp))
-                except Exception as erro:  # TF ausente ou atrasado: registra e descarta
-                    linha['motivo'] = f'TF: {erro}'[:120]
-                else:
-                    tr, q = tf.transform.translation, tf.transform.rotation
-                    achado = ponto_no_mapa(d.caixa, mapa_prof, imagem.shape, K, (tr.x, tr.y, tr.z),
-                                           (q.x, q.y, q.z, q.w), d.mascara)
-                    if achado is None:
-                        linha['motivo'] = 'sem profundidade válida'
-                    else:
-                        (x, y, _), linha['profundidade_m'] = achado
-                        linha['profundidade_m'] = round(linha['profundidade_m'], 3)
-                        if isfinite(x) and isfinite(y):
-                            linha['x'], linha['y'] = round(x, 3), round(y, 3)
-                            if linha['profundidade_m'] > alcance:
-                                linha['motivo'] = f'além do alcance de {alcance:g} m'
-                            elif d.confianca < minima:
-                                linha['motivo'] = f'confiança abaixo de {minima}'
-                            else:
-                                linha['publicada'] = True
-                if linha['publicada']:
-                    pub_obs.publish(String(data=json.dumps(
-                        {'robo': robo, 'objeto': d.objeto, 'x': linha['x'], 'y': linha['y'],
-                         'confianca': linha['confianca']})))
-                registro.write(json.dumps(linha, ensure_ascii=False) + '\n')
-                registro.flush()
-                pub_det.publish(String(data=json.dumps(linha, ensure_ascii=False)))
+                contexto = (robo, d, linha, buffer, rgb.header.frame_id, Time.from_msg(rgb.header.stamp),
+                            mapa_prof, imagem.shape, K)
+                if not concluir(*contexto):
+                    pendentes.append((time.monotonic() + ESPERA_TF, contexto))   # TF do robô ainda não chegou
                 u0, v0, u1, v1 = d.caixa
                 cor = (0, 200, 0) if linha['publicada'] else (0, 165, 255)
                 cv2.rectangle(anotada, (u0, v0), (u1, v1), cor, 1)

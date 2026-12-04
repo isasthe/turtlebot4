@@ -121,3 +121,15 @@ Hoje o pedido é casado com um **catálogo fechado** (`catalogo` no YAML: id →
 
 **O que medir antes de escolher:** acerto e falsos positivos com objetos parecidos (mesma classe e outra cor), latência por quadro com três robôs, memória junto da LLM e alcance útil (acima). **Para amanhã não é necessário**; é o trabalho de visão da semana 2.
 
+## Detecções perdidas por TF atrasado (03/12)
+
+**Sintoma:** numa rodada com a CPU sobrecarregada (simulação a 33% do tempo real), o robot1 ficou de frente para o cone e "não o viu". O YOLOE **detectou** o cone (confiança 0,38–0,39, acima do mínimo de 0,35), mas a detecção foi descartada com `TF: Lookup would require extrapolation into the future`. Foram 15 de 36 detecções da rodada, entre cone, hidrante e extintor. Registro: `logs/percepcao-20261204-005932.jsonl`.
+
+**Causa:** o nó pedia a transformação câmera → `map` no instante exato da imagem. Com a máquina cheia, o `map → odom` do AMCL chegava 1–7 s atrasado. Nos robôs reais, com o TF pelo Wi-Fi, pode acontecer o mesmo.
+
+**Correção (`percepcao_camera.transformacao_no_mapa`):**
+- se a busca exata falha, ancora no `odom`: odom → câmera no instante da imagem e map → odom o mais recente, que muda devagar;
+- se nem assim o TF do robô chegou, a detecção fica pendente e é tentada de novo por até 3 s, em vez de descartada.
+
+**Medição ao vivo** (40 s, três câmeras, mesma simulação lenta): a busca antiga falhou em 34 de 446 imagens (7,6%); a ancorada, em 5 (~1%), fora as 3 do arranque. Teste: `test_percepcao.py::test_tf_atrasado_ancora_no_odom`. **Ainda falta uma rodada completa com a correção.**
+
