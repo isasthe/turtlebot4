@@ -50,7 +50,7 @@ Siga os guias na ordem; cada um termina com algo que você vê funcionando.
 | [2. Gazebo e vídeo](guias/2-gazebo-e-video.md) | A primeira janela do Gazebo |
 | [3. Navegação com um robô](guias/3-navegacao-um-robo.md) | Uma meta do Nav2 |
 | [5. Frota simulada](guias/5-frota-simulada.md) | Três robôs no mesmo mapa |
-| [Missão completa: rodar na simulação](sistema/missao-completa.md#rodar-na-simulação) | `subir.sh` → `rodada.sh` → `estado.sh` → `descer.sh` |
+| [Como rodar a missão completa](guias/como-rodar.md) | `subir.sh` → `rodada.sh` → `estado.sh` → `descer.sh` |
 
 Os guias 4 e 6 (patrulha e ensaio do dia 4) são história: a missão completa os substitui. Leia só se quiser ver como se chegou lá.
 

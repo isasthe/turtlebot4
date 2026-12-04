@@ -6,10 +6,10 @@ O enunciado ([`contexto/enunciado-desafio.png`](../../contexto/enunciado-desafio
 
 | # | Entrega | Situação | Onde |
 | --- | --- | --- | --- |
-| 1 | Código, configurações e instruções de execução | Pronto | [README](../../README.md), [missão completa](../sistema/missao-completa.md#rodar-na-simulação), `missao/config/maze.yaml` |
+| 1 | Código, configurações e instruções de execução | Pronto | [README](../../README.md), [como rodar](../guias/como-rodar.md), `missao/config/maze.yaml` |
 | 2 | Diagrama dos agentes, ferramentas e comunicação | Pronto (02/12) | [`arquitetura.png`](../sistema/arquitetura.png) (fonte [`arquitetura.svg`](../sistema/arquitetura.svg)), explicado em [arquitetura](../sistema/arquitetura.md) |
 | 3 | Demonstração completa: docas → busca → confirmação → docas | Rodadas válidas registradas; **falta gravar o vídeo** | [Como gravar](#como-gravar-a-demonstração) |
-| 4 | Registro de observações, decisões, objetos concluídos e tempos | Pronto: cada rodada gera `logs/missao-*.jsonl` e `logs/missao-rodada-*.log` | [Conferir o resultado](../sistema/missao-completa.md#conferir-o-resultado) |
+| 4 | Registro de observações, decisões, objetos concluídos e tempos | Pronto: cada rodada gera `logs/missao-*.jsonl` e `logs/missao-rodada-*.log` | [Conferir o resultado](../guias/como-rodar.md#7-conferir-o-resultado) |
 | 5 | Relatório: resultados, intervenções, falhas e limitações | Este documento | Abaixo |
 
 **O que falta, em ordem:**

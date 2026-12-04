@@ -22,7 +22,7 @@ Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Para estudar o
 
 | Documento | Conteúdo |
 | --- | --- |
-| [Missão completa](sistema/missao-completa.md) | Como rodar a missão na simulação, regras de decisão, comandos do operador, docas coladas, vigia, orquestração pela LLM e o registro de todas as rodadas |
+| [Missão completa](sistema/missao-completa.md) | Regras de decisão, comandos do operador, docas coladas, vigia, orquestração pela LLM e o registro de todas as rodadas |
 | [Arquitetura](sistema/arquitetura.md) | Diagrama ([PNG](sistema/arquitetura.png) · [SVG](sistema/arquitetura.svg)), papéis dos agentes, nós e tópicos, comparação com a arquitetura de referência, pontos fracos, tamanho do código e o caminho para o robô real |
 | [Visão](sistema/visao.md) | Câmeras na simulação, detector por cor, alcance de 2 m e o plano do pedido em linguagem natural até a detecção |
 | [Requisitos do enunciado](sistema/requisitos-do-enunciado.md) | Os 8 requisitos e as regras da rodada, cada um ligado ao doc, ao código e ao que falta |
@@ -42,6 +42,7 @@ Na ordem em que um colega novo deve seguir:
 | [4. Patrulha e LLM](guias/4-patrulha-e-llm.md) | Rota contínua e início por frase em português |
 | [5. Frota simulada](guias/5-frota-simulada.md) | Um, dois e três robôs no mesmo mapa e no mesmo RViz (dias 1 a 3) |
 | [6. Coordenação, ensaio do dia 4](guias/6-coordenacao-ensaio-dia-4.md) | Reserva de passagem e confirmação por outro robô, antes da missão completa |
+| [Como rodar a missão completa](guias/como-rodar.md) | Preparação, desempenho, `subir.sh` e `rodada.sh` com opções, pedido e catálogo, fim da rodada, conferência e problemas comuns |
 
 ## laboratorio
 

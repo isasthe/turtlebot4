@@ -65,4 +65,4 @@ grep -E '"evento": "(acao_recusada|llm_indisponivel)"' $LOG   # onde a LLM errou
 grep '"evento": "fase"' $LOG | grep -E 'retornando|acoplad' # a volta
 ```
 
-Mais sobre como comparar rodadas: [Missão completa: conferir o resultado](missao-completa.md#conferir-o-resultado).
+Mais sobre como comparar rodadas: [Como rodar: conferir o resultado](../guias/como-rodar.md#7-conferir-o-resultado).
