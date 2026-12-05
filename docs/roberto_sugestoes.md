@@ -119,15 +119,16 @@ Se o 2B passar, ele vira o padrão da simulação. Se falhar só na orquestraç�
 
 ### YOLOE e YOLO-World não servem na OAK-D-Pro
 
-A Luxonis só publica esses modelos de vocabulário aberto para a câmera mais nova (OAK 4, RVC4). Para o Myriad X (RVC2) não há relato de conversão bem-sucedida nem de falha. O processador só aceita os operadores oficiais, e a rede do YOLOE recebe embeddings de texto como segunda entrada. Com os quatro objetos definidos, um detector de **classes fixas** basta, e ele converte para RVC2 pelo caminho já documentado.
+A Luxonis só publica esses modelos de vocabulário aberto para a câmera mais nova (OAK 4, RVC4). Para o Myriad X (RVC2) não há relato de conversão bem-sucedida nem de falha. O processador só aceita os operadores oficiais, e a rede do YOLOE recebe embeddings de texto como segunda entrada. Na câmera fica um detector de **classes fixas** (COCO mais o cubo, seção 6), que converte para RVC2 pelo caminho já documentado. O YOLOE continua útil no PC, como reserva para objetos fora dessas classes.
 
 ### Arquitetura que isso desenha
 
 | Peça | Onde roda | O que faz |
 | --- | --- | --- |
-| YOLO nano com 4 classes + profundidade | OAK-D de cada robô | Caixa, classe, confiança e XYZ no frame da câmera |
+| YOLO nano com 81 classes (COCO + cubo) + profundidade | OAK-D de cada robô | Caixa, classe, confiança e XYZ no frame da câmera |
 | Nó pequeno de visão | Raspberry de cada robô | Junta a detecção com o horário da imagem; HSV no recorte (seção 5); publica classe, confiança, XYZ, fração de cor e assinatura de cor |
 | `percepcao_camera.py`, enxuto | PC | TF até o `map` (com a ancoragem no `odom` que já existe), filtro de tamanho mínimo, contrato `/missao/observacao` igual |
+| YOLOE (reserva) | PC | Só para objeto do pedido cuja classe não está no modelo da câmera, com quadros a baixa taxa enquanto ele estiver pendente (seção 6) |
 | Coordenador, Nav2, AMCL, LLM | PC | Sem mudança |
 
 O coordenador não muda, porque o contrato de `/missao/observacao` é o mesmo. O `yolo_ros` (mgonzs13) roda ONNX na CPU ou GPU de quem o executa, não no Myriad X; só faria sentido se a visão ficasse no PC.
@@ -148,47 +149,111 @@ A regra é **conferir a cor que o pedido disser, para qualquer classe**. Não é
 
 A Raspberry já recebe a imagem RGB da OAK-D. Converter um recorte pequeno para HSV e contar pixels custa da ordem de 1 ms; é estimativa, não medida, e precisa ser medida com um recorte real. Fazer no PC obrigaria a mandar imagem pelo Wi-Fi, que é o que se quer evitar.
 
-## 6. Fine-tuning do detector
+## 6. Detector: 81 classes na câmera e YOLOE como reserva
 
-### Por que é necessário
+### Por que não um detector só com os 4 objetos
 
-O `yolo11n.pt` pronto foi treinado no COCO. A última camada da rede tem exatamente 80 saídas, uma por classe do COCO, e o modelo só consegue responder com uma delas. Ele generaliza para **exemplares novos de classes que conhece** (uma garrafa que nunca viu), mas não para **classes novas**. "Cubo mágico" não está entre as 80, nem no LVIS (só "cube/square block"), nem no Open Images.
+Um modelo com só 4 classes resolve a prova combinada, mas o espaço de rótulos fica estreito demais para a tarefa. Num cenário realista, ou se o professor trocar um objeto por outro semelhante, ele falha:
 
-Fine-tuning é continuar o treino a partir desses pesos, com uma camada de saída nova para as nossas classes e imagens rotuladas delas. As camadas anteriores já sabem extrair bordas, texturas e formas, e são reaproveitadas. Por isso bastam centenas de imagens, e não as ~118 mil do COCO.
+| Situação na prova | Modelo de 4 classes | Modelo de 81 classes (COCO + cubo) | YOLOE (vocabulário aberto) |
+| --- | --- | --- | --- |
+| Os 4 objetos combinados | Detecta | Detecta | Detecta, mais lento e só no PC |
+| Troca por objeto do COCO (caneca, mouse, tesoura) | Não detecta | **Detecta** | Detecta |
+| Troca por objeto fora do COCO (estojo, grampeador) | Não detecta | Não detecta | **Detecta**, se o conceito existir no pré-treino |
+| Distrator no chão (mochila, cadeira) | Tende a virar uma das 4 classes | Fica com a própria classe | Depende do texto |
 
-### Para quais objetos
+A última linha é um ganho a mais das 81 classes. Num detector fechado, cada caixa tem que ganhar uma das classes da cabeça. Com 4 classes, uma mochila só tem 4 nomes possíveis, e o de maior valor pode passar do limiar. Com 81, ela tem a classe `backpack` para absorvê-la. **Mais classes significam menos falsos positivos nos alvos.**
+
+Para o Myriad X, a diferença entre 4 e 81 classes é desprezível: só a última convolução muda de número de canais de saída. O custo extra fica no treino (abaixo).
+
+### Arquitetura: escolher o detector pela classe do pedido
+
+Não há regra por objeto. A decisão sai do pedido:
+
+1. A LLM extrai do pedido, para cada objeto, a classe em inglês e as cores.
+2. Se a classe está entre as 81 do modelo da câmera, a OAK-D cuida dela (seção 4).
+3. Se não está, aquele objeto é procurado pelo **YOLOE no PC**, com quadros a baixa taxa enviados só enquanto ele estiver pendente.
+4. O HSV confere a cor pedida em qualquer caso (seção 5).
+
+Com os 4 objetos combinados, o caminho 3 nem é usado. Ele existe para a troca de objetos.
+
+### Por que o fine-tuning é necessário
+
+O YOLO11n é uma CNN: tem um bloco de atenção (C2PSA) no fim do backbone, mas o resto são convoluções. Ele tem duas partes:
+- **corpo da rede (backbone e neck):** transforma a imagem em mapas de características, como bordas, texturas, cantos e partes de formas. Isso é genérico;
+- **cabeça de detecção:** em cada posição da imagem, prevê a caixa e um vetor de 80 números, um por classe do COCO. A classe escolhida é a de maior valor.
+
+O número 80 é fixo na última camada. O `yolo11n.pt` pronto generaliza para **exemplares novos de classes que conhece** (uma garrafa de formato que nunca viu continua sendo `bottle`), mas não tem como responder uma **classe nova**. "Cubo mágico" não está no COCO, nem no LVIS (só "cube/square block"), nem no Open Images. Diante de um cubo, ou nenhuma das 80 saídas passa do limiar e ele o ignora, ou uma classe parecida passa e ele erra o nome.
 
 | Objeto | Classe COCO | Precisa de fine-tune? |
 | --- | --- | --- |
-| Cubo mágico | Nenhuma | **Sim.** Sem fine-tune, só com YOLOE no PC |
-| Bola de vôlei | `sports ball` (id 32), uma classe só para qualquer bola | Recomendado: com outras bolas como distrator, uma classe `volleyball` própria evita confusão |
-| Garrafinha | `bottle` (id 39) | Não, em princípio; entra no treino pelo motivo abaixo |
-| Urso de pelúcia | `teddy bear` (id 77) | Não, em princípio; entra no treino pelo motivo abaixo |
+| Cubo mágico | Nenhuma | **Sim**, ou YOLOE no PC |
+| Bola de vôlei | `sports ball` (id 32), uma classe para qualquer bola | Não, em princípio. Ver primeiro se `sports ball` com a cor do pedido no HSV basta; se não, `volleyball` vira a 82ª classe pelo mesmo processo |
+| Garrafinha | `bottle` (id 39) | Não; entra no treino para ajustar ao domínio real |
+| Urso de pelúcia | `teddy bear` (id 77) | Não; entra no treino para ajustar ao domínio real |
 
-As quatro classes são treinadas **juntas**. Treinar só com fotos do cubo faz o modelo esquecer as outras classes, o que se chama *esquecimento catastrófico*: os pesos se ajustam só aos exemplos novos. O treino também ajusta o modelo ao domínio real: imagens da OAK-D, luz do laboratório, objetos pequenos.
+Antes de treinar, vale medir o que o COCO puro já acerta com fotos reais da OAK-D. Se bola, garrafa e urso forem bem, o fine-tune existe só para acrescentar o cubo.
 
-Antes de treinar, vale medir o que o COCO puro já acerta com fotos reais da OAK-D. Se garrafa e urso forem bem, o fine-tune é obrigatório só por causa do cubo.
+### Como o YOLOE reconhece uma classe pelo texto
 
-### Como faríamos
+O YOLOE se apoia no **CLIP** (OpenAI, 2021); o MobileCLIP é uma versão menor da mesma ideia. Há duas redes:
+- um **codificador de imagem**, que transforma uma imagem num vetor de 512 números;
+- um **codificador de texto** (um transformer), que transforma uma frase num vetor do mesmo tamanho.
 
-1. **Dados:**
-   - cubo: datasets do Roboflow Universe (há de 300 a 700 imagens; conferir licença e qualidade dos rótulos);
-   - garrafa e urso: imagens dessas classes no COCO, com garrafas de várias cores e ursos de várias formas;
-   - bola de vôlei: a classe "Volleyball (Ball)" do Open Images, ou fotos próprias;
-   - fotos próprias com a OAK-D no laboratório, ~100–200 por objeto, de 0,5 a 2 m, em ângulos e iluminações variados, com oclusão parcial;
-   - imagens **sem alvo** e com distratores (mochila, outras bolas, caixas), para o modelo aprender a não responder.
-2. **Rótulos:** Roboflow, CVAT ou Label Studio. Uma primeira passada automática com YOLOE ("rubik's cube") ou com o modelo COCO, corrigida à mão.
-3. **Treino** numa GPU gratuita (Kaggle ou Colab; não temos NVIDIA local):
+As duas são treinadas **juntas** em centenas de milhões de pares imagem e legenda da web (400 milhões no CLIP original). A perda é contrastiva (InfoNCE):
+- num lote de N pares, calcula-se a similaridade de cosseno entre as N imagens e os N textos, uma matriz N×N;
+- a perda aumenta a similaridade de cada imagem com a sua legenda (a diagonal) e diminui as outras N² − N combinações.
+
+No fim, as duas redes mapeiam para o mesmo espaço. Fotos de cubos de Rubik ficam perto do vetor de "a rubik's cube", porque milhares de legendas com essas palavras vieram com fotos de cubos. Ninguém rotulou "cubo" como classe: a associação saiu da coocorrência.
+
+O YOLOE aprende a projetar as características de cada região da imagem para esse espaço e classifica pelo produto escalar com o vetor de cada texto. **Não é preciso passar descrição antes**, só o texto da classe na hora (`set_classes(["rubik's cube"])`): o conhecimento veio do pré-treino. Daí os dois limites:
+- **conceito raro na web:** o vetor de texto cai num lugar ruim, e nenhuma descrição corrige;
+- **atributo composto:** o CLIP trata a frase quase como um conjunto de palavras, sem estrutura. "Garrafa vermelha com tampa preta" e "garrafa preta com tampa vermelha" geram vetores muito próximos. É limitação conhecida (benchmark ARO, *Attribution, Relation and Order*), e é por isso que a cor fica com o HSV.
+
+Uma camada de classificação comum é uma matriz em que cada linha é o vetor de uma classe. No YOLO11n, essas linhas foram aprendidas no treino; no YOLOE, são calculadas pelo codificador de texto a partir das frases. Por isso `set_classes` seguido de `export` transforma o YOLOE num YOLO comum, com os vetores de texto gravados como pesos fixos da última camada.
+
+### Fine-tuning de CNNs: estratégias
+
+Numa CNN treinada, as primeiras camadas detectam padrões genéricos (bordas, gradientes de cor, texturas), as do meio os combinam em partes (cantos, padrões repetidos, superfícies curvas) e as últimas são específicas da tarefa. Treinar a partir dos pesos do COCO reaproveita as genéricas, e por isso bastam centenas a poucos milhares de imagens novas.
+
+| Estratégia | O que é | Quando usar |
+| --- | --- | --- |
+| Treinar só a cabeça | Congela todo o corpo e treina só a última parte | Poucos dados. Rápido e esquece pouco, mas tem teto de precisão mais baixo |
+| Congelar parte das camadas | Congela as primeiras k camadas. Na Ultralytics, `freeze=10` congela o backbone do YOLO11 | Centenas a milhares de imagens. O meio-termo mais usado |
+| Fine-tuning completo | Todas as camadas, com taxa de aprendizado baixa | Muitos dados, ou domínio muito diferente |
+| Em duas fases | Primeiro com o corpo congelado, depois tudo descongelado com taxa menor | Evita que os gradientes da cabeça nova, ainda aleatória, estraguem o corpo pré-treinado no começo |
+| Replay (ensaio) | Mistura imagens antigas (COCO) com as novas | Sempre que se quer manter as classes antigas: evita o **esquecimento catastrófico**, em que os pesos se ajustam só aos exemplos novos |
+| Destilação (*Learning without Forgetting*) | O modelo antigo gera saídas para as classes velhas nas imagens novas, e o novo é treinado a reproduzi-las | Quando não dá para usar os dados antigos. Não é nativo na Ultralytics |
+| Augmentação | Mosaico, escala, giro, variação de matiz e brilho, recorte e colagem | Sempre. Para objeto pequeno, escala e mosaico pesam mais |
+
+**Cuidado próprio de detecção: rótulos parciais.** Ao juntar o COCO com fotos nossas, uma foto do laboratório com o cubo e uma cadeira, rotulada só com o cubo, ensina que a cadeira é **fundo**, e isso piora a classe `chair`. Correção: passar primeiro o modelo COCO nas fotos novas (pseudo-rótulos das 80 classes), corrigir à mão e só então acrescentar as caixas do cubo.
+
+### Como faríamos (81 classes)
+
+1. **Pesos iniciais:** `yolo11n.pt` (COCO).
+2. **Cabeça:** a Ultralytics transfere os pesos de mesmo formato e reinicia a camada que mudou de tamanho, que é a de classificação (80 → 81). Opcional: um pequeno script copia as 80 linhas antigas para a camada nova e inicia só a 81ª, para as 80 classes já começarem certas e o treino ficar mais curto.
+3. **Dados:**
+   - **replay:** uma amostra do COCO, por exemplo 10–20 mil imagens, priorizando classes que podem aparecer como distratores (mochila, cadeira, caneca, bolas);
+   - **cubo:** datasets do Roboflow Universe (há de 300 a 700 imagens; conferir licença e qualidade dos rótulos);
+   - **laboratório:** fotos com a OAK-D dos 4 objetos e de distratores, ~100–200 por objeto, de 0,5 a 2 m, em ângulos e iluminações variados, com oclusão parcial, mais imagens sem nenhum alvo;
+   - **instâncias variadas:** garrafas de várias cores e ursos de várias formas (o COCO tem), para o modelo não decorar a unidade do laboratório.
+4. **Rótulos:** Roboflow, CVAT ou Label Studio. Pseudo-rótulos COCO em tudo o que é novo; as caixas do cubo com uma primeira passada do YOLOE ("rubik's cube"), corrigidas à mão.
+5. **Treino** numa GPU gratuita (Kaggle ou Colab; não temos NVIDIA local), em duas fases:
 
    ```bash
-   yolo train model=yolo11n.pt data=isac4.yaml imgsz=640 epochs=100 hsv_h=0.1
+   yolo train model=yolo11n.pt data=isac81.yaml imgsz=640 epochs=30 freeze=10 hsv_h=0.1
+   yolo train model=runs/detect/train/weights/best.pt data=isac81.yaml imgsz=640 epochs=70 lr0=0.001 hsv_h=0.1
    ```
 
-   O `hsv_h` alto varia o matiz das imagens no treino. A classe passa a não depender da cor, e isso é o que queremos, porque a cor é trabalho do HSV (seção 5). O tempo de treino de um nano com ~2 mil imagens é estimativa (minutos a poucas horas), não medido.
-4. **Validação** com fotos do laboratório que não entraram no treino (outro dia, outras posições): acerto por classe e por distância, e falsos positivos nos distratores.
-5. **Conversão para RVC2** (FP16) uma única vez. Entre rodadas muda só a cor esperada, que é parâmetro do HSV, não do modelo.
+   - O `hsv_h` alto varia o matiz no treino: a classe passa a não depender da cor, que é trabalho do HSV (seção 5).
+   - Escala e mosaico ficam ligados (padrão da Ultralytics), por causa do cubo pequeno.
+   - O tempo com ~20 mil imagens num nano é estimativa (algumas horas), não medido. Os números de épocas são ponto de partida.
+6. **Validação, em duas frentes:**
+   - mAP no COCO val, para medir quanto as 80 classes perderam (esquecimento);
+   - fotos do laboratório fora do treino (outro dia, outras posições): acerto por classe e por distância, e falsos positivos nos distratores.
+7. **Conversão para RVC2** (FP16) uma única vez. Entre rodadas muda só a cor esperada, que é parâmetro do HSV, não do modelo.
 
-**Alternativa sem fine-tune:** COCO puro na OAK-D para bola, garrafa e urso, e YOLOE no PC só para o cubo. Isso exige mandar recortes ou quadros para o PC.
+**Alternativa sem fine-tune:** o COCO puro (80 classes) na OAK-D e o cubo pelo YOLOE no PC, pelo mesmo caminho de reserva da arquitetura acima. Zero treino, ao custo de mandar quadros ao PC enquanto o cubo estiver pendente.
 
 ## 7. Evitar regra específica de uma classe
 
@@ -198,8 +263,8 @@ O sistema não deve ser desenhado em torno de um objeto conhecido. Onde isso apa
 | --- | --- | --- |
 | **Alcance de 2 m** | Calculado para um objeto de 30 cm, que ocupa ~69/d pixels de altura na imagem de preview 320×240 | Ver a tabela abaixo |
 | Interpretação do pedido | `interpretar_pedido` escolhe ids de um catálogo fechado | Extrair classe e cores de qualquer descrição; o catálogo só traduz a classe para o detector |
-| Detector de 4 classes | Um detector fechado força o que vê numa das 4 classes: uma mochila pode virar urso | Imagens sem alvo e distratores no treino; HSV e confirmação por outro robô como filtros |
-| Fine-tune | Treinar só com a garrafa e o urso do laboratório faz o modelo decorar aquela unidade | Instâncias variadas (seção 6) |
+| Detector só com os 4 objetos | Um detector fechado força o que vê numa das classes dele: com 4, uma mochila pode virar urso, e um objeto trocado pelo professor não é detectado | 81 classes (COCO + cubo) com YOLOE no PC como reserva, escolhidos pela classe do pedido (seção 6); imagens sem alvo e distratores no treino; HSV e confirmação por outro robô como filtros |
+| Fine-tune | Treinar só com a garrafa e o urso do laboratório faz o modelo decorar aquela unidade | Instâncias variadas e replay do COCO (seção 6) |
 | Limiares de cor | Calibrados no Gazebo (vermelho a partir de V 25, porque os modelos do Fuel renderizam escuros) | Recalibrar com quadros reais da OAK-D na luz do laboratório, por cor e não por objeto |
 | Limiar de confiança | A pesquisa sugeriu um limiar mais baixo só para o urso | Um limiar único até haver medição que justifique outro |
 | Prompt da LLM | Exemplos citam hidrante e extintor | Exemplos genéricos |
@@ -227,7 +292,7 @@ Também vale alimentar a rede com uma resolução maior que o preview. A OAK-D-P
 3. **Latência sem trocar o modelo,** técnica por técnica, com os critérios da seção 1.
 4. **Regras no esquema com o 4B,** depois o **Qwen3.5-2B** (seção 2).
 5. **LLM no PC do laboratório:** `llama-bench` com 4B (e 9B, se couber; OpenVINO, se a GPU for Intel) e os mesmos scripts.
-6. **Fine-tune** das 4 classes (seção 6), se o passo 2 confirmar a necessidade.
+6. **Fine-tune** para 81 classes (seção 6), se o passo 2 confirmar a necessidade; até lá, o cubo vai pelo YOLOE no PC.
 
 ## Verificado e não verificado
 
