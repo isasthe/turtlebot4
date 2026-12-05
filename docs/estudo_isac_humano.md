@@ -21,7 +21,45 @@ Roteiro deste arquivo:
 
 ### 2.1 logica.py
 
-Não usa ROS. Guarda a memória e as regras puras. Guarda o estado da missão (fases do robô, tempo e prazo restante e estimado, escolha do próximo ponto com nível de preferência (foco forte e foco fraco.)) e fornece as contas (`cabe`, `precisa_voltar`, `escolher_verificador`...). Não executa ações do robô e não monta texto de resposta ao operador. Cria os eventos em memória (`registrar`) e o resumo (`resumo`) que vira `/missao/estado`; quem grava no `.jsonl` é o `ciclo.py`, e quem publica no tópico é o `coordenador.py`.
+Não usa ROS. Guarda a memória e as regras puras (regras de decisão). Toma as decisões lógicas sem LLM. Guarda o estado da missão (fases do robô, tempo e prazo restante e estimado, escolha do próximo ponto com nível de preferência (foco forte e foco fraco.)) e fornece as contas (`cabe`, `precisa_voltar`, `escolher_verificador`...). Não executa ações do robô e não monta texto de resposta ao operador. Cria os eventos em memória (`registrar`) e o resumo (`resumo`) que vira `/missao/estado`; quem grava no `.jsonl` é o `ciclo.py`, e quem publica no tópico é o `coordenador.py`.
+
+- **Exemplos de regras que moram lá**
+
+    1. **Confirmação cruzada, em observar:**
+        - Objeto fora do pedido, mas no catálogo: a observação vira avistado e a posição fica guardada.
+        - Primeira observação: o objeto passa para localizado e o relato (robô, x, y, t) é guardado.
+        - Nova observação do mesmo robô: é ignorada. Só outro robô confirma.
+        - Observação de outro robô a mais de tolerancia (0,5 m) do relato: vira divergente.
+        - Observação de outro robô dentro da tolerância: vira concluido.
+
+    2. **Escolha do verificador, em escolher_verificador e candidatos_confirmacao:**
+        - O verificador é qualquer robô menos o que relatou.
+        - Robôs que já falharam nesse objeto ficam de fora, desde que haja outro disponível.
+        - O candidato precisa estar em livre, buscando ou aguardando.
+        - Entre os candidatos, ganha o de menor tempo estimado até a pose de verificação.
+
+    3. **Escolha do próximo ponto de busca, em proxima_busca. O custo de um ponto é o tempo estimado pelo caminho livre, com dois ajustes:**
+        - uma penalidade se o ponto fica a menos de 2 × alcance do destino de outro robô, para reduzir cobertura repetida;
+        - um desconto se a área está na lista de prioridade da LLM: o custo é multiplicado por 0,5 para a primeira área, 0,6 para a segunda, e assim por diante.
+
+- **Como o logica.py age junto com a LLM**: 
+    - A decisão é dividida em níveis. A LLM decide o que cada robô faz em termos de área e tarefa: que sequência de áreas percorrer, quem confirma qual objeto, quem volta ou para, e o que responder ao operador. **O logica.py decide os detalhes dentro dessa escolha** (qual ponto exato, se a confirmação vale) e define o que é permitido. **Ele também decide sozinho quando a LLM não responde.**
+
+- **Quem decide o quê:**
+
+┌──────────────────────────────────┬──────────────────────────────────────────────────┬────────────────────────────┐
+│ Decisão                          │ Quem decide                                      │ Onde                       │
+├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
+│ Quais objetos buscar             │ LLM; regra de palavras se ela falhar             │ llm.interpretar_pedido     │
+├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
+│ Rota de áreas de cada robô       │ LLM; planejador se ela demorar 20 s              │ orquestrador.py            │
+├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
+│ Quem confirma um objeto          │ LLM; escolher_verificador se ela demorar 20 s    │ orquestrador.py, logica.py │
+├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
+│ Se a confirmação vale            │ logica.py, sempre (outro robô, até 0,5 m)        │ logica.observar            │
+├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
+│ Mandar meta ao robô              │ Nunca a LLM: ciclo.py chama o executor ROS       │ ciclo._executar            │
+└──────────────────────────────────┴──────────────────────────────────────────────────┴────────────────────────────┘
 
 ### 2.2 Ciclo.py
 
@@ -29,17 +67,24 @@ Transforma as regras e decisões em ações. Aqui vivem os "agentes por robô" d
 
 - Decide a **Máquina de fases do robô**: Sair da doca, buscar, confirmar, voltar e acoplar. Entradas: observacao (o que a percepção viu) e comando (frases do operador), com as ordens diretas (_ordem, _ordem_doca, _ordem_parar, _aceitar_ordem) e as perguntas de estado.
 
-- LLM: _consultar abre uma thread para consultar o orquestrador, e _aplicar_orquestrador valida e executa as ações que ela devolve. A regra de reserva (_reserva) entra se a LLM demora mais de 20 s.
+- **LLM:** _consultar abre uma thread para consultar o orquestrador, e _aplicar_orquestrador valida e executa as ações que ela devolve. A regra de reserva (_reserva) entra se a LLM demora mais de 20 s.
 
-- Prazo e filas: chama de volta quem precisa voltar e organiza as filas de saída e de acoplamento das docas coladas.
+- **Prazo e filas:** chama de volta quem precisa voltar e organiza as filas de saída e de acoplamento das docas coladas.
 
-- Execução: manda navegar, desacoplar e acoplar aos Executor do coordenador.py, e recolhe os resultados.
+- **Execução:** manda navegar, desacoplar e acoplar aos Executor do coordenador.py, e recolhe os resultados.
 
-- Registro e fim: grava os eventos no .jsonl e fecha a rodada em finalizar, com o evento fim.
+- **Registro e fim:** grava os eventos no .jsonl e fecha a rodada em finalizar, com o evento fim.
 
-- criar_missao: monta a Missao com as distâncias pelo mapa. O avaliador rápido reaproveita essa função.
+- **criar_missao:** monta a Missao com as distâncias pelo mapa. O avaliador rápido reaproveita essa função.
 
 Basicamente, o logica.py guarda o estado e faz as contas, e o ciclo.py usa esse estado para decidir o que fazer. O ritmo de 0,2 s (5 Hz) vem do laço do coordenador.py, que chama `ciclo.passo()`.
+
+
+logica.py: estado da missão + regras de decisão; o ciclo.py chama seus métodos.
+
+ciclo.py: decide o que fazer e quando consultar a LLM (via orquestrador.py → llm.py, por HTTP); valida a resposta e manda executar.
+
+coordenador.py: único nó ROS; executa as ações (Undock, NavigateToPose, Dock), recebe os tópicos, publica estado e respostas, fornece relógio e ritmo de 5 Hz.
 
 ### 2.3 Coordenador.py
 
@@ -68,20 +113,15 @@ Isso é código simples porque uma ordem de movimento não pode esperar de 3 a 3
 ### 3.2 Executar (`ciclo._ordem`)
 
 Antes de tudo, se a missão não começou, a resposta é "dê primeiro o pedido de busca". Depois, cada tipo olha a **fase** de cada robô:
+
 - **Doca (`_ordem_doca`):** se o robô já está voltando ou acoplado, só informa; se está em falha, recusa; senão, solta o que fazia (`_largar_para_ordem`) e manda voltar. A busca em curso libera o ponto; a confirmação em curso volta a `localizado` **sem penalizar o robô**, porque a interrupção não foi erro dele. O robô entra em `doca_por_operador`, e a resposta já traz o tempo estimado de volta.
 - **Parar (`_ordem_parar`):** cancela a ação e põe o robô em `parado`; recusa se ele está saindo, voltando ou acoplando.
 - **Ir (`_aceitar_ordem`):** recusa se a fase não aceita ordem ou se `Missao.cabe()` diz que ida, volta e acoplamento não cabem no prazo. Se aceita, guarda a rota atual em `suspenso`, manda navegar, entra em `em_ordem` e define um limite (2× a estimativa de ida + 30 s). Ao chegar, expirar ou cancelar, `_retomar` devolve a rota guardada. Por quantidade, `escolher_robos` pega os de menor custo de ida; quem confirma ou já cumpre ordem não é tirado do que faz.
 - **Pergunta de estado:** `estado_texto` monta a resposta com posição, fase, rota e tempos reais. É texto do código, não da LLM, que poderia errar uma leitura. Numa frase mista ("onde está? vá para a doca"), responde com o estado de antes e depois executa.
 
-### 3.3 O prazo manda mais que a ordem
-
-A cada passo, quem precisa voltar volta, até robô em `em_ordem` (evento `ordem_abandonada`). A volta no prazo é obrigatória no enunciado, então nenhuma ordem pode custar a validade da rodada.
-
-### 3.4 Por que avisar a LLM
+### 3.3 Por que avisar a LLM
 
 Cumprir a ordem resolve só o robô que a recebeu. O plano da LLM contava com os três; se o robot2 foi embora, a área dele ficou sem dono. Replanejar é trabalho da LLM com o planejador, então ela precisa saber o que mudou (e não tentar mandar o robô de volta à busca). O aviso é feito no próprio `Ciclo.comando`, logo após executar, se a missão já começou:
-
-`self.avisar(f'{OD.EXECUTADO}{texto} → {resposta}')`
 
 - `avisar` só acrescenta o texto à lista `motivos` (e só na estratégia `llm`/`plano`); não chama a LLM.
 - A consulta acontece depois, numa thread (`_consultar`). Os motivos vão no fim do bloco `ESTADO`, com o prefixo "já executado por ordem do operador:". O prompt diz à LLM que isso significa "o código já cumpriu; só replaneje os outros".
@@ -107,7 +147,9 @@ Por último, a consulta é assíncrona e nunca bloqueia nada. Roda numa thread, 
 
 Sim, são todos o ciclo.py com a logica.py, e não há subagentes, nem LLM por robô. O "agente por robô" é uma máquina de fases: cada robô tem um registro EstadoRobo com fase, pose, área, fila de áreas e tarefa atual, e o mesmo código do Ciclo o conduz de uma fase a outra a cada 0,2 s. A escolha do próximo ponto é a função proxima_na_area da logica.py, que mede custo de ida, penalidade de sair da rota e afastamento dos outros robôs. Os três robôs usam o mesmo código; o que muda é o estado de cada um.
 
-**Atenção: não são três objetos `Ciclo`.** Existe **um único** `Ciclo`, criado uma vez em `main()`. Ele recebe duas coleções: a `Missao`, cujo dicionário `robos` guarda um registro de dados `EstadoRobo` por robô (fase, pose, área, fila, tarefa), e um dicionário de `Executor` (de `coordenador.py`), um por robô, com os clientes de ação. O `Ciclo` percorre todos os robôs num laço e decide pela fase de cada um. O "agente por robô" é, então, a combinação de um registro de estado, um executor de ações e um único código de decisão que conduz os três. Só o **vigia** é um processo por robô, e só age se o coordenador cair.
+- O "agente por robô" é, então, a combinação de um registro de estado, um executor de ações e um único código de decisão que conduz os três. Só o **vigia** é um processo por robô, e só age se o coordenador cair. 
+
+- O vigia (missao/vigia.py) é um nó ROS 2 separado, um por robô (vigia_robot1, vigia_robot2, vigia_robot3). Ele existe para uma coisa só: levar o robô de volta à doca e acoplá-lo se o coordenador parar de funcionar. Enquanto o coordenador está vivo, o vigia só observa e não interfere em nada. **Por que existe:** O coordenador é um ponto único de falha. Todas as decisões e todas as metas de navegação saem dele. Se ele travar, for morto ou o PC cair, os robôs ficam parados onde estiverem. O enunciado exige os três acoplados no fim para a rodada ser válida. O vigia cobre esse caso sem depender do coordenador nem da LLM.
 
 ### 4.3 Ela só diz, ou executa?
 
@@ -165,7 +207,7 @@ Só diz. A LLM devolve um JSON com uma lista de ações e um texto, e nada mais:
 
 ### 5.3 Do pixel ao ponto no mapa
 
-Aqui está a geometria que torna a observação útil ao coordenador. Para cada detecção, o nó precisa de três coisas, que são o pixel, a profundidade e a posição da câmera no mapa.
+Aqui está a geometria que torna a observação útil ao coordenador. Para cada detecção, o nó precisa de três coisas, que são o pixel, a profundidade e a posição da câmera no mapa. Essas coisas são observadas no robô.
 
 -  Em seguida, o TF do robô, consultado no instante do carimbo da imagem, e não no instante atual, leva esse ponto do frame da câmera para o frame map. Usar o instante da imagem importa, porque o robô se move entre a captura e o processamento. Só x e y do ponto em map interessam; a altura é descartada, já que a missão trabalha num plano.
 

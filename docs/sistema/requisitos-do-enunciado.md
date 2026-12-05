@@ -25,6 +25,15 @@ Mapa do enunciado ([`contexto/enunciado-task2.md`](../../../../docs/contexto/enu
 | 7 | Confirmação cruzada: outro robô verifica enquanto a busca continua | [Vida de um objeto](vida-de-uma-rodada.md#4-a-vida-de-um-objeto) | `logica.escolher_verificador`, `pose_de_verificacao`, `observar`; `ciclo._designar_confirmacao` | Tolerância de 0,5 m é **provisória** (o enunciado não dá o valor) |
 | 8 | Supervisão: mapa, objetos, tempo restante e decisões numa só visão | [Registro e supervisão](registro-e-supervisao.md) | `coordenador.Ros.publicar` (`/missao/marcadores`), `sim/frota*.rviz`, `logs/missao-*.jsonl` | Não há painel web; a "visão única" é o RViz com os marcadores |
 
+## Objetos da prova no mundo real (informados em 05/12/2026)
+
+| Objeto | O que se sabe | Consequência para a visão |
+| --- | --- | --- |
+| Bola de vôlei | Fixo | Classe do COCO (`sports ball`); outras bolas podem ser distratores |
+| Garrafinha | A cor é definida na hora da rodada | Classe do COCO (`bottle`); a cor precisa ser conferida (HSV no recorte ou na máscara) |
+| Cubo mágico | Fixo | Não é classe do COCO: pede vocabulário aberto, fine-tune ou outra verificação |
+| Objeto surpresa | Urso de pelúcia, de forma e cor desconhecidas | Classe do COCO (`teddy bear`); sem cor para conferir |
+
 ## Perguntas do enunciado que continuam em aberto
 
-Valor oficial da tolerância, quais são os objetos, onde será a prova, qual LLM é aceita e se a demonstração precisa ser no robô real. A lista completa está em [`docs/contexto/projeto.md`](../../../../docs/contexto/projeto.md), seção 3, e em [Entrega 1: pontos a revisar](../entregas/entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
+Valor oficial da tolerância, onde será a prova, qual LLM é aceita e se a demonstração precisa ser no robô real. A lista completa está em [`docs/contexto/projeto.md`](../../../../docs/contexto/projeto.md), seção 3, e em [Entrega 1: pontos a revisar](../entregas/entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
