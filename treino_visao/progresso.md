@@ -9,7 +9,7 @@
 | 0 | Plano, estudo em paralelo, downloads do Roboflow | local | concluído (zips pendentes) | `plano.md`; estudo em `physical_ai/estudo/fine-tuning-cnns/` |
 | 1 | Ambiente + baseline na webcam | CPU | concluído | yolo11n nos clipes de 06/12 12:12-12:16: urso 88/98/12%, garrafa 99/100/6%, bola 0/0/0% (0,5/1/2 m); `vazio` 0 falsos positivos nos alvos; 65-72 ms/quadro |
 | 2 | Dados do cubo e das bolas | CPU | concluído (upload no Kaggle pendente) | `dados/novo`: 2.329 imagens (1.866/231/232), 2.995 caixas humanas, 4.624 pseudo-rótulos; grade de 16 conferida; pico 1.080 MiB |
-| 3 | Testes de correção | CPU | pendente | `testes.py` 1-4 |
+| 3 | Testes de correção | CPU | concluído | `testes.py` 4/4 em 28 s, pico 1.047 MiB: 499/499 tensores e saída idêntica (diferença 0); 2.329 rótulos sem problema; 0 quase-duplicatas confirmadas entre treino e val/test; perda 7,69 → 5,65 no superajuste |
 | 4 | Baseline + smoke no Kaggle | GPU | pendente | mAP COCO val e cubo do `yolo11n.pt`; s/época, `mem_max_gb` |
 | 5 | Treino fase 1 | GPU | pendente | `results.csv`, `best.pt` |
 | 6 | Avaliação base × ajustado | GPU + CPU | pendente | linhas de `resultados/execucoes.csv`, clipe fixo nos dois |
@@ -27,10 +27,14 @@
 - 06/12/2026 · Bolas do OI com caixa pequena: 42% abaixo de 32 px a 640 (mediana 42 px), contra 0–4% nos cubos · mantidas por ora (o robô a 2 m também vê bola pequena); filtrar se a bola de perto não melhorar no bloco 6.
 - 06/12/2026 · Primeira execução do bloco 2 travou o PC: o script guardava todas as imagens decodificadas (Ziad ~19 GB) e o `predict` com lista carrega tudo antes (`autocast_list`) · uma imagem por vez + cada etapa num cgroup com `MemoryMax` (2–2,5 GB).
 
+- 06/12/2026 · Teste 3 em duas etapas (dHash aponta, correlação de miniaturas > 0,9 confirma) · o dHash sozinho deu falso positivo entre um cubo e uma quadra de tênis (8 bits, correlação 0,28).
+- 06/12/2026 · O teste do Ayush mede a mesma cena: uma única pessoa e um único quarto em todos os quadros (par treino/teste com correlação 0,79, sem ser cópia) · ler o mAP do Ayush como otimista; as medidas de generalização do cubo são ai-minor, Ziad e o cubo real nos clipes.
+- 06/12/2026 · Teste 4 virou superajuste (16 imagens, 10 épocas, sem warmup, lr 1e-3) · com os defaults, 12 iterações ficam no warmup e a perda só oscila (6,23 → 6,23 → 6,39).
+
 ## Conceitos já explicados
 
-reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect_dicts`; ramo `cv3`; `freeze=11`; replay; rótulos parciais e pseudo-rótulos; dHash e divisão por grupos; IoU como critério de duplicata; cgroup com teto de memória
+reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect_dicts`; ramo `cv3`; `freeze=11`; replay; rótulos parciais e pseudo-rótulos; dHash e divisão por grupos; IoU como critério de duplicata; cgroup com teto de memória; warmup; smoke test por superajuste; falso positivo de hash perceptual
 
 ## Próximo passo
 
-Roberto sobe `dados/novo/` como Kaggle Dataset privado. Bloco 3: `testes.py` (transferência N/N, rótulos 78 só no cubo, sem vazamento por hash, mini-treino).
+Roberto sobe `dados/novo/` como Kaggle Dataset privado (se ainda não subiu). Bloco 4 (Kaggle): `preparar_dados.py coco` (replay sem `hair drier`), `avaliar.py` no `yolo11n.pt` (COCO val e testes por origem) e smoke de 1 época.

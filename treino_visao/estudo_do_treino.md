@@ -250,6 +250,44 @@ CC BY 4.0 e CC BY 2.0 permitem uso e redistribuição com **atribuição**: nome
 
 ---
 
+### 6.7 Como o dataset é montado (bloco 2)
+
+O `implementacao/preparar_dados.py` tem 4 etapas, rodadas nesta ordem a partir de `treino_visao/`. Cada uma lê o que a anterior gravou, então dá para refazer uma sem refazer as outras.
+
+| Etapa | Entra | O que faz | Sai |
+| --- | --- | --- | --- |
+| `cubo` | 3 zips em `dados/brutos/` | lê cada zip sem extrair, converte os rótulos para a classe 78 (polígono → caixa pelo mínimo e máximo dos vértices), calcula o dHash, forma os grupos e divide (6.4); grava uma imagem por vez | `images/` e `labels_humanos/` com os prefixos `aiminor_`, `ziad_` e `ayush_` |
+| `bolas` | CSVs de caixas e de metadados do Open Images | filtra as caixas de bola, tira *group-of*, desenhos e imagens com rotação ≠ 0, sorteia 800 (seed 0), baixa as imagens do S3 com 8 threads e aplica a mesma divisão | os mesmos diretórios com o prefixo `oi_`, mais `atribuicao_openimages.csv` |
+| `pseudo` | `images/` e `labels_humanos/` | o `yolo11m` roda numa imagem por vez (conf ≥ 0,5, sem a classe 78); a previsão com IoU > 0,5 contra uma caixa humana é descartada; é retomável (pula o que já tem rótulo) | `labels/` = caixas humanas + pseudo-rótulos |
+| `conferir` | tudo | contagens por origem e divisão, tamanho das caixas a 640 px, grade de 16 imagens, README com as licenças | `grade.jpg`, `README.md` |
+
+**Estrutura de `dados/`** (fora do Git):
+
+```text
+dados/
+├── brutos/            o que veio de fora, intocado: 3 zips do Roboflow e openimages/ (CSVs + imagens/ em cache)
+├── clipes/            os 4 vídeos da webcam e base.csv (só locais: têm pessoas da família)
+└── novo/              o dataset que sobe para o Kaggle
+    ├── images/{train,val,test}/          cubos e bolas juntos; o prefixo do nome diz a origem
+    ├── labels/{train,val,test}/          o que o treino lê
+    ├── labels_humanos/{train,val,test}/  só os rótulos das fontes; nome diferente para a Ultralytics ignorar
+    ├── atribuicao_openimages.csv
+    ├── grade.jpg
+    └── README.md
+```
+
+A Ultralytics acha o rótulo de cada imagem trocando `/images/` por `/labels/` no caminho. Por isso, cubos e bolas ficam nas mesmas pastas e entram no mesmo treino. O prefixo permite reportar o teste por origem no bloco 6.
+
+**Memória.** A primeira execução travou o notebook (7,4 GiB). Havia duas causas:
+- o script guardava todas as imagens decodificadas: só as fotos de 12 MP do Ziad são 527 × 36 MB ≈ 19 GB;
+- o `predict` da Ultralytics, quando recebe uma lista de caminhos, carrega todas as imagens antes de começar (`autocast_list` em `data/build.py`).
+
+A correção foi ler uma imagem por vez e calcular o dHash numa decodificação reduzida (`IMREAD_REDUCED_GRAYSCALE_4`, 1/16 dos pixels). Além disso, cada etapa roda num cgroup com teto (`systemd-run --user --scope -p MemoryMax=2G`): se passar, o kernel mata só o script. Pico medido: 915 MiB (`cubo`), 587 MiB (`bolas`) e 1.080 MiB (`pseudo`, ~17 min na CPU).
+
+**Resultado.**
+- 2.329 imagens (1.866 / 231 / 232), 2.995 caixas humanas e 4.624 pseudo-rótulos.
+- Tamanho mediano da caixa a 640 px: 148–223 px nos cubos e 42 px nas bolas. 42% das caixas de bola têm menos de 32 px: são bolas em jogo, longe da câmera.
+
 ## 7. O treino
 
 ### 7.1 Fase 1 com o backbone congelado
@@ -302,6 +340,23 @@ Três medidas, cada uma respondendo a uma pergunta:
 **A webcam como teste fora de qualquer dataset.** Os 4 clipes de 06/12 (0,5 m, 1 m, 2 m e vazio) passam pelos dois modelos com o `webcam.py`. Como os quadros são os mesmos, a diferença é só o modelo. O clipe vazio mede falsos positivos. O cubo e a bola de casa não estão em nenhum dataset de treino, então são o teste mais próximo do mundo real que temos antes da OAK-D.
 
 ---
+
+### 8.1 Testes antes da GPU (bloco 3)
+
+`implementacao/testes.py` roda na CPU em ~30 s. Cada teste pega um erro que não gera exceção, só um modelo pior:
+
+| Teste | O que verifica | Como | Resultado medido |
+| --- | --- | --- | --- |
+| 1. Transferência | o reuso da vaga não perde peso | monta um `DetectionModel` com nc=80, aplica o `intersect_dicts` com o `yolo11n.pt` e compara a saída numa imagem aleatória; repete com nc=81 para contraste | nc=80: 499/499 tensores, diferença máxima **0**. nc=81: 448/499, com 51 tensores do `cv3` reiniciados |
+| 2. Rótulos | a classe 78 só onde deve | toda imagem `oi_` tem rótulo humano só 32; as demais, só 78; nenhum pseudo-rótulo 78; caixas dentro de [0,1]; `labels/` começa pelos rótulos humanos | 2.329 arquivos, 0 problemas |
+| 3. Vazamento | nenhuma imagem de val/test repetida no treino, entre **todas** as origens | dHash ≤ 8 bits aponta candidatos; a correlação de miniaturas 32×32 em cinza > 0,9 confirma | 3 candidatos (correlação 0,28, 0,30 e 0,79), 0 confirmados |
+| 4. Superajuste | o pipeline consegue aprender: rótulos, `data.yaml`, `freeze` | 16 imagens, 10 épocas, 160 px, `freeze=11`, sem warmup, lr 1e-3; a perda tem de cair ≥ 15% | 7,69 → 5,65 (−27%); congelados só `model.0`–`model.10` (+ o `dfl`, que a Ultralytics sempre congela) |
+
+**Duas lições do bloco.**
+- **Um hash perceptual de 64 bits tem falso positivo.** Um cubo do Ziad e uma quadra de tênis ficaram a 8 bits. Por isso, o teste usa duas etapas: um critério barato e frouxo aponta candidatos, e um mais caro e preciso confirma.
+- **Um smoke test precisa de passos suficientes.** Com os defaults (`warmup_epochs=3` e AdamW a ~1,2e-4), 3 épocas de 4 lotes caem inteiras no warmup, em que a lr sobe de 0, e a perda só oscila. O teste certo é superajustar poucas imagens: se nem isso a rede consegue, há algo errado nos rótulos ou na configuração.
+
+**Limitação encontrada.** O par 0,79 é a mesma pessoa no mesmo quarto, em momentos diferentes. O Ayush vem de uma sessão só, então o teste dele mede o desempenho dentro daquela cena, de forma otimista. A generalização do cubo é medida no ai-minor, no Ziad e no cubo real dos clipes.
 
 ## 9. Onde cada coisa roda e por quê
 
