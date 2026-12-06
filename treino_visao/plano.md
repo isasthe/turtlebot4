@@ -103,6 +103,12 @@ Licença CC BY 4.0: exige atribuição. O README do dataset no Kaggle e o `plano
    - cubo com mAP50 ≥ 0,80 no teste;
    - mAP de objetos pequenos reportado à parte.
 
+   **Regra de escolha da época (fixada em 06/12/2026, antes de ver o teste por época):**
+   1. Candidata: a **época 40** (`epoch39.pt`), o fim planejado do treino.
+   2. Ela é aceita se, na T4 com batch 32: COCO val2017, 79 classes, mAP50-95 **≥ 0,3801** (base 0,3951 − 1,5) **e** cubo com mAP50 **≥ 0,80 no ai-minor e no Ziad**. O Ayush é só reportado (mesma cena no treino e no teste, bloco 3).
+   3. Se falhar: medir os 40 checkpoints no split **val** do cubo e da bola (231 imagens, nunca usado para ajustar pesos) e escolher a **última época** que cumpre as mesmas duas metas, com o cubo medido no val. O teste é reportado só para a época escolhida.
+   4. A tabela do teste por época serve para mostrar a curva, nunca para escolher. Motivo: escolher o máximo entre 40 medidas num teste de 34–53 imagens seleciona também o ruído favorável (viés de seleção; Cawley e Talbot, JMLR 2010).
+
    Na webcam: o **mesmo clipe** pelos dois modelos (urso, garrafa e bola sem piora de mais de 10 p.p.), mais fotos de teste do cubo na tela do celular, só como checagem qualitativa. Decide se a fase 2 roda.
 7. **(Condicional) fase 2** e **relatório** (`relatorio.md` a partir do CSV). Fora de hoje: export para RVC2 e fotos com a OAK-D.
 
@@ -146,3 +152,4 @@ Material de teoria (transfer learning, estratégias, esquecimento, detectores, d
 | 06/12/2026 | Fase 1 parou na época 16 (`patience=15`) e o `best.pt` é a **época 1**. Comparação em `resultados/execucoes.csv` usa também o `last.pt` (época 16) | Bloco 5: o critério da Ultralytics é o mAP50-95 médio das 80 classes no val das épocas (`utils/metrics.py:1074`, peso 1 no mAP50-95). O cubo é 1 de 80 classes, então a seleção acompanha o esquecimento nas outras 79 e ignora o ganho no cubo. Época 1 × 16, mAP50 do cubo: ai-minor 0,60 × 0,89, Ziad 0,81 × 0,94, Ayush 0,67 × 1,00 |
 | 06/12/2026 | Medido: 79 s por época com `cache=ram` (16 épocas em 1.268 s); AdamW com pico de lr 1,13e-4 | `optimizer=auto` decide pelo nº de iterações nominais, ⌈13.866/64⌉ × épocas (`engine/trainer.py:330`): 8.680 < 10.000 dá AdamW. Com 47 épocas ou mais, a mesma configuração trocaria para MuSGD com lr 0,01; em novas rodadas, fixar `optimizer=AdamW lr0=0.000119` |
 | 06/12/2026 | Base × ajustado medidos sempre no mesmo ambiente (Kaggle, GPU, batch 32) | Bloco 4: o mesmo `yolo11n.pt` deu 0,1164 (CPU, batch 16) e 0,1086 (T4, batch 32) de mAP50 no Ayush, e 0,6291 × 0,6380 na bola. A validação usa lotes retangulares (o preenchimento depende do lote) e fp16 na GPU |
+| 06/12/2026 | Regra de escolha da época fixada (bloco 6): época 40 se cumprir COCO ≥ 0,3801 e cubo ≥ 0,80 no ai-minor e no Ziad; senão, a última época que cumpre as metas no split val | A fase 1 foi repetida com `patience=0 save_period=1` (40 checkpoints medidos no teste). A regra foi fixada antes de ver essa tabela, para o teste não escolher o modelo. Até então, só o val misto por época tinha sido visto no log |
