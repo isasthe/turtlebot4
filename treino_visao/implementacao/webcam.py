@@ -110,7 +110,7 @@ def main():
             if novo:
                 escritor.writerow(['fonte', 'modelo', 'quadro', 'classe', 'conf', 'area_px'])
             for nome in nomes:
-                escritor.writerows([args.fonte, nome, *d] for d in deteccoes[nome])
+                escritor.writerows([args.gravar or args.fonte, nome, *d] for d in deteccoes[nome])
 
 
 if __name__ == '__main__':
