@@ -1,0 +1,349 @@
+# Estudo do treino: como o fine-tuning do YOLO11n funciona, peça por peça
+
+Este documento explica **o sistema de treino que estamos construindo** em `treino_visao/`: o que cada peça é, como funciona por dentro, por que existe e o que cada bloco produz.
+
+| Documento | O que traz |
+| --- | --- |
+| `plano.md` | As decisões, com os valores e as origens |
+| `progresso.md` | Onde estamos |
+| este | O funcionamento, para estudar e defender |
+
+A teoria geral (transfer learning, esquecimento, detectores) está em `physical_ai/estudo/fine-tuning-cnns/`. Aqui ela aparece aplicada a este caso.
+
+**Objetivo de aprendizado.** Ao fim da leitura, você consegue:
+- desenhar o pipeline de cor, dos datasets brutos até o modelo que vai para a OAK-D;
+- explicar o que acontece dentro do YOLO11n quando ele aprende o cubo;
+- defender cada escolha (reuso de vaga, replay, 3 datasets, pseudo-rótulos, `freeze=11`) contra a alternativa descartada;
+- dizer que número prova que cada bloco funcionou.
+
+Os números marcados como **medido** saem dos nossos registros (`progresso.md`, `dados/clipes/`). Os marcados como **estimativa** ainda serão medidos.
+
+---
+
+## 1. O problema, em números
+
+O detector que vai rodar na OAK-D é o `yolo11n.pt`: um YOLO11 nano treinado no COCO 2017, com 80 classes e 2.624.080 parâmetros (**medido** no bloco 1). Dos 4 objetos da prova:
+
+| Objeto | Classe no COCO | O que o modelo base fez na webcam (**medido**, bloco 1) |
+| --- | --- | --- |
+| Urso de pelúcia | `teddy bear` (77) | 88% e 98% dos quadros a 0,5 e 1 m; 12% a 2 m |
+| Garrafinha | `bottle` (39) | 99% e 100% a 0,5 e 1 m; 6% a 2 m |
+| Bola | `sports ball` (32) | **0%** nas três distâncias (vira `handbag` a 0,5 m) |
+| Cubo mágico | não existe | **não tem como detectar**: nenhuma das 80 saídas significa "cubo" |
+
+No clipe vazio, a mesma cena sem objetos, houve 0 detecções dessas classes (**medido**).
+
+Daí os dois objetivos do treino:
+1. **ensinar uma classe nova** (o cubo);
+2. **reforçar uma classe existente** num domínio que o COCO cobre mal: bola grande, de perto, em ambiente interno.
+
+Tudo isso sem estragar as outras 78 classes, porque a arquitetura escolhida (seção 6 do `roberto_sugestoes.md`) depende delas para absorver distratores. Uma mochila precisa continuar sendo `backpack`, e não virar cubo.
+
+---
+
+## 2. Visão geral do pipeline
+
+```
+ datasets brutos                     preparação (CPU, local)                 treino (GPU, Kaggle)           uso
+ ───────────────                     ───────────────────────                 ────────────────────           ───
+ 3 zips Roboflow (cubo) ──┐
+                          ├─► juntar, classe→78, dedup, split ─┐
+ Open Images (bolas) ─────┘   pseudo-rótulos yolo11m (79 cl.)  ├─► dataset "novo" ─┐
+                                                               │                   ├─► yolo train ─► best.pt ─► avaliar.py (COCO val, teste cubo, bolas)
+ COCO train2017 (Kaggle) ─────────────────────────────────────►│ replay ~12 mil ───┘   freeze=11            └─► webcam.py nos clipes fixos
+                                                               │
+ yolo11n.pt (pesos COCO) ──────────────────────────────────────┴──────────────────► ponto de partida (todas as camadas transferidas)
+```
+
+| Bloco | Onde | Entra | Sai | Evidência que fecha o bloco |
+| --- | --- | --- | --- | --- |
+| 0 | local | pedido, pesquisa | `plano.md`, estudo, zips | plano aprovado |
+| 1 | CPU | `yolo11n.pt`, webcam | `webcam.py`, 4 clipes | taxa de detecção por classe e distância (**feito**) |
+| 2 | CPU | 3 zips, Open Images | dataset do cubo e das bolas | contagens por origem e split, grade de 16 imagens |
+| 3 | CPU | código e dados | `testes.py` | 4 testes passando |
+| 4 | GPU | COCO, dataset novo | baseline + smoke | mAP do base; s/época; memória |
+| 5 | GPU | tudo | `best.pt` | `results.csv` |
+| 6 | GPU + CPU | `best.pt`, clipes | `execucoes.csv` | tabela base × ajustado |
+| 7 | GPU | condicional | `relatorio.md` | metas atingidas ou não |
+
+A ordem é deliberada:
+- **o baseline vem antes do treino:** sem ele, não há como dizer se o treino ajudou;
+- **os testes e o smoke test vêm antes do treino longo:** um rótulo errado descoberto depois de 2 h de T4 custa a cota da semana.
+
+---
+
+## 3. O modelo: o que é uma "vaga" de classe
+
+O YOLO11n tem três partes:
+
+| Parte | Camadas (índice no `yolo11.yaml`) | O que produz |
+| --- | --- | --- |
+| **Backbone** | 0 a 10 (convoluções, C3k2, SPPF, C2PSA) | mapas de características em 3 resoluções: 1/8, 1/16 e 1/32 da imagem — **1.365.472 parâmetros (52%)** |
+| **Neck** (PAN-FPN) | 11 a 22 | mistura as 3 resoluções, para que cada escala tenha contexto das outras — **793.696 (30%)** |
+| **Cabeça `Detect`** | 23 | em cada posição de cada escala, uma caixa (ramo `cv2`) e um vetor de classes (ramo `cv3`) — **464.912 (18%)** |
+
+Contagem **medida** no `yolo11n.pt` (soma 2.624.080). No `cv3` da escala P3, os formatos medidos são `(64,1,3,3)` → `(80,64,1,1)` → `(80,1,3,3)` → `(80,80,1,1)` → `(80,80,1,1)`: o `c3 = 80` da fórmula abaixo.
+
+O ramo de classes `cv3` de cada escala termina numa convolução 1×1, `Conv2d(c3, 80, 1)`. Ela tem uma matriz de pesos 80 × c3 e um bias de 80.
+
+Cada **linha** dessa matriz é um detector linear de uma classe: o produto escalar entre ela e o vetor de características daquela posição dá o logit da classe. A sigmoide desse logit dá a confiança. Uma **vaga** é uma dessas linhas, mais o bias correspondente, nas 3 escalas. A vaga 78 é a do `hair drier`.
+
+**O número de classes não é só a última camada.** Na Ultralytics (`ultralytics/nn/modules/head.py:123`), a largura interna do ramo é:
+
+$$c_3 = \max\big(ch_0,\ \min(n_c, 100)\big)$$
+
+com $ch_0 = 64$ no yolo11n (canais da escala P3). Com 80 classes, $c_3 = 80$; com 81, $c_3 = 81$. O ramo `cv3` de cada escala tem 5 camadas:
+
+```
+DWConv(x, x, 3) → Conv(x, c3, 1) → DWConv(c3, c3, 3) → Conv(c3, c3, 1) → Conv2d(c3, nc, 1)
+```
+
+Quatro delas dependem de $c_3$ ou de $n_c$. Ao carregar os pesos, a função `intersect_dicts` copia só os tensores com formato idêntico. Por isso:
+
+| | Reusar a vaga 78 (nc = 80) | Classe nova (nc = 81) |
+| --- | --- | --- |
+| Camadas copiadas do `yolo11n.pt` | todas | todas, menos 4 de 5 camadas do `cv3`, nas 3 escalas |
+| Estado inicial das outras classes | o mesmo do COCO (mAP original) | classificação aleatória: as 80 precisam ser reaprendidas |
+| O que se perde | `hair drier` | nada no papel |
+| Custo de treino | baixo | alto (mais replay, mais épocas) |
+
+**Escolhemos reusar a vaga.** Com nc = 80, o ponto de partida é exatamente o modelo COCO. O que muda é o significado da linha 78: o treino ajusta essa linha (e, em menor grau, as camadas anteriores) para responder a cubos, e as outras 79 linhas continuam respondendo ao que já respondiam.
+
+A escolha do `hair drier` tem dois critérios: é uma das classes com menos exemplos no COCO, e é irrelevante para a prova. A contagem exata é medida no bloco 4.
+
+---
+
+## 4. Esquecimento catastrófico e replay
+
+**O mecanismo.** O treino atualiza os pesos por $\theta \leftarrow \theta - \eta \nabla_\theta \mathcal{L}(\theta)$, em que $\mathcal{L}$ é calculada **só nas imagens do lote**. Se o lote tem só cubos, o gradiente:
+- empurra a linha 78 para cima nos cubos;
+- empurra as outras 79 linhas para baixo nos cubos;
+- ajusta o neck e o backbone para representar bem o cubo.
+
+Nada nessa conta "lembra" das garrafas. Os pesos compartilhados derivam, e o mAP das classes antigas cai. É o **esquecimento catastrófico** (arquivo 03 do estudo).
+
+**O replay.** É misturar no treino imagens do dataset original, aqui ~12 mil imagens do COCO train2017 com os rótulos originais. Cada lote passa a ter cubos, bolas e imagens COCO, e a perda soma as três fontes:
+
+$$\mathcal{L} = \mathcal{L}_{\text{cubo}} + \mathcal{L}_{\text{bolas}} + \mathcal{L}_{\text{COCO}}$$
+
+O gradiente de $\mathcal{L}_{\text{COCO}}$ puxa os pesos de volta para o que funciona nas 79 classes, e o equilíbrio fica num ponto bom para as três fontes.
+
+| Decisão do replay | Por quê |
+| --- | --- |
+| **~12 mil imagens** (provisório) | Proporção de ~85% de COCO para ~15% de dados novos (~1.400 cubos + ~700 bolas, **estimativa**). Pouco replay deixa o novo dominar o gradiente; muito replay dilui o cubo e alonga cada época. O bloco 6 mede se a queda nas 79 classes ficou abaixo de 1,5 ponto de mAP |
+| **Amostra uniforme** | Preserva a distribuição de classes que o modelo já tem. Amostrar só "distratores" mudaria as frequências e, com elas, o viés de cada linha |
+| **Tirar as imagens com `hair drier`** | Elas têm rótulos 78 que significam secador. Mantê-las ensinaria que a classe 78 é "cubo **ou** secador" |
+| **Avaliar no COCO val2017 (5 mil)** | É o mesmo conjunto em que o `yolo11n.pt` foi medido, o que permite comparar antes e depois |
+
+O mantenedor da Ultralytics dá a mesma orientação (issue #12697): treinar só com a classe nova causa esquecimento, e a solução é misturar um subconjunto do dataset original.
+
+---
+
+## 5. Rótulos parciais e pseudo-rótulos
+
+Num detector, toda posição da imagem que **não** casa com nenhuma caixa rotulada é treinada como **fundo**: todas as 80 saídas são empurradas para 0.
+
+Os datasets de cubo só rotulam o cubo. Numa foto do Ayush, o cubo está na mão e o rosto aparece atrás. Sem tratamento, a mão e o rosto viram exemplos de fundo, e o treino ensina que `person` não é pessoa. Isso é o **background shift**, ou problema dos rótulos parciais (arquivo 03, seção 6).
+
+**A correção: pseudo-rótulos.** Antes do treino, um modelo maior, o `yolo11m.pt` (mesmo COCO, mAP50-95 maior que o do nano), roda nas fotos novas. As detecções dele com confiança ≥ 0,5 viram rótulos das outras 79 classes. A foto do Ayush passa a ter o cubo (78, rótulo humano) e a pessoa (0, pseudo-rótulo).
+
+- **Por que um modelo maior:** ele erra menos que o nano, então os rótulos que ele cria são mais limpos do que os que o próprio modelo em treino criaria.
+- **Por que 0,5:** abaixo disso entram mais falsos positivos (rótulo errado); acima, mais objetos ficam sem rótulo (voltam a ser fundo). É um valor provisório, conferido na grade de imagens do bloco 2.
+- **Nas imagens de bola do Open Images:** as caixas de bola vêm do próprio Open Images (rótulo humano). As detecções `sports ball` do `yolo11m` nessas imagens são descartadas, para a mesma bola não ganhar duas caixas.
+
+---
+
+## 6. Os datasets
+
+### 6.1 O que é o Roboflow e o que fizemos nele
+
+O Roboflow é uma plataforma para montar datasets de visão computacional:
+
+| Peça | O que é | Usamos |
+| --- | --- | --- |
+| **Universe** | repositório público (~1 milhão de datasets), cada um com licença própria | sim: fonte dos 3 datasets de cubo |
+| **Projeto** | imagens + anotações num workspace | sim, via fork |
+| **Versão** | snapshot congelado: fixa a divisão treino/val/teste e aplica pré-processamento e augmentação, se configurados | sim, sem nenhum dos dois |
+| **Export** | converte a versão para um formato (YOLOv8 = um `.txt` por imagem) e gera um zip | sim |
+| Treino e deploy hospedados | modelos treinados e servidos por eles; consomem créditos | **não** |
+
+O export só existe para uma versão. O ai-minor já tinha versões prontas (baixamos a v4; a v5 deu erro). O Ziad e o Ayush tinham 0 versões, por isso fizemos:
+1. **fork**, que copia as imagens e os rótulos para um projeto no workspace do Roberto;
+2. **versão** sem augmentação;
+3. **export** em YOLOv8.
+
+Custo: 0,18 crédito de 10 do mês. O workspace não tem forma de pagamento nem fatura (portal Stripe conferido em 06/12/2026).
+
+**Por que sem augmentação no Roboflow.** A augmentação do Roboflow grava cópias alteradas da mesma foto como imagens novas, e isso causa dois problemas:
+- se cópias da mesma foto caírem no treino e no teste, o teste mede memorização;
+- a Ultralytics já sorteia augmentações (mosaic, escala, matiz, espelhamento) **a cada época**, sem gravar nada.
+
+Augmentação "online" (na hora do treino) dá variações novas a cada época; a "offline" fixa poucas.
+
+### 6.2 O que tem em cada zip
+
+Cada zip é um dataset de fotos de cubo mágico com 3 divisões:
+
+| Divisão | Para que serve no treino |
+| --- | --- |
+| `train/` | as imagens que geram gradiente: o modelo aprende com elas |
+| `valid/` | avaliadas ao fim de cada época. A Ultralytics usa essa métrica para escolher o `best.pt` e para o early stopping (`patience`). Como influenciam escolhas, já não são uma medida totalmente independente |
+| `test/` | tocadas **uma vez**, no fim. É a medida honesta de generalização |
+
+| | `ai-minor.zip` | `ziad.zip` | `ayush.zip` |
+| --- | --- | --- | --- |
+| Treino / val / teste | 489 / 47 / 23 | 369 / 105 / 53 | 573 / 55 / 26 |
+| Resolução | 640×640, esticada | 4032×3024 (iPhone) | 1920×1080 (vídeo) |
+| Rótulo | caixa | **polígono** (4 vértices) | caixa |
+| Classes originais | `Scrambled`, `Solved` | `rubiks_cube`, `rubix-cube` | `Rubiks-Cube` |
+| Augmentação gravada | 3 cópias por foto no treino; val e teste originais | nenhuma | nenhuma |
+| Cena típica | cubos pequenos em chão, mesa e mochila, às vezes vários | cubo de perto, muitos ângulos | cubo na mão, na frente do rosto |
+
+Formato de cada linha de rótulo: `classe cx cy w h`, com centro, largura e altura divididos pelo tamanho da imagem. Exemplo real do Ayush:
+
+```
+0 0.29583 0.51343 0.32865 0.59352
+```
+
+Numa imagem de 1920×1080, isso é uma caixa centrada em (568, 554) px com 631×641 px. O Ziad usa polígonos (`classe x1 y1 x2 y2 x3 y3 x4 y4`); no bloco 2, a caixa vira o mínimo e o máximo dos vértices.
+
+### 6.3 Por que 3 datasets e não 1
+
+Uma rede aprende tudo o que separa os positivos dos negativos **no dataset que vê**, incluindo o que não é o objeto: o fundo típico, a escala típica, a câmera, a iluminação. Isso é o **viés de dataset** (Torralba & Efros, 2011, *Unbiased Look at Dataset Bias*). Um classificador treinado num dataset perdia desempenho de forma consistente nos outros, mesmo com as mesmas classes.
+
+Cada um dos nossos datasets cobre uma região diferente do espaço de imagens:
+
+| Dataset sozinho | O que o modelo poderia aprender como atalho | Consequência no robô |
+| --- | --- | --- |
+| Só Ayush | "cubo = quadrado colorido na frente de um rosto, grande, em quadro de webcam" | não detectaria cubo pequeno no chão |
+| Só Ziad | "cubo = objeto que ocupa metade da foto, nítido, em alta resolução" | falharia a 1–2 m, onde o cubo tem poucas dezenas de px |
+| Só ai-minor | 163 fotos originais: poucos exemplos | ajuste fraco, alta variância |
+
+Juntos, cobrem tamanhos de pequeno a grande, cenas de chão e mesa, câmera de celular e de webcam. Somam ~1.400 imagens de treino antes da deduplicação, contra 233 a 654 de cada um. O caso do robô (cubo pequeno, no chão, câmera baixa) fica mais perto do ai-minor, e os outros dois dão variedade de ângulo e de aparência.
+
+**Isso também vira medida.** No bloco 6, o teste é reportado **por origem**. Um modelo que vai bem no teste do Ayush e mal no do ai-minor está aprendendo o atalho da webcam, e não o cubo.
+
+### 6.4 Vazamento entre divisões
+
+**Vazamento** é a mesma imagem, ou uma quase igual, estar no treino e no teste. O teste fica otimista porque mede memória. Há três fontes no nosso caso:
+1. **Cópias aumentadas** (ai-minor): ficam só no treino, então não vazam.
+2. **Quadros vizinhos de vídeo** (Ayush): o `frame_0355` e o `frame_0356` são quase idênticos. A divisão é refeita em **blocos contíguos** de quadros, pelo número no nome do arquivo.
+3. **Mesma foto em dois datasets:** deduplicação por hash do conteúdo antes de dividir.
+
+### 6.5 Bolas do Open Images
+
+O Open Images V7 tem caixas para `Football`, `Volleyball (Ball)` e `Ball` (nomes conferidos na lista oficial no bloco 2). As anotações são CC BY 4.0 e as imagens CC BY 2.0. As ~500–1.000 imagens baixadas viram exemplos da classe **32** (`sports ball`), que já existe.
+
+Não se cria vaga: o treino só **desloca a fronteira** da linha 32, que hoje responde a bolas pequenas em cenas de esporte (a distribuição do COCO), para também responder a bolas grandes e próximas em ambiente interno, o caso medido no bloco 1.
+
+### 6.6 Licenças
+
+CC BY 4.0 e CC BY 2.0 permitem uso e redistribuição com **atribuição**: nome do autor, link e licença. O dataset que sobe para o Kaggle leva um README com essa lista. Os clipes da webcam, que mostram pessoas da família, ficam só locais.
+
+---
+
+## 7. O treino
+
+### 7.1 Fase 1 com o backbone congelado
+
+`freeze=11` marca `requires_grad = False` nos parâmetros das camadas 0 a 10, o backbone inteiro (`ultralytics/engine/trainer.py:389-397`). Na mesma versão, os BatchNorm dessas camadas ficam em modo `eval`: as médias e variâncias acumuladas no COCO não são recalculadas.
+
+| Efeito | Mecanismo |
+| --- | --- |
+| Protege as 79 classes | o backbone, que todas usam, não deriva |
+| Treino mais barato | não se calcula gradiente dos pesos do backbone |
+| Suficiente para o cubo (hipótese) | as primeiras camadas de uma CNN detectam bordas, cantos e contrastes de cor (arquivo 01, Zeiler & Fergus), exatamente o que descreve uma grade de quadrados coloridos |
+| Teto mais baixo | se o neck e a cabeça não bastarem, falta adaptar o próprio backbone |
+
+O `freeze=10` proposto no `roberto_sugestoes.md` deixaria o C2PSA (camada 10) treinável. Por isso usamos 11.
+
+### 7.2 Fase 2, só se a medição pedir
+
+Se, depois da fase 1, o cubo ficar abaixo da meta (mAP50 ≥ 0,80 no teste) **e** as 79 classes estiverem preservadas, descongelamos tudo e treinamos ~20 épocas com taxa de aprendizado 10× menor. É a estratégia "em duas fases" do arquivo 02 (próxima de LP-FT): primeiro a cabeça se ajusta com o corpo fixo, depois o corpo se ajusta pouco, sem os gradientes grandes do início. A decisão fica com o número, não com a preferência.
+
+### 7.3 Hiperparâmetros
+
+Os valores e as origens estão no `plano.md`. Os mecanismos:
+
+| Parâmetro | Mecanismo |
+| --- | --- |
+| `optimizer=auto` | Com menos de 10 mil iterações, a Ultralytics escolhe AdamW com $lr = 0{,}002 \cdot 5/(4+n_c) \approx 1{,}2 \times 10^{-4}$. Taxa baixa porque o ponto de partida já é bom: passos grandes o tirariam de lá |
+| `imgsz=640` | Resolução de entrada. O cubo a 1 m tem poucas dezenas de px na câmera do robô; reduzir a resolução o apagaria |
+| `mosaic=1.0` | Cada imagem de treino é um mosaico de 4, com escalas variadas: mais objetos pequenos e mais contextos por lote. Desligado nas últimas 10 épocas (`close_mosaic`), para o modelo terminar em imagens com a distribuição real |
+| `hsv_h=0.015` (default) | Variação de matiz. O `roberto_sugestoes.md` propôs 0,1; fica para uma 2ª rodada, para mudar uma coisa por vez |
+| `epochs=40`, `patience=15` | Teto de épocas e parada se o mAP de validação não melhorar em 15. Provisórios até o smoke test |
+
+---
+
+## 8. Como saber se funcionou
+
+Três medidas, cada uma respondendo a uma pergunta:
+
+| Pergunta | Medida | Meta (provisória) |
+| --- | --- | --- |
+| Aprendeu o cubo? | mAP50 da classe 78 no teste do cubo, por origem | ≥ 0,80 |
+| Melhorou a bola? | mAP da classe 32 no teste das bolas; taxa nos clipes de 0,5 e 1 m | sair de 0% |
+| Esqueceu o resto? | mAP50-95 nas 79 classes do COCO val2017, base × ajustado | queda ≤ 1,5 ponto |
+
+**Termos usados acima.**
+- **IoU** (intersection over union): área da interseção entre a caixa prevista e a verdadeira, dividida pela área da união.
+- **AP** (average precision): área sob a curva precisão × revocação de uma classe, com uma detecção contando como acerto se o IoU for ≥ um limiar.
+- **mAP50:** média do AP entre as classes, com limiar de IoU 0,5.
+- **mAP50-95:** média do AP nos limiares de 0,5 a 0,95, de 0,05 em 0,05. Exige caixas mais justas (arquivo 05).
+
+**A webcam como teste fora de qualquer dataset.** Os 4 clipes de 06/12 (0,5 m, 1 m, 2 m e vazio) passam pelos dois modelos com o `webcam.py`. Como os quadros são os mesmos, a diferença é só o modelo. O clipe vazio mede falsos positivos. O cubo e a bola de casa não estão em nenhum dataset de treino, então são o teste mais próximo do mundo real que temos antes da OAK-D.
+
+---
+
+## 9. Onde cada coisa roda e por quê
+
+| Etapa | Onde | Por quê |
+| --- | --- | --- |
+| Preparar dados, testes, webcam | notebook (i5-13420H, 7,4 GiB, sem GPU) | trabalho pequeno; a webcam está aqui; dados privados (clipes) não saem da máquina |
+| Treino e validação no COCO | Kaggle, T4 | ~1–2 h de GPU (**estimativa**: ~2,7e14 FLOPs por época, gargalo no dataloader). Na CPU, seriam dias. O COCO (27,6 GB) já está no Kaggle como dataset anexável, sem download |
+| Conversão para a OAK-D (RVC2) | depois | fora do escopo de hoje |
+
+O notebook do Kaggle **só chama** os scripts testados localmente. Assim, a GPU roda exatamente o código que foi conferido na CPU.
+
+---
+
+## 10. Perguntas que a banca pode fazer
+
+<details><summary>Por que não treinar um detector só com os 4 objetos?</summary>
+
+Num detector fechado, toda caixa tem de ganhar uma das classes da cabeça. Com 4 classes, uma mochila só tem 4 nomes possíveis e pode virar cubo. Com 80, ela tem `backpack` para absorvê-la. Além disso, uma troca de objeto pelo professor por algo do COCO continua detectável.
+</details>
+
+<details><summary>Por que reusar a vaga do secador e não acrescentar a 81ª classe?</summary>
+
+Porque na Ultralytics a largura interna do ramo de classes depende de `nc` (`head.py:123`). Com 81, 4 das 5 camadas do `cv3` mudam de formato nas 3 escalas e começam aleatórias. Com 80, todas as camadas são copiadas, e só o significado da linha 78 muda.
+</details>
+
+<details><summary>Se o backbone está congelado, como o modelo aprende uma coisa nova?</summary>
+
+O neck (camadas 11 a 22) e a cabeça continuam treináveis, 1.258.608 parâmetros, 48% do modelo (medido). Eles recombinam as características genéricas do backbone (bordas, cantos, cor) num detector de cubo. Se isso não bastar, a fase 2 descongela tudo.
+</details>
+
+<details><summary>Como você sabe que o modelo não decorou os datasets?</summary>
+
+Por três evidências:
+- o teste é reportado por origem;
+- quadros de vídeo vizinhos ficam no mesmo lado da divisão;
+- duplicatas são removidas por hash;
+- o cubo e a bola reais nos clipes não estão em nenhum dataset.
+</details>
+
+<details><summary>Por que pseudo-rótulos e não rotular tudo à mão?</summary>
+
+São ~2 mil imagens com dezenas de classes possíveis por imagem. O `yolo11m` rotula as 79 classes com erro baixo, e a correção humana fica na inspeção por amostragem. Sem nenhum rótulo, as pessoas e os móveis dessas fotos ensinariam fundo, e as classes `person` e `chair` piorariam.
+</details>
+
+---
+
+## Fontes
+
+- Código da Ultralytics, ramo `main` lido em 06/12/2026: `nn/modules/head.py:123-137` (largura `c3` e o ramo `cv3`), `utils/torch_utils.py` (`intersect_dicts`), `engine/trainer.py:389-397` (`freeze`), `cfg/models/11/yolo11.yaml` (índices das camadas), `cfg/default.yaml` (defaults).
+- Orientação sobre replay: ultralytics/ultralytics issue #12697 e fórum community.ultralytics.com (snippet, não lido inteiro).
+- Torralba & Efros (2011), *Unbiased Look at Dataset Bias*, CVPR: viés de dataset entre bases com as mesmas classes.
+- Datasets: Roboflow Universe `ai-minor/rubiks-cube-detector` (v4), `ziads-workspace-2sz5p/cube-tracker-nihd1`, `ayush-anand-6nghe/rubiks-cube-detection-crwey` (todos CC BY 4.0); COCO 2017 (`awsaf49/coco-2017-dataset` no Kaggle); Open Images V7.
+- Teoria: `physical_ai/estudo/fine-tuning-cnns/` (01 a 06).
