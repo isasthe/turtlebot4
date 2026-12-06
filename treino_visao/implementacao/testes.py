@@ -12,17 +12,9 @@ import cv2
 import numpy as np
 import torch
 
-from preparar_dados import CUBO, BOLA, DIST_DUP, NOVO, PESOS, dhash
+from preparar_dados import CUBO, BOLA, DIST_DUP, NOVO, PESOS, dhash, nomes_com_cubo
 
 NOMES = None
-
-
-def nomes_com_cubo():
-    """As 80 classes do COCO com a vaga 78 renomeada; é o único lugar onde o cubo 'existe' para a Ultralytics."""
-    from ultralytics import YOLO
-    nomes = dict(YOLO(PESOS / 'yolo11n.pt').names)
-    nomes[CUBO] = 'rubiks_cube'
-    return nomes
 
 
 def teste_1_transferencia():

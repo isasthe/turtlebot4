@@ -10,7 +10,7 @@
 | 1 | Ambiente + baseline na webcam | CPU | concluído | yolo11n nos clipes de 06/12 12:12-12:16: urso 88/98/12%, garrafa 99/100/6%, bola 0/0/0% (0,5/1/2 m); `vazio` 0 falsos positivos nos alvos; 65-72 ms/quadro |
 | 2 | Dados do cubo e das bolas | CPU | concluído (upload no Kaggle pendente) | `dados/novo`: 2.329 imagens (1.866/231/232), 2.995 caixas humanas, 4.624 pseudo-rótulos; grade de 16 conferida; pico 1.080 MiB |
 | 3 | Testes de correção | CPU | concluído | `testes.py` 4/4 em 28 s, pico 1.047 MiB: 499/499 tensores e saída idêntica (diferença 0); 2.329 rótulos sem problema; 0 quase-duplicatas confirmadas entre treino e val/test; perda 7,69 → 5,65 no superajuste |
-| 4 | Baseline + smoke no Kaggle | GPU | pendente | mAP COCO val e cubo do `yolo11n.pt`; s/época, `mem_max_gb` |
+| 4 | Baseline + smoke no Kaggle | GPU | aguardando GPU | local (CPU): `yolo11n.pt` nos testes, mAP50 cubo 0,02 / 0,00 / 0,12 (aiminor/ziad/ayush), bola OI 0,63; etapa `coco` validada com rótulos reais e imagens falsas (117.266 rótulos, 189 com secador fora, 11 caixas 78 removidas do val). Falta no Kaggle: COCO val, smoke |
 | 5 | Treino fase 1 | GPU | pendente | `results.csv`, `best.pt` |
 | 6 | Avaliação base × ajustado | GPU + CPU | pendente | linhas de `resultados/execucoes.csv`, clipe fixo nos dois |
 | 7 | Fase 2 (condicional) e relatório | GPU | pendente | `relatorio.md` |
@@ -31,10 +31,12 @@
 - 06/12/2026 · O teste do Ayush mede a mesma cena: uma única pessoa e um único quarto em todos os quadros (par treino/teste com correlação 0,79, sem ser cópia) · ler o mAP do Ayush como otimista; as medidas de generalização do cubo são ai-minor, Ziad e o cubo real nos clipes.
 - 06/12/2026 · Teste 4 virou superajuste (16 imagens, 10 épocas, sem warmup, lr 1e-3) · com os defaults, 12 iterações ficam no warmup e a perda só oscila (6,23 → 6,23 → 6,39).
 
+- 06/12/2026 · Baseline local: o `yolo11n.pt` dá mAP50 0,12 na classe 78 no teste do Ayush (chama o cubo perto do rosto de secador) e 0,63 na bola do OI · o teste `oi` está perto do domínio do COCO (esporte) e mede pouco da bola de casa (0% na webcam); a webcam segue como medida principal da bola.
+
 ## Conceitos já explicados
 
 reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect_dicts`; ramo `cv3`; `freeze=11`; replay; rótulos parciais e pseudo-rótulos; dHash e divisão por grupos; IoU como critério de duplicata; cgroup com teto de memória; warmup; smoke test por superajuste; falso positivo de hash perceptual
 
 ## Próximo passo
 
-Roberto sobe `dados/novo/` como Kaggle Dataset privado (se ainda não subiu). Bloco 4 (Kaggle): `preparar_dados.py coco` (replay sem `hair drier`), `avaliar.py` no `yolo11n.pt` (COCO val e testes por origem) e smoke de 1 época.
+Roberto roda `implementacao/notebook_gpu.ipynb` no Kaggle (depois do push) e traz as saídas. Fecha o bloco 4: estimativas de tempo e memória no plano.

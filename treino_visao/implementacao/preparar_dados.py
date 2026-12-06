@@ -6,8 +6,9 @@ rótulos das outras 79 classes fica a cargo deste script. Subcomandos, nesta ord
     python implementacao/preparar_dados.py bolas     # Open Images (Ball, Football, Volleyball) -> dados/novo
     python implementacao/preparar_dados.py pseudo    # yolo11m rotula as outras classes -> dados/novo/labels
     python implementacao/preparar_dados.py conferir  # contagens, tamanhos de caixa, grade.jpg, README
+    python implementacao/preparar_dados.py coco --coco-imagens <dir com train2017/ e val2017/>   # no Kaggle: replay
 """
-import argparse, collections, csv, random, re, urllib.request, zipfile
+import argparse, collections, csv, os, random, re, shutil, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -15,7 +16,8 @@ import cv2
 import numpy as np
 
 RAIZ = Path(__file__).resolve().parents[1]
-BRUTOS, NOVO, PESOS = RAIZ / 'dados/brutos', RAIZ / 'dados/novo', RAIZ / 'pesos'
+BRUTOS, PESOS = RAIZ / 'dados/brutos', RAIZ / 'pesos'
+NOVO = Path(os.environ.get('DADOS_NOVO', RAIZ / 'dados/novo'))   # no Kaggle: a pasta do dataset em /kaggle/input
 CUBO, BOLA = 78, 32
 LADO_MAX = 1280      # o treino roda a 640; 1280 deixa margem para o mosaic e reduz o upload
 DIST_DUP = 8         # bits de diferença (de 64) no dHash abaixo dos quais duas imagens são "a mesma cena"
@@ -42,6 +44,14 @@ do COCO com a 78 (`hair drier`) renomeada para `rubiks_cube`. `labels/` = rótul
 Alterações: rótulos remapeados para as classes 78 e 32, polígonos convertidos em caixas, nova divisão por grupos de
 quase-duplicatas, imagens com mais de 1280 px reduzidas, pseudo-rótulos acrescentados.
 """
+
+
+def nomes_com_cubo():
+    """As 80 classes do COCO com a vaga 78 renomeada: é o único lugar onde o cubo 'existe' para a Ultralytics."""
+    from ultralytics.utils import ROOT, YAML
+    nomes = dict(YAML.load(ROOT / 'cfg/datasets/coco.yaml')['names'])
+    nomes[CUBO] = 'rubiks_cube'
+    return nomes
 
 
 def dhash(dados):
@@ -238,8 +248,7 @@ def cmd_pseudo(conf):
 
 
 def cmd_conferir(rng):
-    from ultralytics import YOLO
-    nomes = YOLO(PESOS / 'yolo11n.pt').names
+    nomes = nomes_com_cubo()
     cont, lados = collections.Counter(), collections.defaultdict(list)
     rotulados = sorted(NOVO.glob('labels/*/*.txt'))
     for t in rotulados:
@@ -278,7 +287,7 @@ def cmd_conferir(rng):
             p1 = (int((cx + bw / 2) * w), int((cy + bh / 2) * h))
             cor = (0, 255, 0) if k < n_h else (0, 140, 255)
             cv2.rectangle(img, p0, p1, cor, max(2, w // 200))
-            cv2.putText(img, nomes[int(c)] if c != CUBO else 'rubiks_cube', (p0[0], max(p0[1] - 5, 20)),
+            cv2.putText(img, nomes[int(c)], (p0[0], max(p0[1] - 5, 20)),
                         cv2.FONT_HERSHEY_SIMPLEX, w / 800, cor, max(1, w // 400))
         f = 400 / max(h, w)
         img = cv2.resize(img, (int(w * f), int(h * f)))
@@ -287,11 +296,64 @@ def cmd_conferir(rng):
     print(f'\ngrade: {NOVO / "grade.jpg"}')
 
 
+def ligar(pares, destino):
+    """Cria links simbólicos (imagem, rótulo) em destino/images e destino/labels: o replay sem copiar 12 mil imagens."""
+    for sub in ('images', 'labels'):
+        shutil.rmtree(destino.parent.parent / sub / destino.name, ignore_errors=True)
+        (destino.parent.parent / sub / destino.name).mkdir(parents=True)
+    for img, rot in pares:
+        (destino.parent.parent / 'images' / destino.name / img.name).symlink_to(img)
+        if rot is not None:
+            (destino.parent.parent / 'labels' / destino.name / rot.name).symlink_to(rot)
+
+
+def cmd_coco(coco_imagens, trabalho, n_replay, n_val, rng):
+    """Monta o replay do COCO e a validação sem a classe 78; existe porque o COCO original tem 78 = secador."""
+    from ultralytics.utils import ASSETS_URL, YAML
+    from ultralytics.utils.downloads import download
+    coco = trabalho / 'coco'
+    if not (coco / 'labels/train2017').exists():
+        download([f'{ASSETS_URL}/coco2017labels.zip'], dir=trabalho)   # extrai em trabalho/coco/labels/{train,val}2017
+    rot = coco / 'labels'
+    # treino: tira as imagens com secador (rótulo 78 antigo contradiria o cubo) e sorteia o replay
+    todas = sorted((rot / 'train2017').glob('*.txt'))
+    sem78 = [t for t in todas if not any(l.split()[0] == str(CUBO) for l in t.read_text().splitlines())]
+    replay = rng.sample(sem78, n_replay)
+    ligar([(coco_imagens / 'train2017' / f'{t.stem}.jpg', t) for t in replay], coco / 'images' / 'replay')
+    # validação: as 5 mil imagens, com as linhas 78 removidas (cópia filtrada; imagem sem rótulo = fundo, como no oficial)
+    filtrado = rot / 'val2017_filtrado'   # os links em labels/val2017_sem78 apontam para cá
+    shutil.rmtree(filtrado, ignore_errors=True)
+    filtrado.mkdir()
+    removidas, pares = 0, []
+    for img in sorted((coco_imagens / 'val2017').glob('*.jpg')):
+        t = rot / 'val2017' / f'{img.stem}.txt'
+        if t.exists():
+            linhas = t.read_text().splitlines()
+            manter = [l for l in linhas if l.split()[0] != str(CUBO)]
+            removidas += len(linhas) - len(manter)
+            (filtrado / t.name).write_text(''.join(f'{l}\n' for l in manter))
+        pares.append((img, filtrado / t.name if t.exists() else None))
+    ligar(pares, coco / 'images' / 'val2017_sem78')
+    ligar(rng.sample(pares, n_val), coco / 'images' / 'val_epocas')   # validação por época: mais barata
+    nomes = nomes_com_cubo()
+    YAML.save(trabalho / 'treino.yaml', {'train': [str(coco / 'images/replay'), str(NOVO / 'images/train')],
+                                        'val': [str(coco / 'images/val_epocas'), str(NOVO / 'images/val')],
+                                        'names': nomes})
+    print(f'coco train2017: {len(todas)} rótulos, {len(todas) - len(sem78)} com secador fora, replay={len(replay)}')
+    print(f'coco val2017: {len(pares)} imagens, {removidas} caixas 78 removidas, val_epocas={n_val}')
+    print(f'data.yaml: {trabalho / "treino.yaml"}')
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('etapa', choices=['cubo', 'bolas', 'pseudo', 'conferir'])
+    ap.add_argument('etapa', choices=['cubo', 'bolas', 'pseudo', 'conferir', 'coco'])
     ap.add_argument('--conf', type=float, default=0.5, help='confiança mínima dos pseudo-rótulos')
+    ap.add_argument('--coco-imagens', type=Path, help='coco: pasta com train2017/ e val2017/ (imagens)')
+    ap.add_argument('--trabalho', type=Path, default=Path('/kaggle/working'), help='coco: onde gravar links e yaml')
+    ap.add_argument('--n-replay', type=int, default=12000, help='coco: imagens do replay (provisório, bloco 5)')
+    ap.add_argument('--n-val', type=int, default=1000, help='coco: imagens do COCO val usadas a cada época')
     a = ap.parse_args()
     rng = random.Random(0)
     {'cubo': lambda: cmd_cubo(rng), 'bolas': lambda: cmd_bolas(rng),
-     'pseudo': lambda: cmd_pseudo(a.conf), 'conferir': lambda: cmd_conferir(rng)}[a.etapa]()
+     'pseudo': lambda: cmd_pseudo(a.conf), 'conferir': lambda: cmd_conferir(rng),
+     'coco': lambda: cmd_coco(a.coco_imagens, a.trabalho, a.n_replay, a.n_val, rng)}[a.etapa]()

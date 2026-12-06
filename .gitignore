@@ -16,3 +16,4 @@ treino_visao/dados/
 treino_visao/**/runs/
 *.pt
 treino_visao/**/*.mp4
+treino_visao/resultados/listas/
