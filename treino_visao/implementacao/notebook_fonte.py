@@ -1,18 +1,19 @@
 # Fonte do notebook de GPU (formato percent). Gerar o .ipynb, a partir de treino_visao/:
 #   python ~/.claude/skills/ml-guiado/scripts/gerar_notebook.py implementacao/notebook_fonte.py
+# O notebook do bloco 4 (baseline + smoke) está no commit a683d7c.
 
 # %% [markdown]
-# # Fine-tuning do YOLO11n (cubo na vaga 78, bolas na 32): bloco 4, baseline e smoke
+# # Fine-tuning do YOLO11n (cubo na vaga 78, bolas na 32): bloco 5, treino da fase 1
 #
 # Este notebook só orquestra: o código é o de `treino_visao/implementacao/`, o mesmo testado na CPU.
 #
 # **Antes de rodar (Kaggle):**
 # - Settings → Accelerator = **GPU T4 x2** (usa uma) e **Internet = On**.
-# - Add Data: **COCO 2017 Dataset** (awsaf49/coco-2017-dataset) e o seu dataset do cubo e das bolas.
-# - Run All. Leva ~15 min.
+# - Add Data: **COCO 2017 Dataset** (awsaf49/coco-2017-dataset) e o dataset `cubo-bolas-yolo`.
+# - **Save Version → Save & Run All (Commit)**. Leva ~1,5–2 h; pode fechar o navegador.
 #
-# **Traga de volta:** a saída das células de testes, `coco`, baseline e smoke (as linhas com `|`, o
-# `results.csv` e a linha de progresso do treino com `GPU_mem`).
+# **Traga de volta** (aba Output da versão): `resultados/execucoes.csv`, `runs/fase1/results.csv` e
+# `runs/fase1/weights/best.pt`; do Log, as linhas com "Caching", "Remapped", "optimizer:" e a última `GPU_mem`.
 
 # %%
 REPO_GIT = "https://github.com/isasthe/turtlebot4.git"
@@ -31,23 +32,25 @@ COCO_IMAGENS = achar("train2017").parent          # pasta com train2017/ e val20
 NOVO = achar("images/train").parent.parent         # dataset do cubo e das bolas
 assert any(NOVO.glob("images/test/oi_*.jpg")), f"{NOVO} não parece o dataset do cubo e das bolas"
 os.environ["DADOS_NOVO"] = str(NOVO)               # preparar_dados.py, testes.py e avaliar.py leem daqui
+TRABALHO = "/tmp/trabalho"                         # links e rótulos do COCO fora de /kaggle/working (não vão para o Output)
+SAIDA = "/kaggle/working"                          # só runs/ e resultados/ vão para o Output
 print("COCO:", COCO_IMAGENS, "| dataset novo:", NOVO)
 
 # %%
 !nvidia-smi --query-gpu=name,memory.total --format=csv
+!free -g | head -2
 
 # %%
-os.chdir("/kaggle/working")
-subprocess.run(["git", "clone", "--depth", "1", REPO_GIT, "codigo"], check=True)
-os.chdir("/kaggle/working/codigo/treino_visao")
+subprocess.run(["git", "clone", "--depth", "1", REPO_GIT, "/tmp/codigo"], check=True)
+os.chdir("/tmp/codigo/treino_visao")
+!git log --oneline -1
 !pip install -q -r implementacao/requirements.txt
 !python -c "import torch, ultralytics; print(torch.__version__, torch.cuda.is_available(), ultralytics.__version__)"
 
 # %% [markdown]
 # ## Pesos e testes
-# O `yolo11n.pt` vem do mesmo release do notebook local; o sha256 tem de ser
-# `0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1`. Os testes 2 e 3 conferem que o
-# dataset chegou inteiro ao Kaggle (o 4, mini-treino na CPU, já passou no notebook).
+# sha256 esperado do `yolo11n.pt`: `0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1`.
+# O teste 1 confere a carga pelo caminho do trainer (79 classes idênticas, linha 78 nova); 2 e 3, o dataset.
 
 # %%
 !mkdir -p pesos && curl -sL -o pesos/yolo11n.pt https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt && sha256sum pesos/yolo11n.pt
@@ -55,28 +58,27 @@ os.chdir("/kaggle/working/codigo/treino_visao")
 
 # %% [markdown]
 # ## Replay do COCO
-# 12 mil imagens de train2017 sem secador (links em /kaggle/working/coco) e val2017 sem as caixas 78.
+# 12 mil imagens de train2017 sem secador (links) e val2017 sem as caixas 78.
 
 # %%
-!python implementacao/preparar_dados.py coco --coco-imagens {COCO_IMAGENS} --trabalho /kaggle/working
+!python implementacao/preparar_dados.py coco --coco-imagens {COCO_IMAGENS} --trabalho {TRABALHO}
 
 # %% [markdown]
-# ## Baseline
-# O `yolo11n.pt` sem ajuste: COCO val2017 (79 classes; a Ultralytics publica 39,5 de mAP50-95 nas 80) e os
-# testes do cubo e das bolas. Uma linha por conjunto em `resultados/execucoes.csv`.
+# ## Treino, fase 1
+# Backbone congelado (`freeze=11`), AdamW automático (~1,2e-4), 40 épocas com parada em 15 sem melhora,
+# mosaic desligado nas 10 últimas. `cache=ram`: sem ele o dataloader limita a 1,1 it/s (bloco 4).
+# Se aparecer "not caching images" no log, faltou RAM e o treino segue sem cache (~4,5 h).
 
 # %%
-!python implementacao/avaliar.py --modelos pesos/yolo11n.pt --coco /kaggle/working/coco --device 0 --batch 32
+!yolo train model=pesos/yolo11n.pt data={TRABALHO}/treino.yaml epochs=40 patience=15 close_mosaic=10 imgsz=640 batch=32 freeze=11 cache=ram workers=4 device=0 seed=0 project={SAIDA}/runs name=fase1 exist_ok=True
+
+# %%
+!cut -d, -f1,2,8,9 {SAIDA}/runs/fase1/results.csv
 
 # %% [markdown]
-# ## Smoke: 1 época com 10% do treino
-# Mede segundos por época e memória de GPU com a configuração da fase 1, para corrigir a estimativa de
-# 1–2 h. Confira no log: "Transferred 499/499", o otimizador escolhido e `GPU_mem`.
+# ## Base × fase 1, no mesmo ambiente
+# Mesmos conjuntos do bloco 4, agora com os dois modelos na mesma T4 e batch (o bloco 6 interpreta).
 
 # %%
-!yolo train model=pesos/yolo11n.pt data=/kaggle/working/treino.yaml epochs=1 fraction=0.1 imgsz=640 batch=32 freeze=11 workers=4 device=0 plots=False project=/kaggle/working/runs name=smoke exist_ok=True
-!cat /kaggle/working/runs/smoke/results.csv
-
-# %%
-!cat resultados/execucoes.csv
-!mkdir -p /kaggle/working/resultados && cp resultados/execucoes.csv /kaggle/working/resultados/
+!python implementacao/avaliar.py --modelos pesos/yolo11n.pt {SAIDA}/runs/fase1/weights/best.pt --coco {TRABALHO}/coco --device 0 --batch 32
+!mkdir -p {SAIDA}/resultados && cp resultados/execucoes.csv {SAIDA}/resultados/

@@ -18,28 +18,32 @@ NOMES = None
 
 
 def teste_1_transferencia():
-    """Com nc=80 todos os tensores do yolo11n.pt entram e a saída é idêntica; com nc=81 o ramo cv3 se perde."""
+    """Pela carga do trainer (nomes do data.yaml + DetectionModel.load), as 79 classes saem idênticas e só a 78 é nova.
+
+    A ultralytics 8.4.228 remapeia as linhas do cv3 por nome de classe: rubiks_cube não existe no checkpoint, então a
+    linha 78 começa da inicialização padrão (pesos aleatórios + bias de prior). Com nc=81, o cv3 inteiro muda de formato.
+    """
     from ultralytics.nn.tasks import DetectionModel
     from ultralytics.utils.torch_utils import intersect_dicts
     original = torch.load(PESOS / 'yolo11n.pt', map_location='cpu', weights_only=False)['model'].float().eval()
-    sd = original.state_dict()
-    for nc in (80, 81):
-        novo = DetectionModel('yolo11n.yaml', nc=nc, verbose=False)
-        comum = intersect_dicts(sd, novo.state_dict())
-        print(f'  nc={nc}: transferidos {len(comum)}/{len(novo.state_dict())} tensores')
-        if nc == 80:
-            assert len(comum) == len(novo.state_dict()), 'com nc=80 todos os tensores deveriam transferir'
-            novo.load_state_dict(comum)
-            novo.names = NOMES
-            novo.eval()
-            x = torch.rand(1, 3, 640, 640)
-            with torch.no_grad():
-                d = (novo(x)[0] - original(x)[0]).abs().max().item()
-            print(f'  diferença máxima na saída (nc=80, vaga renomeada): {d:.2e}')
-            assert d < 1e-5
-        else:
-            perdidos = sorted({k.rsplit('.', 2)[0] for k in novo.state_dict() if k not in comum})
-            print(f'  nc=81: {len(novo.state_dict()) - len(comum)} tensores reiniciados, ex.: {perdidos[:3]}')
+    novo = DetectionModel('yolo11n.yaml', nc=80, verbose=False)
+    novo.names = NOMES                      # como DetectionTrainer.get_model faz antes do load
+    novo.load(original, verbose=False)
+    novo.eval()
+    x = torch.rand(1, 3, 640, 640)
+    with torch.no_grad():
+        dif = (novo(x)[0] - original(x)[0]).abs()[0].amax(1)   # diferença máxima por canal: 4 da caixa + 80 classes
+    outras = torch.cat([dif[:4 + CUBO], dif[4 + CUBO + 1:]]).max().item()
+    print(f'  nc=80: caixa e 79 classes, diferença máxima na saída {outras:.2e}')
+    assert outras < 1e-5, 'caixa ou classes antigas mudaram na carga'
+    # a saída da 78 é uma sigmoide perto de 0 nos dois modelos; a comparação firme é nos pesos da última conv do cv3
+    linhas = [(novo.model[-1].cv3[i][-1].weight[CUBO] - original.model[-1].cv3[i][-1].weight[CUBO]).abs().max().item()
+              for i in range(3)]
+    print('  linha 78 do cv3, diferença máxima dos pesos por escala: ' + ', '.join(f'{d:.2f}' for d in linhas))
+    assert min(linhas) > 0.01, 'a linha 78 deveria começar da inicialização padrão, não do secador'
+    nc81 = DetectionModel('yolo11n.yaml', nc=81, verbose=False)
+    comum = intersect_dicts(original.state_dict(), nc81.state_dict())
+    print(f'  nc=81: {len(nc81.state_dict()) - len(comum)}/{len(nc81.state_dict())} tensores reiniciados (o cv3 muda de formato)')
 
 
 def teste_2_rotulos():

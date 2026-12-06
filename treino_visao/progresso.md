@@ -11,7 +11,7 @@
 | 2 | Dados do cubo e das bolas | CPU | concluído (upload no Kaggle pendente) | `dados/novo`: 2.329 imagens (1.866/231/232), 2.995 caixas humanas, 4.624 pseudo-rótulos; grade de 16 conferida; pico 1.080 MiB |
 | 3 | Testes de correção | CPU | concluído | `testes.py` 4/4 em 28 s, pico 1.047 MiB: 499/499 tensores e saída idêntica (diferença 0); 2.329 rótulos sem problema; 0 quase-duplicatas confirmadas entre treino e val/test; perda 7,69 → 5,65 no superajuste |
 | 4 | Baseline + smoke no Kaggle | GPU | concluído | T4, ultralytics 8.4.228, torch 2.11+cu130: testes 1-3 passam com o dataset do Kaggle; `coco`: 117.266 rótulos, 189 com secador fora, replay 12.000, val 5.000 (11 caixas 78 removidas); baseline COCO val 79 classes mAP50-95 **0,3951** (publicado 39,5); smoke 10%: 1,1 it/s sem cache, 2,67 GB de GPU, AdamW 1,19e-4; com `cache=ram`, 13,2 s na 2ª época |
-| 5 | Treino fase 1 | GPU | pendente | `results.csv`, `best.pt` |
+| 5 | Treino fase 1 | GPU | aguardando GPU | teste 1 refeito pelo caminho do trainer (CPU): caixa e 79 classes com diferença 0, linha 78 nova (pesos diferem 0,14–0,17); notebook do treino gerado (`cache=ram`, 40 épocas, base × fase 1 no fim) |
 | 6 | Avaliação base × ajustado | GPU + CPU | pendente | linhas de `resultados/execucoes.csv`, clipe fixo nos dois |
 | 7 | Fase 2 (condicional) e relatório | GPU | pendente | `relatorio.md` |
 
@@ -33,7 +33,7 @@
 
 - 06/12/2026 · Baseline local: o `yolo11n.pt` dá mAP50 0,12 na classe 78 no teste do Ayush (chama o cubo perto do rosto de secador) e 0,63 na bola do OI · o teste `oi` está perto do domínio do COCO (esporte) e mede pouco da bola de casa (0% na webcam); a webcam segue como medida principal da bola.
 
-- 06/12/2026 · A linha 78 não herda o secador: a 8.4.228 remapeia o `cv3` por nome (`_remap_cls_by_names`), e `rubiks_cube` não casa com nada · aceito por ora (é a inicialização padrão de classe nova); o teste 1 precisa passar pelo `DetectionModel.load` para medir isso.
+- 06/12/2026 · A linha 78 não herda o secador: a 8.4.228 remapeia o `cv3` por nome (`_remap_cls_by_names`), e `rubiks_cube` não casa com nada · Roberto escolheu manter a inicialização padrão; o teste 1 passou a usar o `DetectionModel.load` com os nomes do `data.yaml`, como o trainer.
 - 06/12/2026 · Smoke sem cache a 1,1 it/s (gargalo no dataloader, 4 CPUs, COCO lido de `/kaggle/input`) · `cache=ram` no treino: 13,2 s contra 50,3 s por época do smoke.
 - 06/12/2026 · Mesmo modelo, números diferentes na CPU (batch 16) e na T4 (batch 32): Ayush 0,1164 × 0,1086 · base × ajustado sempre no mesmo ambiente e batch.
 - 06/12/2026 · No Kaggle, texto digitado com a célula em modo de comando virou atalhos do Jupyter (inseriu células, trocou uma para markdown) · o rascunho do Kaggle não vale como fonte; o notebook do treino é gerado de novo a partir de `notebook_fonte.py`. Comandos avulsos vão pelo console do Kaggle.
@@ -44,4 +44,4 @@ reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect
 
 ## Próximo passo
 
-Bloco 5: corrigir o teste 1 para o caminho do trainer, gerar o notebook do treino (fase 1, `cache=ram`, 40 épocas) e rodar com Save & Run All.
+Roberto roda o `notebook_gpu.ipynb` (treino da fase 1) com Save & Run All e traz do Output o `execucoes.csv`, o `results.csv` e o `best.pt`.
