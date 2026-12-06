@@ -63,7 +63,7 @@ if __name__ == '__main__':
     pasta.mkdir(parents=True, exist_ok=True)
     novo_csv = not args.csv.exists()
     with open(args.csv, 'a', newline='') as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator='\n')   # LF, como o resto do repositório
         if novo_csv:
             w.writerow(CAMPOS)
         for caminho in args.modelos:

@@ -3,3 +3,8 @@ data,modelo,conjunto,classe,imagens,mAP50,mAP50_95,segundos
 2026-12-06T13:55,pesos/yolo11n.pt,test_ziad,rubiks_cube,53,0.0000,0.0000,5
 2026-12-06T13:55,pesos/yolo11n.pt,test_ayush,rubiks_cube,65,0.1164,0.0589,4
 2026-12-06T13:55,pesos/yolo11n.pt,test_oi,sports ball,80,0.6291,0.4872,7
+2026-12-06T17:29,pesos/yolo11n.pt,coco_val2017,79 classes,5000,0.5533,0.3951,134
+2026-12-06T17:29,pesos/yolo11n.pt,test_aiminor,rubiks_cube,34,0.0228,0.0211,3
+2026-12-06T17:29,pesos/yolo11n.pt,test_ziad,rubiks_cube,53,0.0000,0.0000,3
+2026-12-06T17:29,pesos/yolo11n.pt,test_ayush,rubiks_cube,65,0.1086,0.0527,4
+2026-12-06T17:29,pesos/yolo11n.pt,test_oi,sports ball,80,0.6380,0.4924,4

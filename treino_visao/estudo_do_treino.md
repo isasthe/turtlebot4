@@ -107,7 +107,9 @@ Quatro delas dependem de $c_3$ ou de $n_c$. Ao carregar os pesos, a função `in
 | O que se perde | `hair drier` | nada no papel |
 | Custo de treino | baixo | alto (mais replay, mais épocas) |
 
-**Escolhemos reusar a vaga.** Com nc = 80, o ponto de partida é exatamente o modelo COCO. O que muda é o significado da linha 78: o treino ajusta essa linha (e, em menor grau, as camadas anteriores) para responder a cubos, e as outras 79 linhas continuam respondendo ao que já respondiam.
+**Escolhemos reusar a vaga.** Com nc = 80, o ponto de partida é o modelo COCO em tudo, menos numa linha. O que muda é o significado da linha 78: o treino ajusta essa linha (e, em menor grau, as camadas anteriores) para responder a cubos, e as outras 79 linhas continuam respondendo ao que já respondiam.
+
+**O que o bloco 4 mostrou sobre a linha 78.** A ultralytics 8.4.228 copia as linhas do `cv3` **por nome de classe** (`nn/tasks.py`, `_remap_cls_by_names`). O log do treino diz "Remapped 79/80 cls head rows from pretrained weights by class name". Como `rubiks_cube` não existe no checkpoint, a linha 78 não recebe os pesos do secador: fica com a inicialização nova, isto é, pesos aleatórios e o **bias de prior**. O bias de prior é o valor que a Ultralytics põe no bias de cada classe para que a confiança inicial seja baixa (≈ 5 objetos esperados por imagem, divididos pelas classes e posições), por exemplo −11,5 na escala P3. Isso evita uma enxurrada de falsos positivos nos primeiros passos. Na prática, não perdemos nada importante. A linha do secador era um classificador linear afinado para secadores, e o que serve ao cubo são as características que alimentam essa linha, e essas foram todas transferidas. A diferença é só que a linha 78 aprende do zero, e não a partir do secador.
 
 A escolha do `hair drier` tem dois critérios: é uma das classes com menos exemplos no COCO, e é irrelevante para a prova. A contagem exata é medida no bloco 4.
 
@@ -347,7 +349,7 @@ Três medidas, cada uma respondendo a uma pergunta:
 
 | Teste | O que verifica | Como | Resultado medido |
 | --- | --- | --- | --- |
-| 1. Transferência | o reuso da vaga não perde peso | monta um `DetectionModel` com nc=80, aplica o `intersect_dicts` com o `yolo11n.pt` e compara a saída numa imagem aleatória; repete com nc=81 para contraste | nc=80: 499/499 tensores, diferença máxima **0**. nc=81: 448/499, com 51 tensores do `cv3` reiniciados |
+| 1. Transferência | o reuso da vaga não perde peso | monta um `DetectionModel` com nc=80, aplica o `intersect_dicts` com o `yolo11n.pt` e compara a saída numa imagem aleatória; repete com nc=81 para contraste | nc=80: 499/499 tensores, diferença máxima **0**. nc=81: 448/499, com 51 tensores do `cv3` reiniciados. **Limite descoberto no bloco 4:** o teste usa o `intersect_dicts` direto; o trainer passa pelo `DetectionModel.load`, que remapeia por nome e reinicia a linha 78 |
 | 2. Rótulos | a classe 78 só onde deve | toda imagem `oi_` tem rótulo humano só 32; as demais, só 78; nenhum pseudo-rótulo 78; caixas dentro de [0,1]; `labels/` começa pelos rótulos humanos | 2.329 arquivos, 0 problemas |
 | 3. Vazamento | nenhuma imagem de val/test repetida no treino, entre **todas** as origens | dHash ≤ 8 bits aponta candidatos; a correlação de miniaturas 32×32 em cinza > 0,9 confirma | 3 candidatos (correlação 0,28, 0,30 e 0,79), 0 confirmados |
 | 4. Superajuste | o pipeline consegue aprender: rótulos, `data.yaml`, `freeze` | 16 imagens, 10 épocas, 160 px, `freeze=11`, sem warmup, lr 1e-3; a perda tem de cair ≥ 15% | 7,69 → 5,65 (−27%); congelados só `model.0`–`model.10` (+ o `dfl`, que a Ultralytics sempre congela) |
@@ -358,12 +360,29 @@ Três medidas, cada uma respondendo a uma pergunta:
 
 **Limitação encontrada.** O par 0,79 é a mesma pessoa no mesmo quarto, em momentos diferentes. O Ayush vem de uma sessão só, então o teste dele mede o desempenho dentro daquela cena, de forma otimista. A generalização do cubo é medida no ai-minor, no Ziad e no cubo real dos clipes.
 
+### 8.2 Baseline e smoke no Kaggle (bloco 4)
+
+Na T4, com o mesmo código testado na CPU, medimos o ponto de partida e o custo do treino.
+
+| Medida | Valor | Leitura |
+| --- | --- | --- |
+| COCO val2017, 79 classes (sem a 78) | mAP50-95 **0,3951**, mAP50 0,5533 | bate com os 39,5 publicados pela Ultralytics nas 80: o pipeline de avaliação está certo e é a régua do esquecimento |
+| Cubo, teste por origem | mAP50 0,02 / 0,00 / 0,11 (ai-minor / Ziad / Ayush) | o modelo base não conhece o cubo; o 0,11 do Ayush é o secador disparando no cubo perto do rosto |
+| Bola, teste do OI | mAP50 0,64 | o OI está perto do domínio do COCO; a bola de casa (0% na webcam) é medida nos clipes |
+| Smoke sem cache (10% do treino, 44 iterações) | 1,1 it/s, 2,67 GB de GPU | o gargalo é a CPU: 4 núcleos decodificando JPEG e montando mosaicos, e o COCO lido do `/kaggle/input` (aviso "Slow image access") |
+| Smoke com `cache=ram`, 2ª época | 13,2 s, contra 50,3 s | as imagens já decodificadas e reduzidas a 640 ficam na RAM; a GPU deixa de esperar |
+| Otimizador | AdamW, lr 1,19e-4 | o `lr/pg0` do `results.csv` bate com 0,002·5/(4+80) |
+
+**Por que o mesmo modelo deu números diferentes na CPU e na GPU.** No Ayush, 0,1164 na CPU (batch 16) e 0,1086 na T4 (batch 32). A validação da Ultralytics agrupa imagens de proporção parecida em lotes retangulares, e o preenchimento (*padding*) de cada imagem depende do lote. Na GPU, a inferência ainda roda em fp16. A diferença é pequena, mas é do tamanho de efeitos que queremos medir; por isso base e ajustado são sempre comparados no mesmo ambiente e com o mesmo batch.
+
+**Um sinal precoce.** Na validação do smoke de 1 época, o cubo já subiu para mAP50 0,30 (recall 0,96, precisão 0,04): a linha 78 aprendeu a disparar em cubos, mas ainda dispara em muita coisa. É o que se espera de uma linha que começou do zero (seção 3) e viu 44 lotes.
+
 ## 9. Onde cada coisa roda e por quê
 
 | Etapa | Onde | Por quê |
 | --- | --- | --- |
 | Preparar dados, testes, webcam | notebook (i5-13420H, 7,4 GiB, sem GPU) | trabalho pequeno; a webcam está aqui; dados privados (clipes) não saem da máquina |
-| Treino e validação no COCO | Kaggle, T4 | ~1–2 h de GPU (**estimativa**: ~2,7e14 FLOPs por época, gargalo no dataloader). Na CPU, seriam dias. O COCO (27,6 GB) já está no Kaggle como dataset anexável, sem download |
+| Treino e validação no COCO | Kaggle, T4 | **medido no bloco 4**: sem cache, 6,8 min por época (~4,5 h para 40); com `cache=ram`, projeção de ~1–1,5 h. Na CPU, seriam dias. O COCO (27,6 GB) já está no Kaggle como dataset anexável, sem download |
 | Conversão para a OAK-D (RVC2) | depois | fora do escopo de hoje |
 
 O notebook do Kaggle **só chama** os scripts testados localmente. Assim, a GPU roda exatamente o código que foi conferido na CPU.
