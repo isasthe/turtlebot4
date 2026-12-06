@@ -3,7 +3,7 @@
 Serve aos blocos 1 e 6 do treino_visao: gravar os clipes fixos com o modelo base e depois passar
 o mesmo clipe pelo base e pelo ajustado, para a comparação usar exatamente os mesmos pixels.
 
-Exemplos (no venv ~/.venvs/visao-yolo, a partir de treino_visao/implementacao):
+Exemplos (com o venv treino_visao/.venv ativo, a partir de treino_visao/implementacao):
   python webcam.py                                                   # yolo11n.pt ao vivo
   python webcam.py --gravar ../dados/clipes/1m.mp4 --segundos 15     # grava o clipe e mede
   python webcam.py --fonte ../dados/clipes/1m.mp4 --modelos ../pesos/yolo11n.pt ../pesos/best.pt

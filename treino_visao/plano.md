@@ -9,7 +9,7 @@ O `docs/roberto_sugestoes.md` (seção 6) conclui que o detector da OAK-D precis
 Decisões já tomadas com o Roberto:
 - **Reusar uma vaga do COCO** (nc continua 80): a classe 78 `hair drier` vira `rubiks_cube`.
 - Ele tem conta no Roboflow (faz os forks e os exports).
-- Em casa ele tem **urso, garrafinha e bola, mas não o cubo**. O cubo é avaliado no split de teste e com fotos de teste mostradas na tela do celular.
+- Em casa ele tem **urso, garrafinha, bola e um cubo mágico** (o cubo apareceu depois da aprovação). O cubo entra nos clipes da webcam: no base deve dar ~0%, e no ajustado é a medida do conceito novo em fotos que não vêm de nenhum dataset de treino.
 - O estudo vai em `physical_ai/estudo/fine-tuning-cnns/`.
 
 Execução em blocos, um por vez, cada um com evidência executada (progresso em `progresso.md`).
@@ -84,7 +84,7 @@ Licença CC BY 4.0: exige atribuição. O README do dataset no Kaggle e o `plano
   - `notebook_fonte.py` → `notebook_gpu.ipynb`, gerado por `~/.claude/skills/ml-guiado/scripts/gerar_notebook.py`.
 - Orçamento: a referência é o CLI da Ultralytics (`yolo train`/`val`/`predict source=0 show=True`, 0 linhas). Nosso código, ~350–450 linhas no total, só para o que a biblioteca não faz: juntar e deduplicar datasets, pseudo-rótulos, subconjunto do COCO, comparação lado a lado e CSV. O treino em si é o `yolo train` chamado pelo notebook.
 - No `.gitignore`: `treino_visao/dados/`, `runs/`, `*.pt`, vídeos.
-- Ambiente local: venv `~/.venvs/visao-yolo` (torch CPU + `ultralytics==8.4.228`), fora do repositório. A imagem Docker fica intocada.
+- Ambiente local: venv `treino_visao/.venv` (torch CPU + `implementacao/requirements.txt`), ignorado pelo Git. A imagem Docker fica intocada.
 
 ## Blocos (um por resposta, parando depois de cada um)
 
@@ -131,3 +131,5 @@ Material de teoria (transfer learning, estratégias, esquecimento, detectores, d
 | Data | Mudança | Motivo (medição ou decisão) |
 | --- | --- | --- |
 | 06/12/2026 | Plano aprovado | — |
+| 06/12/2026 | Venv local passa a ser `treino_visao/.venv` | Roberto criou o venv ali; o VS Code usa esse. Um só ambiente |
+| 06/12/2026 | Clipes: 4 de 15 s (0,5 m, 1 m, 2 m, vazio) com urso, garrafa, bola **e cubo** | com o objeto presente em todo quadro, a fração de quadros com detecção é a taxa de detecção; o cubo real de casa vira teste fora dos datasets |
