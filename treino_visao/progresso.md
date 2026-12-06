@@ -7,7 +7,7 @@
 | # | Etapa | Onde | Estado | Evidência |
 | --- | --- | --- | --- | --- |
 | 0 | Plano, estudo em paralelo, downloads do Roboflow | local | concluído (zips pendentes) | `plano.md`; estudo em `physical_ai/estudo/fine-tuning-cnns/` |
-| 1 | Ambiente + baseline na webcam | CPU | concluído (falta regravar `vazio`) | yolo11n nos clipes de 06/12 12:12-12:16: urso 88/98/12%, garrafa 99/100/6%, bola 0/0/0% (0,5/1/2 m); 65-72 ms/quadro |
+| 1 | Ambiente + baseline na webcam | CPU | concluído | yolo11n nos clipes de 06/12 12:12-12:16: urso 88/98/12%, garrafa 99/100/6%, bola 0/0/0% (0,5/1/2 m); `vazio` 0 falsos positivos nos alvos; 65-72 ms/quadro |
 | 2 | Dados do cubo | CPU | pendente | contagens por origem/split, grade de 16 imagens |
 | 3 | Testes de correção | CPU | pendente | `testes.py` 1-4 |
 | 4 | Baseline + smoke no Kaggle | GPU | pendente | mAP COCO val e cubo do `yolo11n.pt`; s/época, `mem_max_gb` |
@@ -29,4 +29,4 @@ reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect
 
 ## Próximo passo
 
-Regravar `vazio`; decidir bola no fine-tune; bloco 2 quando os zips do Roboflow chegarem.
+Bloco 2: dados do cubo (zips em `dados/brutos/`) + bolas do Open Images.
