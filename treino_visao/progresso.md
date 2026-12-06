@@ -11,7 +11,7 @@
 | 2 | Dados do cubo e das bolas | CPU | concluído (upload no Kaggle pendente) | `dados/novo`: 2.329 imagens (1.866/231/232), 2.995 caixas humanas, 4.624 pseudo-rótulos; grade de 16 conferida; pico 1.080 MiB |
 | 3 | Testes de correção | CPU | concluído | `testes.py` 4/4 em 28 s, pico 1.047 MiB: 499/499 tensores e saída idêntica (diferença 0); 2.329 rótulos sem problema; 0 quase-duplicatas confirmadas entre treino e val/test; perda 7,69 → 5,65 no superajuste |
 | 4 | Baseline + smoke no Kaggle | GPU | concluído | T4, ultralytics 8.4.228, torch 2.11+cu130: testes 1-3 passam com o dataset do Kaggle; `coco`: 117.266 rótulos, 189 com secador fora, replay 12.000, val 5.000 (11 caixas 78 removidas); baseline COCO val 79 classes mAP50-95 **0,3951** (publicado 39,5); smoke 10%: 1,1 it/s sem cache, 2,67 GB de GPU, AdamW 1,19e-4; com `cache=ram`, 13,2 s na 2ª época |
-| 5 | Treino fase 1 | GPU | aguardando GPU | teste 1 refeito pelo caminho do trainer (CPU): caixa e 79 classes com diferença 0, linha 78 nova (pesos diferem 0,14–0,17); notebook do treino gerado (`cache=ram`, 40 épocas, base × fase 1 no fim) |
+| 5 | Treino fase 1 | GPU | concluído | parada na época 16 (`patience`), 79 s/época; `best.pt` = época 1: COCO 79 classes 0,3951 → 0,3838 de mAP50-95, cubo mAP50 0,60/0,81/0,66, bola OI 0,64 → 0,74 (T4). `last.pt` = época 16 (CPU): cubo 0,89/0,94/1,00, bola 0,80; COCO do `last.pt` não medido |
 | 6 | Avaliação base × ajustado | GPU + CPU | pendente | linhas de `resultados/execucoes.csv`, clipe fixo nos dois |
 | 7 | Fase 2 (condicional) e relatório | GPU | pendente | `relatorio.md` |
 
@@ -38,10 +38,13 @@
 - 06/12/2026 · Mesmo modelo, números diferentes na CPU (batch 16) e na T4 (batch 32): Ayush 0,1164 × 0,1086 · base × ajustado sempre no mesmo ambiente e batch.
 - 06/12/2026 · No Kaggle, texto digitado com a célula em modo de comando virou atalhos do Jupyter (inseriu células, trocou uma para markdown) · o rascunho do Kaggle não vale como fonte; o notebook do treino é gerado de novo a partir de `notebook_fonte.py`. Comandos avulsos vão pelo console do Kaggle.
 
+- 06/12/2026 · O `best.pt` da fase 1 é a época 1: a fitness da Ultralytics é o mAP50-95 médio das 80 classes, e o cubo pesa 1/80 · a época 16 (`last.pt`) é muito melhor no cubo; a escolha entre as duas depende do COCO do `last.pt`, ainda não medido.
+- 06/12/2026 · Linhas de 15:47-15:49 no `execucoes.csv` são CPU local (batch 16) e servem para comparar época 1 × 16 entre si; as de 18:27-18:28 são da T4.
+
 ## Conceitos já explicados
 
-reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect_dicts`; ramo `cv3`; `freeze=11`; replay; rótulos parciais e pseudo-rótulos; dHash e divisão por grupos; IoU como critério de duplicata; cgroup com teto de memória; warmup; smoke test por superajuste; falso positivo de hash perceptual; remapeamento do `cv3` por nome de classe; bias de prior; gargalo do dataloader e `cache=ram`; validação com lotes retangulares
+reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect_dicts`; ramo `cv3`; `freeze=11`; replay; rótulos parciais e pseudo-rótulos; dHash e divisão por grupos; IoU como critério de duplicata; cgroup com teto de memória; warmup; smoke test por superajuste; falso positivo de hash perceptual; remapeamento do `cv3` por nome de classe; bias de prior; gargalo do dataloader e `cache=ram`; validação com lotes retangulares; critério de seleção do `best.pt` (fitness); `optimizer=auto` depende das iterações
 
 ## Próximo passo
 
-Roberto roda o `notebook_gpu.ipynb` (treino da fase 1) com Save & Run All e traz do Output o `execucoes.csv`, o `results.csv` e o `best.pt`.
+Bloco 6: medir o COCO val do `last.pt` (esquecimento da época 16) e rodar os clipes da webcam no base, na época 1 e na época 16; decidir qual checkpoint segue e se a fase 2 roda.
