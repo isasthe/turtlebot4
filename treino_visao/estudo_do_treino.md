@@ -149,7 +149,8 @@ Os datasets de cubo só rotulam o cubo. Numa foto do Ayush, o cubo está na mão
 
 - **Por que um modelo maior:** ele erra menos que o nano, então os rótulos que ele cria são mais limpos do que os que o próprio modelo em treino criaria.
 - **Por que 0,5:** abaixo disso entram mais falsos positivos (rótulo errado); acima, mais objetos ficam sem rótulo (voltam a ser fundo). É um valor provisório, conferido na grade de imagens do bloco 2.
-- **Nas imagens de bola do Open Images:** as caixas de bola vêm do próprio Open Images (rótulo humano). As detecções `sports ball` do `yolo11m` nessas imagens são descartadas, para a mesma bola não ganhar duas caixas.
+- **Sem rótulo duplicado:** a detecção do `yolo11m` com IoU > 0,5 com uma caixa humana, de qualquer classe, é descartada. Assim, a bola do Open Images não ganha uma segunda caixa, e o cubo não ganha também a caixa de "cell phone". Uma bola que o Open Images não rotulou continua ganhando a caixa 32 do `yolo11m`.
+- **Medido no bloco 2:** 2.329 imagens com 2.995 caixas humanas, recebendo 4.624 pseudo-rótulos (3.456 delas `person`) e 1.099 detecções descartadas por sobreposição. Os rótulos humanos e os finais ficam em pastas separadas (`labels/` e `labels_humanos/`), então a etapa pode ser refeita sem misturar os dois.
 
 ---
 
@@ -226,13 +227,20 @@ Juntos, cobrem tamanhos de pequeno a grande, cenas de chão e mesa, câmera de c
 ### 6.4 Vazamento entre divisões
 
 **Vazamento** é a mesma imagem, ou uma quase igual, estar no treino e no teste. O teste fica otimista porque mede memória. Há três fontes no nosso caso:
-1. **Cópias aumentadas** (ai-minor): ficam só no treino, então não vazam.
-2. **Quadros vizinhos de vídeo** (Ayush): o `frame_0355` e o `frame_0356` são quase idênticos. A divisão é refeita em **blocos contíguos** de quadros, pelo número no nome do arquivo.
-3. **Mesma foto em dois datasets:** deduplicação por hash do conteúdo antes de dividir.
+1. **Cópias aumentadas** (ai-minor): as 3 cópias de cada foto têm o mesmo nome antes de `.rf.`.
+2. **Quadros vizinhos de vídeo** (Ayush): quadros a poucos centésimos de segundo são quase idênticos. Os nomes não ajudam, porque vários vídeos reusam `frame_0000`, `frame_0004`…: são 654 arquivos para 108 nomes, e 46 nomes aparecem em mais de uma divisão do Roboflow.
+3. **Duplicatas exatas:** 160 no Ayush.
+
+**A solução, a mesma para as 4 origens: divisão por grupos.**
+- Cada imagem ganha um **dHash**, um hash perceptual de 64 bits. A imagem é reduzida a 9×8 em cinza, e cada bit diz se um pixel é mais claro que o vizinho da direita. Imagens quase iguais diferem em poucos bits.
+- Imagens a ≤ 8 bits de distância, ou com a mesma foto original no ai-minor, são unidas num grupo (union-find).
+- Cada grupo vai **inteiro** para treino, val ou teste, em ~80/10/10. Os grupos maiores vão primeiro, e cada um vai para a divisão que está mais longe da meta.
+
+Com isso, nenhum par de quase-duplicatas atravessa divisões. Duplicatas exatas e cópias aumentadas fora do treino são descartadas.
 
 ### 6.5 Bolas do Open Images
 
-O Open Images V7 tem caixas para `Football`, `Volleyball (Ball)` e `Ball` (nomes conferidos na lista oficial no bloco 2). As anotações são CC BY 4.0 e as imagens CC BY 2.0. As ~500–1.000 imagens baixadas viram exemplos da classe **32** (`sports ball`), que já existe.
+O Open Images V7 tem caixas para `Football`, `Volleyball (Ball)` e `Ball` (nomes conferidos na lista oficial no bloco 2). As anotações são CC BY 4.0 e as imagens CC BY 2.0. As 800 imagens baixadas (das 872 elegíveis: sem caixa *group-of*, sem desenho, com rotação 0) viram exemplos da classe **32** (`sports ball`), que já existe.
 
 Não se cria vaga: o treino só **desloca a fronteira** da linha 32, que hoje responde a bolas pequenas em cenas de esporte (a distribuição do COCO), para também responder a bolas grandes e próximas em ambiente interno, o caso medido no bloco 1.
 
@@ -307,7 +315,7 @@ O notebook do Kaggle **só chama** os scripts testados localmente. Assim, a GPU 
 
 ---
 
-## 10. Perguntas que a banca pode fazer
+## 10. Perguntas e respostas possíveis 
 
 <details><summary>Por que não treinar um detector só com os 4 objetos?</summary>
 
