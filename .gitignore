@@ -10,3 +10,9 @@ logs/
 .env.*
 !.env.example
 ref_arquitetura.jpeg
+
+# Treino de visão: dados, execuções e pesos ficam fora do Git
+treino_visao/dados/
+treino_visao/**/runs/
+*.pt
+treino_visao/**/*.mp4
