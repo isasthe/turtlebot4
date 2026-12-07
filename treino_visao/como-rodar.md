@@ -26,12 +26,13 @@ Os `.pt` ficam em `treino_visao/pesos/` (fora do Git).
 | `yolo11m.pt` | base COCO, 20 M parâmetros; gerou os pseudo-rótulos | `hair drier` | release v8.4.0 da Ultralytics |
 | `fase1_ep30.pt` | ajustado, `freeze=11`, época 30 | `rubiks_cube` | `runs/fase1/weights/epoch29.pt` (versão 2 de `yolo11n-cubo-fase1-epocas`) |
 | `fase1_ep40.pt` | ajustado, `freeze=11`, época 40 (fim do treino) | `rubiks_cube` | `runs/fase1/weights/epoch39.pt` |
-| `cabeca_epN.pt` | ajustado, `freeze=23` (opção A), época N | `rubiks_cube` | `runs/cabeca/weights/epoch{N-1}.pt` (versão 2 de `yolo11n-cubo-bolas1`), depois de baixar |
+| `cabeca_epN.pt` | ajustado, `freeze=23` (opção A), época N | `rubiks_cube` | `runs/cabeca/weights/epoch{N-1}.pt` (versão 2 de `yolo11n-cubo-bolas1`); `cabeca_ep40.pt` é o escolhido pela regra |
 
 O arquivo `epochK.pt` corresponde à época K+1, porque a Ultralytics numera a partir de 0. Para tirar outra época
 dos checkpoints baixados, a partir de `treino_visao/`: `cp runs/fase1/weights/epoch19.pt pesos/fase1_ep20.pt`.
 
-Nenhuma época da fase 1 cumpre as duas metas do plano: os `fase1_*` servem para teste, não para o robô.
+Nenhuma época da fase 1 cumpre as duas metas do plano: os `fase1_*` servem para comparação. O candidato ao robô é o
+`cabeca_ep40.pt` (COCO 0,3872, cubo 0,866/0,865 no ai-minor/Ziad).
 
 ## Ao vivo na webcam
 

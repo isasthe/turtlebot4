@@ -12,7 +12,7 @@
 | 3 | Testes de correção | CPU | concluído | `testes.py` 4/4 em 28 s, pico 1.047 MiB: 499/499 tensores e saída idêntica (diferença 0); 2.329 rótulos sem problema; 0 quase-duplicatas confirmadas entre treino e val/test; perda 7,69 → 5,65 no superajuste |
 | 4 | Baseline + smoke no Kaggle | GPU | concluído | T4, ultralytics 8.4.228, torch 2.11+cu130: testes 1-3 passam com o dataset do Kaggle; `coco`: 117.266 rótulos, 189 com secador fora, replay 12.000, val 5.000 (11 caixas 78 removidas); baseline COCO val 79 classes mAP50-95 **0,3951** (publicado 39,5); smoke 10%: 1,1 it/s sem cache, 2,67 GB de GPU, AdamW 1,19e-4; com `cache=ram`, 13,2 s na 2ª época |
 | 5 | Treino fase 1 | GPU | concluído | parada na época 16 (`patience`), 79 s/época; `best.pt` = época 1: COCO 79 classes 0,3951 → 0,3838 de mAP50-95, cubo mAP50 0,60/0,81/0,66, bola OI 0,64 → 0,74 (T4). `last.pt` = época 16 (CPU): cubo 0,89/0,94/1,00, bola 0,80; COCO do `last.pt` não medido |
-| 6 | Avaliação base × ajustado | GPU + CPU | em andamento | fase 1 repetida com 40 checkpoints (épocas 1–16 iguais à rodada anterior); época 40: COCO 0,3695 (limite 0,3801), cubo 0,930/0,941/1,000, bola OI 0,810. Nenhuma época cumpre as duas metas. Clipes (CPU, base × época 30, `dados/clipes/fase1_ep30.csv`, local): cubo real em 74% dos quadros a 0,5 m e 61% a 1 m (base 0%), 0 falsos positivos no clipe vazio; garrafa e urso iguais ou melhores; a bola laranja e azul do clipe fica sem `sports ball` nos dois modelos (0–2% dos quadros). Opção A (`freeze=23`) rodando no Kaggle, versão 2 de `yolo11n-cubo-bolas1` |
+| 6 | Avaliação base × ajustado | GPU + CPU | em andamento | fase 1 repetida com 40 checkpoints (épocas 1–16 iguais à rodada anterior); época 40: COCO 0,3695 (limite 0,3801), cubo 0,930/0,941/1,000, bola OI 0,810. Nenhuma época cumpre as duas metas. Clipes (CPU, base × época 30, `dados/clipes/fase1_ep30.csv`, local): cubo real em 74% dos quadros a 0,5 m e 61% a 1 m (base 0%), 0 falsos positivos no clipe vazio; garrafa e urso iguais ou melhores; a bola laranja e azul do clipe fica sem `sports ball` nos dois modelos (0–2% dos quadros). Opção A (`freeze=23`, versão 2 de `yolo11n-cubo-bolas1`): **época 40 aceita pela regra**, COCO 0,3872, cubo 0,866/0,865 (ai-minor/Ziad), Ayush 0,844, bolas OI 0,780 → `pesos/cabeca_ep40.pt` |
 | 7 | Fase 2 (condicional) e relatório | GPU | pendente | `relatorio.md` |
 
 ## Decisões tomadas durante a execução
@@ -50,4 +50,4 @@ reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect
 
 ## Próximo passo
 
-Bloco 6: medir o COCO val do `last.pt` (esquecimento da época 16) e rodar os clipes da webcam no base, na época 1 e na época 16; decidir qual checkpoint segue e se a fase 2 roda.
+Bloco 6: clipes da webcam com `cabeca_ep40.pt` (escolhido pela regra) e, com uma bola de vôlei, os clipes no chão a 1 e 2 m. Decidir se a bola precisa de dados próprios (vôlei do Open Images train ou fotos da bola real) antes do export para a OAK-D.
