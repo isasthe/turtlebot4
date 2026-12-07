@@ -72,8 +72,10 @@ RUN apt-get update \
 ENV YOLO_CONFIG_DIR=/work/.cache/visao/ultralytics
 
 # Teleop por teclado no laboratório (mapeamento com SLAM sem o controle Bluetooth).
+# compressed-image-transport: o RViz lê a câmera do robô comprimida (~0,7 MB/s em vez de ~4 MB/s pelo Wi-Fi).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ros-humble-teleop-twist-keyboard \
+        ros-humble-compressed-image-transport \
     && rm -rf /var/lib/apt/lists/*
 
 # Match the host user's file ownership without an anonymous UID in the shell.
