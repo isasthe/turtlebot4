@@ -1,4 +1,4 @@
-# Visão na simulação
+# Visão: simulação e robô real
 
 Os robôs simulados podem "enxergar" pela câmera em vez de ler a posição real dos alvos. Desde 02/12, o mundo padrão (`missao/config/maze.yaml`) tem **objetos reais do Gazebo Fuel** e o detector **YOLOE + cor**. O detector por cor (HSV) sobre cilindros e caixas de cor lisa continua como modo próprio (`maze-primitivas.yaml`).
 
@@ -10,7 +10,7 @@ Os robôs simulados podem "enxergar" pela câmera em vez de ler a posição real
 | `yoloe` | Fuel (`maze.yaml`) | Só a classe ("fire hydrant"), sem conferir a cor | Medir o que o YOLOE acerta sozinho |
 | `yoloe_hsv` (padrão) | Fuel (`maze.yaml`) | Classe pelo YOLOE e cor por HSV **só nos pixels da máscara** | O modo da missão |
 
-Os alvos e distratores do `maze.yaml` (todos do Fuel, licença CC0 ou CC-BY 4.0, exceto a caixa vermelha primitiva). A escolha saiu da [fase 0 de 02/12](../registros/2026-12-02-visao-objetos-testes/RELATORIO.md):
+Os alvos e distratores do `maze.yaml` (todos do Fuel, licença CC0 ou CC-BY 4.0, exceto a caixa vermelha primitiva). A escolha saiu da [fase 0 de 02/12](2026-12-02-testes-objetos-simulacao/RELATORIO.md):
 
 | Alvo (catálogo) | Frase no YOLOE | Cor conferida | Por quê |
 | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Com `--sem-visao` (em `subir.sh` e em `rodada.sh`), as câmeras ficam desligadas
 **Comum aos modos:**
 
 - Abaixo de `percepcao.confianca_minima` (0,35 no `maze.yaml`, ainda provisório; 0,5 nas primitivas), a detecção vai só para o registro.
-- Observa **todo o catálogo**: o que não foi pedido vira avistamento (ver [comandos do operador](missao-completa.md#comandos-do-operador-durante-a-missão)).
+- Observa **todo o catálogo**: o que não foi pedido vira avistamento (ver [comandos do operador](../docs/sistema/missao-completa.md#comandos-do-operador-durante-a-missão)).
 - Dois robôs diferentes que chegam ao ponto de verificação e não veem o objeto **retiram o relato** (`retratado`): o objeto volta a `nao_encontrado`.
 
 A configuração usa herança: `maze-primitivas.yaml` tem `base: maze.yaml` e troca só o catálogo, a simulação e o detector. A `percepcao` é mesclada um nível.
@@ -93,12 +93,12 @@ A configuração usa herança: `maze-primitivas.yaml` tem `base: maze.yaml` e tr
 - **O HSV só serve a objetos de cor lisa.** Por isso os objetos reais usam o YOLOE; a cor ainda é a única verificação de atributo (nada de "tampa preta").
 - O acerto no Gazebo não comprova acerto na sala. Os testes com a OAK-D real usam outro modelo ([abaixo](#modelo-próprio-dentro-da-oak-d-do-robô-real-0712)); o YOLOE ainda não foi medido dentro da missão real.
 
-Relatório completo, com as rodadas no Gazebo, as medições e o que falta: [BUILD_REPORT](../registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md).
+Relatório completo, com as rodadas no Gazebo, as medições e o que falta: [BUILD_REPORT](../docs/registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md).
 
 ## Verificação (01/12/2026)
 
 - **Verificado:** 95 testes sem simulador (`missao/test_detectores.py`, `test_percepcao.py`, `test_logica.py`, `test_ordem.py`), com imagens sintéticas montadas com as cores e os fundos medidos no Gazebo; a taxa da câmera por `ISAC_CAMERA_HZ` (xacro: 30 Hz sem a variável, N com ela); os tópicos da câmera simulada (29,4 Hz, `depth` em `32FC1` metros).
-- **Verificado depois, no Gazebo (01/12, [BUILD_REPORT](../registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md)):** rodadas com `--visao` (4 de 4 objetos só pela imagem), limiares HSV calibrados em quadros reais do Gazebo, TF por robô, três câmeras a 10 Hz (65–75% do tempo real).
+- **Verificado depois, no Gazebo (01/12, [BUILD_REPORT](../docs/registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md)):** rodadas com `--visao` (4 de 4 objetos só pela imagem), limiares HSV calibrados em quadros reais do Gazebo, TF por robô, três câmeras a 10 Hz (65–75% do tempo real).
 
 ## Alcance da câmera (revisão de 02/12)
 
@@ -141,7 +141,7 @@ Medido ao vivo na mesma simulação: **0,42 imagem analisada por segundo de rel�
 
 ## Modelo próprio dentro da OAK-D do robô real (07/12)
 
-O YOLO11n treinado em [treino_visao](../../treino_visao/como-rodar.md) roda no chip da câmera. A Raspberry publica em `/robotN/visao/deteccoes` (JSON) a classe, a confiança, a caixa em pixels e a fração de uma cor na caixa (`confere` a partir de 0,30). **Sem distância**, pelo [limite de energia da USB](../laboratorio/rede-e-docas-da-frota.md#rede-neural-dentro-da-câmera-limite-de-energia-da-usb). Ainda não está ligado ao coordenador.
+O YOLO11n treinado em [treino_visao](../treino_visao/como-rodar.md) roda no chip da câmera. A Raspberry publica em `/robotN/visao/deteccoes` (JSON) a classe, a confiança, a caixa em pixels e a fração de uma cor na caixa (`confere` a partir de 0,30). **Sem distância**, pelo [limite de energia da USB](../docs/laboratorio/rede-e-docas-da-frota.md#rede-neural-dentro-da-câmera-limite-de-energia-da-usb). Ainda não está ligado ao coordenador.
 
 **Converter** (uma vez por modelo): em tools.luxonis.com, YOLO11, RVC2, entrada 640, 6 shaves (um `.pt` enxuto por `strip_optimizer` fica com ~5,5 MB). No `.json` baixado, ajustar: `model` para `{"model_name": "/home/ubuntu/isac_visao/<nome>.blob", "zoo": "path"}`; `mappings.labels` com os nomes do `.pt` (o site grava os do COCO, sem `rubiks_cube` na 78); `nn_config.confidence_threshold` 0,10 (o menor dos limiares por classe). Os arquivos ficam em `treino_visao/pesos/oakd/robo/` (fora do Git) como `ep30` e `final`.
 
@@ -202,6 +202,7 @@ Pixels na imagem 640×640 da rede. Origem: o chão abaixo da lente; `frente` vai
 
 - **Calibração:** cubo de 5 cm a 1 m (base na linha 533) e a 2 m (423). Focal 894 px e horizonte 313 (0,7° de inclinação; o TF informa 0,55°, e 24,6 cm de altura).
 - **Não usar o `camera_info` da prévia:** informa focal de 512 px.
+- **No código:** `ponto_no_chao` em `missao/percepcao_camera.py` (com o TF do robô; `cy` 322 + inclinação do TF = horizonte 313). Ainda não é chamada por nenhum nó.
 - **Teste às cegas** (um ponto fora do ajuste): calculado 1,23 m, medido 1,17 m (erro de 6 cm); lateral calculado 28 cm à esquerda, não medido. Cubo em 112 de 112 quadros.
 - **Alcance mínimo:** abaixo de ~67 cm a base sai da imagem (a 0,5 m só o topo do cubo aparece, e ele continua detectado). Caixa que encosta na borda de baixo (`v_base` ≥ 639) não serve para posição.
 - **Sensibilidade:** a 2 m, 1 px na base vale ~1,8 cm.
@@ -219,10 +220,4 @@ Pixels na imagem 640×640 da rede. Origem: o chão abaixo da lente; `frente` vai
 
 **Rever a escolha se** a garrafa ou outro objeto da prova não for detectado pelo modelo na câmera (a B permite trocar de modelo, como o YOLOE), ou se o erro da projeção somado ao da localização passar da tolerância de 0,5 m. Garrafa vermelha no chão a 1 e 2 m já não é detectada; **bola de vôlei e urso de pelúcia ainda não foram testados**.
 
-### Próximos passos
-
-1. Medir bola de vôlei e urso de pelúcia na câmera (detecção e limiar), como no cubo.
-2. Função caixa → posição relativa ao robô, com teste usando as medidas acima; `visao/no_camera.py` passa a publicá-la e ignora caixa cortada embaixo.
-3. Converter para o mapa pelo TF e publicar em `/missao/observacao`. Depende do mapa e da localização do laboratório; o `lab.yaml` ainda precisa das docas e do catálogo (cubo e urso).
-4. Medir o lateral (dois pontos com a distância entre eles conhecida) e repetir a calibração em cada robô.
-
+**Próximos passos:** [proximos-passos.md](proximos-passos.md).

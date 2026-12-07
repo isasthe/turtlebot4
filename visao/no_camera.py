@@ -18,7 +18,7 @@ from vision_msgs.msg import Detection2DArray
 from detectores import cor_do_objeto, fracao_da_cor
 
 FRACAO_MINIMA = 0.3  # o mesmo limiar de cor usado em missao/
-# Confiança mínima por classe, medida na OAK-D (docs/sistema/visao.md). A câmera já corta em 0,10
+# Confiança mínima por classe, medida na OAK-D (visao/visao.md). A câmera já corta em 0,10
 # (confidence_threshold do .json), o menor valor daqui.
 LIMIARES = {'rubiks_cube': 0.10, 'bottle': 0.20}
 LIMIAR_PADRAO = 0.25  # classes ainda não medidas

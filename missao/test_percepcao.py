@@ -1,11 +1,11 @@
 """Geometria da percepção pela câmera (sem ROS, sem câmera)."""
 
-from math import sqrt
+from math import cos, radians, sin, sqrt
 
 import numpy as np
 import pytest
 
-from missao.percepcao_camera import (ponto_na_camera, ponto_no_mapa, profundidade_da_caixa,
+from missao.percepcao_camera import (ponto_no_chao, ponto_na_camera, ponto_no_mapa, profundidade_da_caixa,
                                      profundidade_em_metros, topicos_tf, transformar)
 
 K = [[200.0, 0.0, 125.0], [0.0, 200.0, 125.0], [0.0, 0.0, 1.0]]
@@ -115,3 +115,30 @@ def test_tf_atrasado_ancora_no_odom():
             return 'ancorada'
 
     assert transformacao_no_mapa(Buffer(), 'camera', 0) == 'ancorada'
+
+
+def _camera_do_robot1():
+    """TF base_footprint ← câmera óptica lido no robot1 (07/12): 24,6 cm de altura, 0,55° para baixo."""
+    meio = radians(90 + 0.55) / 2
+    # óptico (z à frente, x à direita) → base (x à frente, y à esquerda), com a inclinação
+    q = (-sin(meio) / sqrt(2), sin(meio) / sqrt(2), -cos(meio) / sqrt(2), cos(meio) / sqrt(2))
+    return (-0.057, 0.002, 0.246), q
+
+
+@pytest.mark.parametrize('caixa, frente, tolerancia', [
+    ((192, 472, 250, 533), 1.00, 0.03),   # calibração
+    ((290, 396, 317, 423), 2.00, 0.03),   # calibração
+    ((87, 444, 147, 492), 1.17, 0.08),    # às cegas: fora do ajuste
+])
+def test_projecao_no_chao_reproduz_as_distancias_medidas_com_trena(caixa, frente, tolerancia):
+    translacao, q = _camera_do_robot1()
+    x, y = ponto_no_chao(caixa, translacao, q)
+    assert x - translacao[0] == pytest.approx(frente, abs=tolerancia)   # a trena saiu de baixo da lente
+    assert (y > translacao[1]) == ((caixa[0] + caixa[2]) / 2 < 321)     # esquerda da imagem = y positivo
+
+
+def test_projecao_no_chao_recusa_base_cortada_e_acima_do_horizonte():
+    translacao, q = _camera_do_robot1()
+    assert ponto_no_chao((285, 622, 393, 640), translacao, q) is None   # cubo a 0,5 m: só o topo
+    assert ponto_no_chao((300, 100, 340, 300), translacao, q) is None
+

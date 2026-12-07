@@ -55,7 +55,7 @@ RUN sed -i 's|<update_rate>30</update_rate>|<update_rate>$(optenv ISAC_CAMERA_HZ
     && grep -q 'optenv ISAC_CAMERA_HZ' \
         /opt/ros/humble/share/turtlebot4_description/urdf/sensors/oakd.urdf.xacro
 
-# Visão por YOLOE (missao/detectores.py, docs/sistema/visao.md). PyTorch só CPU: o PC não tem GPU
+# Visão por YOLOE (missao/detectores.py, visao/visao.md). PyTorch só CPU: o PC não tem GPU
 # NVIDIA, e o pacote padrão puxaria ~3 GB de CUDA. numpy < 2: o cv_bridge e o OpenCV do ROS Humble
 # foram compilados com numpy 1.x (o 1.26 é compatível com o 1.21 do apt). O CLIP da Ultralytics
 # tokeniza o texto das classes do YOLOE; o pip 22 do Ubuntu 22.04 o instala como "UNKNOWN", daí o

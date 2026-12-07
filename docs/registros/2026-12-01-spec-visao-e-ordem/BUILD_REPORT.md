@@ -92,4 +92,4 @@
 ## Como ver o que foi feito
 - Código: `missao/ordem.py`, `missao/detectores.py`, `missao/ciclo.py`, `missao/logica.py`, `missao/percepcao_camera.py`, `missao/percepcao_simulada.py`.
 - Testes: `docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work isac-tb4:humble python3 -m pytest -q -p no:cacheprovider missao`
-- Guias: [visão na simulação](../../sistema/visao.md) e [comandos do operador](../../sistema/missao-completa.md#comandos-do-operador-durante-a-missão).
+- Guias: [visão na simulação](../../../visao/visao.md) e [comandos do operador](../../sistema/missao-completa.md#comandos-do-operador-durante-a-missão).

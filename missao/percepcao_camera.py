@@ -172,6 +172,28 @@ def ponto_no_mapa(caixa, profundidade_m, forma_rgb, K, translacao, quaternio, ma
     return transformar(ponto_na_camera(u, v, z, K), translacao, quaternio), z
 
 
+# Intrínsecas da prévia 640×640 da OAK-D, calibradas com trena no robot1 (07/12). Não usar o camera_info
+# dela: informa focal de 512 px. O cy, com a inclinação de 0,55° do TF, dá o horizonte medido (linha 313).
+K_PREVIA = ((894.0, 0.0, 321.0), (0.0, 894.0, 322.0), (0.0, 0.0, 1.0))
+
+
+def ponto_no_chao(caixa, translacao, quaternio, K=K_PREVIA, altura_imagem=640):
+    """(x, y) onde o objeto da caixa toca o chão, no referencial do TF dado (base_footprint ou map).
+    Existe para dar posição às detecções sem profundidade, que no robô não cabe junto com a rede.
+    None se a base está cortada na borda de baixo ou não aponta para o chão.
+    """
+    u0, _, u1, v1 = caixa
+    if v1 >= altura_imagem - 1:
+        return None
+    # O raio da câmera que passa pelo meio da base é origem + s * direção; o chão é z = 0.
+    origem = np.array(translacao, dtype=float)
+    direcao = np.array(transformar(ponto_na_camera((u0 + u1) / 2, v1, 1.0, K), translacao, quaternio)) - origem
+    if direcao[2] >= 0:
+        return None
+    x, y, _ = origem - direcao * origem[2] / direcao[2]
+    return float(x), float(y)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')

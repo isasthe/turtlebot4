@@ -63,7 +63,7 @@ Medido em 07/12/2026 com o nosso YOLO11n. Com rede e profundidade juntas, a Rasp
 - **Para voltar ao normal** depois de um corte: `sudo reboot` no robô.
 - **Consumo medido no `robot3`:** um núcleo da Raspberry, ~730 MiB de 3,7 GiB, 72,5 °C após alguns minutos (com o `unattended-upgrade` rodando junto).
 - **Antes de testar, conferir a bateria** (`ros2 topic echo /robotN/battery_state --once`). O `robot3` desligou durante os testes e voltou com 18%; a causa provável é a carga, não confirmada no log.
-- Como carregar o modelo e o que ele detectou: [visão](../sistema/visao.md#modelo-próprio-dentro-da-oak-d-do-robô-real-0712).
+- Como carregar o modelo e o que ele detectou: [visão](../../visao/visao.md#modelo-próprio-dentro-da-oak-d-do-robô-real-0712).
 
 ## 1. Inventário de cada robô
 

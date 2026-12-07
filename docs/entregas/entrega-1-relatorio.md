@@ -88,7 +88,7 @@ Ordens diretas são cumpridas pelo código na hora, e a LLM só é avisada: "man
 
 ## Limitações
 
-- **Percepção simulada:** a posição real dos alvos, com ruído, até 2 m. O detector por cor só serve aos cilindros do Gazebo. A visão para objetos reais é o trabalho da semana 2 ([plano](../sistema/visao.md#do-pedido-à-detecção-plano)).
+- **Percepção simulada:** a posição real dos alvos, com ruído, até 2 m. O detector por cor só serve aos cilindros do Gazebo. A visão para objetos reais é o trabalho da semana 2 ([plano](../../visao/visao.md#do-pedido-à-detecção-plano)).
 - **O `maze` não é o laboratório:** o mapa real (sala e corredor) existe desde 07/12, mas a missão ainda não rodou nele; faltam as docas no mapa e a reserva da porta.
 - **LLM de 4B:** decide bem com as restrições, mas ainda erra ~1,5 ação por cenário, barrada pelo código. No `maze`, sem nomes de lugar, ela empata com o planejador.
 - **Docas a 0,5 m:** validadas no Gazebo, não no robô real (infravermelho cruzado).
@@ -104,7 +104,7 @@ Lista única, atualizada em 02/12/2026. Os detalhes estão nos links.
 
 **A revisar pelo trio (decisões e ajustes):**
 - **Volta por prazo desligada (decisão de 02/12, commit `26b5392`).** O código não chama mais os robôs de volta quando o prazo encosta; só a ordem do operador ou os objetos todos concluídos. Consequência: se faltar objeto, a rodada só é válida se o operador mandar voltar a tempo, e ela não termina sozinha (a trava de 2 min além do prazo também saiu). Confirmar com o trio se fica assim para a avaliação, que exige os três nas docas no prazo. Uma alternativa simples é uma opção no YAML que religue a volta automática.
-- **Alcance de 2 m** (`percepcao.alcance`): escolhido pela conta de pixels da OAK-D. Medir com o detector real ([visão](../sistema/visao.md#alcance-da-câmera-revisão-de-0212)).
+- **Alcance de 2 m** (`percepcao.alcance`): escolhido pela conta de pixels da OAK-D. Medir com o detector real ([visão](../../visao/visao.md#alcance-da-câmera-revisão-de-0212)).
 - **Constantes das docas** em `ciclo.py` (`SAIDA` 1,2 m, `APROXIMACAO_MAXIMA` 0,75 m, `PAUSA_ACOPLAR_RECUSADO` 15 s) e `acoplamento` no YAML (3 m e 1 m). Calibradas só no Gazebo.
 - **Vigia:** 15 s de silêncio antes de assumir. Curto demais se o coordenador for reiniciado de propósito; longo demais se o prazo estiver no fim.
 - **Modelo da LLM:** o 4B ainda erra ~1,5 ação por cenário (barrada pelo código). Um modelo maior não foi testado.
@@ -117,11 +117,11 @@ Lista única, atualizada em 02/12/2026. Os detalhes estão nos links.
   - docas encostadas na parede e marcadas como área proibida ([docas no mapa](../laboratorio/docas-no-mapa.md), com um robô só);
   - ensaio do infravermelho a 0,5 m ([plano](../sistema/missao-completa.md#docas-coladas-no-laboratório-05-m)).
 - **Robôs físicos:** `subir_lab.sh`, rede da frota e Discovery Server ([rede](../laboratorio/rede-e-docas-da-frota.md)), vigia rodando em cada robô.
-- **Visão para objetos reais:** do pedido em linguagem natural à detecção, com classe, atributos e verificação ([plano](../sistema/visao.md#do-pedido-à-detecção-plano)).
+- **Visão para objetos reais:** do pedido em linguagem natural à detecção, com classe, atributos e verificação ([plano](../../visao/visao.md#do-pedido-à-detecção-plano)).
 - **Descentralizar mais:** a busca continuar sem o coordenador, com cada robô escolhendo os próprios pontos. Hoje o vigia só garante a volta ([arquitetura](../sistema/arquitetura.md#comparação-com-a-macroarquitetura-de-referência)).
-- **Relato alternativo** ([visão com objetos, rodada 2](../registros/2026-12-02-visao-objetos-testes/RELATORIO.md)): com um objeto já `localizado`, uma observação nova longe do relato pendente é descartada. Custou a garrafa numa rodada; deveria virar um relato alternativo.
+- **Relato alternativo** ([visão com objetos, rodada 2](../../visao/2026-12-02-testes-objetos-simulacao/RELATORIO.md)): com um objeto já `localizado`, uma observação nova longe do relato pendente é descartada. Custou a garrafa numa rodada; deveria virar um relato alternativo.
 - **LLM com a simulação carregada:** com o YOLOE e as câmeras, as decisões levaram 33–47 s (mediana), com até 9 consultas sem resposta, mas a LLM tinha subido na CPU. Repetir com a LLM na GPU, o padrão desde 03/12.
-- **Rodada com a correção do TF** ([visão](../sistema/visao.md#detecções-perdidas-por-tf-atrasado-0312)): repetir na tomada, em perfil de desempenho, e conferir no `logs/percepcao-*.jsonl` que não sobram descartes por `TF`.
+- **Rodada com a correção do TF** ([visão](../../visao/visao.md#detecções-perdidas-por-tf-atrasado-0312)): repetir na tomada, em perfil de desempenho, e conferir no `logs/percepcao-*.jsonl` que não sobram descartes por `TF`.
 - **LLM tirando confirmação de quem já confirma** (corrigido em 03/12): a LLM passou a confirmação do hidrante de um robô a 1,5 m do ponto para outro a 15 m, e chegou a mandar dois robôs confirmarem o mesmo objeto na mesma decisão. Agora só objeto sem confirmador pode ser designado, e a validação recusa o resto.
 - **Robô batendo no cone:** na rodada lenta de 03/12, o robot1 encostou no cone. Ver se repete com a simulação perto do tempo real; se repetir, conferir se o lidar e o costmap enxergam o cone.
 - **Melhorias pequenas:**

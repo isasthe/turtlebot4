@@ -24,7 +24,7 @@ Ordem sugerida para entender o projeto da task multiagentes (busca colaborativa 
 | --- | --- | --- |
 | [Missão completa](sistema/missao-completa.md), seções "Como as peças se ligam", "Regras de decisão", "Orquestração pela LLM" | Arquivos do pacote `missao/`, regras de prazo/confirmação/docas, as três camadas e as ações da LLM | Por que a LLM só aprova ou ajusta planos e como o código barra seus erros |
 | [Missão completa: docas coladas e vigia](sistema/missao-completa.md#docas-coladas-no-laboratório-05-m) | Filas de saída e acoplamento; vigia por robô | Como três robôs compartilham docas a 0,5 m |
-| [Visão](sistema/visao.md) | Câmeras, detectores (`hsv`, `yoloe`, `yoloe_hsv`), alcance de 2 m, limites | Como uma imagem vira observação no mapa, e o que o detector não faz |
+| [Visão](../visao/visao.md) | Câmeras, detectores (`hsv`, `yoloe`, `yoloe_hsv`), alcance de 2 m, limites | Como uma imagem vira observação no mapa, e o que o detector não faz |
 | [Registro e supervisão](sistema/registro-e-supervisao.md) | Tópicos, marcadores do RViz, catálogo de eventos do `.jsonl` | Ler o log de uma rodada e conferir o resultado |
 
 ## Etapa 4: por que é assim (1 h)
@@ -38,7 +38,7 @@ Decisões e medições, para entender o que **não** foi feito e por quê.
 | [Revisão de visão, ordens e docas (02/12)](registros/2026-12-02-revisao-visao-ordens-docas.md) | Acoplamento, alcance, lentidão da LLM e o estado de cada item |
 | [Spec de visão e ordem (01/12)](registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md) | Como a visão e as ordens do operador foram especificadas e validadas, com evidências |
 
-O ADR-009 ainda cita `yolo_ros` e COCO; o código usa detector próprio e YOLOE. Quando divergirem, vale o código e [Visão](sistema/visao.md).
+O ADR-009 ainda cita `yolo_ros` e COCO; o código usa detector próprio e YOLOE. Quando divergirem, vale o código e [Visão](../visao/visao.md).
 
 ## Etapa 5: rodar (1 dia)
 

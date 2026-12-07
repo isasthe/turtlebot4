@@ -44,7 +44,7 @@ percepcao:
     rgb: oakd/rgb/preview/image_raw
     profundidade: oakd/rgb/preview/depth
     camera_info: oakd/rgb/preview/camera_info
-  # hsv (primitivas), yoloe (só a classe) ou yoloe_hsv (classe e cor na máscara). Ver docs/sistema/visao.md.
+  # hsv (primitivas), yoloe (só a classe) ou yoloe_hsv (classe e cor na máscara). Ver visao/visao.md.
   detector: yoloe_hsv
   # Detecções abaixo disso só vão para o registro, não para o coordenador. Provisório para o YOLOE
   # (a confiança dele em renderização do Gazebo é mais baixa): calibrar nos quadros do Fuel.

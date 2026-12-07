@@ -31,7 +31,7 @@ O PC que comanda os robôs físicos e roda a simulação no laboratório. Esta p
 
 | Decisão | O que a máquina permite | Fonte |
 | --- | --- | --- |
-| Visão | Desde 07/12, o YOLO11n próprio roda **no chip da câmera OAK-D** de cada robô (~10 detecções/s) e só o resultado vem pelo Wi-Fi: não usa a CPU nem a GPU do PC. O YOLOE no PC roda na CPU (PyTorch sem CUDA); os tempos registrados (~150 ms por quadro a 640 px) **não dizem em que máquina** foram medidos. GPU Intel e NPU poderiam acelerar pelo OpenVINO: **não testado** | [visão](../sistema/visao.md#modelo-próprio-dentro-da-oak-d-do-robô-real-0712) |
+| Visão | Desde 07/12, o YOLO11n próprio roda **no chip da câmera OAK-D** de cada robô (~10 detecções/s) e só o resultado vem pelo Wi-Fi: não usa a CPU nem a GPU do PC. O YOLOE no PC roda na CPU (PyTorch sem CUDA); os tempos registrados (~150 ms por quadro a 640 px) **não dizem em que máquina** foram medidos. GPU Intel e NPU poderiam acelerar pelo OpenVINO: **não testado** | [visão](../../visao/visao.md#modelo-próprio-dentro-da-oak-d-do-robô-real-0712) |
 | LLM | `llama.cpp` na GPU Intel pelo Vulkan (padrão do `llm.sh`). Os tempos registrados (~5 s por decisão na GPU, 15 s na CPU, 40–60 s na CPU com a simulação) são **do notebook**; neste PC, **não medido** | `scripts/llm.sh` |
 | SLAM e RViz | Sobram núcleos: o SLAM usa ~1 núcleo; o RViz sem GPU, ~0,7–0,9 núcleo | Medido em 07/12 |
 | Memória | ~11 GiB disponíveis com o VS Code e o SLAM abertos. Simulação com 3 robôs + YOLOE + LLM: **não medido aqui** | Medido em 07/12 |

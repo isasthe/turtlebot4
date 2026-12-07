@@ -1,6 +1,6 @@
 """Resume uma rodada da missão contra a verdade do Gazebo (T4 dos testes da visão com objetos reais).
 
-Uso: python3 docs/registros/2026-12-02-visao-objetos-testes/analisar_rodada.py <config.yaml> \
+Uso: python3 visao/2026-12-02-testes-objetos-simulacao/analisar_rodada.py <config.yaml> \
          logs/alvos-<marca>.json logs/missao-<marca>.jsonl logs/percepcao-<marca>.jsonl
 
 Para cada alvo: se foi localizado e concluído, o erro do relato contra a posição real, e se algum relato
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from missao.config import carregar_config  # noqa: E402
 
 

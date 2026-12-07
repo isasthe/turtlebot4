@@ -41,7 +41,7 @@ Os **pontos de observação** vêm do mapa: `gerar_pontos.py` gera os pontos alc
 
 Requisito 2. Cada robô tem uma câmera OAK-D (RGB + profundidade). Em `percepcao_camera.py`, para cada quadro de cada robô (`taxa_hz`, 3 quadros/s):
 
-1. O detector devolve caixas por objeto do catálogo (ver [Visão](visao.md)); cada uma com `confianca`.
+1. O detector devolve caixas por objeto do catálogo (ver [Visão](../../visao/visao.md)); cada uma com `confianca`.
 2. A **profundidade** na caixa (ou na máscara) dá a distância em metros; `ponto_na_camera` transforma pixel + profundidade em (x, y, z) no frame óptico, usando a matriz intrínseca do `camera_info`.
 3. O **TF** do robô leva esse ponto do frame da câmera para `map`.
 4. Descartes, todos registrados com motivo em `logs/percepcao-*.jsonl`: confiança abaixo de `confianca_minima`; profundidade além do `alcance` (2 m); leitura de profundidade inválida.

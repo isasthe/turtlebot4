@@ -11,9 +11,9 @@ A L2 não depende da L1. Sugestão: fazer a L2 primeiro.
 
 **Especificadas em 01/12/2026** em [`specs/visao-ordem/`](2026-12-01-spec-visao-e-ordem/DEFINE.md): requisitos EARS, desenho, plano de medições e a spec leve da ordem. A branch de trabalho é `feat_visao_ordem`. A emenda 1 acrescenta ordem a vários robôs, pedido novo durante a missão, memória de avistamentos e lugares em arquivo.
 
-**Estado em 02/12/2026:** L2 exercitada no Gazebo (ordem aceita, cumprida e rota retomada); além de "vá até X", o código agora cumpre "mande robô N para a doca", "pare" e responde perguntas de estado sem a LLM ([comandos do operador](../sistema/missao-completa.md#comandos-do-operador-durante-a-missão)). L1 validada no Gazebo com o detector por cor; falta limitar o alcance ([visão](../sistema/visao.md#alcance-da-câmera-revisão-de-0212)).
+**Estado em 02/12/2026:** L2 exercitada no Gazebo (ordem aceita, cumprida e rota retomada); além de "vá até X", o código agora cumpre "mande robô N para a doca", "pare" e responde perguntas de estado sem a LLM ([comandos do operador](../sistema/missao-completa.md#comandos-do-operador-durante-a-missão)). L1 validada no Gazebo com o detector por cor; falta limitar o alcance ([visão](../../visao/visao.md#alcance-da-câmera-revisão-de-0212)).
 
-**Estado em 01/12/2026:** a L2 (ordem do operador, vários robôs, pedido novo e avistamentos) está implementada e testada sem o simulador, em [`missao/ordem.py`](../../missao/ordem.py) e [`missao/ciclo.py`](../../missao/ciclo.py); falta exercitá-la no Gazebo. A L1 (visão) tem a primeira versão por cor implementada (câmeras, detector HSV, `rodada.sh --visao`, `retratar`), descrita em [visão na simulação](../sistema/visao.md); falta a validação no Gazebo e o teste de modelos de aprendizado.
+**Estado em 01/12/2026:** a L2 (ordem do operador, vários robôs, pedido novo e avistamentos) está implementada e testada sem o simulador, em [`missao/ordem.py`](../../missao/ordem.py) e [`missao/ciclo.py`](../../missao/ciclo.py); falta exercitá-la no Gazebo. A L1 (visão) tem a primeira versão por cor implementada (câmeras, detector HSV, `rodada.sh --visao`, `retratar`), descrita em [visão na simulação](../../visao/visao.md); falta a validação no Gazebo e o teste de modelos de aprendizado.
 
 ## L1. Percepção visual na simulação
 

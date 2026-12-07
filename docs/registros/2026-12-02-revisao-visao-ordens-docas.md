@@ -106,4 +106,4 @@ Isso não dificulta a tarefa de propósito: deixa a simulação fiel ao que o ro
 - `subir_lab.sh`;
 - rede da frota;
 - docas físicas;
-- visão para objetos reais, do pedido à detecção ([plano](../sistema/visao.md#do-pedido-à-detecção-plano)).
+- visão para objetos reais, do pedido à detecção ([plano](../../visao/visao.md#do-pedido-à-detecção-plano)).
