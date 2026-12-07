@@ -10,7 +10,7 @@
 # **Antes de rodar (Kaggle):**
 # - Settings → Accelerator = **GPU T4 x2** (usa uma) e **Internet = On**.
 # - Add Data: **COCO 2017 Dataset** (awsaf49/coco-2017-dataset) e o dataset `cubo-bolas-yolo`.
-# - **Save Version → Save & Run All (Commit)**. Leva ~1h35; pode fechar o navegador.
+# - **Save Version → Save & Run All (Commit)**. Leva ≈1h35; pode fechar o navegador.
 #
 # **Traga de volta** (aba Output da versão): `resultados/execucoes.csv` e `runs/cabeca/results.csv`; o `.pt` da
 # época escolhida (`runs/cabeca/weights/epochN.pt`, N a partir de 0) depois da análise.
@@ -67,11 +67,11 @@ os.chdir("/tmp/codigo/treino_visao")
 # ## Treino, fase 1, opção A
 # Backbone **e neck** congelados (`freeze=23`: `model.0`–`model.22`); só a cabeça `Detect` treina. Com `freeze=11`,
 # o COCO caiu 3,1 pontos nas épocas 1–5 e nenhuma época cumpriu as duas metas: aqui, as características do neck
-# ficam idênticas às do COCO e o esquecimento só pode vir da cabeça. O resto é igual à rodada anterior. AdamW automático (~1,2e-4), 40 épocas, mosaic desligado nas 10 últimas.
+# ficam idênticas às do COCO e o esquecimento só pode vir da cabeça. O resto é igual à rodada anterior. AdamW automático (≈1,2e-4), 40 épocas, mosaic desligado nas 10 últimas.
 # `patience=0`: sem parada antecipada, porque a fitness da Ultralytics (mAP50-95 médio das 80 classes) ignora o
 # ganho do cubo (bloco 5). `save_period=1`: grava `epochN.pt` a cada época (N = linha N+1 do results.csv), e a
 # época é escolhida pelo nosso critério: cubo ≥ 0,80 de mAP50 com COCO ≥ 0,3801. `cache=ram`: sem ele o dataloader limita a 1,1 it/s (bloco 4).
-# Se aparecer "not caching images" no log, faltou RAM e o treino segue sem cache (~4,5 h).
+# Se aparecer "not caching images" no log, faltou RAM e o treino segue sem cache (≈4,5 h).
 
 # %%
 !yolo train model=pesos/yolo11n.pt data={TRABALHO}/treino.yaml epochs=40 patience=0 save_period=1 close_mosaic=10 imgsz=640 batch=32 freeze=23 cache=ram workers=4 device=0 seed=0 project={SAIDA}/runs name=cabeca exist_ok=True
@@ -81,7 +81,7 @@ os.chdir("/tmp/codigo/treino_visao")
 
 # %% [markdown]
 # ## Base × cada época, no mesmo ambiente
-# Mesmos conjuntos do bloco 4, com o base e os 40 checkpoints na mesma T4 e batch (~31 min).
+# Mesmos conjuntos do bloco 4, com o base e os 40 checkpoints na mesma T4 e batch (≈31 min).
 
 # %%
 EPOCAS = " ".join(f"{SAIDA}/runs/cabeca/weights/epoch{i}.pt" for i in range(40))

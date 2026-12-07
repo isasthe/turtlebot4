@@ -4,17 +4,20 @@ Serve aos blocos 1 e 6 do treino_visao: gravar os clipes fixos com o modelo base
 o mesmo clipe pelo base e pelo ajustado, para a comparação usar exatamente os mesmos pixels.
 
 Exemplos (com o venv treino_visao/.venv ativo, a partir de treino_visao/implementacao):
-  python webcam.py                                                   # yolo11n.pt ao vivo
+  python webcam.py                                                   # yolo11n.pt ao vivo, até fechar
+  python webcam.py --modelos ../pesos/fase1_ep30.pt                  # o ajustado ao vivo
+  python webcam.py --modelos ../pesos/yolo11n.pt ../pesos/fase1_ep30.pt   # base e ajustado lado a lado
   python webcam.py --gravar ../dados/clipes/1m.mp4 --segundos 15     # grava o clipe e mede
-  python webcam.py --fonte ../dados/clipes/1m.mp4 --modelos ../pesos/yolo11n.pt ../pesos/best.pt
+  python webcam.py --fonte ../dados/clipes/1m.mp4 --modelos ../pesos/yolo11n.pt ../pesos/fase1_ep30.pt
 
-Saída: uma janela com os modelos lado a lado (Esc ou q fecha) e, no fim, por modelo e por classe-alvo,
+Saída: uma janela com os modelos lado a lado (Esc ou q na janela, ou Ctrl+C no terminal, fecha) e, no fim, por modelo e por classe-alvo,
 a fração dos quadros com pelo menos uma detecção, a confiança mediana e a área mediana da caixa em px;
 mais os ms por quadro (p50/p90). Com --csv, uma linha por detecção (para refazer as contas depois).
 """
 
 import argparse
 import csv
+import signal
 import statistics
 import time
 from collections import Counter
@@ -67,7 +70,9 @@ def main():
     deteccoes = {n: [] for n in nomes}     # nome -> [(quadro, classe, conf, área_px)]
     tempos = {n: [] for n in nomes}
     quadro, inicio = 0, time.perf_counter()
-    while True:
+    parar = []                             # Ctrl+C no terminal só pede a parada: o resumo ainda sai
+    signal.signal(signal.SIGINT, lambda *_: parar.append(1))
+    while not parar:
         ok, imagem = captura.read()
         if not ok or (args.segundos and time.perf_counter() - inicio > args.segundos):
             break
