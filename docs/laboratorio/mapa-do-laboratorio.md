@@ -8,7 +8,7 @@ Os arquivos de mapa e a origem de cada um estão em [`mapas/README.md`](../../ma
 
 - **Sala:** área livre, pessoas paradas ou fora da área, portas na posição da prova. Uma porta aberta por um instante vira uma "fresta" no mapa (aconteceu em 07/12).
 - **PC:** no Wi-Fi `Robotica_Deco`. O robô não precisa de rotas no PC: o republicador da Create 3 (`/robotN/create3_repub`) entrega os dados pelo Raspberry Pi.
-- **Robô:** ligado e carregado. O IP aparece na tela do robô; se não for o de [`scripts/lab.sh`](../../scripts/lab.sh), use `ISAC_IP=<ip>`.
+- **Robô:** ligado e carregado. O IP aparece na tela do robô; se não for o de [`scripts/lab.sh`](../../scripts/lab.sh), use `ISAC_IP_robot2=<ip> ./scripts/lab.sh robot2`.
 - **Imagem:** se for anterior a 07/12, rode `./scripts/build.sh` (teleop e câmera comprimida).
 - **Terminais:** use o Terminal do Ubuntu, uma aba por passo, com um título em cada aba (botão direito → *Definir título*). Um Ctrl+C na aba errada derrubou o RViz em vez do SLAM.
 
@@ -105,4 +105,5 @@ As docas entram no mesmo arquivo depois de medidas: [Docas no mapa](docas-no-map
 | Câmera não aparece no RViz | Faltava `compressed_image_transport` na imagem | `./scripts/build.sh` (já está no Dockerfile) |
 | Câmera parada | O `turtlebot4_node` desliga a câmera ~2 min após o boot e na doca | `ros2 service call /robot2/oakd/start_camera std_srvs/srv/Trigger '{}'` |
 | Corredor torto, robô rápido | Teleop começa a 0,5 m/s e 1,0 rad/s | `-p speed:=0.15 -p turn:=0.4` |
+| A imagem do mapa não abre a partir do terminal do VS Code (`eog` fecha com erro de `Settings schema`) | O VS Code do snap passa variáveis de ambiente próprias aos programas | Abra pelo explorador de arquivos, clique no `.png` dentro do VS Code, ou rode `env -u GSETTINGS_SCHEMA_DIR -u GTK_PATH -u GTK_EXE_PREFIX -u GIO_MODULE_DIR -u LOCPATH XDG_DATA_DIRS=/usr/local/share:/usr/share eog <arquivo>.png` |
 | VS Code congela ao abrir uma janela do RViz | Não confirmada. A sessão é Wayland e o VS Code roda pelo mesmo Xwayland do RViz; sem GPU no RViz continuou | Suba o SLAM e os RViz antes de abrir o VS Code, ou abra o VS Code com `code --ozone-platform=wayland`. O SLAM e o robô não param |

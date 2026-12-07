@@ -28,7 +28,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 | [`build.sh`](build.sh) | Constrói a imagem `isac-tb4:humble` (`docker/Dockerfile`) com o UID do usuário e o grupo da GPU |
 | [`check.sh`](check.sh) | Confere a imagem: Ubuntu 22.04, ROS Humble, Gazebo, pacotes do TurtleBot 4 e mundos |
 | [`sim.sh`](sim.sh) | Abre o container da simulação na rede Docker `isac`, com tela e GPU. Os outros scripts o usam; direto, serve para um terminal dentro do container |
-| [`lab.sh`](lab.sh) | Terminal no container do laboratório para um robô **físico**: `lab.sh robotN`. Na 1ª vez abre o `isac-lab` com domínio, namespace e Discovery Server; depois, mais um terminal nele ([mapa do laboratório](../docs/laboratorio/mapa-do-laboratorio.md)) |
+| [`lab.sh`](lab.sh) | Terminal no container do laboratório para robôs **físicos**: `lab.sh robot2` ou `lab.sh robot1 robot2 robot3` (a frota). Na 1ª vez abre o `isac-lab` com domínio e o Discovery Server de cada robô; depois, mais um terminal nele. IP diferente: `ISAC_IP_robotN=<ip>` ([mapa do laboratório](../docs/laboratorio/mapa-do-laboratorio.md)) |
 
 ## Utilitários
 
