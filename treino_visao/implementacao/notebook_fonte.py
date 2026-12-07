@@ -1,9 +1,9 @@
 # Fonte do notebook de GPU (formato percent). Gerar o .ipynb, a partir de treino_visao/:
 #   python ~/.claude/skills/ml-guiado/scripts/gerar_notebook.py implementacao/notebook_fonte.py
-# O notebook do bloco 4 (baseline + smoke) está no commit a683d7c.
+# O notebook do bloco 4 (baseline + smoke) está no commit a683d7c; o da fase 1 com freeze=11, no 21a1364.
 
 # %% [markdown]
-# # Fine-tuning do YOLO11n (cubo na vaga 78, bolas na 32): fase 1 com um checkpoint por época
+# # Fine-tuning do YOLO11n (cubo na vaga 78, bolas na 32): fase 1 só com a cabeça treinável (opção A)
 #
 # Este notebook só orquestra: o código é o de `treino_visao/implementacao/`, o mesmo testado na CPU.
 #
@@ -12,8 +12,8 @@
 # - Add Data: **COCO 2017 Dataset** (awsaf49/coco-2017-dataset) e o dataset `cubo-bolas-yolo`.
 # - **Save Version → Save & Run All (Commit)**. Leva ~1h35; pode fechar o navegador.
 #
-# **Traga de volta** (aba Output da versão): `resultados/execucoes.csv` e `runs/fase1/results.csv`; o `.pt` da
-# época escolhida (`runs/fase1/weights/epochN.pt`, N a partir de 0) depois da análise.
+# **Traga de volta** (aba Output da versão): `resultados/execucoes.csv` e `runs/cabeca/results.csv`; o `.pt` da
+# época escolhida (`runs/cabeca/weights/epochN.pt`, N a partir de 0) depois da análise.
 
 # %%
 REPO_GIT = "https://github.com/isasthe/turtlebot4.git"
@@ -64,24 +64,26 @@ os.chdir("/tmp/codigo/treino_visao")
 !python implementacao/preparar_dados.py coco --coco-imagens {COCO_IMAGENS} --trabalho {TRABALHO}
 
 # %% [markdown]
-# ## Treino, fase 1
-# Backbone congelado (`freeze=11`), AdamW automático (~1,2e-4), 40 épocas, mosaic desligado nas 10 últimas.
+# ## Treino, fase 1, opção A
+# Backbone **e neck** congelados (`freeze=23`: `model.0`–`model.22`); só a cabeça `Detect` treina. Com `freeze=11`,
+# o COCO caiu 3,1 pontos nas épocas 1–5 e nenhuma época cumpriu as duas metas: aqui, as características do neck
+# ficam idênticas às do COCO e o esquecimento só pode vir da cabeça. O resto é igual à rodada anterior. AdamW automático (~1,2e-4), 40 épocas, mosaic desligado nas 10 últimas.
 # `patience=0`: sem parada antecipada, porque a fitness da Ultralytics (mAP50-95 médio das 80 classes) ignora o
 # ganho do cubo (bloco 5). `save_period=1`: grava `epochN.pt` a cada época (N = linha N+1 do results.csv), e a
 # época é escolhida pelo nosso critério: cubo ≥ 0,80 de mAP50 com COCO ≥ 0,3801. `cache=ram`: sem ele o dataloader limita a 1,1 it/s (bloco 4).
 # Se aparecer "not caching images" no log, faltou RAM e o treino segue sem cache (~4,5 h).
 
 # %%
-!yolo train model=pesos/yolo11n.pt data={TRABALHO}/treino.yaml epochs=40 patience=0 save_period=1 close_mosaic=10 imgsz=640 batch=32 freeze=11 cache=ram workers=4 device=0 seed=0 project={SAIDA}/runs name=fase1 exist_ok=True
+!yolo train model=pesos/yolo11n.pt data={TRABALHO}/treino.yaml epochs=40 patience=0 save_period=1 close_mosaic=10 imgsz=640 batch=32 freeze=23 cache=ram workers=4 device=0 seed=0 project={SAIDA}/runs name=cabeca exist_ok=True
 
 # %%
-!cut -d, -f1,2,8,9 {SAIDA}/runs/fase1/results.csv
+!cut -d, -f1,2,8,9 {SAIDA}/runs/cabeca/results.csv
 
 # %% [markdown]
 # ## Base × cada época, no mesmo ambiente
 # Mesmos conjuntos do bloco 4, com o base e os 40 checkpoints na mesma T4 e batch (~31 min).
 
 # %%
-EPOCAS = " ".join(f"{SAIDA}/runs/fase1/weights/epoch{i}.pt" for i in range(40))
+EPOCAS = " ".join(f"{SAIDA}/runs/cabeca/weights/epoch{i}.pt" for i in range(40))
 !python implementacao/avaliar.py --modelos pesos/yolo11n.pt {EPOCAS} --coco {TRABALHO}/coco --device 0 --batch 32
 !mkdir -p {SAIDA}/resultados && cp resultados/execucoes.csv {SAIDA}/resultados/
