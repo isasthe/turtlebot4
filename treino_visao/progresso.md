@@ -42,6 +42,7 @@
 - 06/12/2026 · Linhas de 15:47-15:49 no `execucoes.csv` são CPU local (batch 16) e servem para comparar época 1 × 16 entre si; as de 18:27-18:28 são da T4.
 - 06/12/2026 · Fase 1 com `patience=0 save_period=1`: o esquecimento acontece nas 5 primeiras épocas (0,3951 → 0,3640) e depois fica em ~0,370, enquanto o cubo sobe até ~0,93; nenhuma época cumpre COCO ≥ 0,3801 e cubo ≥ 0,80 · a regra fixada antes foi aplicada sem olhar o teste para escolher; a decisão sobre o que mudar fica com o Roberto.
 - 06/12/2026 · O val misto das épocas (1.000 COCO + 231 nossas) subiu de 0,398 para 0,401 entre as épocas 16 e 40 sem o COCO completo subir · o val misto não serve como medida de esquecimento: o ganho do cubo e da bola entra na mesma média.
+- 06/12/2026 · Bola do clipe (laranja e azul, quadro 190 do `05m`, conf ≥ 0,01): o yolo11n base a chama de `handbag` 0,49 e não dá `sports ball` nenhuma; a época 30 baixa o `handbag` para 0,08 sem criar `sports ball`; o yolo11m dá `sports ball` 0,25 em cor, 0,55 em cinza e 0,29 com o matiz girado 120° · a cor muda os escores (o modelo usa os 3 canais) e o nano não tem essa aparência de bola; das 800 imagens do Open Images, só 90 são `Volleyball (Ball)` e nenhuma é de bola de perto em ambiente interno. A bola do dia é de vôlei: o teste que vale é com ela.
 
 ## Conceitos já explicados
 
