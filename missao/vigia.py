@@ -11,7 +11,9 @@ missão, ou se o prazo encostar, ele:
 Se o coordenador voltar antes de o vigia agir, nada acontece; depois de agir, o vigia termina a
 volta (a validade da rodada exige os três acoplados).
 
-Uso: python3 missao/vigia.py missao/config/maze.yaml robot1 [--ros-args -p use_sim_time:=true]
+Uso: python3 missao/vigia.py missao/config/maze.yaml robot1
+Roda no relógio comum (o silêncio é medido em segundos de parede; o tempo restante vem do
+/missao/estado). Na simulação, isso evita assinar o /clock, que custava ~0,2 núcleo por vigia.
 """
 
 import argparse

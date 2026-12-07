@@ -56,6 +56,13 @@ CORES = {
     # Marrom: laranja escuro e menos saturado. A caixa de papelão do Fuel mede H 19, S 157, V 69-78 na máscara
     # (02/12): fração 0,95. Não entra na faixa do laranja renderizado das primitivas (S 255) nem do chão (S 0).
     'marrom': [((5, 60, 40), (22, 200, 200))],
+    # Roxo e preto medidos na OAK-D do robot3 (07/12, 5-95% dos pixels): garrafa lilás H 137-144, S 83-101,
+    # V 154-166; garrafa preta V 25-46, com matiz sem sentido (por isso o preto vale só pelo brilho baixo).
+    'rox': [((131, 50, 50), (155, 255, 255))],
+    'lilas': [((131, 50, 50), (155, 255, 255))],
+    'pret': [((0, 0, 0), (179, 255, 55))],
+    # Rosa NÃO calibrado (sem objeto rosa nas fotos): matiz entre o roxo e o vermelho, mais o vermelho claro.
+    'rosa': [((156, 50, 80), (171, 255, 255)), ((172, 40, 150), (179, 99, 255))],
 }
 PADRAO = {'area_minima': 100, 'area_maxima': 0.25, 'proporcao': (1.3, 3.5), 'confianca_cheia': 400,
           'descartar_borda': True}

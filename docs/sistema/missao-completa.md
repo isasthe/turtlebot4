@@ -42,18 +42,7 @@ pedido em português ─► LLM (catálogo → alvos) ─┐
 
 ## Rodar na simulação
 
-Na raiz de Isac, um comando por etapa, no estilo dos scripts de Vidal. A simulação e a LLM ficam em segundo plano, numa rede Docker própria (`isac`), sem depender do Wi-Fi do notebook.
-
-```bash
-./scripts/subir.sh --lidar-hz 10 --create3-hz 10      # LLM + Gazebo + 3 robôs prontos, ~1 min
-./scripts/rodada.sh 'Encontre a garrafa amarela, a caixa vermelha, a mochila azul e o cone laranja'
-./scripts/estado.sh                                   # o que está no ar, velocidade da simulação, missão
-./scripts/descer.sh                                   # encerra a simulação (--tudo encerra também a LLM)
-```
-
-O `subir.sh` sobe o servidor da LLM, se não estiver no ar, e abre o Gazebo e o RViz. Depois espera o AMCL e o controle de rodas dos três. Se um robô travar na subida com `Aborting bringup`, ele ativa os nós que faltaram e confere de novo. Na primeira vez, a LLM baixa o Qwen3.5-4B (cerca de 2,7 GB).
-
-O `subir.sh` lê as docas de `missao/config/maze.yaml` (`robos:`) e cria os robôs nessas poses; para ensaiar outro arranjo, mude só o YAML.
+O passo a passo (preparação, desempenho, `subir.sh`, `rodada.sh` e suas opções, pedido e catálogo, fim da rodada e conferência) está em [Como rodar](../guias/como-rodar.md). Esta seção guarda só o que explica as decisões do sistema.
 
 ### Docas coladas no laboratório (0,5 m)
 
@@ -113,16 +102,6 @@ A busca não continua sem o coordenador; o vigia garante a validade da rodada, q
 
 As docas do `maze` estavam a 2,5 m (robot1 em (0, 0), robot2 em (−2,5; 0) e robot3 em (2,0; −1,5)). A 0,96 m, uma rodada de 01/12 falhou no acoplamento; a causa era o sucesso falso do Nav2, e não o espaçamento (E5).
 
-As taxas `--lidar-hz 10 --create3-hz 10` deixam a simulação perto do tempo real. Elas mudam só a frequência dos sensores simulados: o lidar principal (oficial 62 Hz; o RPLIDAR A1 real gira a 5,5–10 Hz) e os 11 sensores de desnível e infravermelho de cada Create 3 (oficial 62 Hz), que eram o maior custo da simulação. Sem as opções, valem os valores oficiais. Outras opções: `--sem-janela` (Gazebo só com o servidor), `--passo 0.006` (passo da física) e `--sem-llm`.
-
-O `rodada.sh` prepara a frota (pose da doca no AMCL e Nav2 ativo), liga a percepção simulada e roda o coordenador. A percepção simulada coloca os cilindros coloridos no Gazebo em **posições sorteadas** a cada rodada: células alcançáveis, a mais de 1,5 m das docas e a mais de 1 m entre si. A semente fica no log e em `logs/alvos-<data>.json`; `--semente N` repete um sorteio e `--alvos-fixos` usa as posições de `simulacao.alvos`. A rodada termina sozinha quando os três acoplam, com a linha `FIM valido=…`. O registro na tela também vai para `logs/missao-rodada-<data>.log`. Opções depois do pedido: `--estrategia proxima|gulosa|particao`, `--limite <s>` e `--sem-llm`.
-
-No RViz, a camada **Missão** mostra os pontos não visitados em azul e os visitados em cinza, o destino de cada robô em rosa, e os objetos em amarelo (localizado), laranja (em confirmação) ou verde (concluído). Também mostra a fase de cada robô e o tempo restante.
-
-Para conferir as docas sem a missão, rode `docker exec -it isac-sim /ros_entrypoint.sh bash missao/testar_docas.sh missao/config/maze.yaml 3`. São ciclos de undock → aproximação → dock nos três, com tempos. O mesmo script serve no laboratório, com um robô por vez.
-
-Para guardar uma imagem do RViz: `docker exec isac-sim python3 /work/scripts/capturar_janela.py RViz /work/logs/rviz.png`. A captura do Gazebo sai com a cena 3D preta, porque o X11 não copia a área OpenGL. Para o vídeo, use a gravação de tela do Ubuntu (tecla Print Screen).
-
 ### Comandos do operador durante a missão
 
 O `falar.sh` aceita, depois de a missão começar, ordens de movimento, perguntas de estado e pedidos novos. Ordens de movimento (ir, doca, parar) e perguntas de estado **não esperam a LLM**: o código as interpreta (`missao/ordem.py`) e age na hora, em qualquer fase de trabalho do robô. Depois, a LLM recebe o motivo `já executado por ordem do operador: …` e replaneja os outros robôs; ela não pode desfazer a ordem. O restante (frases livres, "por que…", mudanças de plano) continua indo ao orquestrador.
@@ -150,22 +129,6 @@ O `falar.sh` aceita, depois de a missão começar, ordens de movimento, pergunta
 - **Pedido novo.** O objeto entra na missão sem reiniciá-la. Se algum robô já o tinha **avistado** (o coordenador guarda a observação de qualquer item do catálogo, mesmo fora do pedido), ele entra como `localizado` e outro robô vai confirmar. Senão, um robô, o de menor custo, é redirecionado à área mais próxima com pontos sem visita (ou dois ou mais, se o operador disser; ou à área mais perto do lugar indicado), e depois retoma a rota antiga. Os outros robôs não mudam de tarefa. O limite é de 4 objetos: com a missão cheia, o objeto novo só entra se o operador disser qual objeto **ainda não encontrado** sai.
 - **Registro.** `logs/missao-*.jsonl` ganha `ordem_recebida`, `ordem_aceita`, `ordem_recusada`, `ordem_concluida`, `ordem_cancelada`, `ordem_falhou`, `ordem_expirada`, `ordem_abandonada`, `confirmacao_devolvida`, `avistado`, `pedido_acrescentado`, `pedido_recusado`, `objeto_substituido` e `busca_redirecionada`.
 - **Verificação.** Coberto por testes com executores falsos (`missao/test_ordem.py`). A ordem "vá até" foi exercitada no Gazebo em 01/12 (rodada 4 do [BUILD_REPORT](../registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md)); pedido novo e avistamentos, ainda não. Para a simulação, `bola` e `caneca` agora existem em `maze.yaml` (`simulacao.alvos`) e servem aos pedidos novos. Especificação em [`specs/visao-ordem/`](../registros/2026-12-01-spec-visao-e-ordem/ORDEM.md).
-
-### Conferir o resultado
-
-```bash
-f=$(ls -t logs/missao-*.jsonl | head -1)
-grep -E '"evento": "(localizado|verificacao|concluido|reavaliacao|fim)"' "$f"
-```
-
-Cada linha do `.jsonl` é um evento com o tempo desde o início: interpretação do pedido, buscas atribuídas, achados, verificações, confirmações, prioridades da LLM, fases dos robôs e falhas. Esse arquivo é o registro de observações, decisões e tempos pedido na entrega.
-
-### Testes sem simulador
-
-```bash
-docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work \
-  isac-tb4:humble python3 -m pytest -q -p no:cacheprovider missao
-```
 
 ## Comparar estratégias e parâmetros sem Gazebo
 

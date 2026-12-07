@@ -18,7 +18,7 @@
   <rect width="1500" height="980" fill="#ffffff"/>
 
   <text x="40" y="44" font-size="26" font-weight="bold" fill="#0f172a">Isac: busca colaborativa com três TurtleBots 4</text>
-  <text x="40" y="70" class="ts">Arquitetura implementada em 02/12/2026 · a LLM decide o plano; o código garante regras, prazo e ordens; cada robô tem autonomia de reserva</text>
+  <text x="40" y="70" class="ts">Arquitetura implementada em 02/12/2026 · a LLM decide o plano; o código garante regras e ordens; cada robô tem autonomia de reserva</text>
 
   <!-- Operador -->
   <rect x="40" y="110" width="230" height="120" rx="14" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
@@ -54,7 +54,7 @@
   <text x="372" y="330" class="tb" font-size="14">Validador e regras fixas</text>
   <text x="372" y="350" class="ts">esquema restrito pelo estado,</text>
   <text x="372" y="367" class="ts">confirmação por outro robô,</text>
-  <text x="372" y="384" class="ts">prazo de retorno, reserva se a</text>
+  <text x="372" y="384" class="ts">ordens do operador, reserva se a</text>
   <text x="372" y="401" class="ts">LLM não decidir em 20 s</text>
 
   <rect x="625" y="308" width="255" height="112" rx="10" fill="#ffffff" stroke="#93c5fd"/>

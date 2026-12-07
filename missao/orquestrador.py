@@ -89,7 +89,9 @@ def esquema(m, areas, motivos=(), agora=None):
     - foco forte só no início (o pedido pode trazer pistas) ou com comando do operador.
     """
     robos = list(m.robos)
-    confirmaveis = [o.id for o in m.objetos.values() if o.estado in (L.LOCALIZADO, L.EM_CONFIRMACAO)]
+    # Só objeto sem confirmador: em 03/12 a LLM tirou a confirmação do hidrante de um robô a 1,5 m do
+    # ponto e a deu a outro a 15 m. Quem já confirma termina; se falhar, o objeto volta a localizado.
+    confirmaveis = [o.id for o in m.objetos.values() if o.estado == L.LOCALIZADO]
     com_pontos = [a for a in areas if m.restantes(a)] if m.pendentes() else []
     comando = any(mo.startswith(PREFIXO_COMANDO) for mo in motivos)
     inicio = any(mo.startswith('início') for mo in motivos)
@@ -401,6 +403,8 @@ def validar(m, acao, agora):
     alvo = m.objetos.get(acao.objeto)
     if alvo is None:
         return f'objeto desconhecido {acao.objeto}'
+    if alvo.estado == L.EM_CONFIRMACAO and alvo.verificador and alvo.verificador != acao.robo:
+        return f'{acao.objeto} já está sendo confirmado por {alvo.verificador}'
     if alvo.estado not in (L.LOCALIZADO, L.EM_CONFIRMACAO):
         return f'{acao.objeto} está {alvo.estado}'
     if alvo.relato['robo'] == acao.robo:

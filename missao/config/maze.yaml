@@ -50,14 +50,16 @@ percepcao:
   # (a confiança dele em renderização do Gazebo é mais baixa): calibrar nos quadros do Fuel.
   confianca_minima: 0.35
   # 2: o YOLOE a 640 px leva ~150 ms por quadro na CPU; 3 robôs a 2 quadros/s dão ~0,9 s de CPU por segundo.
-  taxa_hz: 2             # quadros por segundo processados por robô
+  # Quadros por segundo processados por robô. 1 desde 03/12: o YOLOE ocupava ~3,7 núcleos a 2 q/s e a
+  # simulação caía a 43% do tempo real. A 2 m de alcance e 0,22 m/s, o objeto fica vários s à vista.
+  taxa_hz: 1
   yoloe:                 # detectores yoloe e yoloe_hsv (missao/detectores.py)
     pesos: yoloe-11s-seg.pt     # baixado em .cache/visao/pesos (scripts/baixar_visao.sh)
     # 640: a 320 px (o tamanho da câmera) a caixa, o cone e o extintor não passam de 0,25 (fase 0, 02/12).
     imgsz: 640
     conf_classe: 0.25           # confiança mínima do YOLOE para a classe
     # Threads do PyTorch. O padrão (16) ocupa ~14 núcleos por quadro e dobrou o tempo da LLM na rodada de 02/12.
-    threads: 4
+    threads: 2           # 03/12: com 1 q/s por robô, 2 threads (~280 ms/quadro, medido em 02/12) cabem e poupam ~0,8 núcleo
     fracao_cor_minima: 0.3      # yoloe_hsv: fração mínima da máscara na cor do catálogo
     fracao_cor_cheia: 0.6       # fração que dá o fator de cor máximo na confiança
     # id do catálogo → frase em inglês dada ao YOLOE. Com cor e descrição: na fase 0 (02/12), só assim a

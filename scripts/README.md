@@ -6,7 +6,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 
 ```bash
 ./scripts/subir.sh --lidar-hz 10 --create3-hz 10   # 1. sobe Gazebo, 3 robôs, RViz e a LLM
-./scripts/rodada.sh 'Encontre a garrafa amarela…'  # 2. roda uma missão
+./scripts/rodada.sh 'Encontre o hidrante vermelho…' # 2. roda uma missão (objetos do catálogo do maze.yaml)
 ./scripts/falar.sh 'robot2, onde você está?'       #    fala com o orquestrador durante a missão
 ./scripts/descer.sh --tudo                         # 3. encerra tudo
 ```
@@ -19,7 +19,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 | [`falar.sh`](falar.sh) | Comando em português ao orquestrador: pedido, "mande robô 2 para a doca", "quanto tempo falta?" |
 | [`estado.sh`](estado.sh) | O que está no ar e a velocidade da simulação em relação ao tempo real |
 | [`descer.sh`](descer.sh) | Encerra a simulação; com `--tudo`, também a LLM |
-| [`llm.sh`](llm.sh) | Servidor da LLM local (`llama.cpp`, Qwen3.5-4B). `ISAC_LLM_GPU=1` usa a GPU; `ISAC_LLM_MODELO` troca o modelo |
+| [`llm.sh`](llm.sh) | Servidor da LLM local (`llama.cpp`, Qwen3.5-4B). Usa a GPU se houver uma (`ISAC_LLM_GPU=0` força a CPU); `ISAC_LLM_MODELO` troca o modelo |
 
 ## Ambiente
 
@@ -33,5 +33,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 
 | Arquivo | O que faz |
 | --- | --- |
+| [`camera.sh`](camera.sh) | Câmera de um robô **físico** no notebook: `camera.sh fotos\|rviz robotN` |
+| [`fotos.py`](fotos.py) | Janela ao vivo e fotos rotuladas por tecla; chamado pelo `camera.sh`, dentro do container |
 | [`capturar_janela.py`](capturar_janela.py) | Salva uma janela X11 (por exemplo, o RViz) em PNG |
 | [`patrulha.py`](patrulha.py) | Patrulha contínua de um robô por rotas cadastradas, com início por frase. Ensaio do [guia 4](../docs/guias/4-patrulha-e-llm.md), anterior à missão |

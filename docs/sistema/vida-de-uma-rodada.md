@@ -75,7 +75,7 @@ Objetos do catálogo que **não** foram pedidos também geram avistamento (`avis
 
 ## 5. Retorno e acoplamento
 
-Requisito 6. O robô volta quando: todos os objetos foram concluídos, a LLM mandou `voltar`, o operador mandou, ou **o código decide** (`precisa_voltar`: custo de retorno + `margem` ≥ tempo restante). Esta última não passa pela LLM e vale sempre.
+Requisito 6. O robô volta quando todos os objetos foram concluídos ou quando o operador manda (a LLM só pode mandar `voltar` nesses dois casos). **Desde 02/12 não há volta por prazo:** antes, o código chamava de volta quem tivesse custo de retorno + `margem` ≥ tempo restante (`precisa_voltar`, removida). Se faltar objeto, o operador precisa mandar voltar a tempo.
 
 1. Fase `retornando`: meta de navegação à **pose de aproximação** (a `aproximacao` metros da doca, na frente dela).
 2. O `Dock` só começa a até 0,75 m dessa pose (`APROXIMACAO_MAXIMA`). Se o Nav2 diz "cheguei" e o robô está longe, é `chegada_falsa` e a meta é reenviada.

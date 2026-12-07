@@ -34,7 +34,9 @@ percepcao:
   alcance: 2.0           # medir com a câmera real
   campo_visao: 70
   # Tópicos da OAK-D no namespace de cada robô, para missao/percepcao_camera.py.
-  # A CONFIRMAR com `ros2 topic list` no robô (variam entre TurtleBot 4 e 4 Lite).
+  # Os três robôs, 07/12/2026: OAK-D-PRO, depthai_ros_driver 2.11.2. rgb e camera_info confirmados;
+  # profundidade NÃO é publicada com a configuração de fábrica (pipeline RGB; precisa de RGBD).
+  # Ver docs/laboratorio/rede-e-docas-da-frota.md.
   topicos:
     rgb: oakd/rgb/preview/image_raw
     profundidade: oakd/stereo/image_raw

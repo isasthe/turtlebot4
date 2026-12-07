@@ -210,3 +210,14 @@ def test_yoloe_sem_classes_avisa_e_os_modos_estao_registrados():
         DetectorYoloe(REAIS, classes={}, modelo=ModeloFalso())
     assert {'hsv', 'cor', 'yoloe', 'yoloe_hsv', 'nenhum'} <= set(DETECTORES)
     assert DETECTORES['hsv'] is DetectorCor
+
+
+def test_cores_medidas_na_oakd_roxo_preto_e_rosa():
+    assert cor_do_objeto('garrafa lilás') == 'lilas' and cor_do_objeto('garrafa roxa') == 'rox'
+    assert cor_do_objeto('garrafa preta com tampa rosa') == 'pret' and cor_do_objeto('urso rosa') == 'rosa'
+    # medianas (H, S, V) das três garrafas nas fotos do robot3: cada cor só pega a sua
+    medidas = {'lilas': (141, 94, 162), 'pret': (30, 13, 37), 'vermelh': (177, 193, 152)}
+    for dona, hsv in medidas.items():
+        pixel = np.array([[hsv]], np.uint8)
+        for cor in ('lilas', 'pret', 'vermelh', 'rosa'):
+            assert fracao_da_cor(pixel, np.ones((1, 1)), cor) == (1.0 if cor == dona else 0.0), (dona, cor)
