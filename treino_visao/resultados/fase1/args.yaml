@@ -4,11 +4,11 @@ model: pesos/yolo11n.pt
 data: /tmp/trabalho/treino.yaml
 epochs: 40
 time: null
-patience: 15
+patience: 0
 batch: 32
 imgsz: 640
 save: true
-save_period: -1
+save_period: 1
 cache: ram
 device: "0"
 workers: 4
