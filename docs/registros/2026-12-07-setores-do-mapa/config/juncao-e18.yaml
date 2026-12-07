@@ -1,0 +1,12 @@
+# EXPERIMENTO de setores (07/12): docas hipotéticas, não medidas.
+base: ../../../../missao/config/lab.yaml
+mapa: ../../../../mapas/lab_final_editado.yaml
+pontos: pontos-juncao-e18.yaml
+robos:
+  - {nome: robot1, doca: [-30.0, -10.75, -90]}
+  - {nome: robot2, doca: [-26.5, -10.55, -90]}
+  - {nome: robot3, doca: [-25.5, -10.5, -90]}
+geracao:
+  espacamento: 1.8
+  raio_robo: 0.20      # Nav2 do TB4: robot_radius 0.175
+  areas: 4
