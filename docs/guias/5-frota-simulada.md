@@ -39,7 +39,7 @@ Espere `data: true`. Marque `(-2,5 m, 0 m)` no RViz, com a seta na direção pos
 ### Qual mapa usar
 
 - **Para testar a frota agora:** comece com `maze`. Depois repita no `warehouse` com o YAML de mesmo nome. Todos os localizadores de um ensaio leem o mesmo arquivo.
-- **Na sala física:** use [o mapa original da equipe](../../mapas/mapa_lab_novo.yaml). Os arquivos já são suficientes para fornecer o mapa de ocupação ao Nav2. Confira alinhamento do laser no RViz, cobertura da rota e aproximação da doca antes de reutilizar coordenadas.
+- **Na sala física:** use [o mapa do laboratório](../../mapas/lab_final_editado.yaml) ([como foi feito](../laboratorio/mapa-do-laboratorio.md)). Os arquivos já são suficientes para fornecer o mapa de ocupação ao Nav2. Confira alinhamento do laser no RViz, cobertura da rota e aproximação da doca antes de reutilizar coordenadas.
 - **Para simular a sala:** precisamos também de um mundo Gazebo com a geometria correspondente, tipicamente um `.sdf` com seus modelos. Depois de localizar ou construir esse mundo, use `world:=<mundo>` e `map:=<caminho-absoluto-do-yaml>`. Compare origem, orientação e pelo menos dois pontos da sala. As coordenadas de spawn são do mundo. As poses iniciais e metas de navegação são do mapa. [Mundo próprio na aba Humble do manual](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/navigation.html).
 
 ## Verificar antes de mover

@@ -36,6 +36,7 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`preparar.sh`](preparar.sh) | Confere os robôs acoplados, informa a pose da doca ao AMCL e ativa o Nav2 |
 | [`avaliar.py`](avaliar.py) | Avaliador rápido sem Gazebo: o mesmo ciclo em dezenas de cenários sorteados, para comparar estratégias, parâmetros e a LLM |
 | [`gerar_pontos.py`](gerar_pontos.py) | Gera os pontos de observação e as áreas de busca a partir do mapa (`config/*-pontos.yaml` e a imagem de conferência) |
+| [`editar_mapa.py`](editar_mapa.py) | Aplica `config/lab-edicoes.yaml` a uma cópia do mapa: apaga polígonos e desenha paredes virtuais. Grava o mapa editado e uma imagem de conferência |
 | [`testar_docas.sh`](testar_docas.sh) | Ciclos de undock → aproximação → dock, com tempos. Serve na simulação e no laboratório, um robô por vez |
 | [`testar_llm.py`](testar_llm.py) | Banco de perguntas para comparar modelos de LLM na interpretação de pedidos |
 
@@ -63,5 +64,6 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`maze-primitivas.yaml`](config/maze-primitivas.yaml) | Modo só HSV: herda do `maze.yaml` (`base:`) e troca o catálogo, o mundo (cilindros e caixas de cor lisa) e o detector |
 | [`maze-pontos.yaml`](config/maze-pontos.yaml) / [`.png`](config/maze-pontos.png) | Pontos de observação e áreas do `maze`, gerados por `gerar_pontos.py` |
 | [`maze-lugares.yaml`](config/maze-lugares.yaml) | Lugares com nome, para as ordens "vá até…" |
-| [`lab.yaml`](config/lab.yaml) | Missão no laboratório. As docas ainda são provisórias: o coordenador recusa rodar até medi-las |
+| [`lab.yaml`](config/lab.yaml) | Missão no laboratório. As docas ainda são provisórias: o coordenador recusa rodar até medi-las ([docas no mapa](../docs/laboratorio/docas-no-mapa.md)) |
+| [`lab-edicoes.yaml`](config/lab-edicoes.yaml) | Edições do mapa do laboratório (limite do corredor, áreas espúrias, docas), aplicadas por `editar_mapa.py` |
 | [`lab-pontos.yaml`](config/lab-pontos.yaml) / [`.png`](config/lab-pontos.png) | Pontos de observação do mapa atual do laboratório |

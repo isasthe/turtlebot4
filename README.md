@@ -19,6 +19,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 | Ensaiar reserva de passagem e confirmação por outro robô | [Busca e confirmação em simulação](docs/guias/6-coordenacao-ensaio-dia-4.md) |
 | Rodar a missão inteira: docas, busca, confirmação e retorno | [Como rodar a missão completa](docs/guias/como-rodar.md) |
 | Ver dois ou três robôs físicos a partir do PC e medir as docas | [Rede e docas da frota física](docs/laboratorio/rede-e-docas-da-frota.md) |
+| Gerar, salvar ou editar o mapa do laboratório | [Mapa do laboratório](docs/laboratorio/mapa-do-laboratorio.md) · [Docas no mapa](docs/laboratorio/docas-no-mapa.md) |
 
 ## Projeto
 
@@ -28,7 +29,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 - **[Missão completa](docs/sistema/missao-completa.md):** como rodar e como o sistema decide.
 - **[Arquitetura](docs/sistema/arquitetura.md):** diagrama dos agentes, ferramentas e comunicação.
 
-Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas no mesmo mapa em um RViz. O coordenador da [missão completa](docs/sistema/missao-completa.md) tira os três das docas, distribui a busca, confirma cada achado com outro robô e os traz de volta acoplados dentro do prazo, na simulação, com percepção simulada ou pela câmera (detector por cor). Um vigia por robô os traz de volta se o coordenador cair. Faltam o mapa do laboratório, a frota física e a visão para objetos reais.
+Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas no mesmo mapa em um RViz. O coordenador da [missão completa](docs/sistema/missao-completa.md) tira os três das docas, distribui a busca, confirma cada achado com outro robô e os traz de volta acoplados dentro do prazo, na simulação, com percepção simulada ou pela câmera (detector por cor). Um vigia por robô os traz de volta se o coordenador cair. O mapa do laboratório (sala e corredor) foi feito em 07/12; faltam as docas nele, a frota física e a visão para objetos reais.
 
 ## Estrutura
 
@@ -36,7 +37,7 @@ Já demonstramos patrulha contínua, início pela LLM e três metas simultâneas
 - `scripts/` guarda os comandos de construir, conferir e abrir o ambiente e de rodar a missão ([o que é cada um](scripts/README.md)).
 - `missao/` reúne o coordenador, a lógica testável, a percepção, os vigias e as configurações do `maze` e do laboratório ([o que é cada arquivo](missao/README.md)).
 - `sim/` reúne o launch da frota e a configuração do RViz. Os launches de navegação, localização e simulação vêm dos pacotes oficiais ([o que é cada arquivo](sim/README.md)).
-- `mapas/` guarda o mapa original do laboratório. Os testes do Gazebo usam pares de mundo e mapa do simulador oficial.
+- `mapas/` guarda os mapas do laboratório: o original do SLAM e o editado, que a missão usa ([o que é cada um](mapas/README.md)). Os testes do Gazebo usam pares de mundo e mapa do simulador oficial.
 - `docs/` reúne a documentação em pastas: `entregas/`, `sistema/`, `guias/`, `laboratorio/`, `registros/` e `referencias/` ([sumário](docs/README.md)).
 
 ## Entrega completa

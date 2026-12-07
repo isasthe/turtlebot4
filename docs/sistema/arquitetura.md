@@ -140,7 +140,7 @@ A arquitetura é a mesma nos dois casos. O que muda está na configuração e em
 
 | Camada | Simulação (hoje) | Mundo real | O que fazer |
 | --- | --- | --- | --- |
-| Mapa e áreas | `maze` oficial, áreas nomeadas por direção | `mapa_lab_novo` ampliado: sala, porta no canto e corredor longo para os dois lados | Escanear o mapa, apontar `mapa` em `missao/config/lab.yaml`, rodar `missao/gerar_pontos.py` e conferir a imagem. **Trocar `nome` e `descricao` das áreas** pelos lugares reais (por exemplo "corredor esquerdo", "bancada da janela"): é disso que a LLM tira o raciocínio semântico |
+| Mapa e áreas | `maze` oficial, áreas nomeadas por direção | `lab_final_editado` (07/12): sala e corredor, com o limite do corredor como parede virtual | ~~Escanear o mapa~~ (feito), apontar `mapa` em `missao/config/lab.yaml`, rodar `missao/gerar_pontos.py` e conferir a imagem. **Trocar `nome` e `descricao` das áreas** pelos lugares reais (por exemplo "corredor esquerdo", "bancada da janela"): é disso que a LLM tira o raciocínio semântico |
 | Docas e tempos | Spawn do launch; `velocidade`, `por_ponto` e `acoplar` medidos no Gazebo | Docas físicas | Medir a pose de cada robô acoplado e apagar `provisorio`. Rodar `missao/testar_docas.sh` com um robô por vez e calibrar `velocidade`, `acoplar` e `por_ponto` |
 | Relógio | `use_sim_time:=true` | Relógio do sistema | Rodar o coordenador sem `use_sim_time` |
 | Rede | Rede Docker `isac` | Wi-Fi do laboratório com Discovery Server | [Rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md). O coordenador já não assina o feedback das ações, o que poupa ~300 mensagens/s no Wi-Fi |

@@ -28,6 +28,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 | [`build.sh`](build.sh) | Constrói a imagem `isac-tb4:humble` (`docker/Dockerfile`) com o UID do usuário e o grupo da GPU |
 | [`check.sh`](check.sh) | Confere a imagem: Ubuntu 22.04, ROS Humble, Gazebo, pacotes do TurtleBot 4 e mundos |
 | [`sim.sh`](sim.sh) | Abre o container da simulação na rede Docker `isac`, com tela e GPU. Os outros scripts o usam; direto, serve para um terminal dentro do container |
+| [`lab.sh`](lab.sh) | Terminal no container do laboratório para um robô **físico**: `lab.sh robotN`. Na 1ª vez abre o `isac-lab` com domínio, namespace e Discovery Server; depois, mais um terminal nele ([mapa do laboratório](../docs/laboratorio/mapa-do-laboratorio.md)) |
 
 ## Utilitários
 
@@ -35,5 +36,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 | --- | --- |
 | [`camera.sh`](camera.sh) | Câmera de um robô **físico** no notebook: `camera.sh fotos\|rviz robotN` |
 | [`fotos.py`](fotos.py) | Janela ao vivo e fotos rotuladas por tecla; chamado pelo `camera.sh`, dentro do container |
+| [`marcar_mapa.py`](marcar_mapa.py) | Janela com um mapa do Nav2 em que cada clique grava `x y` no referencial `map` (`logs/cliques-mapa.txt`): para limites, áreas a apagar e docas. Dentro do container |
+| [`pose_atual.py`](pose_atual.py) | Lê o `amcl_pose` uma vez e imprime `[x, y, yaw]` no formato de `doca` do `lab.yaml` ([docas no mapa](../docs/laboratorio/docas-no-mapa.md)). Dentro do container |
 | [`capturar_janela.py`](capturar_janela.py) | Salva uma janela X11 (por exemplo, o RViz) em PNG |
 | [`patrulha.py`](patrulha.py) | Patrulha contínua de um robô por rotas cadastradas, com início por frase. Ensaio do [guia 4](../docs/guias/4-patrulha-e-llm.md), anterior à missão |

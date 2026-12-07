@@ -50,6 +50,8 @@ Na ordem em que um colega novo deve seguir:
 | --- | --- |
 | [Um robô no laboratório](laboratorio/um-robo-no-laboratorio.md) | Robô físico com o mapa da sala |
 | [Rede e docas da frota](laboratorio/rede-e-docas-da-frota.md) | Ver dois ou três robôs a partir do PC e medir as docas |
+| [Mapa do laboratório](laboratorio/mapa-do-laboratorio.md) | Gerar o mapa por SLAM, salvar, editar limites e áreas espúrias; problemas conhecidos |
+| [Docas no mapa](laboratorio/docas-no-mapa.md) | Medir a pose das docas com um robô só e marcá-las no mapa |
 
 ## registros
 
