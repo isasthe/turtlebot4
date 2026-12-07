@@ -91,7 +91,7 @@ A configuração usa herança: `maze-primitivas.yaml` tem `base: maze.yaml` e tr
 
 - **Caneca branca:** o branco (V=242) fica pouco acima do chão (V=183 a 201) e do teto (V=218). Com sombra no cilindro, pode falhar; se falhar, troque a cor desse alvo.
 - **O HSV só serve a objetos de cor lisa.** Por isso os objetos reais usam o YOLOE; a cor ainda é a única verificação de atributo (nada de "tampa preta").
-- A acerto no Gazebo não comprova acerto na sala: falta testar com imagens reais da OAK-D.
+- O acerto no Gazebo não comprova acerto na sala. Os testes com a OAK-D real usam outro modelo ([abaixo](#modelo-próprio-dentro-da-oak-d-do-robô-real-0712)); o YOLOE ainda não foi medido dentro da missão real.
 
 Relatório completo, com as rodadas no Gazebo, as medições e o que falta: [BUILD_REPORT](../registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md).
 
@@ -139,3 +139,34 @@ Medido ao vivo na mesma simulação: **0,42 imagem analisada por segundo de rel�
 
 **Medição ao vivo** (40 s, três câmeras, mesma simulação lenta): a busca antiga falhou em 34 de 446 imagens (7,6%); a ancorada, em 5 (~1%), fora as 3 do arranque. Teste: `test_percepcao.py::test_tf_atrasado_ancora_no_odom`. **Ainda falta uma rodada completa com a correção.**
 
+## Modelo próprio dentro da OAK-D do robô real (07/12)
+
+O YOLO11n treinado em [treino_visao](../../treino_visao/como-rodar.md) roda no chip da câmera. A Raspberry publica em `/robotN/visao/deteccoes` (JSON) a classe, a confiança, a caixa em pixels e a fração de uma cor na caixa (`confere` a partir de 0,30). **Sem distância**, pelo [limite de energia da USB](../laboratorio/rede-e-docas-da-frota.md#rede-neural-dentro-da-câmera-limite-de-energia-da-usb). Ainda não está ligado ao coordenador.
+
+**Converter** (uma vez por modelo): em tools.luxonis.com, YOLO11, RVC2, entrada 640, 6 shaves (um `.pt` enxuto por `strip_optimizer` fica com ~5,5 MB). No `.json` baixado, ajustar: `model` para `{"model_name": "/home/ubuntu/isac_visao/<nome>.blob", "zoo": "path"}`; `mappings.labels` com os nomes do `.pt` (o site grava os do COCO, sem `rubiks_cube` na 78); `nn_config.confidence_threshold` 0,25. Os arquivos ficam em `treino_visao/pesos/oakd/robo/` (fora do Git) como `ep30` e `final`.
+
+**Rodar** (copiar uma vez para `~/isac_visao/` no robô: `.blob`, `.json`, `visao/carregar_modelo.sh`, `visao/no_camera.py` e `missao/detectores.py`):
+
+```bash
+cd ~/isac_visao && ./carregar_modelo.sh ep30          # ou final
+source /etc/turtlebot4/setup.bash; export ROS_SUPER_CLIENT=True
+python3 no_camera.py --ros-args -r __ns:=$ROBOT_NAMESPACE -p modelo:=$HOME/isac_visao/ep30.json -p cor:=preta
+ros2 topic echo $ROBOT_NAMESPACE/visao/deteccoes       # em outro terminal, com o mesmo source
+./carregar_modelo.sh original                          # ao terminar: driver de fábrica
+```
+
+**Fidelidade** (`robot3`, `ep30`, um quadro com cadeiras e tela): câmera e `.pt` no notebook deram as mesmas 5 detecções, com confiança a no máximo 0,02 e caixas a no máximo 2 px.
+
+**Cena de teste** (`robot1`, garrafa preta, garrafa vermelha e cubo no chão, ~15 s por medição):
+
+| Objeto | `fase1_ep30` | `versao2_final_ep40` |
+| --- | --- | --- |
+| Garrafa preta | 100% dos quadros, 0,81 | 100% dos quadros, 0,83 |
+| Garrafa vermelha | não detectada | não detectada |
+| Cubo | 21 a 39% dos quadros, 0,27 a 0,29 | não detectado |
+
+- **Cor:** na garrafa preta, `preta` deu 0,77–0,78 (confere) e `vermelha` 0,00 (rejeita). O nó só avalia o que o modelo detecta: não recupera objeto perdido. Cadeiras escuras e uma tela também passam como `preta`, então a classe continua decidindo o objeto.
+- **Taxa:** 10 detecções/s na câmera (`robot3`); o nó de cor publicou 6 a 7/s (`robot1`).
+- **Recomendado:** `ep30` para os objetos do laboratório (foi o único que viu o cubo), mesmo um pouco abaixo do limite de mAP no COCO fixado no treino.
+- **Falha conhecida:** descarregar o driver do nosso container terminou em falha de segmentação (`robot1`); por isso o script encerra o container inteiro.
+- **Não testado:** cubo a 0,5, 1 e 2 m na câmera, funcionamento longo, urso e bola, cor vermelha confirmando uma garrafa detectada.

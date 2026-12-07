@@ -14,6 +14,10 @@ Base: [Discovery Server no manual](https://turtlebot.github.io/turtlebot4-user-m
 
 Todos usam ROS 2 Humble, Fast DDS, domínio 0 e Discovery Server no próprio robô. Os IPs vêm de DHCP e podem ter mudado.
 
+O ponto de atenção é a Create 3. Ela fala com o Raspberry Pi pela sub-rede USB `192.168.186.0/24`, com o mesmo endereço `192.168.186.2` em todos os robôs. O DDS anuncia esse endereço, e o PC precisa de uma rota para ele através do IP do robô. Sem a rota, a descoberta não termina. Com dois robôs, o PC teria duas rotas para a mesma sub-rede. Roberto registrou exatamente esse conflito e trabalhou com um robô por vez. Os tópicos que vêm da Create 3, como `odom`, `dock_status` e as ações `dock` e `undock`, são os que provavelmente faltarão no segundo robô.
+
+Não altere a configuração de rede dos robôs sem autorização da equipe do INF. Leia e anote antes de propor mudanças.
+
 ### Câmera e driver
 
 Medido nos três robôs em 07/12/2026, por SSH. IPs nesse dia, no mesmo Wi-Fi do notebook (`Robotica_Deco`): `robot1` `192.168.68.57`, `robot2` `192.168.68.56`, `robot3` `192.168.68.53`. Vêm de DHCP e mudam: o `.54`, antes do `robot2`, era o do notebook nesse dia.
@@ -38,9 +42,22 @@ No `robot1`, o log começava com data de 12/10: o relógio da Raspberry só se a
 
 Usa a imagem `physical-ai:robo` (do projeto pai, `../infra`), com teto de 1 GB (medido: ~230 MiB). Testado no `robot3` em 07/12; `robot1` e `robot2` ainda não. Pelo Wi-Fi, o tópico comprimido em 640 px chegou a ~4 quadros/s, contra 30 na câmera.
 
-O ponto de atenção é a Create 3. Ela fala com o Raspberry Pi pela sub-rede USB `192.168.186.0/24`, com o mesmo endereço `192.168.186.2` em todos os robôs. O DDS anuncia esse endereço, e o PC precisa de uma rota para ele através do IP do robô. Sem a rota, a descoberta não termina. Com dois robôs, o PC teria duas rotas para a mesma sub-rede. Roberto registrou exatamente esse conflito e trabalhou com um robô por vez. Os tópicos que vêm da Create 3, como `odom`, `dock_status` e as ações `dock` e `undock`, são os que provavelmente faltarão no segundo robô.
+### Rede neural dentro da câmera: limite de energia da USB
 
-Não altere a configuração de rede dos robôs sem autorização da equipe do INF. Leia e anote antes de propor mudanças.
+Medido em 07/12/2026 com o nosso YOLO11n. Com rede e profundidade juntas, a Raspberry cortou a porta (`over-current` no `journalctl -k`) segundos depois de a rede iniciar, e a câmera desconectou.
+
+| Robô | Pipeline | USB | Resultado |
+| --- | --- | --- | --- |
+| `robot3` | rede + profundidade | 3 | corte; o container do TurtleBot caiu junto na primeira tentativa |
+| `robot3` | rede + profundidade | 2 | corte |
+| `robot2` | rede + profundidade | 3 | corte |
+| `robot3` e `robot1` | só a rede | 2 | sem corte |
+
+- **Em uso:** só a rede (sem distância). Para ter XYZ pela câmera seria preciso alimentação externa (cabo em Y ou hub alimentado), ainda não testada. Não testado: profundidade sem a rede.
+- **Para voltar ao normal** depois de um corte: `sudo reboot` no robô.
+- **Consumo medido no `robot3`:** um núcleo da Raspberry, ~730 MiB de 3,7 GiB, 72,5 °C após alguns minutos (com o `unattended-upgrade` rodando junto).
+- **Antes de testar, conferir a bateria** (`ros2 topic echo /robotN/battery_state --once`). O `robot3` desligou durante os testes e voltou com 18%; a causa provável é a carga, não confirmada no log.
+- Como carregar o modelo e o que ele detectou: [visão](../sistema/visao.md#modelo-próprio-dentro-da-oak-d-do-robô-real-0712).
 
 ## 1. Inventário de cada robô
 
