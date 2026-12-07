@@ -26,13 +26,14 @@ Os `.pt` ficam em `treino_visao/pesos/` (fora do Git).
 | `yolo11m.pt` | base COCO, 20 M parâmetros; gerou os pseudo-rótulos | `hair drier` | release v8.4.0 da Ultralytics |
 | `fase1_ep30.pt` | ajustado, `freeze=11`, época 30 | `rubiks_cube` | `runs/fase1/weights/epoch29.pt` (versão 2 de `yolo11n-cubo-fase1-epocas`) |
 | `fase1_ep40.pt` | ajustado, `freeze=11`, época 40 (fim do treino) | `rubiks_cube` | `runs/fase1/weights/epoch39.pt` |
-| `cabeca_epN.pt` | ajustado, `freeze=23` (opção A), época N | `rubiks_cube` | `runs/cabeca/weights/epoch{N-1}.pt` (versão 2 de `yolo11n-cubo-bolas1`); `cabeca_ep40.pt` é o escolhido pela regra |
+| **`versao2_final_ep40.pt`** | **ajustado, `freeze=23` (opção A, só a cabeça treinou), época 40; o escolhido pela regra** | `rubiks_cube` | `runs/cabeca/weights/epoch39.pt` (versão 2 de `yolo11n-cubo-bolas1`; a pasta se chama `cabeca` no Kaggle) |
 
 O arquivo `epochK.pt` corresponde à época K+1, porque a Ultralytics numera a partir de 0. Para tirar outra época
-dos checkpoints baixados, a partir de `treino_visao/`: `cp runs/fase1/weights/epoch19.pt pesos/fase1_ep20.pt`.
+dos checkpoints baixados, a partir de `treino_visao/`: `cp runs/fase1/weights/epoch19.pt pesos/fase1_ep20.pt`
+(`freeze=11`) ou `cp runs/cabeca/weights/epoch19.pt pesos/versao2_ep20.pt` (`freeze=23`).
 
 Nenhuma época da fase 1 cumpre as duas metas do plano: os `fase1_*` servem para comparação. O candidato ao robô é o
-`cabeca_ep40.pt` (COCO 0,3872, cubo 0,866/0,865 no ai-minor/Ziad).
+`versao2_final_ep40.pt` (COCO 0,3872, cubo 0,866/0,865 no ai-minor/Ziad).
 
 ## Ao vivo na webcam
 
@@ -42,8 +43,10 @@ quadros com detecção, a confiança e a área medianas, e os ms por quadro.
 ```bash
 $PY webcam.py --modelos ../pesos/yolo11n.pt                              # base
 $PY webcam.py --modelos ../pesos/yolo11m.pt                              # base maior (sem cubo)
-$PY webcam.py --modelos ../pesos/fase1_ep30.pt                           # ajustado
-$PY webcam.py --modelos ../pesos/yolo11n.pt ../pesos/fase1_ep30.pt       # dois lado a lado, mesmo quadro
+$PY webcam.py --modelos ../pesos/versao2_final_ep40.pt                  # ajustado final (freeze=23)
+$PY webcam.py --modelos ../pesos/fase1_ep30.pt                           # ajustado anterior (freeze=11)
+$PY webcam.py --modelos ../pesos/yolo11n.pt ../pesos/versao2_final_ep40.pt          # base × final, mesmo quadro
+$PY webcam.py --modelos ../pesos/fase1_ep30.pt ../pesos/versao2_final_ep40.pt       # freeze=11 × freeze=23
 ```
 
 | Opção | Efeito |
@@ -55,7 +58,7 @@ $PY webcam.py --modelos ../pesos/yolo11n.pt ../pesos/fase1_ep30.pt       # dois 
 | `--csv ../dados/clipes/ao_vivo.csv` | grava uma linha por detecção |
 
 Alternativa sem o nosso script, só com a CLI da Ultralytics (um modelo, sem resumo):
-`../.venv/bin/yolo predict model=../pesos/yolo11n.pt source=0 show=True save=False`.
+`../.venv/bin/yolo predict model=../pesos/versao2_final_ep40.pt source=0 show=True save=False`.
 
 ## Gravar um clipe fixo
 
@@ -72,16 +75,16 @@ Eles têm pessoas da família: ficam só locais (`dados/` e `*.mp4` estão no `.
 ## Passar um clipe gravado pelos modelos
 
 ```bash
-$PY webcam.py --fonte ../dados/clipes/1m.mp4 --modelos ../pesos/yolo11n.pt ../pesos/fase1_ep30.pt
+$PY webcam.py --fonte ../dados/clipes/1m.mp4 --modelos ../pesos/yolo11n.pt ../pesos/versao2_final_ep40.pt
 $PY webcam.py --fonte ../dados/clipes/1m.mp4 --modelos ../pesos/yolo11n.pt ../pesos/fase1_ep30.pt \
-    --sem-janela --csv ../dados/clipes/fase1_ep30.csv                            # sem janela, com CSV
+    --sem-janela --csv ../dados/clipes/versao2_final_ep40.csv                            # sem janela, com CSV
 ```
 
 Para os quatro clipes de uma vez:
 
 ```bash
 for c in 05m 1m 2m vazio; do echo "### $c"
-  $PY webcam.py --fonte ../dados/clipes/$c.mp4 --modelos ../pesos/yolo11n.pt ../pesos/fase1_ep30.pt --sem-janela
+  $PY webcam.py --fonte ../dados/clipes/$c.mp4 --modelos ../pesos/yolo11n.pt ../pesos/versao2_final_ep40.pt --sem-janela
 done
 ```
 
@@ -92,7 +95,7 @@ Mede o cubo por origem (ai-minor, Ziad, Ayush) e as bolas do Open Images, e acre
 A partir de `treino_visao/`:
 
 ```bash
-.venv/bin/python implementacao/avaliar.py --modelos pesos/yolo11n.pt pesos/fase1_ep30.pt
+.venv/bin/python implementacao/avaliar.py --modelos pesos/yolo11n.pt pesos/versao2_final_ep40.pt
 ```
 
 CPU e T4 dão números um pouco diferentes para o mesmo modelo (lotes retangulares, fp16): compare só modelos medidos
