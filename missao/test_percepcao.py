@@ -140,5 +140,6 @@ def test_projecao_no_chao_reproduz_as_distancias_medidas_com_trena(caixa, frente
 def test_projecao_no_chao_recusa_base_cortada_e_acima_do_horizonte():
     translacao, q = _camera_do_robot1()
     assert ponto_no_chao((285, 622, 393, 640), translacao, q) is None   # cubo a 0,5 m: só o topo
+    assert ponto_no_chao((380, 290, 495, 638), translacao, q) is None   # garrafa cortada, caixa até 638
     assert ponto_no_chao((300, 100, 340, 300), translacao, q) is None
 

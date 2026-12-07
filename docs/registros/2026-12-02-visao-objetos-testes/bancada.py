@@ -1,8 +1,8 @@
 """Bancada da fase 0: cada objeto do maze.yaml a 1, 1,5 e 2 m de um robô parado, quadros com a verdade no nome.
 
 Uso, no container da simulação (frota no ar, objetos baixados por scripts/baixar_visao.sh):
-    python3 visao/2026-12-02-testes-objetos-simulacao/bancada.py capturar logs/fase0
-    python3 visao/2026-12-02-testes-objetos-simulacao/bancada.py avaliar logs/fase0 > tabela.md
+    python3 docs/registros/2026-12-02-visao-objetos-testes/bancada.py capturar logs/fase0
+    python3 docs/registros/2026-12-02-visao-objetos-testes/bancada.py avaliar logs/fase0 > tabela.md
 
 `capturar` põe os 3 robôs em corredores que não se enxergam (escolhidos com missao/mapa.py), de frente
 para o leste, e em cada cena um objeto diferente na frente de cada um. Grava QUADROS imagens por robô e
@@ -19,7 +19,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[2]
+RAIZ = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(RAIZ))
 from missao.config import carregar_config  # noqa: E402
 

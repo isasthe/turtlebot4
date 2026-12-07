@@ -183,7 +183,7 @@ def ponto_no_chao(caixa, translacao, quaternio, K=K_PREVIA, altura_imagem=640):
     None se a base está cortada na borda de baixo ou não aponta para o chão.
     """
     u0, _, u1, v1 = caixa
-    if v1 >= altura_imagem - 1:
+    if v1 >= altura_imagem - 4:   # a caixa de um objeto cortado nem sempre encosta: já veio até 638 de 640
         return None
     # O raio da câmera que passa pelo meio da base é origem + s * direção; o chão é z = 0.
     origem = np.array(translacao, dtype=float)

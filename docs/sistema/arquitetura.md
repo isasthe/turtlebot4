@@ -51,7 +51,7 @@ O diagrama mostra **quem existe**; esta seção diz **o que cada caixa faz de fa
 | **Planejador conjunto (ferramenta)** | Para cada combinação de áreas por robô: ordena as áreas pelo vizinho mais próximo, estima o tempo (ida + `por_ponto` × pontos + volta + acoplamento) e descarta o que passa do prazo. Escolhe a que **cobre mais pontos** e, empatando, a que termina antes. Roda **antes** da LLM; o resultado vai no `ESTADO` como `plano_sugerido` | `orquestrador.planejar_rotas` |
 | **Percepção (um nó para os 3)** | Para cada quadro de cada robô: detector → caixa → profundidade → ponto no frame da câmera → TF → ponto no `map` → `/missao/observacao`. Descarta o que está além do alcance ou abaixo da confiança | `percepcao_camera.py`, `detectores.py` |
 | **Alcance de 2 m (força o deslocamento)** | A percepção ignora detecções a mais de 2 m. Sem isso, um robô num ponto central "veria" a sala inteira e a busca distribuída perderia o sentido; com 2 m, é preciso passar perto. É o mesmo valor no planejador e na percepção simulada | `config/*.yaml` (`percepcao.alcance`) |
-| **Detector: cor hoje, YOLOE/YOLO-World e VLM depois** | O detector é plugável (`detectar(imagem, alvos)`). Hoje: HSV (`hsv`), YOLOE só classe (`yoloe`) e YOLOE com cor na máscara (`yoloe_hsv`). Um VLM para conferir atributos compostos é plano, não código | `detectores.py`, [visão](../../visao/visao.md) |
+| **Detector: cor hoje, YOLOE/YOLO-World e VLM depois** | O detector é plugável (`detectar(imagem, alvos)`). Hoje: HSV (`hsv`), YOLOE só classe (`yoloe`) e YOLOE com cor na máscara (`yoloe_hsv`). Um VLM para conferir atributos compostos é plano, não código | `detectores.py`, [visão](visao.md) |
 | **Nav2 + AMCL** | Localizam o robô no mapa e executam `navigate_to_pose`. Um par por robô, no namespace dele | pacotes oficiais `turtlebot4_navigation` e `nav2` |
 | **Create 3 · OAK-D** | A base (`undock`, `dock`, odometria, sensores de desnível) e a câmera RGB-D | pacotes oficiais; simulados em `sim/` |
 | **Vigia** | Um processo por robô que **só ouve** `/missao/estado`. Se o pulso calar por 15 s ou o prazo encostar, cancela o que o robô fazia, vai ao ponto de espera, respeita a fila de docas e acopla. Se o coordenador voltar antes, não faz nada | `vigia.py` |
@@ -75,7 +75,7 @@ Serve de comparação, não de regra.
 
 | Bloco da referência | O que temos | Avaliação |
 | --- | --- | --- |
-| Pedido em linguagem natural | `llm.interpretar_pedido`: a LLM escolhe ids de um catálogo fechado (`catalogo` no YAML) | Funciona para objetos conhecidos. Objetos fora do catálogo não entram (ver [visão: do pedido à detecção](../../visao/visao.md#do-pedido-à-detecção-plano)) |
+| Pedido em linguagem natural | `llm.interpretar_pedido`: a LLM escolhe ids de um catálogo fechado (`catalogo` no YAML) | Funciona para objetos conhecidos. Objetos fora do catálogo não entram (ver [visão: do pedido à detecção](visao.md#do-pedido-à-detecção-plano)) |
 | World state (robôs, zonas, objetos) | `logica.Missao`: robôs, áreas, pontos, objetos, avistamentos | Alinhado |
 | Resumo JSON → LLM coordinator | `orquestrador.contexto`: `MISSAO` fixa + `ESTADO`, Qwen3.5-4B local | Alinhado |
 | Validator ("regra fixa se falhar") | Esquema restrito pelo estado, `validar`, regra de reserva após 20 s, prazo pelo código | Alinhado e mais forte: a regra fixa vale também quando a LLM responde errado |

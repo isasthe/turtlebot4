@@ -1,6 +1,6 @@
 # Testes da visão com objetos reais (YOLOE), 02/12/2026
 
-Branch `feat_visao_objetos`. Design e modos em [visao.md](../visao.md). Este relatório é atualizado a cada teste.
+Branch `feat_visao_objetos`. Design e modos em [visao.md](../../sistema/visao.md). Este relatório é atualizado a cada teste.
 
 | Teste | O quê | Estado |
 | --- | --- | --- |
