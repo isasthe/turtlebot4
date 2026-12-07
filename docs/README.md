@@ -52,6 +52,7 @@ Na ordem em que um colega novo deve seguir:
 | [Rede e docas da frota](laboratorio/rede-e-docas-da-frota.md) | Ver dois ou três robôs a partir do PC e medir as docas |
 | [Mapa do laboratório](laboratorio/mapa-do-laboratorio.md) | Gerar o mapa por SLAM, salvar, editar limites e áreas espúrias; problemas conhecidos |
 | [Docas no mapa](laboratorio/docas-no-mapa.md) | Medir a pose das docas com um robô só e marcá-las no mapa |
+| [PC do laboratório](laboratorio/pc-do-laboratorio.md) | Configuração do PC (CPU, GPU, NPU, RAM, Wi-Fi, Docker) e o que ela permite, para decidir o que roda onde |
 
 ## registros
 
