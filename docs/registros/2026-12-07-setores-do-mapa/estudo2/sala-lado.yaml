@@ -1,0 +1,12 @@
+# EXPERIMENTO 2 (07/12): docas lado a lado na parede direita da sala, a 0,6 m. Hipotéticas.
+base: ../../../../../missao/config/lab.yaml
+mapa: ../../../../../mapas/lab_final_editado.yaml
+pontos: pontos-k5.yaml
+robos:
+  - {nome: robot1, doca: [-22.3, -1.0, 0]}
+  - {nome: robot2, doca: [-22.3, -1.6, 0]}
+  - {nome: robot3, doca: [-22.3, -2.2, 0]}
+geracao:
+  espacamento: 1.8
+  raio_robo: 0.20
+  areas: 5

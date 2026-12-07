@@ -88,3 +88,26 @@ python3 $R/depurar.py $R/config/juncao-e18.yaml gulosa     # eventos de 1 cenár
 ```
 
 O `gerar_pontos.py` com uma destas configurações **regrava** o `pontos-*.yaml` dela.
+
+## Estudo 2: docas lado a lado na sala (07/12, tarde)
+
+**Premissa nova da equipe:** as três docas ficam **juntas, na parede direita da sala**, a ~0,6 m uma da outra (ainda hipotético). Configuração em `estudo2/sala-lado.yaml`: docas em x −22,3 e y −1,0, −1,6 e −2,2. Mesmos 48 pontos (1,8 m), agrupados em 3, 5, 8 e 11 setores que seguem a geometria (`estudo2/estudo2.py`).
+
+O script também mede o que o avaliador não mede:
+- os segundos com **dois ou mais robôs a menos de 1 m da porta**;
+- as **travessias** da porta por missão.
+
+| Setores | Estratégia | Tempo para os 4 objetos | Cobertura | 2+ robôs na porta | Travessias | Decisões do plano |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | `plano` | 426 s | 82% | 3,9 s | 5,9 | 15 |
+| 5 | `plano` | 423 s | 82% | 3,9 s | 5,9 | 15 |
+| 8 | `plano` | 438 s | 81% | 3,3 s | 6,0 | 15 |
+| 11 | `plano` | 423 s | 81% | 4,7 s | 5,8 | 15 |
+| 5 | `gulosa` | 417 s | 81% | 4,8 s | 5,8 | 0 |
+| 5 | `particao` | 401 s | 79% | 4,0 s | 5,4 | 0 |
+
+- **O número de setores quase não muda o tempo** (423 a 438 s, dentro do ruído de 20 cenários). O tempo é dominado pela ida e volta até o corredor: com as docas na sala, dois robôs precisam cruzar a porta para sair e de novo para voltar.
+- **A porta é cruzada ~6 vezes por missão**, com 3 a 5 s de robôs juntos perto dela. No avaliador eles se atravessam; no real, um teria de esperar ou o Nav2 falharia. O efeito real ainda não foi medido.
+- **Com pista do operador** (`--pista`), nada muda com a estratégia `plano`, porque só a LLM lê a pista. Para medir se setores menores ajudam quando há informação, é preciso rodar com a LLM no ar.
+- **O k-means atravessa a porta** (`estudo2/kmeans-atravessa-a-porta.png`). Ele usa distância em linha reta, e uma das 5 áreas juntou o sul da sala com a junção. Um robô nessa área cruza a porta várias vezes dentro do próprio setor. Setores desenhados à mão não têm esse defeito.
+- **A cobertura inclui pontos descartados.** Um ponto que falha duas vezes vira `visitado = True` (`missao/logica.py`, `falhou_ponto`) e conta como coberto. Vale para a missão real também.

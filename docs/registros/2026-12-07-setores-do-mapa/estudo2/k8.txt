@@ -1,0 +1,1 @@
+k8    8 setores plano     objetos 4.00  todos-4 em  438 s  cobertura 81%  porta:  3.3 s com 2+ robôs, 6.0 travessias  decisões 15.1
