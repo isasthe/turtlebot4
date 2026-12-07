@@ -143,7 +143,7 @@ Medido ao vivo na mesma simulação: **0,42 imagem analisada por segundo de rel�
 
 O YOLO11n treinado em [treino_visao](../../treino_visao/como-rodar.md) roda no chip da câmera. A Raspberry publica em `/robotN/visao/deteccoes` (JSON) a classe, a confiança, a caixa em pixels e a fração de uma cor na caixa (`confere` a partir de 0,30). **Sem distância**, pelo [limite de energia da USB](../laboratorio/rede-e-docas-da-frota.md#rede-neural-dentro-da-câmera-limite-de-energia-da-usb). Ainda não está ligado ao coordenador.
 
-**Converter** (uma vez por modelo): em tools.luxonis.com, YOLO11, RVC2, entrada 640, 6 shaves (um `.pt` enxuto por `strip_optimizer` fica com ~5,5 MB). No `.json` baixado, ajustar: `model` para `{"model_name": "/home/ubuntu/isac_visao/<nome>.blob", "zoo": "path"}`; `mappings.labels` com os nomes do `.pt` (o site grava os do COCO, sem `rubiks_cube` na 78); `nn_config.confidence_threshold` 0,25. Os arquivos ficam em `treino_visao/pesos/oakd/robo/` (fora do Git) como `ep30` e `final`.
+**Converter** (uma vez por modelo): em tools.luxonis.com, YOLO11, RVC2, entrada 640, 6 shaves (um `.pt` enxuto por `strip_optimizer` fica com ~5,5 MB). No `.json` baixado, ajustar: `model` para `{"model_name": "/home/ubuntu/isac_visao/<nome>.blob", "zoo": "path"}`; `mappings.labels` com os nomes do `.pt` (o site grava os do COCO, sem `rubiks_cube` na 78); `nn_config.confidence_threshold` 0,10 (o menor dos limiares por classe). Os arquivos ficam em `treino_visao/pesos/oakd/robo/` (fora do Git) como `ep30` e `final`.
 
 **Rodar** (copiar uma vez para `~/isac_visao/` no robô: `.blob`, `.json`, `visao/carregar_modelo.sh`, `visao/no_camera.py` e `missao/detectores.py`):
 
@@ -170,3 +170,59 @@ ros2 topic echo $ROBOT_NAMESPACE/visao/deteccoes       # em outro terminal, com 
 - **Recomendado:** `ep30` para os objetos do laboratório (foi o único que viu o cubo), mesmo um pouco abaixo do limite de mAP no COCO fixado no treino.
 - **Falha conhecida:** descarregar o driver do nosso container terminou em falha de segmentação (`robot1`); por isso o script encerra o container inteiro.
 - **Não testado:** cubo a 0,5, 1 e 2 m na câmera, funcionamento longo, urso e bola, cor vermelha confirmando uma garrafa detectada.
+
+### Limiar por classe (07/12, `robot1`, `ep30`)
+
+A câmera descarta o que fica abaixo de `confidence_threshold`; por isso a medição usou 0,05. Cerca de 20 s por posição. Valores: parte dos quadros em que o objeto passa do limiar.
+
+| Objeto e posição | ≥0,10 | ≥0,15 | ≥0,20 | ≥0,25 | Mediana |
+| --- | --- | --- | --- | --- | --- |
+| Cubo, 0,5 m, face colorida | 100% | 100% | 100% | 100% | 0,78 |
+| Cubo, 1 m, face colorida | 95% | 95% | 95% | 95% | 0,87 |
+| Cubo, 2 m, face colorida | 100% | 100% | 100% | 100% | 0,71 |
+| Cubo, 2 m, face quase branca | 100% | 72% | 21% | 0% | 0,17 |
+| Garrafa vermelha, 0,5 m no chão | 100% | 99% | 90% | 82% | 0,34 |
+| Garrafa vermelha, em cima da mesa | 100% | 98% | 91% | 69% | |
+| Garrafa vermelha, 1 e 2 m no chão | 0% | 0% | 0% | 0% | sem caixa de `bottle` |
+
+- **Falsos positivos** (405 quadros, 5 cenas): nenhum `rubiks_cube`; `bottle` falsa em um quadro de três cenas, com no máximo 0,17.
+- **Adotado em `visao/no_camera.py`:** `rubiks_cube` 0,10, `bottle` 0,20 e as demais 0,25 (não medidas).
+- **Limites:** uma sala, um ponto de vista, sem outros objetos muito coloridos. A garrafa vermelha no chão só é vista de perto; na mesa ela apareceu pequena e foi vista, então ângulo ou fundo também pesam.
+
+## Posição pela projeção no chão (07/12, `robot1`)
+
+Todos os objetos da prova ficam no chão (confirmado com o coordenador em 07/12). Assim, a linha de baixo da caixa dá a distância, sem profundidade, com o modelo na câmera.
+
+```text
+frente (m)  = 220 / (v_base − 313)            # 220 = focal 894 px × altura da câmera 0,246 m
+lateral (m) = (u_centro − 321) × frente / 894  # negativo = esquerda
+```
+
+Pixels na imagem 640×640 da rede. Origem: o chão abaixo da lente; `frente` vai até a face do objeto voltada para a câmera.
+
+- **Calibração:** cubo de 5 cm a 1 m (base na linha 533) e a 2 m (423). Focal 894 px e horizonte 313 (0,7° de inclinação; o TF informa 0,55°, e 24,6 cm de altura).
+- **Não usar o `camera_info` da prévia:** informa focal de 512 px.
+- **Teste às cegas** (um ponto fora do ajuste): calculado 1,23 m, medido 1,17 m (erro de 6 cm); lateral calculado 28 cm à esquerda, não medido. Cubo em 112 de 112 quadros.
+- **Alcance mínimo:** abaixo de ~67 cm a base sai da imagem (a 0,5 m só o topo do cubo aparece, e ele continua detectado). Caixa que encosta na borda de baixo (`v_base` ≥ 639) não serve para posição.
+- **Sensibilidade:** a 2 m, 1 px na base vale ~1,8 cm.
+- **Não verificado:** precisão lateral, garrafa e outros objetos, outros robôs (a inclinação pode diferir), robô em movimento.
+
+### Opções para a posição, e a decisão (07/12)
+
+**Seguimos com a A, por enquanto.** B e C ficam como alternativas.
+
+| Opção | Modelo | Distância | Medido | Pesa contra | Situação |
+| --- | --- | --- | --- | --- | --- |
+| **A. Projeção no chão** | câmera | linha de baixo da caixa | erro de 6 cm a 1,17 m; detecção e energia | lateral, outros objetos e robôs por medir; mínimo de ~67 cm | **escolhida** |
+| B. PC do laboratório + profundidade | PC | profundidade lida na Raspberry | só a profundidade caber na energia (~8/s) | precisão não medida; RGB de três robôs no Wi-Fi; código nos dois lados | alternativa |
+| C. Raspberry + profundidade | CPU da Raspberry | profundidade | só a profundidade | 2 a 4 quadros/s (estimativa); temperatura já em 72–75 °C; instalar motor de inferência | alternativa |
+
+**Rever a escolha se** a garrafa ou outro objeto da prova não for detectado pelo modelo na câmera (a B permite trocar de modelo, como o YOLOE), ou se o erro da projeção somado ao da localização passar da tolerância de 0,5 m. Garrafa vermelha no chão a 1 e 2 m já não é detectada; **bola de vôlei e urso de pelúcia ainda não foram testados**.
+
+### Próximos passos
+
+1. Medir bola de vôlei e urso de pelúcia na câmera (detecção e limiar), como no cubo.
+2. Função caixa → posição relativa ao robô, com teste usando as medidas acima; `visao/no_camera.py` passa a publicá-la e ignora caixa cortada embaixo.
+3. Converter para o mapa pelo TF e publicar em `/missao/observacao`. Depende do mapa e da localização do laboratório; o `lab.yaml` ainda precisa das docas e do catálogo (cubo e urso).
+4. Medir o lateral (dois pontos com a distância entre eles conhecida) e repetir a calibração em cada robô.
+

@@ -52,8 +52,12 @@ Medido em 07/12/2026 com o nosso YOLO11n. Com rede e profundidade juntas, a Rasp
 | `robot3` | rede + profundidade | 2 | corte |
 | `robot2` | rede + profundidade | 3 | corte |
 | `robot3` e `robot1` | só a rede | 2 | sem corte |
+| `robot1` | só a profundidade | 2 | sem corte em ~4 min |
 
-- **Em uso:** só a rede (sem distância). Para ter XYZ pela câmera seria preciso alimentação externa (cabo em Y ou hub alimentado), ainda não testada. Não testado: profundidade sem a rede.
+- **Em uso:** só a rede (sem distância). Para ter XYZ pela câmera seria preciso alimentação externa (cabo em Y ou hub alimentado), ainda não testada.
+- **Só profundidade** (`i_pipeline_type: RGBD`, `i_nn_type: none`, USB `HIGH`, sensores no padrão): `oakd/stereo/image_raw` a ~8/s, 1280×720 `16UC1` alinhada ao RGB, 88% dos pixels válidos, ~790 MiB, 72–73 °C. Com os sensores em 400p e 10 quadros/s, nada era publicado.
+- **Tamanho:** cada quadro tem 1,8 MB (~15 MB/s a 8/s): não cabe cru no Wi-Fi.
+- **Conferir antes de calcular posição:** o `camera_info` da prévia 640×640 informa `fx` 512, como se a imagem cobrisse toda a largura do sensor; pelo recorte quadrado seria perto de 910. Ainda não medido com trena.
 - **Para voltar ao normal** depois de um corte: `sudo reboot` no robô.
 - **Consumo medido no `robot3`:** um núcleo da Raspberry, ~730 MiB de 3,7 GiB, 72,5 °C após alguns minutos (com o `unattended-upgrade` rodando junto).
 - **Antes de testar, conferir a bateria** (`ros2 topic echo /robotN/battery_state --once`). O `robot3` desligou durante os testes e voltou com 18%; a causa provável é a carga, não confirmada no log.

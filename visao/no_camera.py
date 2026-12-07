@@ -18,6 +18,10 @@ from vision_msgs.msg import Detection2DArray
 from detectores import cor_do_objeto, fracao_da_cor
 
 FRACAO_MINIMA = 0.3  # o mesmo limiar de cor usado em missao/
+# Confiança mínima por classe, medida na OAK-D (docs/sistema/visao.md). A câmera já corta em 0,10
+# (confidence_threshold do .json), o menor valor daqui.
+LIMIARES = {'rubiks_cube': 0.10, 'bottle': 0.20}
+LIMIAR_PADRAO = 0.25  # classes ainda não medidas
 
 
 def main():
@@ -36,10 +40,13 @@ def main():
         lista = []
         for d in deteccoes.detections:
             hipotese, caixa = d.results[0].hypothesis, d.bbox
+            classe = nomes[int(hipotese.class_id)]
+            if hipotese.score < LIMIARES.get(classe, LIMIAR_PADRAO):
+                continue
             cx, cy = caixa.center.position.x, caixa.center.position.y
             u0, u1 = (int(max(0, cx + s * caixa.size_x / 2)) for s in (-1, 1))
             v0, v1 = (int(max(0, cy + s * caixa.size_y / 2)) for s in (-1, 1))
-            item = {'classe': nomes[int(hipotese.class_id)], 'confianca': round(hipotese.score, 2),
+            item = {'classe': classe, 'confianca': round(hipotese.score, 2),
                     'caixa': [u0, v0, u1, v1]}
             if cor:
                 dentro = np.zeros(hsv.shape[:2], bool)
