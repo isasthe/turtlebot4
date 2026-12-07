@@ -1,0 +1,26 @@
+# Edições do mapa do laboratório, aplicadas por missao/editar_mapa.py sobre uma cópia.
+# Coordenadas no referencial map, em metros, medidas em 07/12/2026 com scripts/marcar_mapa.py.
+# O mapa de origem não muda; o resultado vai para `saida` (.pgm e .yaml).
+
+mapa: ../../mapas/lab_final.yaml
+saida: ../../mapas/lab_final_editado
+
+# Polígonos que viram área desconhecida. tudo: false preserva as paredes já mapeadas dentro dele.
+apagar:
+  - nome: além do limite do corredor (reta 1-2 prolongada até as bordas do mapa)
+    tudo: true
+    pontos: [[-49.14, 0.2], [-59.8, 0.2], [-59.8, -18.1], [-47.51, -18.1]]
+  - nome: raios abaixo do corredor, perto do limite
+    tudo: false
+    pontos: [[-45.92, -12.33], [-45.27, -17.6], [-58.35, -17.83], [-57.57, -13.12]]
+  - nome: fresta da porta aberta durante o mapeamento
+    tudo: false
+    pontos: [[-26.12, -11.12], [-23.17, -11.15], [-23.07, -12.68], [-26.17, -12.65]]
+
+# Linhas que viram parede (célula ocupada): o Nav2 não planeja através delas.
+paredes:
+  - nome: limite do corredor (até onde os robôs vão)
+    pontos: [[-48.31, -9.11], [-48.04, -12.15]]
+    prolongar: 0.25        # metros a mais em cada ponta, para encostar nas paredes reais
+
+# Docas: a medir com cada robô acoplado (amcl_pose sobre o mapa editado) e marcar aqui depois.
