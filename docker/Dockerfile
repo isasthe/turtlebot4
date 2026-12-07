@@ -71,6 +71,11 @@ RUN apt-get update \
     && bash -c '. /opt/ros/humble/setup.bash && python3 -c "import cv_bridge, torch, ultralytics, clip, numpy; print(torch.__version__, ultralytics.__version__, numpy.__version__)"'
 ENV YOLO_CONFIG_DIR=/work/.cache/visao/ultralytics
 
+# Teleop por teclado no laboratório (mapeamento com SLAM sem o controle Bluetooth).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ros-humble-teleop-twist-keyboard \
+    && rm -rf /var/lib/apt/lists/*
+
 # Match the host user's file ownership without an anonymous UID in the shell.
 ARG HOST_UID=1000
 ARG HOST_GID=1000
