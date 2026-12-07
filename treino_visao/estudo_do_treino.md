@@ -115,6 +115,48 @@ A escolha do `hair drier` tem dois critérios: é uma das classes com menos exem
 
 ---
 
+### 3.1 Estrutura do yolo11n: fluxo, formas e saída
+
+O yolo11n é uma rede **feedforward** no sentido de que o grafo não tem ciclos: cada camada lê só saídas de camadas anteriores, e a inferência é uma passada única da entrada até a saída. Mas não é uma cadeia linear. Há conexões de salto (`Concat` lê de camadas de índice menor, como 6, 4, 13 e 10) e fusão de escalas (FPN e PAN). "Feedforward" descreve a direção do fluxo, não a forma do grafo. No treino, o gradiente percorre o caminho inverso (retropropagação).
+
+Formas medidas com entrada 1×3×640×640 e o `yolo11n.pt` (hooks de forward, `.venv` do projeto):
+
+| Camada | Módulo | Saída (C×H×W) | Stride | Papel |
+| --- | --- | --- | --- | --- |
+| 0 | Conv, stride 2 | 16×320×320 | 2 | primeiro filtro |
+| 1 | Conv, stride 2 | 32×160×160 | 4 | |
+| 2 | C3k2 | 64×160×160 | 4 | |
+| 3 | Conv, stride 2 | 64×80×80 | 8 | |
+| 4 | C3k2 | 128×80×80 | 8 | **P3 do backbone** |
+| 5 | Conv, stride 2 | 128×40×40 | 16 | |
+| 6 | C3k2 | 128×40×40 | 16 | **P4 do backbone** |
+| 7 | Conv, stride 2 | 256×20×20 | 32 | |
+| 8 | C3k2 | 256×20×20 | 32 | |
+| 9 | SPPF | 256×20×20 | 32 | contexto espacial |
+| 10 | C2PSA | 256×20×20 | 32 | **P5 do backbone** (atenção) |
+| 11 | Upsample ×2 | 256×40×40 | 16 | |
+| 12 | Concat com 6 | 384×40×40 | 16 | |
+| 13 | C3k2 | 128×40×40 | 16 | |
+| 14 | Upsample ×2 | 128×80×80 | 8 | |
+| 15 | Concat com 4 | 256×80×80 | 8 | |
+| 16 | C3k2 | 64×80×80 | 8 | **saída P3 do neck** |
+| 17 | Conv, stride 2 | 64×40×40 | 16 | |
+| 18 | Concat com 13 | 192×40×40 | 16 | |
+| 19 | C3k2 | 128×40×40 | 16 | **saída P4 do neck** |
+| 20 | Conv, stride 2 | 128×20×20 | 32 | |
+| 21 | Concat com 10 | 384×20×20 | 32 | |
+| 22 | C3k2 | 256×20×20 | 32 | **saída P5 do neck** |
+| 23 | Detect | 8.400 predições | — | caixa (`cv2`) e 80 classes (`cv3`) |
+
+Pontos a reter:
+- O neck **não só junta** as saídas do backbone. Cada concatenação é seguida de um `C3k2`, que processa a união com convoluções e reduz os canais. P3 sai do backbone com 128 canais e do neck com 64. Os 64 são o `ch[0]` que entra no `cv3` da cabeça.
+- O número de predições é fixo: 80² + 40² + 20² = 6.400 + 1.600 + 400 = **8.400** por imagem em 640 px. Cada predição tem 64 saídas de caixa (4 × `reg_max` = 4 × 16) e 80 escores de classe.
+- O **NMS** não é camada da rede. Ele roda depois da cabeça, sobre as 8.400 predições, e remove caixas repetidas da mesma classe por IoU.
+
+**O que o neck faz, em uma frase:** reprocessa as três escalas do backbone nos dois sentidos (FPN de cima para baixo, PAN de baixo para cima), para que P3, P4 e P5 tenham ao mesmo tempo semântica das camadas profundas e localização fina das rasas, e entrega três mapas nessas escalas à cabeça.
+
+---
+
 ## 4. Esquecimento catastrófico e replay
 
 **O mecanismo.** O treino atualiza os pesos por $\theta \leftarrow \theta - \eta \nabla_\theta \mathcal{L}(\theta)$, em que $\mathcal{L}$ é calculada **só nas imagens do lote**. Se o lote tem só cubos, o gradiente:
