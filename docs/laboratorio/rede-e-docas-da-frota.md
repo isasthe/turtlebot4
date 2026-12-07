@@ -18,6 +18,8 @@ O ponto de atenção é a Create 3. Ela fala com o Raspberry Pi pela sub-rede US
 
 Não altere a configuração de rede dos robôs sem autorização da equipe do INF. Leia e anote antes de propor mudanças.
 
+**Rotas (07/12/2026):** o `robot2` entregou `scan`, `odom`, `dock_status` e a câmera ao PC **sem nenhuma rota** para `192.168.185.0/24` e `192.168.186.0/24`. Ele tem o republicador da Create 3 (`/robot2/create3_repub`), que passa os tópicos dela pelo Raspberry Pi. Se o `robot1` e o `robot3` também o tiverem (`ros2 node list | grep create3_repub`), a rota descrita acima não é necessária e os três cabem no mesmo PC. Para listar tópicos, use o daemon (`ros2 daemon start` e alguns segundos): `ros2 topic list --no-daemon` lista antes de a descoberta terminar e não mostra nada. Para abrir o container: `./scripts/lab.sh robot2` (um robô) ou `./scripts/lab.sh robot1 robot2 robot3` (os três: monta o `ROS_DISCOVERY_SERVER` com cada IP na posição do ID). Com a frota, todo comando leva o namespace explícito (`/robot1/...`).
+
 ### Câmera e driver
 
 Medido nos três robôs em 07/12/2026, por SSH. IPs nesse dia, no mesmo Wi-Fi do notebook (`Robotica_Deco`): `robot1` `192.168.68.57`, `robot2` `192.168.68.56`, `robot3` `192.168.68.53`. Vêm de DHCP e mudam: o `.54`, antes do `robot2`, era o do notebook nesse dia.

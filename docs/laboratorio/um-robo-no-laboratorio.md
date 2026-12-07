@@ -40,7 +40,7 @@ Confira se localização e Nav2 já estão ativos no perfil do laboratório. Se 
 
 ```bash
 ros2 launch turtlebot4_navigation localization.launch.py \
-  namespace:="$TB4_NS" map:=/work/mapas/mapa_lab_novo.yaml
+  namespace:="$TB4_NS" map:=/work/mapas/lab_final_editado.yaml
 ```
 
 Em outro shell do container, inicie RViz:

@@ -89,7 +89,7 @@ Ordens diretas são cumpridas pelo código na hora, e a LLM só é avisada: "man
 ## Limitações
 
 - **Percepção simulada:** a posição real dos alvos, com ruído, até 2 m. O detector por cor só serve aos cilindros do Gazebo. A visão para objetos reais é o trabalho da semana 2 ([plano](../sistema/visao.md#do-pedido-à-detecção-plano)).
-- **O `maze` não é o laboratório:** o mapa real (sala, porta e corredor) ainda não existe; falta a reserva da porta.
+- **O `maze` não é o laboratório:** o mapa real (sala e corredor) existe desde 07/12, mas a missão ainda não rodou nele; faltam as docas no mapa e a reserva da porta.
 - **LLM de 4B:** decide bem com as restrições, mas ainda erra ~1,5 ação por cenário, barrada pelo código. No `maze`, sem nomes de lugar, ela empata com o planejador.
 - **Docas a 0,5 m:** validadas no Gazebo, não no robô real (infravermelho cruzado).
 - **Sem o coordenador,** o vigia garante a volta, mas a busca para.
@@ -112,9 +112,9 @@ Lista única, atualizada em 02/12/2026. Os detalhes estão nos links.
 
 **Em aberto (semana 2 em diante):**
 - **Laboratório:**
-  - mapa `mapa_lab_novo` ampliado (sala, porta, corredor), com nomes reais nas áreas;
+  - ~~mapa ampliado (sala, porta, corredor)~~: feito em 07/12, `mapas/lab_final_editado` ([mapa do laboratório](../laboratorio/mapa-do-laboratorio.md)); faltam os nomes reais nas áreas;
   - reserva da porta;
-  - docas encostadas na parede e marcadas como área proibida;
+  - docas encostadas na parede e marcadas como área proibida ([docas no mapa](../laboratorio/docas-no-mapa.md), com um robô só);
   - ensaio do infravermelho a 0,5 m ([plano](../sistema/missao-completa.md#docas-coladas-no-laboratório-05-m)).
 - **Robôs físicos:** `subir_lab.sh`, rede da frota e Discovery Server ([rede](../laboratorio/rede-e-docas-da-frota.md)), vigia rodando em cada robô.
 - **Visão para objetos reais:** do pedido em linguagem natural à detecção, com classe, atributos e verificação ([plano](../sistema/visao.md#do-pedido-à-detecção-plano)).
