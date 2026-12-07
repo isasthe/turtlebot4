@@ -16,23 +16,27 @@ Todos usam ROS 2 Humble, Fast DDS, domínio 0 e Discovery Server no próprio rob
 
 ### Câmera e driver
 
-Medido no `robot3` em 07/12/2026, por SSH no próprio robô. Presumimos a mesma configuração em `robot1` e `robot2`, mas **eles ainda não foram conferidos**.
+Medido nos três robôs em 07/12/2026, por SSH. IPs nesse dia, no mesmo Wi-Fi do notebook (`Robotica_Deco`): `robot1` `192.168.68.57`, `robot2` `192.168.68.56`, `robot3` `192.168.68.53`. Vêm de DHCP e mudam: o `.54`, antes do `robot2`, era o do notebook nesse dia.
 
-| Item | `robot3` (medido); `robot1` e `robot2` (presumido) |
+| Item | `robot1`, `robot2` e `robot3` |
 | --- | --- |
 | Câmera | OAK-D-PRO (Myriad X), sensor IMX378, USB `SUPER` |
 | Driver | `ros-humble-depthai-ros-driver` 2.11.2; `ros-humble-depthai` 2.30.0 (DepthAI v2) |
 | Configuração | `oakd_pro.yaml` de `turtlebot4_bringup`: pipeline `RGB`, `i_nn_type: none`, prévia de 250 px. Nada sobre `oakd` em `/etc/turtlebot4/` |
-| Tópicos | `oakd/rgb/preview/image_raw` (30 Hz) e `camera_info`, além de `compressed` e `imu/data`. **Sem tópico de profundidade** |
+| Tópicos | `oakd/rgb/preview/image_raw` (30 Hz no `robot3`) e `camera_info`, além de `compressed` e `imu/data`. **Sem tópico de profundidade** |
 
 O `turtlebot4_node` desligou a câmera cerca de 2 minutos após o boot (`OAKD stopped` no log). Para religar: `ros2 service call /robot3/oakd/start_camera std_srvs/srv/Trigger '{}'` (e `stop_camera` para desligar). Versão do driver: `dpkg -l | grep ros-humble-depthai`. Modelo: `journalctl -u turtlebot4.service -b | grep 'Device type'`.
 
-**Pendente em `robot1` e `robot2`:** rodar os dois comandos abaixo e `ros2 topic list | grep oakd` com a câmera ligada, e atualizar esta seção.
+No `robot1`, o log começava com data de 12/10: o relógio da Raspberry só se acertou depois do boot. Conferir `date` antes de rodar, porque o TF depende do horário.
+
+### Ver a câmera no notebook
 
 ```bash
-dpkg -l | grep -E 'ros-humble-depthai' | awk '{print $2, $3}'
-journalctl -u turtlebot4.service -b --no-pager | grep -E 'Device type|USB SPEED|Pipeline type'
+./scripts/camera.sh fotos robot3   # janela ao vivo; salva em treino_visao/dados/oakd_robot3/
+./scripts/camera.sh rviz robot3    # o mesmo, mais o RViz
 ```
+
+Usa a imagem `physical-ai:robo` (do projeto pai, `../infra`), com teto de 1 GB (medido: ~230 MiB). Testado no `robot3` em 07/12; `robot1` e `robot2` ainda não. Pelo Wi-Fi, o tópico comprimido em 640 px chegou a ~4 quadros/s, contra 30 na câmera.
 
 O ponto de atenção é a Create 3. Ela fala com o Raspberry Pi pela sub-rede USB `192.168.186.0/24`, com o mesmo endereço `192.168.186.2` em todos os robôs. O DDS anuncia esse endereço, e o PC precisa de uma rota para ele através do IP do robô. Sem a rota, a descoberta não termina. Com dois robôs, o PC teria duas rotas para a mesma sub-rede. Roberto registrou exatamente esse conflito e trabalhou com um robô por vez. Os tópicos que vêm da Create 3, como `odom`, `dock_status` e as ações `dock` e `undock`, são os que provavelmente faltarão no segundo robô.
 

@@ -33,5 +33,7 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 
 | Arquivo | O que faz |
 | --- | --- |
+| [`camera.sh`](camera.sh) | Câmera de um robô **físico** no notebook: `camera.sh fotos\|rviz robotN` |
+| [`fotos.py`](fotos.py) | Janela ao vivo e fotos rotuladas por tecla; chamado pelo `camera.sh`, dentro do container |
 | [`capturar_janela.py`](capturar_janela.py) | Salva uma janela X11 (por exemplo, o RViz) em PNG |
 | [`patrulha.py`](patrulha.py) | Patrulha contínua de um robô por rotas cadastradas, com início por frase. Ensaio do [guia 4](../docs/guias/4-patrulha-e-llm.md), anterior à missão |

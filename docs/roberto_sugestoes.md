@@ -135,7 +135,7 @@ O coordenador não muda, porque o contrato de `/missao/observacao` é o mesmo. O
 
 **Primeiro teste (~1 h):** converter um YOLOv8n ou YOLO11n do COCO para RVC2 (Luxonis HubAI ou `modelconverter`) e medir no robô os quadros/s com a profundidade ligada e a CPU da Raspberry com o bringup padrão. Ao mesmo tempo, conferir qual versão do `depthai_ros_driver` está instalada. Esse teste confirma ou derruba a arquitetura inteira.
 
-**Conferido em 07/12 no `robot3`:** OAK-D-PRO com `depthai_ros_driver` 2.11.2 (DepthAI v2), então o modelo precisa ir como `.blob`; a configuração de fábrica não publica profundidade ([inventário](laboratorio/rede-e-docas-da-frota.md#câmera-e-driver)). `robot1` e `robot2` são presumidos iguais; falta conferir. A conversão e as medições de quadros/s e CPU também continuam pendentes.
+**Conferido em 07/12 nos três robôs:** OAK-D-PRO com `depthai_ros_driver` 2.11.2 (DepthAI v2), então o modelo precisa ir como `.blob`; a configuração de fábrica não publica profundidade ([inventário](laboratorio/rede-e-docas-da-frota.md#câmera-e-driver)). A conversão e as medições de quadros/s e CPU também continuam pendentes.
 
 ## 5. HSV: em todos os objetos, na Raspberry
 
