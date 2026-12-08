@@ -50,4 +50,4 @@ reuso de vaga de classe; kite × luminária (fora de distribuição); `intersect
 
 ## Próximo passo
 
-Bloco 6: clipes da webcam com `versao2_final_ep40.pt` (escolhido pela regra) e, com uma bola de vôlei, os clipes no chão a 1 e 2 m. Decidir se a bola precisa de dados próprios (vôlei do Open Images train ou fotos da bola real) antes do export para a OAK-D.
+Export para a OAK-D feito; candidato principal ao robô: `fase1_ep30.pt` (08/12). O que falta está em [visao/proximos-passos.md](../visao/proximos-passos.md).

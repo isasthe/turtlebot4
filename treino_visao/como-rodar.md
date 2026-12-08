@@ -24,16 +24,17 @@ Os `.pt` ficam em `treino_visao/pesos/` (fora do Git).
 | --- | --- | --- | --- |
 | `yolo11n.pt` | base COCO, 2,6 M parâmetros | `hair drier` | release v8.4.0 da Ultralytics (sha256 no notebook) |
 | `yolo11m.pt` | base COCO, 20 M parâmetros; gerou os pseudo-rótulos | `hair drier` | release v8.4.0 da Ultralytics |
-| `fase1_ep30.pt` | ajustado, `freeze=11`, época 30 | `rubiks_cube` | `runs/fase1/weights/epoch29.pt` (versão 2 de `yolo11n-cubo-fase1-epocas`) |
+| **`fase1_ep30.pt`** | **ajustado, `freeze=11`, época 30; o candidato principal ao robô** | `rubiks_cube` | `runs/fase1/weights/epoch29.pt` (versão 2 de `yolo11n-cubo-fase1-epocas`) |
 | `fase1_ep40.pt` | ajustado, `freeze=11`, época 40 (fim do treino) | `rubiks_cube` | `runs/fase1/weights/epoch39.pt` |
-| **`versao2_final_ep40.pt`** | **ajustado, `freeze=23` (opção A, só a cabeça treinou), época 40; o escolhido pela regra** | `rubiks_cube` | `runs/cabeca/weights/epoch39.pt` (versão 2 de `yolo11n-cubo-bolas1`; a pasta se chama `cabeca` no Kaggle) |
+| `versao2_final_ep40.pt` | ajustado, `freeze=23` (opção A, só a cabeça treinou), época 40; o aceito pela regra do plano | `rubiks_cube` | `runs/cabeca/weights/epoch39.pt` (versão 2 de `yolo11n-cubo-bolas1`; a pasta se chama `cabeca` no Kaggle) |
 
 O arquivo `epochK.pt` corresponde à época K+1, porque a Ultralytics numera a partir de 0. Para tirar outra época
 dos checkpoints baixados, a partir de `treino_visao/`: `cp runs/fase1/weights/epoch19.pt pesos/fase1_ep20.pt`
 (`freeze=11`) ou `cp runs/cabeca/weights/epoch19.pt pesos/versao2_ep20.pt` (`freeze=23`).
 
-Nenhuma época da fase 1 cumpre as duas metas do plano: os `fase1_*` servem para comparação. O candidato ao robô é o
-`versao2_final_ep40.pt` (COCO 0,3872, cubo 0,866/0,865 no ai-minor/Ziad).
+O **candidato principal ao robô é o `fase1_ep30.pt`** (decisão de 08/12): nos testes reais, na OAK-D e na webcam, ele
+reconhece o cubo bem melhor que o `versao2_final_ep40.pt` ([medições](../visao/visao.md)). Ele não cumpre a meta de
+mAP no COCO do plano; o `versao2_final_ep40.pt` cumpre (COCO 0,3872, cubo 0,866/0,865 no ai-minor/Ziad) e fica como reserva.
 
 ## Ao vivo na webcam
 
@@ -43,8 +44,8 @@ quadros com detecção, a confiança e a área medianas, e os ms por quadro.
 ```bash
 $PY webcam.py --modelos ../pesos/yolo11n.pt                              # base
 $PY webcam.py --modelos ../pesos/yolo11m.pt                              # base maior (sem cubo)
-$PY webcam.py --modelos ../pesos/versao2_final_ep40.pt                  # ajustado final (freeze=23)
-$PY webcam.py --modelos ../pesos/fase1_ep30.pt                           # ajustado anterior (freeze=11)
+$PY webcam.py --modelos ../pesos/versao2_final_ep40.pt                  # reserva (freeze=23)
+$PY webcam.py --modelos ../pesos/fase1_ep30.pt                           # candidato ao robô (freeze=11)
 $PY webcam.py --modelos ../pesos/yolo11n.pt ../pesos/versao2_final_ep40.pt          # base × final, mesmo quadro
 $PY webcam.py --modelos ../pesos/fase1_ep30.pt ../pesos/versao2_final_ep40.pt       # freeze=11 × freeze=23
 ```
