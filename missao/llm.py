@@ -35,10 +35,16 @@ def _chamar(sistema, usuario, esquema, url=URL, tempo=30, max_tokens=200):
         return json.loads(json.load(resposta)['choices'][0]['message']['content'])
 
 
+def nucleos(descricao):
+    """Primeira palavra de cada nome do objeto (separados por vírgula na descrição), para o pedido
+    ser reconhecido por qualquer um deles."""
+    return [parte.split()[0] for parte in _normalizar(descricao).split(',') if parte.strip()]
+
+
 def apoiado(texto, ident, descricao):
-    """O pedido cita o id ou alguma palavra de 4+ letras da descrição do objeto."""
+    """O pedido cita o id, um dos nomes do objeto ou alguma palavra de 4+ letras da descrição."""
     frase = set(re.findall(r'\w+', _normalizar(texto)))
-    palavras = {ident} | {p for p in re.findall(r'\w+', _normalizar(descricao)) if len(p) >= 4}
+    palavras = {ident, *nucleos(descricao)} | {p for p in re.findall(r'\w+', _normalizar(descricao)) if len(p) >= 4}
     return any(p in frase or p + 's' in frase for p in palavras)
 
 
@@ -47,8 +53,8 @@ def alvos_por_palavras(texto, catalogo):
     frase = _normalizar(texto)
     escolhidos = []
     for ident, descricao in catalogo.items():
-        nucleo = _normalizar(descricao).split()[0]
-        if re.search(rf'\b({re.escape(_normalizar(ident))}|{re.escape(nucleo)})s?\b', frase):
+        nomes = '|'.join(re.escape(n) for n in (_normalizar(ident), *nucleos(descricao)))
+        if re.search(rf'\b({nomes})s?\b', frase):
             escolhidos.append(ident)
     return escolhidos[:4]
 

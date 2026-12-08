@@ -54,6 +54,7 @@ class Ciclo:
         self.pronto_em = 0.0
         self.ao_responder = ao_responder or (lambda texto, para=None: None)
         self.catalogo = catalogo or {}
+        self.cor_garrafa = self._cor_da_garrafa(pedido)   # vai aos nós da câmera por /missao/estado
         self.motivos = []                   # eventos e comandos ainda não levados à LLM
         self.ultima_revisao = None
         self.esperando = {}                 # robo -> instante em que ficou sem tarefa
@@ -163,12 +164,20 @@ class Ciclo:
         if self.por_llm:
             self.motivos.append(motivo)
 
+    def _cor_da_garrafa(self, texto):
+        """Cor pedida para a garrafa em `texto`, ou None; o coordenador a repassa à visão."""
+        if not texto or 'garrafa' not in self.catalogo:
+            return None
+        from missao.detectores import cor_no_pedido   # só aqui: importar o ciclo não exige OpenCV
+        return cor_no_pedido(texto, self.catalogo['garrafa'])
+
     def comando(self, texto):
         """Comando do operador em português, a qualquer momento."""
         texto = texto.strip()
         if not texto:
             return
         self.evento('comando', texto=texto)
+        self.cor_garrafa = self._cor_da_garrafa(texto) or self.cor_garrafa
         robos = list(self.m.robos)
         ordem = OD.interpretar(texto, robos, self.m.lugares, self.catalogo or self.m.catalogo)
         pergunta = OD.interpretar_pergunta(texto, robos)

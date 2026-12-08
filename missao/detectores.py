@@ -17,6 +17,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from missao.llm import nucleos
+
 
 @dataclass
 class Deteccao:
@@ -74,6 +76,18 @@ def cor_do_objeto(descricao):
     texto = ''.join(c for c in texto if not unicodedata.combining(c))
     achados = [(m.start(), radical) for radical in CORES for m in [re.search(rf'\b{radical}', texto)] if m]
     return min(achados)[1] if achados else None
+
+
+def cor_no_pedido(texto, descricao):
+    """Cor que o pedido atribui ao objeto `descricao`, ou None. Existe porque a cor da garrafa só é
+    dita na rodada, e a frase pode citar a cor de outro objeto."""
+    nomes = '|'.join(re.escape(n) for n in nucleos(descricao))
+    # separa antes de tirar os acentos, para o "é" não virar o "e" que separa objetos
+    for trecho in re.split(r'[,.;!?]|\be\b', texto.casefold()):
+        sem_acento = ''.join(c for c in unicodedata.normalize('NFKD', trecho) if not unicodedata.combining(c))
+        if re.search(rf'\b({nomes})s?\b', sem_acento) and cor_do_objeto(sem_acento):
+            return cor_do_objeto(sem_acento)
+    return None
 
 
 def mascara_da_cor(hsv, cor):

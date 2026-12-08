@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from missao.detectores import DetectorCor, DetectorNenhum, cor_do_objeto
+from missao.detectores import DetectorCor, DetectorNenhum, cor_do_objeto, cor_no_pedido
 
 CATALOGO = {'garrafa': 'garrafa amarela com tampa preta', 'caixa': 'caixa vermelha de papelão',
             'mochila': 'mochila azul', 'cone': 'cone laranja de sinalização', 'bola': 'bola verde',
@@ -221,3 +221,12 @@ def test_cores_medidas_na_oakd_roxo_preto_e_rosa():
         pixel = np.array([[hsv]], np.uint8)
         for cor in ('lilas', 'pret', 'vermelh', 'rosa'):
             assert fracao_da_cor(pixel, np.ones((1, 1)), cor) == (1.0 if cor == dona else 0.0), (dona, cor)
+
+
+def test_cor_no_pedido_e_a_do_trecho_do_objeto():
+    garrafa = 'garrafa de água, garrafinha, bottle'
+    assert cor_no_pedido('Encontre o urso marrom e a garrafa azul', garrafa) == 'azul'
+    assert cor_no_pedido('A garrafinha é vermelha, o cubo está na sala', garrafa) == 'vermelh'
+    assert cor_no_pedido('Procurem a garrafa lilás.', garrafa) == 'lilas'
+    assert cor_no_pedido('ache a garrafa e o urso rosa', garrafa) is None
+    assert cor_no_pedido('ache o urso marrom', garrafa) is None
