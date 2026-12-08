@@ -15,7 +15,14 @@ tags:
 
 YOLO11n pré-treinado no COCO, ajustado para detectar **cubo mágico** sem mudar o formato da saída: a classe 78
 (`hair drier`) passou a ser `rubiks_cube`. A classe 32 (`sports ball`) recebeu reforço com bolas reais.
-*YOLO11n fine-tuned to detect Rubik's cubes by reusing one COCO class slot, training only the detection head.*
+*YOLO11n fine-tuned to detect Rubik's cubes by reusing one COCO class slot. Two checkpoints are provided.*
+
+## Qual peso usar
+
+| Arquivo | O que treinou | Época | Quando usar |
+| --- | --- | --- | --- |
+| **`fase1_ep30.pt`** | neck e cabeça (`freeze=11`, backbone congelado) | 30 | **Principal.** Reconhece melhor um cubo real; é o usado no robô (TurtleBot 4, câmera OAK-D) |
+| `versao2_final_ep40.pt` | só a cabeça `Detect` (`freeze=23`) | 40 | Reserva. Perde menos nas outras classes do COCO |
 
 ## Uso
 
@@ -24,43 +31,69 @@ YOLO11n pré-treinado no COCO, ajustado para detectar **cubo mágico** sem mudar
 from huggingface_hub import hf_hub_download
 from ultralytics import YOLO
 
-# o repo_id é o desta página
-peso = hf_hub_download(repo_id="Roberto2799/yolo11n-rubiks-cube", filename="versao2_final_ep40.pt")
+# ou filename="versao2_final_ep40.pt"
+peso = hf_hub_download(repo_id="Roberto2799/yolo11n-rubiks-cube", filename="fase1_ep30.pt")
 YOLO(peso).predict(source=0, show=True)
 ```
 
-SHA-256 do peso: `7a3f3ce44a60f2dd39bfb286fe311b6e77e014d32dc2294d206fe5ddee9d6e52`
+SHA-256 dos pesos:
+
+- `fase1_ep30.pt`: `31f5ae63eb4eb6fec96021f2aab8c61abf823bf123318a6bb99ef086b55d06c4`
+- `versao2_final_ep40.pt`: `7a3f3ce44a60f2dd39bfb286fe311b6e77e014d32dc2294d206fe5ddee9d6e52`
 
 ## Treino
 
-- Congelados o backbone e o neck (`freeze=23`); treinou só a cabeça `Detect`.
+Comum aos dois:
+
 - 13.866 imagens de treino: 12.000 do COCO train2017 (replay, contra o esquecimento) e 1.866 de cubos e bolas.
 - Pseudo-rótulos do `yolo11m` (confiança ≥ 0,5) nas imagens de cubos e bolas.
-- 40 épocas, `imgsz=640`, `batch=32`, AdamW `lr0=0.000119`, `close_mosaic=10`, `seed=0`, uma GPU T4.
+- Treino de 40 épocas, `imgsz=640`, `batch=32`, AdamW `lr0=0.000119`, `close_mosaic=10`, `seed=0`, uma GPU T4.
+
+A diferença é o congelamento (`freeze=11` ou `freeze=23`) e a época escolhida (30 ou 40).
 
 ## Resultados
 
-Mesma GPU (T4, batch 32) para os dois modelos.
+### Conjuntos de teste
 
-| Conjunto | Imagens | Métrica | yolo11n | este modelo |
-| --- | --- | --- | --- | --- |
-| COCO val2017, 79 classes | 5.000 | mAP50-95 | 0,395 | 0,387 |
-| Cubo, teste ai-minor | 34 | mAP50 | 0,023 | 0,866 |
-| Cubo, teste Ziad | 53 | mAP50 | 0,000 | 0,865 |
-| Cubo, teste Ayush | 65 | mAP50 | 0,109 | 0,844 |
-| Bola, teste Open Images | 80 | mAP50 | 0,638 | 0,780 |
+Mesma GPU (T4, batch 32) para os três modelos.
+
+| Conjunto | Imagens | Métrica | yolo11n | `fase1_ep30` | `versao2_final_ep40` |
+| --- | --- | --- | --- | --- | --- |
+| COCO val2017, 79 classes | 5.000 | mAP50-95 | 0,395 | 0,371 | 0,387 |
+| Cubo, teste ai-minor | 34 | mAP50 | 0,023 | 0,916 | 0,866 |
+| Cubo, teste Ziad | 53 | mAP50 | 0,000 | 0,937 | 0,865 |
+| Cubo, teste Ayush | 65 | mAP50 | 0,109 | 1,000 | 0,844 |
+| Bola, teste Open Images | 80 | mAP50 | 0,638 | 0,813 | 0,780 |
 
 No `yolo11n`, a classe 78 ainda é `hair drier`; os números dele no cubo servem só de piso.
 
+### Webcam, objetos reais
+
+Parte dos quadros com detecção, nos mesmos 1.145 quadros.
+
+| Objeto | `fase1_ep30` | `versao2_final_ep40` |
+| --- | --- | --- |
+| Cubo | 59% | 22% |
+| Garrafa | 79% | 78% |
+| Urso de pelúcia | 61% | 60% |
+| Bola | 45% | 51% |
+
+### Na câmera OAK-D
+
+Os modelos foram convertidos para `.blob` (RVC2, entrada 640, 6 shaves); os `.blob` não estão neste repositório.
+Numa cena de teste no robô, com garrafas e cubo no chão, o `fase1_ep30` viu o cubo em 21% a 39% dos quadros, e o
+`versao2_final_ep40` não o detectou.
+
 ## Limitações
 
-- **Em uso real o resultado é bem menor que o do teste.** Em clipes de webcam com um cubo real, o modelo detectou
-  o cubo em 6% dos quadros a 0,5 m e em 41% a 1 m.
-- Os testes de cubo são pequenos. Esta configuração foi escolhida depois de outra (`freeze=11`) falhar no mesmo
-  teste, então os números podem estar otimistas.
+- O `fase1_ep30` **não cumpre a meta definida para o COCO** (mAP50-95 ≥ 0,380): perde 2,4 pontos em relação ao
+  `yolo11n`. A escolha dele como principal veio dos testes com objetos reais.
+- **Em uso real o resultado é bem menor que o dos testes de cubo** e varia com distância, face visível e cena.
+- Os testes de cubo são pequenos. As configurações e a época foram escolhidas olhando para eles, então os números
+  podem estar otimistas.
 - No teste Ayush, pessoa e ambiente são os mesmos do treino.
 - A classe `hair drier` deixou de existir.
-- Ainda não foi exportado nem testado na câmera OAK-D.
+- Os testes reais cobrem poucos ambientes.
 
 ## Dados e créditos
 
