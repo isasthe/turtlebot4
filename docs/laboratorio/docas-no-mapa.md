@@ -20,7 +20,13 @@ ros2 launch turtlebot4_navigation localization.launch.py namespace:=/robot2 map:
 ./scripts/lab.sh robot2
 rviz2 -d /work/sim/mapa-lab.rviz --ros-args -r __ns:=/robot2 -r /tf:=tf -r /tf_static:=tf_static
 ```
-Com **2D Pose Estimate**, clique onde o robô está e arraste na direção da frente dele. O laser (pontos vermelhos) deve encostar nas paredes do mapa. Se não encostar, repita.
+**O robô só aparece depois de uma pose inicial:** até lá o AMCL não publica o referencial `map` (08/12). Como o mapa fica longe do (0, 0), mande antes uma pose aproximada (aqui, a parede direita da sala), numa aba do container:
+```bash
+ros2 topic pub --once -w 1 /robot2/initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
+  "{header: {frame_id: map}, pose: {pose: {position: {x: -22.6, y: -1.6}, orientation: {w: 1.0}}, \
+  covariance: [0.5,0,0,0,0,0, 0,0.5,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0, 0,0,0,0,0,0.3]}}"
+```
+Depois corrija com **2D Pose Estimate**: clique onde o robô está e arraste na direção da frente dele. O laser (pontos vermelhos) deve encostar nas paredes do mapa. Se não encostar, repita.
 
 Não suba o Nav2: só a localização, o teleop e as ações de doca. Em 26/11 o Nav2 no PC saturou o Wi-Fi.
 
@@ -38,6 +44,12 @@ Com o robô acoplado, numa aba do container:
 python3 scripts/pose_atual.py
 ```
 Sai `[x, y, yaw]` no formato do `lab.yaml`, com a incerteza. Aceite só com incerteza abaixo de ~0,1 m; se for maior, desacople, ande um pouco e acople de novo.
+
+**Incerteza alta (0,4 a 0,6 m em 08/12):** o AMCL só se corrige com o robô andando (atualiza a cada ~0,25 m ou ~11° de giro) e com o lidar ligado, e na doca o lidar desliga. Por isso:
+1. Depois do 2D Pose Estimate, ande 2–3 m e gire devagar perto de paredes e móveis (cantos ajudam).
+2. Rode `pose_atual.py` **ainda fora da doca**: só siga quando der abaixo de ~0,1 m.
+3. Aí vá até ~1 m da doca, `Dock`, e leia de novo. Na doca a pose não melhora mais.
+No RViz, a nuvem de setas do AMCL (`particle_cloud`) deve encolher num ponto.
 
 Para a próxima doca: desacople, dirija até ~1 m de frente para ela, `Dock`, `pose_atual.py`. A localização continua de uma doca para a outra; não feche nada. **Não leve o robô no colo**: o AMCL perde a pose.
 
