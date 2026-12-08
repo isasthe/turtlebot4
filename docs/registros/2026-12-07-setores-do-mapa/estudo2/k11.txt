@@ -1,0 +1,1 @@
+k11  11 setores plano     objetos 4.00  todos-4 em  423 s  cobertura 81%  porta:  4.7 s com 2+ robôs, 5.8 travessias  decisões 15.2

@@ -60,7 +60,7 @@ Como dirigir:
 ```bash
 ./scripts/lab.sh robot2
 cd /work/mapas
-ros2 run nav2_map_server map_saver_cli -f lab_novo --ros-args -p map_subscribe_transient_local:=true -r __ns:=/robot2
+ros2 run nav2_map_server map_saver_cli -f lab_novo --free 0.196 --ros-args -p map_subscribe_transient_local:=true -r __ns:=/robot2
 ros2 service call /robot2/slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph "{filename: /work/mapas/lab_novo}"
 ```
 Espere `Map saved successfully`. O primeiro comando grava `lab_novo.pgm` + `.yaml`; o segundo, o estado do SLAM (`.posegraph` + `.data`), para continuar o mesmo mapa depois. **Não sobrescreva `lab_final`**: use um nome novo e só troque o mapa da missão depois de conferir.
@@ -106,4 +106,5 @@ As docas entram no mesmo arquivo depois de medidas: [Docas no mapa](docas-no-map
 | Câmera parada | O `turtlebot4_node` desliga a câmera ~2 min após o boot e na doca | `ros2 service call /robot2/oakd/start_camera std_srvs/srv/Trigger '{}'` |
 | Corredor torto, robô rápido | Teleop começa a 0,5 m/s e 1,0 rad/s | `-p speed:=0.15 -p turn:=0.4` |
 | A imagem do mapa não abre a partir do terminal do VS Code (`eog` fecha com erro de `Settings schema`) | O VS Code do snap passa variáveis de ambiente próprias aos programas | Abra pelo explorador de arquivos, clique no `.png` dentro do VS Code, ou rode `env -u GSETTINGS_SCHEMA_DIR -u GTK_PATH -u GTK_EXE_PREFIX -u GIO_MODULE_DIR -u LOCPATH XDG_DATA_DIRS=/usr/local/share:/usr/share eog <arquivo>.png` |
+| Nav2 e a missão tratam o cinza (desconhecido) como livre | O `map_saver_cli` grava `free_thresh: 0.25`; o cinza do PGM (205) vale 50/255 = 0,196 de ocupação, abaixo do limiar. Medido em 07/12: o `map_server` carregou 0 células desconhecidas | Salvar com `--free 0.196` (já no comando acima). Num mapa já salvo, trocar para `free_thresh: 0.196` no `.yaml` |
 | VS Code congela ao abrir uma janela do RViz | Não confirmada. A sessão é Wayland e o VS Code roda pelo mesmo Xwayland do RViz; sem GPU no RViz continuou | Suba o SLAM e os RViz antes de abrir o VS Code, ou abra o VS Code com `code --ozone-platform=wayland`. O SLAM e o robô não param |
