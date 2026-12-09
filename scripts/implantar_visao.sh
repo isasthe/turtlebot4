@@ -22,4 +22,4 @@ scp "${opcoes[@]}" "$repo"/missao/{__init__,config,detectores,llm,percepcao_came
 # Relógio diferente entre a Raspberry e o PC quebra o TF da localização.
 echo "hora do robô: $(ssh "${opcoes[@]}" "$alvo" "date -u '+%F %T'") UTC   deste PC: $(date -u '+%F %T') UTC"
 ssh -t "${opcoes[@]}" "$alvo" "cd ~/isac_visao && ./carregar_modelo.sh $modelo"
-[[ $modelo == original ]] || echo "Nó de visão (no robô): cd ~/isac_visao && source /etc/turtlebot4/setup.bash && export ROS_SUPER_CLIENT=True && python3 visao/no_camera.py --ros-args -r __ns:=/$robo -p modelo:=\$HOME/isac_visao/$modelo.json -p cor:=<cor da garrafa>"
+[[ $modelo == original ]] || echo "Nó de visão (no robô): cd ~/isac_visao && source /etc/turtlebot4/setup.bash && export ROS_SUPER_CLIENT=True && python3 visao/no_camera.py --ros-args -r __ns:=/$robo -p modelo:=\$HOME/isac_visao/$modelo.json -p horizonte:=${horizontes[$robo]:-313} -p cor:=<cor da garrafa>"

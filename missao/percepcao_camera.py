@@ -175,6 +175,13 @@ def ponto_no_mapa(caixa, profundidade_m, forma_rgb, K, translacao, quaternio, ma
 # Intrínsecas da prévia 640×640 da OAK-D, calibradas com trena no robot1 (07/12). Não usar o camera_info
 # dela: informa focal de 512 px. O cy, com a inclinação de 0,55° do TF, dá o horizonte medido (linha 313).
 K_PREVIA = ((894.0, 0.0, 321.0), (0.0, 894.0, 322.0), (0.0, 0.0, 1.0))
+HORIZONTE = 313   # linha do horizonte de K_PREVIA
+
+
+def com_horizonte(horizonte):
+    """K_PREVIA com o horizonte na linha `horizonte`. Existe porque cada câmera está inclinada um pouco diferente
+    do que o TF diz: no robot2 o horizonte medido é ~266, e com 313 ele errava 0,4 a 1,7 m a 1,3-2,1 m."""
+    return (K_PREVIA[0], (0.0, K_PREVIA[1][1], K_PREVIA[1][2] + horizonte - HORIZONTE), K_PREVIA[2])
 
 
 def ponto_no_chao(caixa, translacao, quaternio, K=K_PREVIA, altura_imagem=640):

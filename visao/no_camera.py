@@ -7,7 +7,7 @@ Saídas:
                         y à esquerda); x_mapa, y_mapa com a localização ligada; null quando não há como calcular.
   /missao/observacao    o que o coordenador lê: {"robo", "objeto", "x", "y", "confianca"} no mapa, só do
                         3º quadro seguido em diante, até `alcance` m e, na garrafa, na cor pedida (sem cor, só `bottle`).
-A cor vem de /missao/estado (pedido da rodada); sem ela, do parâmetro `cor`. Calibração: robot1.
+A cor vem de /missao/estado (pedido da rodada); sem ela, do parâmetro `cor`. Calibração: robot1; `horizonte` ajusta a inclinação de cada câmera.
 """
 
 import json
@@ -28,7 +28,8 @@ from vision_msgs.msg import Detection2DArray
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao.detectores import CORES, TRANSPARENTE, cor_do_objeto, fracao_da_cor  # noqa: E402
-from missao.percepcao_camera import ligar_tf, ponto_no_chao, transformacao_no_mapa, transformar  # noqa: E402
+from missao.percepcao_camera import (HORIZONTE, com_horizonte, ligar_tf, ponto_no_chao,  # noqa: E402
+                                     transformacao_no_mapa, transformar)
 
 FRACAO_MINIMA = 0.3  # o mesmo limiar de cor usado em missao/
 # Confiança mínima por classe, medida na OAK-D (visao/visao.md). A câmera já corta em 0,10
@@ -48,6 +49,7 @@ def main():
     modelo = no.declare_parameter('modelo', '').value
     cor_fixa = cor_do_objeto(no.declare_parameter('cor', '').value)
     alcance = no.declare_parameter('alcance', 2.0).value      # o mesmo de percepcao.alcance no lab.yaml
+    K = com_horizonte(no.declare_parameter('horizonte', HORIZONTE).value)   # inteiro, por robô: scripts/robos.sh
     robo = no.get_namespace().strip('/')
     with open(modelo) as arquivo:
         nomes = json.load(arquivo)['mappings']['labels']
@@ -87,7 +89,7 @@ def main():
                     'caixa': [u0, v0, u1, v1], 'x': None, 'y': None, 'x_mapa': None, 'y_mapa': None}
             if pose:
                 tr, q = pose.translation, pose.rotation
-                chao = ponto_no_chao((u0, v0, u1, v1), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w),
+                chao = ponto_no_chao((u0, v0, u1, v1), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w), K,
                                      altura_imagem=quadro.height)
                 if chao:
                     item.update(x=round(chao[0], 2), y=round(chao[1], 2))

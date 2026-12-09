@@ -25,11 +25,12 @@ from vision_msgs.msg import Detection2DArray
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao.detectores import CORES, fracao_da_cor  # noqa: E402
-from missao.percepcao_camera import ligar_tf, ponto_no_chao  # noqa: E402
+from missao.percepcao_camera import HORIZONTE, com_horizonte, ligar_tf, ponto_no_chao  # noqa: E402
 
 rotulo, segundos = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 20.0
 cor = sys.argv[3] if len(sys.argv) > 3 else None   # radical de CORES, ex. 'vermelh'
 robo = os.environ['ROBOT_NAMESPACE'].strip('/')
+K = com_horizonte(float(os.environ.get('HORIZONTE', HORIZONTE)))   # HORIZONTE=266 python3 visao/medir.py ... (robot2)
 pasta = Path.home() / 'isac_visao'
 nomes = json.load(open(pasta / f"{os.environ.get('MODELO', 'ep30')}.json"))['mappings']['labels']
 rclpy.init()
@@ -56,7 +57,7 @@ def chegou(deteccoes, quadro):
         todos = np.ones(caixa.shape[:2], bool)
         item['cores'] = {c: round(fracao_da_cor(caixa, todos, c), 2) if caixa.size else 0.0 for c in CORES}
         chao = pose and ponto_no_chao(item['caixa'], tuple(getattr(pose.translation, k) for k in 'xyz'),
-                                      tuple(getattr(pose.rotation, k) for k in 'xyzw'), altura_imagem=quadro.height)
+                                      tuple(getattr(pose.rotation, k) for k in 'xyzw'), K, altura_imagem=quadro.height)
         if chao:
             item['dist'] = round(float(np.hypot(*chao)), 2)
         achados.append(item)

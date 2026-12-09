@@ -5,8 +5,8 @@ from math import cos, radians, sin, sqrt
 import numpy as np
 import pytest
 
-from missao.percepcao_camera import (ponto_no_chao, ponto_na_camera, ponto_no_mapa, profundidade_da_caixa,
-                                     profundidade_em_metros, topicos_tf, transformar)
+from missao.percepcao_camera import (com_horizonte, ponto_no_chao, ponto_na_camera, ponto_no_mapa,
+                                     profundidade_da_caixa, profundidade_em_metros, topicos_tf, transformar)
 
 K = [[200.0, 0.0, 125.0], [0.0, 200.0, 125.0], [0.0, 0.0, 1.0]]
 
@@ -143,3 +143,12 @@ def test_projecao_no_chao_recusa_base_cortada_e_acima_do_horizonte():
     assert ponto_no_chao((380, 290, 495, 638), translacao, q) is None   # garrafa cortada, caixa até 638
     assert ponto_no_chao((300, 100, 340, 300), translacao, q) is None
 
+
+def test_horizonte_do_robot2_corrige_a_distancia_medida_com_trena():
+    # Pose da câmera do robot2 e caixas do cubo, da bola e do urso (09/12); trena: 1,31, 1,82 e 2,14 m.
+    translacao, q = (-0.056, 0.005, 0.243), (0.5087, -0.4996, 0.5003, -0.4913)
+    caixas = {1.31: (393, 384, 443, 430), 1.82: (522, 273, 634, 379), 2.14: (283, 270, 352, 362)}
+    for real, caixa in caixas.items():
+        sem = sqrt(sum(c * c for c in ponto_no_chao(caixa, translacao, q)))
+        com = sqrt(sum(c * c for c in ponto_no_chao(caixa, translacao, q, com_horizonte(266))))
+        assert abs(com - real) < 0.15 < abs(sem - real)
