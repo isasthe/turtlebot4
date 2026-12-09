@@ -56,6 +56,7 @@ Medido em 07/12/2026 com o nosso YOLO11n. Com rede e profundidade juntas, a Rasp
 | `robot3` e `robot1` | só a rede | 2 | sem corte |
 | `robot1` | só a profundidade | 2 | sem corte em ~4 min |
 
+- **Resolução do estéreo não resolve (09/12, `robot3`):** `RGBD` + rede, IR desligado e estéreo em 400P (a menor resolução nativa) ainda deu 9 eventos de `over-current` em ~40 s e a câmera caiu (`X_LINK_ERROR`). O limite é a energia da porta USB. Entrada 640×320 não foi testada e não é recomendada (o chão fica na metade de baixo da imagem). Voltou com `carregar_modelo.sh ep30`.
 - **Em uso:** só a rede (sem distância). Para ter XYZ pela câmera seria preciso alimentação externa (cabo em Y ou hub alimentado), ainda não testada.
 - **Só profundidade** (`i_pipeline_type: RGBD`, `i_nn_type: none`, USB `HIGH`, sensores no padrão): `oakd/stereo/image_raw` a ~8/s, 1280×720 `16UC1` alinhada ao RGB, 88% dos pixels válidos, ~790 MiB, 72–73 °C. Com os sensores em 400p e 10 quadros/s, nada era publicado.
 - **Tamanho:** cada quadro tem 1,8 MB (~15 MB/s a 8/s): não cabe cru no Wi-Fi.

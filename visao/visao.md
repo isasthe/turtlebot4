@@ -69,7 +69,8 @@ Pixels na imagem 640×640 da rede. Origem: o chão abaixo da lente; `frente` vai
 - **Teste às cegas** (um ponto fora do ajuste): calculado 1,23 m, medido 1,17 m (erro de 6 cm); lateral calculado 28 cm à esquerda, não medido. Cubo em 112 de 112 quadros.
 - **Alcance mínimo:** abaixo de ~68 cm a base sai da imagem ou cai na margem recusada (a 0,5 m só o topo do cubo aparece, e ele continua detectado). Caixa que encosta na borda de baixo (`v_base` ≥ 636; uma garrafa cortada já veio com 638) não serve para posição.
 - **Sensibilidade:** a 2 m, 1 px na base vale ~1,8 cm.
-- **Não verificado:** precisão lateral, garrafa e outros objetos, outros robôs (a inclinação pode diferir), robô em movimento.
+- **Outros robôs (09/12):** a inclinação difere: o robot2 usa horizonte 266 (parâmetro `horizonte`), o robot3 bate com 313; ver [Alcance e garrafa](#alcance-e-garrafa-d3-e-d4-0912).
+- **Não verificado:** precisão lateral, o horizonte do robot2 em ponto independente, o robot1 (sem `base_footprint` no TF), robô em movimento.
 
 ### Opções para a posição, e a decisão (07/12)
 
@@ -85,6 +86,20 @@ Pixels na imagem 640×640 da rede. Origem: o chão abaixo da lente; `frente` vai
 
 **Próximos passos:** [proximos-passos.md](proximos-passos.md).
 
+## Alcance e garrafa (D3 e D4, 09/12)
+
+Medido com `visao/medir.py` nos 3 robôs; os dados ficam em `treino_visao/dados/medicoes/2026-12-09/`, fora do Git. Fatos e comandos em [entrega-final-pendencias.md](../docs/entregas/entrega-final-pendencias.md) (D3 e D4).
+
+- **Garrafa, 4 garrafas** (vermelha térmica, bege, de plástico transparente e preta): a transparente vira `bottle` com 0,85 a 0,89 nos três robôs; a vermelha, `bottle` 0,68 de frente e `skateboard` 0,23 cortada na borda; a bege, `bottle` 0,56 ou `skateboard` 0,78; a preta, `skateboard` 0,33 a 0,56 e nunca `bottle`. A classe vizinha é **`skateboard`**, não `parking meter` (que só apareceu em 07/12).
+- **Falsos positivos:** sem garrafas na cena, `skateboard` com 0,30 ou mais apareceu em 4 de 157 quadros (robot1), 17 de 143 (robot2) e 4 de 146 (robot3); com 0,50 ou mais, só em 2 quadros do robot2.
+- **Regra no `no_camera.py`:** `skateboard` com 0,30 ou mais vale como garrafa só com a cor pedida conferida; sem cor pedida, só `bottle` vale. Testada nos 3 robôs com o nó real (10 s por cor): vermelha no `bottle` (0,59 a 0,61), preta no `skateboard` do robot2 (0,45), bege no `bottle` do robot3 (0,65) e no `skateboard` do robot1 (0,37, 19 de 82 quadros). Fracos: preta no robot1 (0,34) e bege no robot1.
+- **Bege** entrou em `CORES` (`beg`, H 8–28, S 20–90, V 120–255): ~70% da garrafa bege e no máximo 2% de chão, parede e das outras garrafas. Calibrada com uma garrafa só.
+- **Transparente** é um pedido sem cor: `cor_do_objeto` devolve `transparent` e troca a cor do pedido anterior; só `bottle` vale e nenhuma cor da tabela pode passar de 0,30 na caixa. No robô: 95 de 95 quadros no robot1 (0,88) e 71 de 71 no robot2 (0,91); as outras cores ficaram `confere=False`. **Risco:** fundo escuro pode dar `pret` acima de 0,30 e recusar a garrafa; só foi medida contra o chão claro.
+- **Distância e horizonte:** cada câmera tem inclinação própria. O robot2 está ~3,4° mais inclinado para cima do que o TF informa: com as distâncias reais (1,31, 1,82 e 2,14 m) o horizonte implícito saiu em 262, 258 e 259 px, contra 313. Parâmetro `horizonte` (padrão 313; robot2 = 266) em `no_camera.py`, `HORIZONTE=` em `medir.py` e tabela `horizontes` em `scripts/robos.sh`. Erro do robot2 antes: 0,43, 1,48 e 1,75 m; depois: −7, +11 e −6 cm (ajuste offline com os mesmos três pontos). O robot3 bate com 313.
+- **Ainda pendente (D4, alcance real):** confirmar o horizonte do robot2 com um ponto de trena independente; medir o alcance a 0,5, 1 e 2 m, parado e andando; medir robot1 e robot3 com trena. O robot1 não tem `base_footprint` no TF (a Create 3 não entrega `odom`, mesmo após `/api/reboot`); falta o reinício físico. D3 também espera mais cenas (fundo escuro, outra garrafa bege).
+- **Profundidade:** `RGBD` com rede, IR desligado e estéreo em 400P deu 9 eventos de `over-current` em ~40 s no robot3 e a câmera caiu; o limite é a energia da USB, não a resolução. Entrada 640×320 não foi testada e não é recomendada (o chão fica na metade de baixo).
+- **Ferramentas:** `medir.py <rótulo> [segundos] [cor]` grava `.json` e `.png`; o `carregar_modelo.sh` aceita parâmetros extras depois do modelo; o `scripts/camera.sh` só funciona com o driver de fábrica (`implantar_visao.sh robotN original` antes).
+
 ## Rodada completa no robô (07/12, `robot1`, `ep30`)
 
 Câmera → `no_camera.py` com as classes da prova, três rodadas de 15 s (cor pedida: vermelha, preta, lilás). Cena: cubo, garrafa preta com adesivos e garrafa vermelha perto, com a base cortada.
@@ -92,7 +107,7 @@ Câmera → `no_camera.py` com as classes da prova, três rodadas de 15 s (cor p
 | Objeto | Saída do nó | Observação |
 | --- | --- | --- |
 | Cubo | `rubiks_cube`, 99–100% dos quadros, 0,85–0,87, x 1,14 m, y +0,34 m | posição estável (x entre 1,14 e 1,15); sem conferência com trena |
-| Garrafa preta | **não publicada** | o modelo a chamou de `parking meter` (0,31); com limiar 0,05 não há `bottle` sobre ela. Pela base da caixa estaria a ~1,49 m, 24 cm à esquerda |
+| Garrafa preta | **não publicada** | em 07/12 o modelo a chamou de `parking meter` (0,31; em 09/12 a classe vizinha medida é `skateboard`, [ver acima](#alcance-e-garrafa-d3-e-d4-0912)); com limiar 0,05 não há `bottle` sobre ela. Pela base da caixa estaria a ~1,49 m, 24 cm à esquerda |
 | Garrafa vermelha | **não publicada** (1% dos quadros, 0,36) | `bottle` com mediana 0,08, abaixo de 0,20; base fora da imagem |
 
 - **As duas garrafas se perderam.** A preta testada antes (lisa, outra) saía com 0,81; esta não. A detecção de garrafa é o ponto fraco, e a cor não ajuda no que o modelo não vê como garrafa.

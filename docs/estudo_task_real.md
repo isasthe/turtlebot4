@@ -202,7 +202,7 @@ Diferenças, uma a uma:
 
 Para cada robô, o nó `visao_cor` (no namespace do robô) assina duas coisas sincronizadas por `ApproximateTimeSynchronizer`, com tolerância de 0,05 s: a lista de detecções da câmera (`oakd/nn/detections`: classe, confiança e caixa) e a imagem de passagem (`oakd/nn/passthrough/image_raw`), que é o quadro exato em que a rede olhou. Ele também lê o TF do robô e o `/missao/estado`, de onde tira a cor pedida da garrafa [código].
 
-Por que sem profundidade: com rede neural e profundidade ligadas juntas, a Raspberry cortou a porta USB por excesso de corrente (`over-current`) nos robôs 2 e 3, tanto em USB 2 quanto em USB 3, e a câmera desconectou; só com a rede, sem corte [medido 07/12]. Obter distância pela câmera exigiria alimentação externa (cabo em Y ou hub alimentado), ainda não testada [pendente D2].
+Por que sem profundidade: com rede neural e profundidade ligadas juntas, a Raspberry cortou a porta USB por excesso de corrente (`over-current`) nos robôs 2 e 3, tanto em USB 2 quanto em USB 3, e a câmera desconectou; só com a rede, sem corte [medido 07/12]. Obter distância pela câmera exigiria alimentação externa (cabo em Y ou hub alimentado), ainda não testada [pendente D2]. Em 09/12, no robot3, `RGBD` mais a rede, com o IR desligado e o estéreo na menor resolução nativa (400P), ainda gerou 9 eventos de `over-current` em cerca de 40 s e a câmera caiu (`X_LINK_ERROR`); reduzir a resolução do estéreo não resolve, porque o limite é a energia da porta USB [medido 09/12]. A entrada de 640x320 não foi testada e não é recomendada: o chão fica na metade de baixo da imagem [código].
 
 ### 5.2 O detector: da imagem a "tem uma garrafa aqui"
 
@@ -210,6 +210,8 @@ A cadeia no `no_camera.py`, para cada detecção:
 1. Descarta classes fora de `NOMES`: `bottle` vira `garrafa`, `sports ball` vira `bola`, `rubiks_cube` vira `cubo`, `teddy bear` vira `urso`.
 2. Descarta confiança abaixo do limiar da classe: `rubiks_cube` 0,10 e `bottle` 0,20, medidos na OAK-D; as demais (bola e urso) usam 0,25, valor padrão ainda não medido. A câmera já corta em 0,10 no `.json` [medido 07/12].
 3. Na garrafa, se há cor pedida, mede a fração dos pixels da caixa dentro da faixa HSV da cor; `confere` se a fração for de 0,30 ou mais.
+4. Além de `bottle`, a classe `skateboard` vale como garrafa quando a confiança é de 0,30 ou mais e a cor pedida confere. Sem cor pedida, só `bottle` vale; `skateboard` é rejeitado [código] [medido 09/12].
+5. Pedido "transparente" (ou "incolor"): `cor_do_objeto` devolve `transparent`, constante `TRANSPARENTE` em `missao/detectores.py`, que não é uma faixa HSV. Só `bottle` vale, e é preciso que nenhuma cor da tabela passe de 0,30 na caixa [código] [medido 09/12].
 
 O que o modelo faz bem e mal [medido 07/12, robot1, `fase1_ep30`]:
 - Cubo com face colorida, de 0,5 a 2 m: detectado em 95 a 100% dos quadros, confiança mediana de 0,71 a 0,87.
@@ -218,11 +220,22 @@ O que o modelo faz bem e mal [medido 07/12, robot1, `fase1_ep30`]:
 - Garrafa preta com adesivos e garrafa vermelha: não foram publicadas. O modelo chamou a preta de `parking meter` (0,31), e a vermelha era `bottle` com mediana de 0,08, abaixo do limiar.
 - Bola de vôlei e urso de pelúcia: não testados [pendente D5].
 
-A garrafa é o ponto fraco. Candidata provisória, em medição: aceitar classes próximas de `bottle`, como `parking meter`, só com a cor conferida; em medição [pendente D3]. Antes de virar código, é preciso medir com quadros reais da OAK-D quais classes o modelo dá às garrafas e quantos falsos positivos passariam. Mudaria dois pontos do nó: o mapa `NOMES` e a conferência de cor, hoje presa a `classe == 'bottle'`. O fallback é rodar o YOLOE no PC (opção B), e a decisão pela cor sozinha é a menos desejável. Esse caso é o que a D3 quer resolver; hoje, se o modelo chama a garrafa de outra coisa, a observação nunca sai, porque o nó só avalia o que o modelo detecta e não recupera objeto perdido.
+A garrafa é o ponto fraco, e em 09/12 foi medida com 4 garrafas (vermelha térmica, bege, de plástico transparente e preta) nos 3 robôs, com `visao/medir.py garrafas 20` [medido 09/12]:
+- A garrafa de plástico transparente vira `bottle` com 0,85 a 0,89 nos três robôs.
+- A térmica vermelha vira `bottle` com 0,68 de frente e `skateboard` com 0,23 quando está cortada na borda.
+- A bege vira `bottle` com 0,56 ou `skateboard` com 0,78.
+- A preta vira `skateboard` com 0,33 a 0,56 e nunca `bottle`.
+- A classe vizinha é `skateboard`, e não `parking meter`, que só apareceu na medição de 07/12. Sem garrafas na cena, `skateboard` com 0,30 ou mais apareceu em 4 de 157 quadros (robot1), 17 de 143 (robot2) e 4 de 146 (robot3); com 0,50 ou mais, só em 2 quadros do robot2.
+
+Decisão do Roberto, implementada em `visao/no_camera.py` [código]: `skateboard` com 0,30 ou mais vale como garrafa só com a cor pedida conferida; sem cor pedida, só `bottle` vale. Testada nos 3 robôs com o nó real, cada cor por 10 s [medido 09/12]: a vermelha confere no `bottle` (robot1 e robot3, 0,59 a 0,61); a preta confere no `skateboard` do robot2 (74 detecções, 0,45); a bege confere no `bottle` do robot3 (60 de 60 quadros, 0,65) e no `skateboard` do robot1 (19 de 82 quadros, 0,37); `skateboard` de outra cor ficou `confere=False`. Fracos: a preta no robot1 (0,34, perto do limiar) e a bege no robot1 (poucos quadros). A decisão ainda depende de mais cenas com falsos positivos [pendente D3]. O fallback segue sendo o YOLOE no PC (opção B), e a decisão pela cor sozinha é a menos desejável. O nó só avalia o que o modelo detecta e não recupera objeto perdido.
+
+A cor bege entrou na tabela `CORES` (radical `beg`, H 8 a 28, S 20 a 90, V 120 a 255). Pega cerca de 70% da garrafa bege nas fotos dos robôs 1 e 3 e no máximo 2% de chão, parede e das garrafas vermelha, preta e transparente. Foi calibrada com uma garrafa só; refazer com outra bege [medido 09/12] [pendente D3].
+
+A garrafa transparente é um pedido sem cor: troca a cor do pedido anterior, em vez de herdá-la (antes, um pedido vermelho seguido de "transparente" continuaria vermelho). No robô, com o nó real por 12 s, passou em 95 de 95 quadros no robot1 (0,88) e em 71 de 71 no robot2 (0,91); a vermelha, a preta e a bege ficaram `confere=False` [medido 09/12]. Risco: contra fundo escuro, a caixa pode ter `pret` acima de 0,30 e a garrafa ser recusada; só foi medida contra o chão claro [pendente D3]. "Sem cor" dito por extenso não é reconhecido, só "transparente" e "incolor" [código].
 
 O que se perde em relação à simulação é o vocabulário aberto: objeto fora das 4 classes não é visto, nem como avistamento. Para a prova isso basta, desde que `teddy bear` valha para qualquer urso.
 
-Limite da cor por HSV (matiz, saturação e valor): cinza, prata e transparente não existem na tabela de cores, então sem cor reconhecida qualquer garrafa é aceita. Amarelo, azul, verde, laranja, branco, marrom e rosa ainda não foram medidos na câmera real [pendente D6]. Cadeiras escuras e uma tela passaram como `preta`, de modo que a classe, e não a cor, decide o objeto [medido 07/12].
+Limite da cor por HSV (matiz, saturação e valor): cinza e prata não existem na tabela de cores, então sem cor reconhecida qualquer garrafa é aceita. O bege entrou na tabela e o transparente tem tratamento próprio, descrito acima [medido 09/12]. Amarelo, azul, verde, laranja, branco, marrom e rosa ainda não foram medidos na câmera real [pendente D6]. Cadeiras escuras e uma tela passaram como `preta`, de modo que a classe, e não a cor, decide o objeto [medido 07/12].
 
 ### 5.3 Do pixel ao ponto no mapa
 
@@ -237,6 +250,9 @@ Parâmetros e origem [medido 07/12, robot1]:
 - Focal 894 px, calibrada com um cubo de 5 cm a 1 m (base na linha 533) e a 2 m (linha 423).
 - Horizonte na linha 313 da imagem, o que corresponde a 0,7 grau de inclinação; o TF informa 0,55 grau.
 - Altura da câmera 0,246 m, lida do TF do robô.
+- Cada câmera tem inclinação própria, então o horizonte é um parâmetro por robô: `horizonte` (padrão 313; robot2 = 266), aplicado por `com_horizonte()` em `missao/percepcao_camera.py` e lido pelo `no_camera.py` como parâmetro ROS [código]. A tabela `horizontes` fica em `scripts/robos.sh`, e o `implantar_visao.sh` a imprime no comando de rodar o nó. O `visao/medir.py` aceita `HORIZONTE=`.
+- Por que o robot2: com as distâncias reais (cubo 1,31 m, bola 1,82 m e urso 2,14 m), o horizonte implícito saiu em 262, 258 e 259 px contra os 313 usados. O modelo de projeção está certo; a câmera do robot2 está cerca de 3,4 graus mais inclinada para cima do que o TF informa. O erro de distância do robot2 era de 0,43, 1,48 e 1,75 m e passou a −7, +11 e −6 cm, ou cerca de 0,1 m, com o horizonte 266 (ótimo do ajuste offline: 266,5). O robot3 bate com 313 [medido 09/12].
+- Os três pontos de trena do robot2 foram usados no próprio ajuste, então ainda não há ponto independente: a confirmação em campo está pendente [pendente D4].
 - O `camera_info` da prévia não deve ser usado: informa focal de 512 px porque supõe a imagem cobrindo toda a largura do sensor, e o recorte quadrado não bate com isso.
 
 Como o ponto cai no mapa (funções `ponto_no_chao` e `transformar`, em `missao/percepcao_camera.py`): o ponto no chão sai no frame `base_footprint`; o TF `map` para `base_footprint` consultado no instante do carimbo da foto, e não no instante atual, o leva para `map`, porque o robô se mexe entre a captura e o processamento. Só x e y interessam. Sem localização ligada (AMCL ativo e pose inicial dada) não existe o frame `map`, e o nó publica só a posição relativa, sem observação [código].
@@ -244,7 +260,7 @@ Como o ponto cai no mapa (funções `ponto_no_chao` e `transformar`, em `missao/
 Precisão e limites [medido 07/12, só robot1]:
 - Teste às cegas, com um ponto fora do ajuste: calculado 1,23 m, medido 1,17 m, erro de 6 cm. A 2 m, 1 pixel na base vale cerca de 1,8 cm.
 - Alcance mínimo de cerca de 0,68 m: mais perto, a base sai da imagem. Uma caixa colada na borda inferior (`v_base` de 636 ou mais) não serve para posição.
-- Não verificado: precisão lateral com trena, outros objetos, outros robôs (a inclinação pode diferir) e robô em movimento [pendente D2 e D7].
+- Não verificado: precisão lateral com trena, o horizonte do robot2 em um ponto independente, o robot1 (sem `base_footprint` no TF, ver a seção 8) e robô em movimento [pendente D2, D4 e D7].
 - Alternativas guardadas se a projeção falhar: opção B (PC do laboratório com YOLOE e profundidade lida na Raspberry) e opção C (CPU da Raspberry, 2 a 4 quadros por segundo estimados, com a temperatura já em 72 a 75 graus).
 
 ### 5.4 Registro e supervisão
@@ -275,7 +291,7 @@ Os números de calibração são medidos; os da cena são ilustrativos. Pedido: 
 4. O TF no instante da foto diz que o robô está em (-18,0; -1,0) com yaw 0. O ponto fica em (-16,8; -0,95) no mapa.
 5. A distância 1,20 m é menor que 2,0 m. Depois de 3 quadros seguidos, o nó publica `{"robo": "robot1", "objeto": "cubo", "x": -16.8, "y": -0.95, "confianca": 0.86}`.
 6. O coordenador marca `cubo` como `localizado` e designa o robot3. Quando ele chega a 2 m ou menos e vê o cubo, calcula (-16,6; -1,10). A distância ao primeiro relato é 0,25 m, menor que 0,5 m, e o cubo vira `concluido`. Se desse (-15,6; -1,0), a distância de 1,2 m geraria `divergente`.
-7. Se a garrafa preta fosse vista como `parking meter`, como em 07/12, a observação nunca sairia: é o caso que a D3 quer resolver.
+7. Se a garrafa preta fosse vista como `skateboard`, como em 09/12, e não houvesse cor pedida, a observação nunca sairia; com a cor "preta" pedida, o `skateboard` de 0,30 ou mais vale como garrafa e a observação sai [medido 09/12].
 
 ### 5.7 Resumo
 
@@ -341,8 +357,10 @@ Detalhes de cada etapa:
 - Conversão: manual, uma vez por modelo, em tools.luxonis.com (YOLO11, RVC2, entrada 640, 6 shaves). No `.json` baixado ajustam-se três campos: o caminho do blob, os nomes das classes tirados do `.pt` (o site grava os do COCO, sem `rubiks_cube` na posição 78) e `confidence_threshold` 0,10. Fidelidade no robot3: câmera e `.pt` deram as mesmas 5 detecções, com confiança a no máximo 0,02 de diferença e caixas a no máximo 2 px [medido 07/12].
 - Publicação: `huggingface.co/Roberto2799/yolo11n-rubiks-cube`, pasta `oakd/`, com SHA-256 no README. Os `.blob` e `.json` também estão no PC do laboratório, com os hashes conferidos [medido 09/12].
 - Implantar: o script copia o `.blob`, o `.json`, o `carregar_modelo.sh`, o `no_camera.py` e cinco arquivos de `missao/` (`__init__`, `config`, `detectores`, `llm`, `percepcao_camera`) para `~/isac_visao`, mostra a hora do robô contra a do PC e chama o carregamento, numa única conexão SSH. Rodou no robot3 em 09/12: `/robot3/oakd/nn/detections` chegou a cerca de 10 Hz, e o retorno ao driver de fábrica deu código 0 [medido 09/12]. No robot1 e no robot2 foi conferido sem rodar (dependências presentes, 18 GB livres) [pendente D9].
-- Carregar: o `carregar_modelo.sh` roda o driver da câmera num container nosso (`isac_oakd_container`), para que uma queda da câmera não derrube o container do TurtleBot. Usa USB 2 (`HIGH`), prévia de 640 px, 10 quadros por segundo e só a rede. Ele encerra o container inteiro em vez de descarregar o driver, porque descarregar terminou em falha de segmentação no robot1 [medido 07/12].
+- Medir: o `visao/medir.py <rótulo> [segundos] [cor]` roda na Raspberry depois do carregamento e grava, em `~/isac_visao/medicoes/`, um `.json` com as caixas quadro a quadro e um `.png` do último quadro; imprime por classe a confiança mediana e máxima, a fração da cor e a distância no chão. Foi a ferramenta das medições de garrafa (D3) e de alcance (D4) de 09/12 [código]. Nele, `HORIZONTE=` ajusta o horizonte do robô.
+- Carregar: o `carregar_modelo.sh` aceita parâmetros extras depois do modelo, repassados ao driver [código]. Ele roda o driver da câmera num container nosso (`isac_oakd_container`), para que uma queda da câmera não derrube o container do TurtleBot. Usa USB 2 (`HIGH`), prévia de 640 px, 10 quadros por segundo e só a rede. Ele encerra o container inteiro em vez de descarregar o driver, porque descarregar terminou em falha de segmentação no robot1 [medido 07/12].
 - Voltar ao normal: `./scripts/implantar_visao.sh robotN original` recarrega o driver de fábrica (pipeline RGB, prévia 250). Reiniciar o robô também desfaz.
+- O `scripts/camera.sh` só funciona com o driver de fábrica: ele liga a câmera pelo `rgb/preview/camera_info` e pelo `stop_camera`/`start_camera`. Com o modelo carregado, o driver publica só `nn/passthrough`, a prévia some e o script termina com "Sem resposta do robô". Antes de usá-lo, rodar `implantar_visao.sh robotN original`; para fotografar com o modelo carregado, usar o `visao/medir.py`, que grava um PNG [medido 09/12] [pendente D9].
 - Rodar o nó, na Raspberry, depois do carregamento:
 
 ```bash
@@ -350,6 +368,7 @@ cd ~/isac_visao && source /etc/turtlebot4/setup.bash; export ROS_SUPER_CLIENT=Tr
 python3 visao/no_camera.py --ros-args -r __ns:=$ROBOT_NAMESPACE -p modelo:=$HOME/isac_visao/ep30.json -p cor:=preta
 ```
 
+- No robot2, acrescentar `-p horizonte:=266` ao comando; o `implantar_visao.sh` já imprime o comando com o horizonte de cada robô, lido de `scripts/robos.sh` [código].
 - Falta rodar o `no_camera.py` no robot3 e ver `/robot3/visao/deteccoes` [pendente D9]. A ligação `/missao/observacao` até o coordenador a partir do robô também nunca rodou [código].
 
 Resumo: o caminho do treino ao robô está escrito num script; a última milha (nó rodando nos três robôs e falando com o coordenador) é o que falta. O modelo está publicado no Hugging Face e pode ser baixado de novo se o notebook falhar.
@@ -361,7 +380,7 @@ Resumo: o caminho do treino ao robô está escrito num script; a última milha (
 Resposta direta: quase tudo que roda no robô real foi provado em partes (rede, câmera, projeção, implantação); nada foi provado de ponta a ponta numa rodada com os três robôs [pendente H1]. Por requisito do enunciado:
 
 1. Mapa e localização. Existe: mapa `lab_final_editado` e docas provisórias [medido 07/12 e 08/12]. Falta: docas com incerteza abaixo de 0,1 m [pendente A2] e os três AMCL ao mesmo tempo [pendente A6].
-2. Percepção visual. Existe: YOLO11n na câmera, HSV e projeção no chão no robot1 [medido 07/12]. Falta: garrafa [pendente D3], bola e urso [pendente D5], cores [pendente D6], alcance real, a medição mais importante [pendente D4], calibração por robô [pendente D2] e robô em movimento [pendente D7].
+2. Percepção visual. Existe: YOLO11n na câmera, HSV e projeção no chão no robot1 [medido 07/12]. Falta: garrafa com a regra do `skateboard`, o bege e o transparente, que já rodaram nos robôs mas ainda sem fundos variados [pendente D3], bola e urso [pendente D5], cores [pendente D6], alcance real, a medição mais importante, incluindo a confirmação em campo do horizonte do robot2 [pendente D4], calibração por robô [pendente D2] e robô em movimento [pendente D7]. O robot1 não tem `base_footprint` nem `base_link` no TF: a Create 3 dele não entrega `odom` nem TF da base, mesmo depois de reiniciada pela API (`/api/reboot`) e respondendo a ping, então ele não dá distância nem posição no mapa; falta o reinício físico [pendente D4] [medido 09/12]. Os IPs e as chaves SSH dos três robôs já estão registrados [medido 09/12].
 3. Multiagente. Existe: coordenador e agentes por robô no PC, vigia previsto na Raspberry [código]. Falta: vigia no robô com o coordenador derrubado e o Wi-Fi não derrubando o pulso [pendente E8]; agente por robô como processo próprio, se for exigido [pendente E6].
 4. Reasoning. Existe: LLM com planejador e ordens diretas [código]. Falta: latência no PC do laboratório [pendente E4] e áreas com nome de lugar [pendente C2 e E2].
 5. Memória e comunicação. Existe: `logica.Missao` na RAM e registro `.jsonl`. Falta: conferir o registro numa rodada real [pendente H4].
@@ -370,6 +389,8 @@ Resposta direta: quase tudo que roda no robô real foi provado em partes (rede, 
 8. Supervisão. Existe: RViz com marcadores. Falta: ferramenta única de mapa e chat [pendente F].
 
 Verificado em 09/12: `implantar_visao.sh` no robot3 (carregou e voltou ao original); `/robot3/oakd/nn/detections` a cerca de 10 Hz; SHA-256 dos `.blob`, `.json` e `.pt` iguais no notebook, no laboratório e no Hugging Face; namespaces e IPs lidos do `ROBOT_NAMESPACE` de cada robô [medido 09/12].
+
+Verificado também em 09/12: a regra do `skateboard`, o bege e o transparente com o nó real nos robôs; o parâmetro `horizonte` do robot2, só offline com os três pontos de trena; 153 testes no contêiner [medido 09/12].
 
 Não verificado: o `no_camera.py` rodando nos três robôs nesta versão, a ligação `/missao/observacao` até o coordenador, a precisão lateral, o Nav2 no PC com a rede atual, o vigia no robô e uma rodada de 10 minutos.
 
@@ -395,7 +416,7 @@ Linha do tempo da rodada:
 5. Detecção. Câmera: envia caixas e a imagem de passagem à Raspberry a cerca de 10 por segundo. Raspberry: o `no_camera.py` descarta classes e confianças baixas, confere a cor da garrafa, projeta a base da caixa no chão e leva o ponto ao frame `map` pelo TF do instante da foto. Com 3 quadros seguidos, a até 2 m, publica `{robo, objeto, x, y, confianca}` em `/missao/observacao`. Só esse JSON atravessa o Wi-Fi.
 6. Localizado. PC: `Missao.observar` põe o objeto em `localizado`, guarda o relato e o motivo entra na fila de consultas; a LLM, com timeout de 60 s e reserva em 20 s, designa outro robô como verificador (`escolher_verificador`).
 7. Confirmação. PC: o `Ciclo` manda o verificador navegar até a pose de verificação, com visada para o objeto, e espera até 10 s a observação. Câmera e Raspberry do verificador: repetem o passo 5 com o erro do próprio AMCL. Se a observação vier a 0,5 m ou menos do relato, o objeto vira `concluido`; a mais, `divergente`; sem observação, volta a `localizado` e o verificador é marcado como "falhou". Os outros dois robôs seguem buscando.
-8. Ordens do operador, se houver. PC: `falar` (no laboratório, hoje só dentro do `isac-lab`) publica em `/missao/comando`; o `Ciclo` obedece sem LLM e a LLM replaneja os outros [pendente E11].
+8. Ordens do operador, se houver. PC: `falar` (no laboratório, hoje só dentro do `isac-lab`, porque o `scripts/falar.sh` confere o container `isac-sim` e sai com "Simulação fora do ar") publica em `/missao/comando`; o `Ciclo` obedece sem LLM e a LLM replaneja os outros. Decisão do Roberto em 09/12: o `falar.sh` passará a aceitar os dois containers, `isac-sim` e `isac-lab`; a implementação ainda não foi feita [pendente E11].
 9. Retorno. PC: com todos os objetos concluídos (ou por ordem do operador; por prazo está desligado [pendente E3]), o `Ciclo` manda cada robô à pose de aproximação da doca. Os robôs voltam em fila, um acopla por vez (docas coladas). Create 3: executa `Dock`; falha leva a até 3 tentativas.
 10. Fim. PC: quando os três estão `acoplado`, o `fim` é registrado com `valido: true` se o tempo restante é de 0 ou mais. Se o coordenador cair no meio, o vigia de cada Raspberry assume a volta depois de 15 s de silêncio do `/missao/estado` [pendente E8].
 
@@ -418,6 +439,7 @@ Quem faz o quê, resumido: o PC decide (coordenador, LLM, validação e, hoje, p
 - mAP: precisão média por classe, calculada sobre vários limiares de sobreposição; mede a qualidade do detector.
 - Nav2: pilha de navegação do ROS 2 (planejador de rota, controle e costmaps).
 - SLAM: mapeamento e localização simultâneos; usado no laboratório para gerar o mapa com o `slam_toolbox`.
+- Horizonte: linha da imagem, em pixels, onde o plano do chão chega ao infinito; depende da inclinação da câmera e entra na fórmula da distância. Parâmetro `horizonte` do `no_camera.py`, por robô.
 - USB over-current: proteção que corta a energia de uma porta USB quando o consumo passa do limite; é o que derrubou a câmera com rede e profundidade ligadas.
 - YOLO: família de detectores de objetos de passada única; o YOLO11n é a versão menor da geração 11.
 - COCO: conjunto de dados com 80 classes usado para o pré-treino do YOLO.
@@ -456,10 +478,10 @@ Resposta direta: a raiz do projeto separa o que roda (`missao/`, `visao/`, `sim/
   - `docs/sistema/`: como a missão funciona hoje: `arquitetura.md` (com `arquitetura.png` e `.svg`), `missao-completa.md`, `vida-de-uma-rodada.md`, `visao.md` (visão na simulação), `registro-e-supervisao.md`, `requisitos-do-enunciado.md` e `glossario.md`.
 - `mapas/`: mapas do laboratório em par `.yaml` mais `.pgm`, formato do `map_server` do Nav2. `lab_final_editado` é o mapa da missão (cópia do `lab_final` com parede virtual no limite do corredor); `lab_final` é o original do SLAM (cerca de 37 por 17 m, robot2, 07/12) e não se edita; `mapa_lab_novo` é o antigo, só histórico; `pontos_doca.md` guarda as docas provisórias de 08/12. O mapa editado vem de `missao/editar_mapa.py` com `missao/config/lab-edicoes.yaml`.
 - `missao/`: o sistema da missão, o mesmo código para simulação e laboratório; muda só o YAML de `config/`. Nós ROS: `coordenador.py`, `vigia.py`, `percepcao_camera.py`, `percepcao_simulada.py` e `falar.py`. Lógica sem ROS: `logica.py`, `ciclo.py`, `orquestrador.py`, `ordem.py`, `llm.py`, `mapa.py`, `detectores.py`, `medir_detector.py` e `config.py`. Ferramentas: `rodada_sim.sh`, `preparar.sh`, `avaliar.py`, `gerar_pontos.py`, `editar_mapa.py`, `testar_docas.sh` e `testar_llm.py`. Testes: `test_*.py`, rodados com `pytest` no container. `config/` guarda os YAML: `maze.yaml` e derivados (simulação) e `lab.yaml`, `lab-edicoes.yaml` e `lab-pontos.yaml` (laboratório).
-- `scripts/`: comandos do host, rodados da raiz. Simulação: `subir.sh`, `rodada.sh`, `falar.sh`, `estado.sh`, `descer.sh`, `llm.sh` e `baixar_visao.sh`. Ambiente: `build.sh`, `check.sh` e `sim.sh`. Laboratório: `lab.sh` (terminal no `isac-lab`), `robos.sh` (tabela de IPs, só lida por outros scripts), `camera.sh` (câmera de um robô no notebook) e `implantar_visao.sh` (modelo e nó de visão para a Raspberry). Utilitários: `fotos.py`, `marcar_mapa.py`, `pose_atual.py`, `capturar_janela.py` e `patrulha.py`.
+- `scripts/`: comandos do host, rodados da raiz. Simulação: `subir.sh`, `rodada.sh`, `falar.sh`, `estado.sh`, `descer.sh`, `llm.sh` e `baixar_visao.sh`. Ambiente: `build.sh`, `check.sh` e `sim.sh`. Laboratório: `lab.sh` (terminal no `isac-lab`), `robos.sh` (tabela de IPs e de horizontes por robô, só lida por outros scripts), `camera.sh` (câmera de um robô no notebook, só com o driver de fábrica) e `implantar_visao.sh` (modelo e nó de visão para a Raspberry). Utilitários: `fotos.py`, `marcar_mapa.py`, `pose_atual.py`, `capturar_janela.py` e `patrulha.py`.
 - `sim/`: o que a simulação acrescenta aos pacotes oficiais: `sim.launch.py` (frota com namespaces), `esperar_robo.py`, `retomar_nav2.py`, `coordenar.py` e `preparar_coordenacao.sh` (ensaio do dia 4) e as configurações do RViz (`frota.rviz`, `frota-visao.rviz`, `camera-lab.rviz`, `mapa-lab.rviz`, `localizacao-lab.rviz`, `camera-mapa.rviz`). Os `.rviz` com `lab` no nome servem aos robôs físicos.
 - `treino_visao/`: treino do YOLO11n com o cubo mágico. `como-rodar.md` (webcam, clipes, avaliação, versões dos modelos), `plano.md`, `progresso.md`, `estudo_do_treino.md`; `implementacao/` (scripts de preparo, treino, avaliação e `webcam.py`); `resultados/` (execuções e métricas); `huggingface/README.md` (o mesmo texto publicado no Hugging Face); e as pastas de dados e pesos, que o Git ignora.
-- `visao/`: tudo da visão no robô real. `visao.md` (como converter e rodar, medições e decisões), `proximos-passos.md`, `carregar_modelo.sh` (na Raspberry) e `no_camera.py` (na Raspberry). O `implantar_visao.sh`, que as usa, fica em `scripts/`.
+- `visao/`: tudo da visão no robô real. `visao.md` (como converter e rodar, medições e decisões), `proximos-passos.md`, `carregar_modelo.sh` (na Raspberry), `no_camera.py` (na Raspberry) e `medir.py` (na Raspberry, mede o que a câmera detecta numa cena parada). O `implantar_visao.sh`, que as usa, fica em `scripts/`.
 
 O que o Git ignora (`.gitignore`) e por quê:
 - `logs/`: os registros `.jsonl` de cada rodada. Cada máquina gera os seus.
