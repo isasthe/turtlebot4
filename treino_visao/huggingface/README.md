@@ -80,7 +80,17 @@ Parte dos quadros com detecção, nos mesmos 1.145 quadros.
 
 ### Na câmera OAK-D
 
-Os modelos foram convertidos para `.blob` (RVC2, entrada 640, 6 shaves); os `.blob` não estão neste repositório.
+Os modelos foram convertidos para `.blob` (RVC2, entrada 640, 6 shaves) e estão na pasta `oakd/`, cada um com o `.json`
+de configuração do driver (`ep30` é o `fase1_ep30`, `final` é o `versao2_final_ep40`). O `.json` aponta o blob em
+`/home/ubuntu/isac_visao/` (a Raspberry do TurtleBot 4); em outro caminho, ajuste `model.model_name`.
+
+SHA-256 dos arquivos de `oakd/`:
+
+- `ep30.blob`: `ea81c64a3f0ef4f967cb177feb00e0cf724eb25bfc704f38d0d540c386099efe`
+- `ep30.json`: `20fe1b41833b9aa00b2f664d2f8ab2b5e8257281bc590966dd3de27bc0f3f6a0`
+- `final.blob`: `ef5d558721dd3f56cdd6654102464248d0ebafc2f82a012c6d0563b22de981cd`
+- `final.json`: `5816d7c65d0f781854e2523da0b800fc3f276c949ed9358283f29646e024d821`
+
 Numa cena de teste no robô, com garrafas e cubo no chão, o `fase1_ep30` viu o cubo em 21% a 39% dos quadros, e o
 `versao2_final_ep40` não o detectou.
 
