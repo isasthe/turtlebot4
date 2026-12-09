@@ -224,3 +224,32 @@ Com pontos mais juntos (só as duas melhores divisões; cenários no prazo / tod
 - medir no robô real o **alcance** de detecção do YOLOE e a taxa de acerto por olhada;
 - **pontos extras junto a mesas e cadeiras**, olhando de mais de um lado, no lugar de adensar a grade toda;
 - trava da porta simples.
+
+## 8. Volta obrigatória até 600 s (09/12, noite)
+
+**Decisão da equipe:** os três robôs têm de estar nas docas até 600 s, tenham ou não terminado a busca.
+
+**Como o experimento modela isso** (`hipoteses.py` com `PRAZO=1`; o código da missão não foi alterado):
+- volta a regra de antes de 02/12: um robô só aceita uma tarefa se a ida, o giro, a volta à doca (com a fila das docas coladas, 40 s por robô) e a margem cabem no tempo restante;
+- sem tarefa que caiba, o robô volta.
+
+São 80 combinações de 30 cenários. Os resultados completos estão em `resultados/prazo-obrigatorio.txt`.
+
+**Achados:**
+1. **Os três chegam a tempo** em 100% dos cenários com margem de 60 s e com margem de 30 s. Com margem 0, há falhas: 22 a 29 de 30.
+2. **Revisitar pontos e fazer uma segunda volta não cabem no tempo:** a primeira passada nem termina antes da hora de voltar. Com e sem revisita, os números são idênticos.
+3. **A margem de 60 s é conservadora demais.** A última doca fecha em ~460–540 s, e passar para 30 s devolve 2 a 6 cenários com os 4 objetos achados, sem perder nenhuma doca.
+4. **Com a volta obrigatória, a melhor divisão passou a ser "os três ao corredor primeiro".** Cada robô pega o ponto livre mais a oeste do corredor; acabado o corredor, a sala, que fica perto das docas. A busca termina no caminho de casa.
+
+Cenários com os 4 achados, de 30, com margem de 30 s:
+
+| Divisão | Visíveis, 1,8 m | Visíveis, 1,5 m | Cadeira, 1,8 m (objetos) | Cadeira, 1,5 m (objetos) |
+| --- | --- | --- | --- | --- |
+| **Os três ao corredor primeiro** | **30** | **26** | 5 (**2,5**) | **8 (2,4)** |
+| k-means | 26 | 24 | 4 (2,2) | 6 (2,5) |
+| Equipe (fundo + sala em dois) | 27 | 22 | 4 (2,1) | 5 (2,2) |
+| O mais longe da porta com a sala | 26 | 21 | 3 (2,0) | 3 (2,2) |
+
+5. **Espaçamento:** com a volta obrigatória, 1,8 m rende mais que 1,5 m quando os objetos estão visíveis (30 contra 26), e empata quando estão atrás de cadeira. Fica 1,8 m, com pontos extras perto de mesas e cadeiras quando o alcance real for medido.
+
+**Risco que o avaliador não mostra:** com a regra do ponto mais a oeste, os três andam juntos no corredor estreito, na mesma direção. É preciso testar no Gazebo ou no real se o Nav2 dos três convive bem ali; a espera na porta continua em ~0,5 s.

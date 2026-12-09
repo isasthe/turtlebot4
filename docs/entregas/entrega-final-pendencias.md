@@ -120,12 +120,14 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 2. [ ] **C2. Desenhar os setores do laboratório**: 6 a 8, com nomes de lugar. A sala dividida pelos lados da bancada, a junção e o corredor em 3 trechos.
    - [ ] Marcar os polígonos com `scripts/marcar_mapa.py`.
    - [ ] Escrever a descrição de cada setor (vai para a LLM).
-3. [ ] **C3. Espaçamento dos pontos** ❓ decidir. Hoje é 1,2 m. Com volta em cada ponto, 1,8 m funciona se o alcance for ≥ 1,5 m; 1,2 m com volta passa do prazo (09/12). Depende do alcance real (D4).
-4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM. Plano em duas fases em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md#4-plano-da-porta-a-implementar-depois-do-c1): primeiro partição sala × corredor e verificador do mesmo lado; a trava só se sobrarem travessias de frente.
+3. [ ] **C3. Espaçamento dos pontos**: proposta de 1,8 m (09/12, seção 8 do estudo), com pontos extras perto de mesas e cadeiras quando o alcance (D4) for medido. Hoje é 1,2 m. Com volta em cada ponto, 1,8 m funciona se o alcance for ≥ 1,5 m; 1,2 m com volta passa do prazo (09/12). Depende do alcance real (D4).
+4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM. Plano em duas fases em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md#4-plano-da-porta-a-implementar-depois-do-c1): primeiro partição sala × corredor e verificador do mesmo lado; a trava só se sobrarem travessias de frente. Revisto em 09/12 (seção 7): com um robô por vez na porta, a espera média é de 0–1 s. A trava simples entra desde o começo.
    - [ ] Pontos de espera dos dois lados da porta.
    - [ ] Fila no `ciclo.py`, reaproveitando a das docas coladas.
    - [ ] Teste com executores falsos.
-5. [ ] **C5. Divisão inicial por setor nomeado** (sala, meio, fundo), não por k-means. O robô do fundo é o gargalo (~575 s estimados): puxar a divisa do corredor oeste para x ≈ −42. O primeiro a sair vai ao mais longe.
+5. [ ] **C5. Divisão: os três ao corredor primeiro, do fundo para a porta; a sala por último** (proposta de 09/12, com a volta obrigatória). Cada robô pega o ponto livre do corredor mais a oeste; acabado o corredor, a sala. Bateu k-means, a divisão da equipe e "o mais longe com a sala" ([estudo, seções 7 e 8](../registros/2026-12-09-ronda-e-visao/README.md)). Revisitar pontos e fazer a segunda volta não cabem no prazo.
+   - [ ] Aprovar com o trio.
+   - [ ] Testar no Gazebo os três juntos no corredor (o avaliador não modela robôs se cruzando).
 6. [ ] **C6. Olhar em volta em cada ponto.** Estudo de 09/12: parado e numa direção só, o robô vê 48–73% do chão a 1,5 m; com uma volta, 96% (pontos a 1,8 m). 3 vistas não bastam.
    - [x] Medir no avaliador o custo de uma volta de 10 s por ponto (09/12: ~15 s no total com 1,8 m).
    - [ ] Usar a ação oficial `spin` do Nav2 no coordenador.
@@ -168,9 +170,12 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
 
 1. [x] **E1. Catálogo da prova no `lab.yaml`** (garrafa, bola, cubo, urso; commit `7dec108`).
 2. [ ] **E2. Setores com nomes reais para a LLM.** Depende de C2.
-3. [ ] **E3. Volta por prazo** ❓ decidir. Desligada desde 02/12, mas o enunciado exige os três nas docas no prazo.
-   - [ ] Decidir com o trio.
-   - [ ] Se religar: uma opção no YAML que liga a volta automática.
+3. [ ] **E3. Volta por prazo: obrigatória** (decidido em 09/12). Os três robôs têm de estar nas docas até 600 s, tenham ou não terminado a busca. Isso desfaz a decisão de 02/12 (`logica.cabe` sempre verdadeiro; `ciclo._sem_pontos` para o robô no lugar).
+   - [x] Decidir.
+   - [x] Medir no avaliador (09/12, `hipoteses.py` com `PRAZO=1`): a regra antiga (ida + giro + volta + fila das docas + margem cabem no restante) deixa os três docados a tempo.
+   - [x] Margem: 30 s. Com 60 s sobra tempo; com 0 s, a doca falha em até 8 de 30 cenários ([estudo, seção 8](../registros/2026-12-09-ronda-e-visao/README.md#8-volta-obrigatória-até-600-s-0912-noite)).
+   - [ ] Religar no código: `cabe` com a conta de antes de 02/12, e `_sem_pontos` mandando de volta à doca.
+   - [ ] Teste em `missao/test_logica.py`: tarefa que não cabe é recusada; sem tarefa, volta.
 4. [ ] **E4. Latência da LLM no PC do laboratório.** Os números atuais (~5 s na GPU, 15 s na CPU) são do notebook.
 5. [ ] **E5. Baixar a latência** ([sugestões do Roberto](../roberto_sugestoes.md)).
    - [ ] Medir os tokens de cada campo do `ESTADO`.

@@ -12,6 +12,10 @@ Objetos:
   cadeira-dura   igual, com 240° bloqueados e 30% de chance
 Sufixo +2v na divisão: quando os pontos acabam e ainda falta objeto, segunda volta por uma grade
 deslocada meio espaçamento (olhar de outros ângulos e de outra distância).
+Sufixo +rev: quando os pontos acabam e ainda falta objeto, revisita os MESMOS pontos (nova chance de
+detectar; mesma geometria). Sufixos combinam: equipe+rev, equipe+2v.
+Variável PRAZO=1: volta obrigatória: só aceita tarefa se ida + giro + volta à doca + margem cabem no
+tempo restante; sem tarefa, volta à doca (a regra de antes de 02/12).
 Porta: só um robô por vez a menos de 0,6 m da porta; quem chega espera (tempo medido).
 Todos: parada com giro de 10 s em cada ponto de busca, alcance 1,5 m.
 """
@@ -23,8 +27,18 @@ sys.path.insert(0, '.')
 from missao import avaliar as A, logica as L
 
 cfg_arq, divisao, objetos = sys.argv[1:4]
-VOLTA2 = divisao.endswith('+2v')
-divisao = divisao.removesuffix('+2v')
+import os
+SUF = divisao.split('+')[1:]
+divisao = divisao.split('+')[0]
+VOLTA2, REVISITA, PRAZO = '2v' in SUF, 'rev' in SUF, os.environ.get('PRAZO') == '1'
+from missao import ciclo as C
+if PRAZO:
+    def cabe(self, robo, destino, agora):
+        r = self.robos[robo]
+        gasto = self.estimar(r.pose, destino) + 12 + self.custo_retorno(robo, destino)
+        return gasto + self.tempo['margem'] <= self.restante(agora)
+    L.Missao.cabe = cabe
+    C.Ciclo._sem_pontos = lambda self, nome: self.voltar(nome, 'sem pontos que caibam no prazo')
 N = int(sys.argv[4]) if len(sys.argv) > 4 else 30
 sys.argv = ['ronda.py', cfg_arq, '10', '__nenhuma__']
 ns = runpy.run_path(__file__.replace('hipoteses.py', 'ronda.py'))
@@ -74,6 +88,10 @@ def proxima_busca(self, robo, agora):
             for p in self.pontos:
                 if p.area == 'volta2':
                     p.visitado = False
+    if REVISITA and all(p.visitado for p in self.pontos) and self.pendentes():
+        self.revisitas = getattr(self, 'revisitas', 0) + 1
+        for p in self.pontos:
+            p.visitado = False
     livres = [p for p in self.pontos if not p.visitado and not p.reservado]
     if divisao in ('todos-sala-1o', 'todos-corr-1o'):
         primeiro = [p for p in livres if sala(p.x, p.y) == (divisao == 'todos-sala-1o')]
@@ -155,6 +173,12 @@ class Medido(A.Ciclo):
             lado = sala(r.pose[0], r.pose[1])
             Medido.trav += int(Medido.lado.get(r.nome, lado) != lado)
             Medido.lado[r.nome] = lado
+        if PRAZO:   # quem está buscando, confirmando ou parado e não cabe mais volta já
+            agora = self.agora()
+            for nome, r in m.robos.items():
+                if r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.PARADO) and \
+                        m.custo_retorno(nome) + m.tempo['margem'] >= m.restante(agora):
+                    self.voltar(nome, 'prazo')
         if ajuda:
             for e in m.eventos[Medido.lidos:]:
                 x = e.get('robo') if e['evento'] == 'concluido' else None
@@ -184,10 +208,10 @@ for i in range(N):
     Medido.trav, Medido.lado, Medido.lidos, Medido.ajudando, Medido.espera = 0, {}, 0, set(), 0.0
     r = w.rodar(estrategia, [{k: a[k] for k in ('id', 'x', 'y')} for a in alvos], 1 + i, 0.12)
     r.update(trav=Medido.trav, espera=Medido.espera,
-             ate480=sum(e['evento'] == 'concluido' and e['t'] <= 480 for e in w.m.eventos))
+             docado600=r.get('valido'), ate480=sum(e['evento'] == 'concluido' and e['t'] <= 480 for e in w.m.eventos))
     res.append(r)
 med = lambda k: statistics.mean(float(r[k]) for r in res if r[k] is not None)
 ordem = ''.join(r.nome[-1] for r in cfg.robos)
-print(f'{cfg.geracao["espacamento"]} {objetos:<12} {divisao + ("+2v" if VOLTA2 else ""):<17} saída {ordem}  no prazo {sum(r["duracao"] <= 600 for r in res):2d}/{N}'
-      f'  todos-4 {sum(r["concluidos"] == 4 for r in res):2d}/{N}  objetos {med("concluidos"):.2f}  até 480 s {med("ate480"):.2f}  média {med("duracao"):4.0f} s'
+print(f'{cfg.geracao["espacamento"]} {objetos:<12} {"+".join([divisao] + SUF) + (" PRAZO" if PRAZO else ""):<23} saída {ordem}  no prazo {sum(r["duracao"] <= 600 for r in res):2d}/{N}'
+      f'  todos-4 {sum(r["concluidos"] == 4 for r in res):2d}/{N}  objetos {med("concluidos"):.2f}  até 480 s {med("ate480"):.2f}  docados até 600 s {sum(bool(r["valido"]) for r in res):2d}/{N}  média {med("duracao"):4.0f} s'
       f'  porta: espera {med("espera"):4.1f} s, {med("trav"):.1f} travessias', flush=True)
