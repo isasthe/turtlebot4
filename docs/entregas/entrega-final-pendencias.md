@@ -1,151 +1,204 @@
-# Entrega final: o que ainda falta
+# Entrega final: o que falta
 
-Levantamento de 09/12/2026. Junta, num lugar só, o que falta para a entrega final com os robôs reais no laboratório.
+**Esta é a lista viva das pendências da task 2.** Ela substitui as listas antigas, que ficam como histórico:
+- [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
+- [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-**Fontes:**
-- o enunciado (8 requisitos e 5 entregas): [requisitos](../sistema/requisitos-do-enunciado.md);
-- a [entrega 1](entrega-1-relatorio.md);
-- os [próximos passos da visão](../../visao/proximos-passos.md);
-- o [estudo dos setores](../registros/2026-12-07-setores-do-mapa/CONTEXTO.md);
-- as [docas medidas em 08/12](../../mapas/pontos_doca.md).
+Criada em 09/12/2026. **Última atualização: 09/12/2026.**
 
-**Como ler:** a seção 1 tem os **tópicos gerais**, um por bloco de trabalho. A seção 2 abre cada bloco em **tarefas específicas**, com o estado e do que cada uma depende. A seção 3 mostra a ordem sugerida. Atualize a coluna "Estado" conforme as tarefas fecharem.
+## Como usar
 
-Legenda: ⬜ não começado · 🟨 em andamento ou parcial · ✅ pronto · ❓ falta decidir.
+- **Estrutura:**
+  - **bloco** (`##`): uma frente de trabalho;
+  - **tarefa** (item numerado, como `A2`): o que precisa estar pronto;
+  - **etapas** (caixas `- [ ]` abaixo da tarefa): os passos para chegar lá.
+- **Ao concluir uma etapa:** troque `[ ]` por `[x]` e anote a data e onde está o resultado (commit, log, guia).
+- **Ao concluir todas as etapas de uma tarefa:** marque a tarefa e atualize a tabela de [visão geral](#visão-geral).
+- **Ao mudar um comando, script ou arquivo de configuração:** atualize também o guia que o usa e esta lista, no mesmo commit.
+- Marcas: `[ ]` a fazer · `[x]` feito · **❓ decidir** quando a tarefa depende de uma decisão do trio ou do professor.
+- **Fontes:**
+  - [requisitos do enunciado](../sistema/requisitos-do-enunciado.md);
+  - [próximos passos da visão](../../visao/proximos-passos.md);
+  - [estudo dos setores](../registros/2026-12-07-setores-do-mapa/CONTEXTO.md);
+  - [docas medidas em 08/12](../../mapas/pontos_doca.md).
 
-## 1. Visão geral
+## Visão geral
 
-| # | Bloco | Para quê (enunciado) | Estado |
-| --- | --- | --- | --- |
-| A | Mapa, docas e localização dos três robôs | Requisito 1 (mapa único e mesmo referencial) e 6 (saída e reacoplamento) | 🟨 Mapa pronto; docas provisórias |
-| B | Navegação dos três robôs ao mesmo tempo | Requisito 6 (metas válidas para o Nav2) | ⬜ Nunca rodou com três robôs reais |
-| C | Setores e estratégia de busca | Requisito 4 (distribuir a busca) | 🟨 Estudado; nada implementado |
-| D | Visão com os objetos reais | Requisito 2 (identificar e estimar a posição) | 🟨 Modelo na câmera; faltam objetos e calibração |
-| E | Agentes, LLM e regras de coordenação | Requisitos 3, 4, 5 e 7 | 🟨 Funciona no Gazebo; falta adaptar ao laboratório |
-| F | **Ferramenta de visualização da task (mapa e chat)** | Requisito 8 (uma só visão) | ⬜ Hoje só há o RViz e o `falar.sh` |
-| G | **Diagrama dos agentes, ferramentas e comunicação** | Entrega 2 | 🟨 Existe o de 02/12, da simulação |
-| H | Demonstração, registro e relatório final | Entregas 1, 3, 4 e 5 | ⬜ |
-| I | Infraestrutura e organização do repositório | Tudo acima | 🟨 |
+| Bloco | Para quê (enunciado) | Estado em 09/12 |
+| --- | --- | --- |
+| [A. Mapa, docas e localização](#a-mapa-docas-e-localização) | Requisitos 1 e 6 | Mapa pronto; docas provisórias |
+| [B. Navegação com três robôs](#b-navegação-com-três-robôs) | Requisito 6 | **Bloqueia o resto:** falta testar o Nav2 no PC com a rede atual |
+| [C. Setores e busca](#c-setores-e-busca) | Requisito 4 | Estudado; nada implementado |
+| [D. Visão com os objetos reais](#d-visão-com-os-objetos-reais) | Requisito 2 | Modelo na câmera; faltam objetos, alcance e calibração |
+| [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Funciona no Gazebo; falta adaptar ao laboratório |
+| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Não começada |
+| [G. Diagrama dos agentes](#g-diagrama-dos-agentes-ferramentas-e-comunicação) | Entrega 2 | Existe o de 02/12, só da simulação |
+| [H. Demonstração, registro e relatório](#h-demonstração-registro-e-relatório) | Entregas 1, 3, 4 e 5 | Não começado |
+| [I. Infraestrutura e repositório](#i-infraestrutura-e-repositório) | Tudo | Parcial |
 
-## 2. Tarefas específicas
+**Ordem sugerida:**
+1. B1 (Nav2) e A2 (docas): sem eles, nada roda com três robôs.
+2. Um robô fazendo a missão inteira.
+3. Três robôs (A6, A7, B4, C4, E3).
+4. Busca boa (C, D).
+5. F e G em paralelo desde já: não dependem do laboratório.
+6. Fechamento (H).
 
-### A. Mapa, docas e localização
+---
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| A1 | Mapa final do laboratório (`mapas/lab_final_editado`) | ✅ 07/12 | `free_thresh` corrigido em 07/12 |
-| A2 | Medir a pose das 3 docas com incerteza abaixo de 0,1 m | 🟨 | Em 08/12 deu 0,29–0,40 m, valores provisórios em `mapas/pontos_doca.md`. Andar mais antes de acoplar ([guia](../laboratorio/docas-no-mapa.md)) |
-| A3 | Confirmar com o Victor o lugar final das docas | ❓ | Lado a lado na parede direita da sala, a ~0,6 m |
-| A4 | Pôr as docas no `lab.yaml`, sem `provisorio`, e definir qual robô usa cada doca | ⬜ | A2 |
-| A5 | Marcar as docas como obstáculo no mapa (`lab-edicoes.yaml`), porque o lidar não as vê | ⬜ | A2 |
-| A6 | Localizar os três robôs ao mesmo tempo no mesmo mapa (um AMCL por robô) | ⬜ | `lab.sh robot1 robot2 robot3`; conferir o `create3_repub` no robot1 e no robot3 |
-| A7 | Testar `Undock` e `Dock` com as docas a 0,6 m (o infravermelho de uma doca pode atrapalhar a vizinha) | ⬜ | No Gazebo, 0,5 m funcionou; no real, nunca foi testado |
+## A. Mapa, docas e localização
 
-### B. Navegação com três robôs
+1. [x] **A1. Mapa final do laboratório**: `mapas/lab_final_editado`, 07/12 ([guia](../laboratorio/mapa-do-laboratorio.md)).
+   - [x] Gerar por SLAM com o robot2 e salvar (07/12).
+   - [x] Cortar o que fica além do limite do corredor e os raios espúrios (`missao/config/lab-edicoes.yaml`).
+   - [x] Corrigir o `free_thresh` para 0,196, porque o cinza contava como livre (07/12).
+2. [ ] **A2. Pose das três docas com incerteza abaixo de 0,1 m** ([guia](../laboratorio/docas-no-mapa.md)).
+   - [x] 1ª medição: provisória, com 0,29–0,40 m de incerteza (08/12, `mapas/pontos_doca.md`).
+   - [x] Vista do RViz centrada na sala (`sim/localizacao-lab.rviz`, 09/12). Antes era preciso afastar e arrastar até o mapa para clicar a pose.
+   - [ ] Medir de novo: andar 2–3 m antes de acoplar e ler o `pose_atual.py` ainda fora da doca.
+   - [ ] Anotar qual robô usa cada doca.
+3. [ ] **A3. Lugar final das docas confirmado com o Victor** ❓ decidir. Hipótese: lado a lado na parede direita da sala, a ~0,6 m.
+4. [ ] **A4. Docas no `lab.yaml`.**
+   - [ ] Copiar as poses de A2 e apagar `provisorio: true`.
+   - [ ] Rodar `missao/gerar_pontos.py missao/config/lab.yaml` e conferir o `.png`.
+5. [ ] **A5. Docas como obstáculo no mapa**, porque o lidar não as vê.
+   - [ ] Acrescentar uma parede curta na frente de cada doca em `lab-edicoes.yaml`.
+   - [ ] Rodar `missao/editar_mapa.py` e conferir o `-conferir.png`.
+6. [ ] **A6. Os três robôs localizados ao mesmo tempo.**
+   - [ ] Conferir o `create3_repub` no robot1 e no robot3.
+   - [ ] `./scripts/lab.sh robot1 robot2 robot3` e `ros2 node list` com os três.
+   - [ ] Um AMCL por robô, os três com o laser encostado nas paredes.
+7. [ ] **A7. `Undock` e `Dock` com as docas a ~0,6 m.** O infravermelho de uma doca pode atrapalhar a vizinha; no Gazebo, 0,5 m funcionou.
+   - [ ] Um robô, 5 ciclos em cada doca.
+   - [ ] Três robôs saindo e voltando em fila.
+   - [ ] Calibrar no real as constantes das docas em `ciclo.py` (`SAIDA` 1,2 m, `APROXIMACAO_MAXIMA` 0,75 m) e o `acoplamento` do YAML, hoje calibrados só no Gazebo.
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| B1 | Decidir onde roda o Nav2 de cada robô | ❓ | Em 26/11, o Nav2 no PC saturou o Wi-Fi, e no robô sobrecarregou o Raspberry Pi. **Bloqueia B2 a B4** |
-| B2 | Medir o tráfego no Wi-Fi com os três robôs (scan, odometria, TF, detecções) | ⬜ | [PC do laboratório](../laboratorio/pc-do-laboratorio.md#a-medir-neste-pc-antes-de-decidir) |
-| B3 | Um robô indo e voltando pela porta da sala (~0,70 m) com o Nav2 | ⬜ | Inflação de 0,45 m pode tornar a passagem cara; ajustar se ele recusar |
-| B4 | Três robôs navegando juntos sem se bater | ⬜ | B1, C4 |
+## B. Navegação com três robôs
 
-### C. Setores e busca
+1. [ ] **B1. Testar o Nav2 no PC com a rede de hoje (robot2).** ❓ Decide onde o Nav2 roda.
+   - **Histórico:**
+     - 25/11: Nav2 **dentro do robô** sobrecarregou o Raspberry Pi (carga 12 em 4 núcleos). Isso foi antes da visão, que hoje roda no chip da câmera.
+     - 26/11: Nav2 **no PC** saturou o Wi-Fi (1–3,6 MB/s, até 58% de perda) no robot1 e no robot3. Naquela época, o PC falava com o robô por rotas para as sub-redes internas dele, a principal suspeita.
+     - 07/12: essas rotas não existem mais (republicador `create3_repub`), e SLAM, RViz e teleop do robot2 usaram ~0,2 MB/s.
+   - **Etapas:**
+     - [ ] Subir localização + Nav2 no PC para o robot2 (`localization.launch.py` + `nav2.launch.py`, `namespace:=/robot2`).
+     - [ ] Medir o Wi-Fi do PC a cada segundo: `cat /sys/class/net/wlo1/statistics/{rx,tx}_bytes` e `ping` ao robô.
+     - [ ] Mandar uma meta a ~3 m e uma de volta (2D Goal Pose no RViz).
+     - [ ] **Passou se:** chega nas duas metas, o envio fica bem abaixo de 1 MB/s e a perda fica perto de 0%.
+     - [ ] **Se falhar:** gravar o tráfego com `tcpdump` (precisa de `sudo`) para saber destino e origem, e testar o Nav2 no robô com parâmetros mais leves.
+     - [ ] Registrar o resultado em [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md).
+2. [ ] **B2. Tráfego no Wi-Fi com os três robôs**: scan, odometria, TF e detecções ([PC do laboratório](../laboratorio/pc-do-laboratorio.md#a-medir-neste-pc-antes-de-decidir)). Depende de B1.
+   - [ ] Medir a banda (2,4 ou 5 GHz) de cada robô: `iwgetid -r` e `iw dev wlan0 link` no robô.
+   - [ ] Medir o tráfego com os três robôs ligados e localizados.
+3. [ ] **B3. Passar pela porta da sala (~0,70 m livres) com o Nav2.**
+   - [ ] Metas dos dois lados da porta, ida e volta.
+   - [ ] Se o Nav2 recusar a passagem, ajustar a inflação (0,45 m no oficial).
+4. [ ] **B4. Três robôs navegando juntos sem se bater.** Depende de B1 e C4.
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| C1 | `gerar_pontos.py` aceitar setores desenhados (polígonos com nome no YAML) | ⬜ | O k-means atravessa a porta ([estudo](../registros/2026-12-07-setores-do-mapa/README.md)) |
-| C2 | Desenhar 6 a 8 setores com nomes de lugar (sala por lados da bancada, junção, corredor em 3 trechos) | ⬜ | C1; `scripts/marcar_mapa.py` |
-| C3 | Fixar o espaçamento dos pontos (hoje 1,2 m; o estudo sugere 1,8 m) | ❓ | Depende do alcance real da detecção (D4) |
-| C4 | **Semáforo da porta:** um robô por vez, controlado pelo coordenador (código), não pela LLM | ⬜ | Reaproveitar a fila das docas coladas em `ciclo.py` |
-| C5 | Ordem de saída: o primeiro vai ao mais longe e o último fica na sala | ⬜ | Regra ou dica para o planejador |
-| C6 | Girar em cada ponto (3 vistas ou volta inteira), em vez de olhar numa direção só | ❓ | Medir quanto tempo custa; cabe nos 10 s por ponto |
-| C7 | Separar "visto" de "desistido" na cobertura | ⬜ | Hoje um ponto inalcançável conta como coberto |
-| C8 | Rodar o avaliador com a LLM e pistas, para medir se setores menores ajudam | ⬜ | `scripts/llm.sh` no ar; dezenas de minutos por configuração |
+## C. Setores e busca
 
-### D. Visão com os objetos reais
+1. [ ] **C1. `gerar_pontos.py` aceitar setores desenhados** (polígonos com nome no YAML). O k-means atravessa a porta ([estudo](../registros/2026-12-07-setores-do-mapa/README.md)).
+   - [ ] Formato no YAML, igual ao do `lab-edicoes.yaml`.
+   - [ ] Teste em `missao/test_*.py`.
+2. [ ] **C2. Desenhar os setores do laboratório**: 6 a 8, com nomes de lugar. A sala dividida pelos lados da bancada, a junção e o corredor em 3 trechos.
+   - [ ] Marcar os polígonos com `scripts/marcar_mapa.py`.
+   - [ ] Escrever a descrição de cada setor (vai para a LLM).
+3. [ ] **C3. Espaçamento dos pontos** ❓ decidir. Hoje é 1,2 m; o estudo sugere 1,8 m. Depende do alcance real (D4).
+4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM.
+   - [ ] Pontos de espera dos dois lados da porta.
+   - [ ] Fila no `ciclo.py`, reaproveitando a das docas coladas.
+   - [ ] Teste com executores falsos.
+5. [ ] **C5. Ordem de saída**: o primeiro vai ao mais longe e o último fica na sala.
+6. [ ] **C6. Olhar em volta em cada ponto** ❓ decidir: 3 vistas (−60°, 0°, +60°) ou volta inteira.
+   - [ ] Medir quanto custa (cabe nos 10 s por ponto?).
+7. [ ] **C7. Separar "visto" de "desistido" na cobertura.** Hoje um ponto inalcançável conta como coberto (`logica.falhou_ponto`).
+8. [ ] **C8. Avaliador com a LLM e pistas**, para medir se setores menores ajudam. Precisa do `scripts/llm.sh` no ar; dezenas de minutos por configuração.
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| D1 | YOLO11n próprio dentro da OAK-D e `no_camera.py` | ✅ 07/12 | Ver [visao.md](../../visao/visao.md) |
-| D2 | Posição do objeto pela projeção no chão; observação no mapa para o coordenador | 🟨 | Calibrado só no robot1 (6 cm de erro). Commit `7dec108` na `main` |
-| D3 | Garrafa: duas da cena de teste não foram detectadas; decidir a abordagem | ❓ | Ver próximos passos da visão, item 1 |
-| D4 | Medir o **alcance real** de cada objeto (0,5, 1 e 2 m), parado e andando | ⬜ | Define C3 e C6 |
-| D5 | Medir a bola de vôlei e o urso; resolver o cubo mágico (não é classe do COCO) | 🟨 | Cubo: só o `ep30` detectou, em 21–39% dos quadros |
-| D6 | Medir as cores da garrafa na câmera real (amarelo, azul, verde, laranja, branco, marrom, rosa) | ⬜ | A cor é definida na hora da rodada |
-| D7 | Calibrar a projeção em cada robô | ⬜ | Hoje só o robot1 |
-| D8 | Conferir com trena a posição publicada, incluindo o desvio lateral | ⬜ | |
-| D9 | Funcionamento longo e com o robô em movimento | ⬜ | Nunca testado |
+## D. Visão com os objetos reais
 
-### E. Agentes, LLM e coordenação
+Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| E1 | Catálogo da prova no `lab.yaml` (garrafa, bola, cubo, urso) | ✅ 08/12 | Commit `7dec108` |
-| E2 | Descrições dos setores com nomes reais, para a LLM raciocinar com lugares | ⬜ | C2 |
-| E3 | **Decidir a volta por prazo.** Hoje está desligada (02/12), mas o enunciado exige os três nas docas no prazo | ❓ | Alternativa: opção no YAML que religa a volta automática |
-| E4 | Medir a latência da LLM no PC do laboratório | ⬜ | Os números atuais são do notebook |
-| E5 | Aplicar as sugestões do Roberto para baixar a latência (`ESTADO` enxuto, campos estáveis primeiro, `--cache-reuse`) | ⬜ | [sugestões](../roberto_sugestoes.md) |
-| E6 | Agente por robô como processo próprio? Hoje é um objeto dentro do coordenador; só o vigia é processo separado | ❓ | Limitação já registrada no requisito 3 |
-| E7 | Tolerância da confirmação (hoje 0,5 m, provisória) | ❓ | Perguntar ao professor |
-| E8 | Vigia (`vigia.py`) em cada robô real | ⬜ | Garante a volta se o coordenador cair |
-| E9 | Ordens do operador com os lugares do laboratório ("robot2, vá até a junção") | ⬜ | C2 |
+1. [x] **D1. YOLO11n próprio dentro da OAK-D** e `no_camera.py` (07/12).
+2. [ ] **D2. Posição do objeto no mapa para o coordenador.**
+   - [x] Projeção no chão calibrada no robot1, com 6 cm de erro (07/12).
+   - [x] Observação no mapa e cor da garrafa vinda do pedido (commit `7dec108`, 08/12).
+   - [ ] Conferir com trena a posição publicada, incluindo o desvio lateral.
+   - [ ] Calibrar a projeção no robot2 e no robot3.
+3. [ ] **D3. Garrafa** ❓ decidir: duas da cena de teste não foram detectadas. Aceitar outras classes quando a cor confirmar, procurar só pela cor, ou outro modelo no PC.
+4. [ ] **D4. Alcance real de cada objeto**, a 0,5, 1 e 2 m, parado e andando devagar. Define C3, C6 e o `percepcao.alcance` (hoje 2 m, escolhido por conta de pixels).
+5. [ ] **D5. Bola de vôlei, urso e cubo.**
+   - [ ] Medir a detecção e o limiar da bola e do urso.
+   - [ ] Cubo: só o `ep30` detectou, em 21–39% dos quadros. Decidir a abordagem.
+6. [ ] **D6. Cores da garrafa na câmera real**: amarelo, azul, verde, laranja, branco, marrom e rosa.
+7. [ ] **D7. Funcionamento longo e com o robô em movimento.**
 
-### F. Ferramenta de visualização da task (mapa e chat)
+## E. Agentes, LLM e coordenação
+
+1. [x] **E1. Catálogo da prova no `lab.yaml`** (garrafa, bola, cubo, urso; commit `7dec108`).
+2. [ ] **E2. Setores com nomes reais para a LLM.** Depende de C2.
+3. [ ] **E3. Volta por prazo** ❓ decidir. Desligada desde 02/12, mas o enunciado exige os três nas docas no prazo.
+   - [ ] Decidir com o trio.
+   - [ ] Se religar: uma opção no YAML que liga a volta automática.
+4. [ ] **E4. Latência da LLM no PC do laboratório.** Os números atuais (~5 s na GPU, 15 s na CPU) são do notebook.
+5. [ ] **E5. Baixar a latência** ([sugestões do Roberto](../roberto_sugestoes.md)).
+   - [ ] Medir os tokens de cada campo do `ESTADO`.
+   - [ ] Campos estáveis antes dos voláteis.
+   - [ ] Testar `--cache-reuse`.
+6. [ ] **E6. Agente por robô como processo próprio** ❓ decidir. Hoje é um objeto dentro do coordenador, e só o vigia é processo separado (limite do requisito 3).
+7. [ ] **E7. Tolerância da confirmação** ❓ perguntar ao professor. Hoje 0,5 m, provisória.
+8. [ ] **E8. Vigia (`vigia.py`) em cada robô real.**
+   - [ ] Rodar no robô e derrubar o coordenador de propósito.
+   - [ ] Rever os 15 s de silêncio antes de assumir.
+9. [ ] **E9. Ordens do operador com os lugares do laboratório** ("robot2, vá até a junção"). Depende de C2.
+10. [ ] **E10. Pendências da simulação que ainda valem**:
+    - [ ] relato alternativo de um objeto já `localizado`;
+    - [ ] robô encostando em objeto baixo (o cone de 03/12): conferir se o lidar e o costmap o veem;
+    - [ ] modelo de LLM maior (o 4B erra ~1,5 ação por cenário, barrada pelo código).
+
+## F. Ferramenta de visualização da task (mapa e chat)
 
 Hoje a "visão única" é o RViz com marcadores, mais o `scripts/falar.sh` num terminal. A ideia é **uma tela só** com o mapa e um chat com o sistema.
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| F1 | Escolher a tecnologia: página web própria (com `rosbridge`), Foxglove ou painel no RViz | ❓ | Página web: mais trabalho e mais controle. Foxglove: rápido, mas o chat é limitado |
-| F2 | **Mapa:** robôs com nome e posição, docas, setores com nomes, pontos visitados e não visitados | ⬜ | `/missao/marcadores` e `/missao/estado` já existem |
-| F3 | **Objetos:** estado de cada um (não encontrado, localizado, concluído), quem viu e quem confirmou | ⬜ | Requisito 5 |
-| F4 | **Painel:** tempo restante, objetos concluídos sobre o total, fase de cada robô | ⬜ | Requisito 8 |
-| F5 | **Decisões:** histórico das decisões da LLM e das regras, com o motivo | ⬜ | Requisito 8 ("decisões numa só visão") |
-| F6 | **Chat:** o operador manda o pedido inicial e ordens; o sistema responde (as mesmas ordens e perguntas do `falar.sh`) | ⬜ | `missao/falar.py` / tópico de ordens |
-| F7 | Rodar no PC do laboratório sem pesar no Wi-Fi nem travar o VS Code | ⬜ | Hoje o RViz trava o VS Code. Uma página no navegador pode resolver |
-| F8 | Opcional: a imagem de uma câmera na tela | ❓ | Custa ~0,7 MB/s por robô no Wi-Fi |
-| F9 | Guia de uso e captura para o vídeo da demonstração | ⬜ | H2 |
+1. [ ] **F1. Escolher a tecnologia** ❓ decidir.
+   - Página web própria com `rosbridge`: mais trabalho e mais controle.
+   - Foxglove: rápido, mas o chat é limitado.
+   - Painel no RViz.
+2. [ ] **F2. Mapa**: robôs com nome e posição, docas, setores com nomes, pontos visitados e não visitados (`/missao/marcadores` e `/missao/estado` já existem).
+3. [ ] **F3. Objetos**: estado de cada um (não encontrado, localizado, concluído), quem viu e quem confirmou.
+4. [ ] **F4. Painel**: tempo restante, objetos concluídos sobre o total, fase de cada robô.
+5. [ ] **F5. Decisões**: histórico das decisões da LLM e das regras, com o motivo.
+6. [ ] **F6. Chat**: o operador manda o pedido inicial e as ordens, e o sistema responde. São as mesmas ordens e perguntas do `falar.sh`.
+7. [ ] **F7. Rodar no PC do laboratório** sem pesar no Wi-Fi nem travar o VS Code (o RViz trava o VS Code; uma página no navegador pode resolver).
+8. [ ] **F8. Imagem de uma câmera na tela** ❓ decidir: custa ~0,7 MB/s por robô.
+9. [ ] **F9. Guia de uso**, e captura para o vídeo.
 
-### G. Diagrama dos agentes, ferramentas e comunicação
+## G. Diagrama dos agentes, ferramentas e comunicação
 
-O diagrama de 02/12 ([`arquitetura.png`](../sistema/arquitetura.png), fonte [`arquitetura.svg`](../sistema/arquitetura.svg)) mostra a simulação. Precisa refletir o laboratório.
+O diagrama de 02/12 ([`arquitetura.png`](../sistema/arquitetura.png), fonte [`arquitetura.svg`](../sistema/arquitetura.svg)) mostra a simulação.
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| G1 | Visão dentro da OAK-D de cada robô, no lugar da percepção no PC | ⬜ | D2 |
-| G2 | Onde roda cada processo: PC, Raspberry Pi e câmera | ⬜ | B1 |
-| G3 | Ferramentas da LLM (planejador de rotas, ações permitidas) e o que é regra fixa (semáforo da porta, fila das docas, vigia) | ⬜ | C4, E3 |
-| G4 | Comunicação: tópicos, ações e Wi-Fi / Discovery Server | ⬜ | |
-| G5 | Ferramenta de visualização e chat no diagrama | ⬜ | F1 |
-| G6 | Atualizar o texto de [arquitetura.md](../sistema/arquitetura.md) junto com o diagrama | ⬜ | |
+1. [ ] **G1. Visão dentro da OAK-D** de cada robô, no lugar da percepção no PC.
+2. [ ] **G2. Onde roda cada processo**: PC, Raspberry Pi e câmera. Depende de B1.
+3. [ ] **G3. Ferramentas da LLM contra regras fixas**: planejador e ações permitidas de um lado; semáforo da porta, fila das docas e vigia do outro.
+4. [ ] **G4. Comunicação**: tópicos, ações, Wi-Fi e Discovery Server.
+5. [ ] **G5. Ferramenta de visualização e chat.** Depende de F1.
+6. [ ] **G6. Atualizar o texto de [arquitetura.md](../sistema/arquitetura.md)** junto com o diagrama.
 
-### H. Demonstração, registro e relatório
+## H. Demonstração, registro e relatório
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| H1 | Rodada completa no laboratório: docas → busca → confirmação → docas, em até 10 min | ⬜ | A a E |
-| H2 | Gravar o vídeo da demonstração (laboratório e tela de supervisão lado a lado) | ⬜ | H1, F |
-| H3 | Escolher a rodada que vai como prova e anotar o commit, o log e a configuração | ⬜ | H1 |
-| H4 | Registro: o `.jsonl` de cada rodada, com observações, decisões, objetos e tempos | 🟨 | Já existe na simulação; conferir no real |
-| H5 | Guia "rodar a missão no laboratório" do zero, testado por outra pessoa do trio | ⬜ | Entrega 1 (instruções de execução) |
-| H6 | Relatório final: resultados, intervenções do operador, falhas e limitações | ⬜ | H1; partir da [entrega 1](entrega-1-relatorio.md) |
-| H7 | Perguntas em aberto ao professor: tolerância, LLM aceita, demonstração no robô real | ❓ | E7 |
+1. [ ] **H1. Rodada completa no laboratório**: docas → busca → confirmação → docas, em até 10 min. Depende de A a E.
+   - [ ] Um robô só.
+   - [ ] Três robôs.
+2. [ ] **H2. Vídeo da demonstração**: laboratório e tela de supervisão lado a lado. Depende de H1 e F.
+3. [ ] **H3. Escolher a rodada que vai como prova** e anotar o commit, o log e a configuração.
+4. [ ] **H4. Registro (`.jsonl`) de cada rodada**: observações, decisões, objetos e tempos. Já existe na simulação; conferir no real.
+5. [ ] **H5. Guia "rodar a missão no laboratório" do zero**, testado por outra pessoa do trio.
+6. [ ] **H6. Relatório final**: resultados, intervenções do operador, falhas e limitações. Partir da [entrega 1](entrega-1-relatorio.md).
+7. [ ] **H7. Perguntas ao professor** ❓: tolerância (E7), LLM aceita, demonstração no robô real ou na simulação, data formal.
 
-### I. Infraestrutura e repositório
+## I. Infraestrutura e repositório
 
-| # | Tarefa | Estado | Depende de / observação |
-| --- | --- | --- | --- |
-| I1 | Juntar as branches: `multi_agentes` não tem os commits de visão de 08/12 que estão na `main` | ❓ | Combinar com o trio |
-| I2 | Refazer a imagem Docker quando o Dockerfile mudar (`./scripts/build.sh`) | 🟨 | Imagem de 07/12 com teleop e câmera comprimida |
-| I3 | Testes (`missao/test_*.py`) passando depois das mudanças do laboratório | ⬜ | |
-| I4 | Memória e CPU do PC numa rodada com os três robôs | ⬜ | [PC do laboratório](../laboratorio/pc-do-laboratorio.md) |
-
-## 3. Caminho crítico (ordem sugerida)
-
-1. **Destravar o laboratório:** A2–A5 (docas) e **B1 (onde roda o Nav2)**. Sem isso, nada roda com três robôs.
-2. **Um robô fazendo a missão inteira:** B3, D4 e uma rodada só com o robot2.
-3. **Três robôs:** A6, A7, B4, C4 (porta) e E3 (volta por prazo).
-4. **Busca boa:** C1, C2, E2, D5–D7.
-5. **Em paralelo, desde já, sem robô:** F (ferramenta de visualização) e G (diagrama). Não dependem do laboratório e podem ser feitos por quem não estiver com os robôs.
-6. **Fechamento:** H1 → H2 → H3 → H6.
+1. [x] **I1. Juntar `multi_agentes` na `main`** (09/12, merge `2580368`).
+2. [ ] **I2. Refazer a imagem Docker quando o Dockerfile mudar** (`./scripts/build.sh`). A imagem local é de 07/12.
+3. [ ] **I3. Testes (`missao/test_*.py`) passando** depois das mudanças do laboratório.
+4. [ ] **I4. Memória e CPU do PC numa rodada com os três robôs** ([PC do laboratório](../laboratorio/pc-do-laboratorio.md)).
+5. [ ] **I5. Enxugar o código depois da entrega** ([plano](../sistema/arquitetura.md#tamanho-do-código)).

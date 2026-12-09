@@ -96,6 +96,8 @@ Ordens diretas são cumpridas pelo código na hora, e a LLM só é avisada: "man
 
 ## Pontos a revisar e em aberto
 
+> **Histórico (09/12/2026):** a lista viva do que falta agora é [entrega final: o que falta](entrega-final-pendencias.md). Esta seção fica como registro.
+
 Lista única, atualizada em 02/12/2026. Os detalhes estão nos links.
 
 **Para a entrega (03/12):**

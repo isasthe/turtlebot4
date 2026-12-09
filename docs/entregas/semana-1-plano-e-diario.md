@@ -112,6 +112,8 @@ A simulação fica como bancada de lógica do coordenador. Ela já acumula corre
 
 ## Trabalho até a entrega final
 
+> **Histórico (09/12/2026):** a lista viva do que falta agora é [entrega final: o que falta](entrega-final-pendencias.md). Esta seção fica como registro.
+
 1. **Fechar a semana 1 (30/11).** Repetir a [prova de coordenação](../guias/6-coordenacao-ensaio-dia-4.md) com o script consolidado e gravar. Limitar a meio dia.
 2. **Rede e docas da frota (30/11 a 02/12).** Seguir o [roteiro do laboratório](../laboratorio/rede-e-docas-da-frota.md). Se três robôs não forem vistos ao mesmo tempo, decidir com o coordenador a alternativa antes de investir nas outras frentes.
 3. **Percepção (em paralelo).** Provar um alvo descrito por categoria, cor e atributo, publicar a posição no mapa e medir custo no PC. A Raspberry Pi fica para depois da primeira medição.
