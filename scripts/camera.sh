@@ -3,6 +3,7 @@
 # Uso: ./scripts/camera.sh fotos|rviz robot1|robot2|robot3
 #   fotos  janela ao vivo; as fotos vão para treino_visao/dados/oakd_<robô>/
 #   rviz   o mesmo, mais o RViz mostrando a imagem
+# Só com o driver de fábrica: se o modelo estiver carregado, rode antes ./scripts/implantar_visao.sh robotN original.
 # Liga a câmera em 640x640 e volta a 250x250 ao sair (ela continua ligada).
 # Os IPs vêm de DHCP: se mudarem, use ISAC_IP=<ip> ./scripts/camera.sh ...
 # Imagem e limites seguem o serviço rviz de ../infra/compose/robo.yaml.
