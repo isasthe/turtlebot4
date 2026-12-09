@@ -28,6 +28,7 @@ def gazebo_sem_janela():
     """
     share = FindPackageShare
     recursos = SetEnvironmentVariable('IGN_GAZEBO_RESOURCE_PATH', [
+        str(Path(__file__).with_name('mundos')), ':',     # mundos gerados (mapa_para_mundo.py)
         PathJoinSubstitution([share(SIM), 'worlds']), ':',
         PathJoinSubstitution([share('irobot_create_ignition_bringup'), 'worlds']), ':',
         PathJoinSubstitution([share('turtlebot4_description'), '..']), ':',
@@ -45,15 +46,17 @@ def gazebo_sem_janela():
 
 
 def ajustar_fisica(context):
-    """Passo de física opcional, pelo serviço oficial do Gazebo, sem alterar o mundo."""
+    """Passo de física e fator de tempo real opcionais, pelo serviço oficial do Gazebo."""
     passo = LaunchConfiguration('passo_fisica').perform(context)
-    if not passo:
+    fator = LaunchConfiguration('tempo_real').perform(context)
+    if not passo and fator == '1.0':
         return []
+    passo = passo or '0.003'      # o dos mundos oficiais
     mundo = LaunchConfiguration('world').perform(context)
     return [TimerAction(period=8.0, actions=[ExecuteProcess(
         cmd=['ign', 'service', '-s', f'/world/{mundo}/set_physics',
              '--reqtype', 'ignition.msgs.Physics', '--reptype', 'ignition.msgs.Boolean',
-             '--timeout', '5000', '--req', f'max_step_size: {float(passo)}, real_time_factor: 1.0'],
+             '--timeout', '5000', '--req', f'max_step_size: {float(passo)}, real_time_factor: {float(fator)}'],
         output='screen')])]
 
 
@@ -127,6 +130,9 @@ def generate_launch_description():
                               description='false roda só o servidor do Gazebo, sem a janela 3D.'),
         DeclareLaunchArgument('passo_fisica', default_value='',
                               description='Passo da física em segundos (o maze usa 0.003). Vazio mantém o mundo.'),
+        DeclareLaunchArgument('tempo_real', default_value='1.0',
+                              description='Fator de tempo real máximo; acima de 1 a simulação corre mais rápido '
+                                          'se o PC aguentar (testes de navegação sem câmera).'),
     ]
     for index, (x, y) in enumerate(SPAWNS, start=1):
         arguments.extend([

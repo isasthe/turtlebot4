@@ -22,3 +22,4 @@ treino_visao/resultados/listas/
 # Estado do SLAM (slam_toolbox serialize_map): grande; fica só no PC do laboratório
 mapas/*.posegraph
 mapas/*.data
+sim/mundos/

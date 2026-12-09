@@ -90,7 +90,7 @@ def main():
     parser.add_argument('--gazebo', action='store_true', help='Cria os alvos e os distratores no Gazebo')
     parser.add_argument('--so-alvos', action='store_true',
                         help='Só cria os objetos no Gazebo e sai (com a percepção por câmera, rodada.sh, padrão)')
-    parser.add_argument('--mundo', default='maze')
+    parser.add_argument('--mundo', help='Mundo do Gazebo (padrão: simulacao.mundo da configuração, ou maze)')
     parser.add_argument('--semente', type=int, default=7, help='Ruído das observações simuladas')
     parser.add_argument('--sortear', type=int, metavar='SEMENTE',
                         help='Sorteia as posições dos alvos (mesma semente, mesmas posições); sem a opção, '
@@ -113,6 +113,7 @@ def main():
     alcance = float(cfg.percepcao['alcance'])
     meio_campo = float(cfg.percepcao['campo_visao']) / 2
     ruido = float(cfg.simulacao.get('ruido', 0.1))
+    args.mundo = args.mundo or cfg.simulacao.get('mundo', 'maze')
     aleatorio = random.Random(args.semente)
 
     if args.gazebo:

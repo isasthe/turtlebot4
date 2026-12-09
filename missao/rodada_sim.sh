@@ -17,7 +17,7 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 : "${IGN_PARTITION:?Execute no container da simulação (./scripts/sim.sh)}"
-visao=1; semente=$((RANDOM % 1000)); detector=''; resto=()
+visao=1; semente=$((RANDOM % 1000)); detector=''; config_arg=''; resto=()
 while (($#)); do
   case $1 in
     --visao) visao=1 ;;                                        # padrão
@@ -25,6 +25,7 @@ while (($#)); do
     --detector) detector=${2:?Informe hsv, yoloe ou yoloe_hsv}; shift ;;
     --semente) semente=${2:?Informe a semente}; shift ;;       # mesmas posições dos alvos
     --alvos-fixos) semente='' ;;                               # posições de simulacao.alvos
+    --config) config_arg=${2:?Informe o YAML da missão}; shift ;; # ex.: missao/config/lab-sim.yaml
     *) resto+=("$1") ;;
   esac
   shift
@@ -36,7 +37,7 @@ if [[ $pedido == --aguardar ]]; then inicial=(); else inicial=(--pedido "$pedido
 # O modo só HSV usa as primitivas de cor lisa; os do YOLOE, os objetos do Fuel (maze.yaml).
 padrao=missao/config/maze.yaml
 [[ $detector == hsv || $detector == cor ]] && padrao=missao/config/maze-primitivas.yaml
-config=${ISAC_MISSAO_CONFIG:-$padrao}
+config=${config_arg:-${ISAC_MISSAO_CONFIG:-$padrao}}
 export PYTHONDONTWRITEBYTECODE=1
 marca=$(date +%Y%m%d-%H%M%S)
 sorteio=(--registro "logs/alvos-$marca.json"); [[ -n $semente ]] && sorteio+=(--sortear "$semente")
