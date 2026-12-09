@@ -44,8 +44,20 @@ percepcao:
 
 geracao:
   espacamento: 1.8      # 09/12: com volta em cada ponto (docs/registros/2026-12-09-ronda-e-visao)
-  raio_robo: 0.20        # com 0,30 a porta (~0,70 m) some e o corredor fica sem caminho
-  areas: 4
+  raio_robo: 0.20        # por onde o robô passa: com 0,30 a porta (~0,70 m) some e o corredor fica sem caminho
+  folga_pontos: 0.45     # pontos de busca fora da inflação do Nav2 (0,45): junto a paredes e pés de móveis o Nav2 se encurralava (Gazebo, 09/12)
+  longe_das_docas: 1.2   # nenhum ponto entre os robôs acoplados (o mapa não mostra docas nem robôs); 1,2 m = SAIDA do ciclo
+  areas: 4               # só sem setores (k-means)
+  # Setores nomeados: retângulos no referencial do mapa (null = sem limite); cada ponto vai para o
+  # primeiro que o contém. A sala fica acima da porta (y > -7,8); a bancada divide a sala em x = -24,6.
+  # Desenhados em 09/12 sobre lab_final_editado; conferir no lab-pontos.png ao regerar.
+  setores:
+    - {nome: sala_leste, x: [-24.6, null], y: [-7.8, null], descricao: "sala do laboratório, lado das docas (leste da bancada)"}
+    - {nome: sala_oeste, x: [null, -24.6], y: [-7.8, null], descricao: "sala do laboratório, lado da porta (oeste da bancada)"}
+    - {nome: juncao, x: [-29.0, null], y: [null, -7.8], descricao: "junção logo abaixo da porta da sala, início do corredor"}
+    - {nome: corredor_perto, x: [-35.5, -29.0], y: [null, -7.8], descricao: "corredor, trecho mais perto da sala"}
+    - {nome: corredor_meio, x: [-42.0, -35.5], y: [null, -7.8], descricao: "corredor, trecho do meio"}
+    - {nome: corredor_fundo, x: [null, -42.0], y: [null, -7.8], descricao: "corredor, trecho do fundo, o mais longe da sala"}
 
 # Objetos da prova (05/12). A cor da garrafa é definida na hora da rodada, por isso não está aqui.
 # Vírgula separa os nomes aceitos no pedido; o que vale é a primeira palavra de cada um.

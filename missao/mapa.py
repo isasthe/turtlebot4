@@ -162,19 +162,29 @@ def sortear_objetos(mapa, seguro, docas_xy, ids, aleatorio, longe_das_docas=1.5,
     return escolhidos
 
 
-def pontos_de_observacao(mapa, inicios_xy, espacamento=1.5, raio_robo=0.35, alcance=2.0):
+def pontos_de_observacao(mapa, inicios_xy, espacamento=1.5, raio_robo=0.35, alcance=2.0, folga_pontos=None,
+                         longe_das_docas=0.0):
     """Amostra pontos alcançáveis em grade e orienta cada um para a área livre mais aberta.
 
-    O alcance é a distância em que a percepção conta uma observação. Os pontos são
+    O alcance é a distância em que a percepção conta uma observação. `raio_robo` define por onde o
+    robô passa (a porta do laboratório só abre com 0,20 m); `folga_pontos`, maior, afasta os pontos
+    de paredes e pés de móveis, onde o Nav2 se encurralava no Gazebo (09/12). `longe_das_docas`
+    tira os pontos do meio dos robôs acoplados, que o mapa não mostra. Os pontos são
     candidatos; confira a imagem gerada antes de usá-los no robô físico.
     """
     seguro = folga(mapa, raio_robo)
     acessivel = alcancaveis_das_docas(mapa, seguro, inicios_xy)
+    candidatos = acessivel & folga(mapa, folga_pontos) if folga_pontos else acessivel.copy()
+    if longe_das_docas:
+        linhas, colunas = np.indices(mapa.livre.shape)
+        for x, y in inicios_xy:
+            l, c = mapa.para_celula(x, y)
+            candidatos &= np.hypot(linhas - l, colunas - c) * mapa.resolucao >= longe_das_docas
     passo = max(1, int(espacamento / mapa.resolucao))
     pontos = []
     for linha in range(passo // 2, mapa.altura, passo):
         for coluna in range(passo // 2, mapa.livre.shape[1], passo):
-            bloco = np.argwhere(acessivel[linha:linha + passo, coluna:coluna + passo])
+            bloco = np.argwhere(candidatos[linha:linha + passo, coluna:coluna + passo])
             if not len(bloco):
                 continue
             centro = bloco.mean(axis=0)

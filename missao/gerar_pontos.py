@@ -55,6 +55,15 @@ def nomear(centros, pontos):
     return nomes
 
 
+def setor_de(x, y, setores):
+    """Primeiro setor (retângulo `x: [mín, máx]`, `y: [mín, máx]`; null = sem limite) que contém o ponto."""
+    dentro = lambda v, faixa: (faixa[0] is None or v >= faixa[0]) and (faixa[1] is None or v < faixa[1])
+    for s in setores:
+        if dentro(x, s.get('x', [None, None])) and dentro(y, s.get('y', [None, None])):
+            return s['nome']
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')
@@ -63,19 +72,33 @@ def main():
     mapa = carregar(cfg.mapa)
     docas = [(r.doca[0], r.doca[1]) for r in cfg.robos]
     pontos, acessivel = pontos_de_observacao(
-        mapa, docas, cfg.geracao['espacamento'], cfg.geracao['raio_robo'], cfg.percepcao['alcance'])
-    rotulo, centros = agrupar(pontos, cfg.geracao['areas'])
-
-    nomes = nomear(centros, pontos)
+        mapa, docas, cfg.geracao['espacamento'], cfg.geracao['raio_robo'], cfg.percepcao['alcance'],
+        cfg.geracao.get('folga_pontos'), cfg.geracao.get('longe_das_docas', 0.0))
+    setores = cfg.geracao.get('setores')
+    if setores:
+        # Setores nomeados do YAML: cada ponto vai para o primeiro retângulo que o contém.
+        ordem = [s['nome'] for s in setores]
+        rotulo = []
+        for x, y, _ in pontos:
+            nome = setor_de(x, y, setores)
+            if nome is None:
+                raise SystemExit(f'Ponto ({x}, {y}) fora de todos os setores: ajuste geracao.setores')
+            rotulo.append(ordem.index(nome))
+        nomes = dict(enumerate(ordem))
+        descricao = {i: s.get('descricao', s['nome']) for i, s in enumerate(setores)}
+    else:
+        rotulo, centros = agrupar(pontos, cfg.geracao['areas'])
+        nomes = nomear(centros, pontos)
+        descricao = {k: f'região {n} do mapa' for k, n in nomes.items()}
     areas = {}
     for (x, y, yaw), k in zip(pontos, rotulo):
         areas.setdefault(int(k), []).append([float(x), float(y), float(yaw)])
     saida = {
         'mapa': str(Path(cfg.mapa).name),
         'gerado_por': 'missao/gerar_pontos.py',
-        'nota': 'Troque nome e descricao pelos lugares reais; a LLM usa os dois para decidir.',
-        'areas': {nomes[k]: {'descricao': f'região {nomes[k]} do mapa',
-                             'centro': [round(float(c), 2) for c in centros[k]],
+        'nota': 'Setores de geracao.setores, se houver; senão, áreas por k-means. A LLM usa nome e descricao.',
+        'areas': {nomes[k]: {'descricao': descricao[k],
+                             'centro': [round(float(v), 2) for v in np.mean([p[:2] for p in areas[k]], axis=0)],
                              'pontos': areas[k]}
                   for k in sorted(areas)},
     }

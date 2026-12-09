@@ -77,7 +77,7 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 3. [ ] **A3. Lugar final das docas confirmado com o Victor** ❓ decidir. Hipótese: lado a lado na parede direita da sala, a ~0,6 m.
 4. [ ] **A4. Docas no `lab.yaml`.**
    - [ ] Copiar as poses de A2 e apagar `provisorio: true`.
-   - [ ] Rodar `missao/gerar_pontos.py missao/config/lab.yaml` e conferir o `.png`.
+   - [ ] Rodar `missao/gerar_pontos.py missao/config/lab.yaml` e conferir o `.png`. Até lá, os pontos saem do `lab-sim.yaml` (mesmas regras, docas de 08/12).
 5. [ ] **A5. Docas como obstáculo no mapa**, porque o lidar não as vê.
    - [ ] Acrescentar uma parede curta na frente de cada doca em `lab-edicoes.yaml`.
    - [ ] Rodar `missao/editar_mapa.py` e conferir o `-conferir.png`.
@@ -114,12 +114,9 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 
 ## C. Setores e busca
 
-1. [ ] **C1. `gerar_pontos.py` aceitar setores desenhados** (polígonos com nome no YAML). O k-means atravessa a porta ([estudo](../registros/2026-12-07-setores-do-mapa/README.md)).
-   - [ ] Formato no YAML, igual ao do `lab-edicoes.yaml`.
-   - [ ] Teste em `missao/test_*.py`.
-2. [ ] **C2. Desenhar os setores do laboratório**: 6 a 8, com nomes de lugar. A sala dividida pelos lados da bancada, a junção e o corredor em 3 trechos.
-   - [ ] Marcar os polígonos com `scripts/marcar_mapa.py`.
-   - [ ] Escrever a descrição de cada setor (vai para a LLM).
+1. [x] **C1. `gerar_pontos.py` aceita setores com nome** (09/12): `geracao.setores` no YAML, retângulos `x: [mín, máx]`, `y: [mín, máx]` (null = sem limite); cada ponto vai para o primeiro que o contém. Sem setores, segue o k-means. Retângulo bastou: a sala e o corredor são quase alinhados aos eixos. Teste em `test_config.py`.
+2. [x] **C2. Setores do laboratório** (09/12, `lab.yaml`): `sala_leste` (lado das docas), `sala_oeste` (lado da porta), `juncao`, `corredor_perto`, `corredor_meio` e `corredor_fundo`, cada um com descrição para a LLM. Divisas: porta em y −7,8, bancada em x −24,6, corredor em x −29, −35,5 e −42.
+   - [ ] Conferir os nomes com o trio (a LLM e as ordens do operador usam esses nomes).
 3. [ ] **C3. Espaçamento dos pontos**: proposta de 1,8 m (09/12, seção 8 do estudo), com pontos extras perto de mesas e cadeiras quando o alcance (D4) for medido. Hoje é 1,2 m. Com volta em cada ponto, 1,8 m funciona se o alcance for ≥ 1,5 m; 1,2 m com volta passa do prazo (09/12). Depende do alcance real (D4).
 4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM. Plano em duas fases em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md#4-plano-da-porta-a-implementar-depois-do-c1): primeiro partição sala × corredor e verificador do mesmo lado; a trava só se sobrarem travessias de frente. Revisto em 09/12 (seção 7): com um robô por vez na porta, a espera média é de 0–1 s. A trava simples entra desde o começo.
    - [x] Fila no `ciclo.py` (09/12, `f72ec92`): quem chega a 1,5 m com a porta ocupada para e retoma a mesma meta; quem a segura por mais de 60 s a perde. Porta real em (−26,07, −7,75), 0,70 m (o (−27,1, −7,8) dos estudos é a quina da parede).
@@ -136,8 +133,8 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] Medir o tempo real do `spin` no TurtleBot 4.
 7. [ ] **C7. Separar "visto" de "desistido" na cobertura.** Hoje um ponto inalcançável conta como coberto (`logica.falhou_ponto`).
 9. [ ] **C9. Pontos de busca longe da bagunça.** No Gazebo (09/12), as falhas de navegação se concentram em pontos junto a paredes e pés de móveis (fundo do corredor, junção a leste da porta, sala perto da porta). Os pontos usam folga de 0,20 m; o Nav2 tem raio de 0,175 m e inflação de 0,45 m.
-   - [ ] Folga própria para os pontos (~0,35 m), mantendo 0,20 m para o caminho (a porta tem 0,70 m).
-   - [ ] Repetir a bateria do Gazebo (`docs/registros/2026-12-09-gazebo-lab/rodadas.sh`).
+   - [x] Folga própria para os pontos (09/12): `geracao.folga_pontos: 0.45` (fora da inflação do Nav2), mantendo `raio_robo: 0.20` para o caminho; e `longe_das_docas: 1.2` (havia um ponto a 0,40 m das docas, entre os robôs acoplados, que o mapa não mostra). 48 → 37 pontos; cobertura de 97% do chão a 1,5 m (o resto é a área das docas); avaliador igual (30/30 válidas).
+   - [ ] Conferir no robô real os pontos do fundo do corredor e da junção (sem mais Gazebo, decisão de 09/12).
 8. [ ] **C8. Avaliador com a LLM e pistas**, para medir se setores menores ajudam. Precisa do `scripts/llm.sh` no ar; dezenas de minutos por configuração.
 
 ## D. Visão com os objetos reais
