@@ -2,6 +2,8 @@
 
 Mapas de ocupação do laboratório (par `.yaml` + `.pgm`, formato do `map_server` do Nav2). Coordenadas no referencial `map`, em metros.
 
+Anotações de posições candidatas das docas: [`pontos_doca.md`](pontos_doca.md) (provisórias; ver incertezas registradas).
+
 | Arquivo | O que é | Origem |
 | --- | --- | --- |
 | [`lab_final_editado.yaml`](lab_final_editado.yaml) | **Mapa da missão.** Cópia do `lab_final` com a parede virtual no limite do corredor e as áreas espúrias apagadas | `missao/editar_mapa.py` com [`missao/config/lab-edicoes.yaml`](../missao/config/lab-edicoes.yaml). A imagem `lab_final_editado-conferir.png` mostra a parede virtual em vermelho |
