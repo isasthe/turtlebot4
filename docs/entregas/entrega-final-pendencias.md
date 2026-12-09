@@ -176,7 +176,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [x] Voltar ao driver de fábrica com `... robot3 original` (09/12, rc 0). Os três robôs continuam com o `ep30` carregado para os testes de D3 e D4; restaurar com `original` ao final.
    - [x] Tabela de IPs numa fonte só, `scripts/robos.sh`, lida por `lab.sh`, `camera.sh` e `implantar_visao.sh` (09/12): robot1 `.59`, robot2 `.60`, robot3 `.57`, confirmados pelo `ROBOT_NAMESPACE` de cada um.
    - [ ] **`scripts/camera.sh` só funciona com o driver de fábrica (09/12).** Ele liga a câmera pelo `rgb/preview/camera_info` e pelo `stop_camera`/`start_camera` do driver de fábrica. Com o modelo carregado (`implantar_visao.sh robotN ep30`) o driver publica só `nn/passthrough`, o preview some e o script termina com "Sem resposta do robô". Antes de usar o `camera.sh`, rodar `./scripts/implantar_visao.sh robotN original`; para fotografar com o modelo carregado, usar `visao/medir.py` (grava um PNG). Decidir se o `camera.sh` passa a ler `nn/passthrough` ou se basta documentar.
-   - [ ] Corrigir o relógio do **notebook do Roberto**, 3 min atrasado (09/12, conferido contra o cabeçalho `Date` de um servidor web). Os 3 robôs e o PC do lab estão certos. O notebook não tem serviço de NTP instalado.
+   - [x] Relógio do **notebook do Roberto** corrigido por ele (09/12); era 3 min atrasado. Conferido contra o cabeçalho `Date` de um servidor web.
 
 ## E. Agentes, LLM e coordenação
 
