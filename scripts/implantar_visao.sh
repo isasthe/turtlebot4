@@ -17,7 +17,7 @@ opcoes=(-o ControlMaster=auto -o ControlPath=/tmp/isac-implantar-%C -o ControlPe
 ssh "${opcoes[@]}" "$alvo" 'mkdir -p ~/isac_visao/visao ~/isac_visao/missao'
 # A mesma árvore de ~/isac_visao que visao/visao.md descreve: o nó de visão importa de missao/.
 scp "${opcoes[@]}" "${pesos[@]}" "$repo/visao/carregar_modelo.sh" "$alvo:isac_visao/"
-scp "${opcoes[@]}" "$repo/visao/no_camera.py" "$alvo:isac_visao/visao/"
+scp "${opcoes[@]}" "$repo"/visao/*.py "$alvo:isac_visao/visao/"
 scp "${opcoes[@]}" "$repo"/missao/{__init__,config,detectores,llm,percepcao_camera}.py "$alvo:isac_visao/missao/"
 # Relógio diferente entre a Raspberry e o PC quebra o TF da localização.
 echo "hora do robô: $(ssh "${opcoes[@]}" "$alvo" "date -u '+%F %T'") UTC   deste PC: $(date -u '+%F %T') UTC"
