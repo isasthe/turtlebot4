@@ -63,6 +63,9 @@ CORES = {
     'rox': [((131, 50, 50), (155, 255, 255))],
     'lilas': [((131, 50, 50), (155, 255, 255))],
     'pret': [((0, 0, 0), (179, 255, 55))],
+    # Bege medido na OAK-D (09/12), garrafa térmica com adesivos, dos robots 1 e 3: H 14, S 42-46, V 183-190 (mediana).
+    # Pega 70% da garrafa e no máximo 2% de chão, parede, vermelha, preta e transparente. Uma garrafa só: refazer com outra.
+    'beg': [((8, 20, 120), (28, 90, 255))],
     # Rosa NÃO calibrado (sem objeto rosa nas fotos): matiz entre o roxo e o vermelho, mais o vermelho claro.
     'rosa': [((156, 50, 80), (171, 255, 255)), ((172, 40, 150), (179, 99, 255))],
 }

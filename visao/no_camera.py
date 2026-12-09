@@ -6,7 +6,7 @@ Saídas:
   <ns>/visao/deteccoes  tudo o que passou do limiar. x, y: metros a partir de base_footprint (x à frente,
                         y à esquerda); x_mapa, y_mapa com a localização ligada; null quando não há como calcular.
   /missao/observacao    o que o coordenador lê: {"robo", "objeto", "x", "y", "confianca"} no mapa, só do
-                        3º quadro seguido em diante, até `alcance` m e, na garrafa, na cor pedida.
+                        3º quadro seguido em diante, até `alcance` m e, na garrafa, na cor pedida (sem cor, só `bottle`).
 A cor vem de /missao/estado (pedido da rodada); sem ela, do parâmetro `cor`. Calibração: robot1.
 """
 
@@ -33,10 +33,11 @@ from missao.percepcao_camera import ligar_tf, ponto_no_chao, transformacao_no_ma
 FRACAO_MINIMA = 0.3  # o mesmo limiar de cor usado em missao/
 # Confiança mínima por classe, medida na OAK-D (visao/visao.md). A câmera já corta em 0,10
 # (confidence_threshold do .json), o menor valor daqui.
-LIMIARES = {'rubiks_cube': 0.10, 'bottle': 0.20}
+LIMIARES = {'rubiks_cube': 0.10, 'bottle': 0.20, 'skateboard': 0.30}
 LIMIAR_PADRAO = 0.25  # classes ainda não medidas
 # Classe do modelo -> id no catálogo da missão. Só os objetos da prova saem daqui.
-NOMES = {'bottle': 'garrafa', 'sports ball': 'bola', 'rubiks_cube': 'cubo', 'teddy bear': 'urso'}
+NOMES = {'bottle': 'garrafa', 'skateboard': 'garrafa', 'sports ball': 'bola', 'rubiks_cube': 'cubo', 'teddy bear': 'urso'}
+# `skateboard` é o que o modelo diz das garrafas térmicas preta, bege e vermelha (09/12): só vale com a cor pedida conferida.
 QUADROS_SEGUIDOS = 3  # antes de avisar o coordenador. Sugestão ainda não testada no robô
 
 
@@ -94,10 +95,10 @@ def main():
                     tr, q = no_mapa.translation, no_mapa.rotation
                     x, y, _ = transformar((*chao, 0.0), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w))
                     item.update(x_mapa=round(float(x), 2), y_mapa=round(float(y), 2))
-            if cor and classe == 'bottle':
+            if NOMES[classe] == 'garrafa' and (cor or classe != 'bottle'):
                 dentro = np.zeros(hsv.shape[:2], bool)
                 dentro[v0:v1, u0:u1] = True
-                fracao = fracao_da_cor(hsv, dentro, cor)
+                fracao = fracao_da_cor(hsv, dentro, cor) if cor else 0.0
                 item.update(cor=cor, fracao_cor=round(fracao, 2), confere=fracao >= FRACAO_MINIMA)
             lista.append(item)
             objeto = NOMES[classe]
