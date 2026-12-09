@@ -12,12 +12,13 @@ modo=${1:?$uso}; robo=${2:?$uso}
 [[ $modo == fotos || $modo == rviz ]] || { echo "$uso" >&2; exit 1; }
 # O número do robô é o ID do Discovery Server dele, que é a posição na lista.
 case $robo in
-  robot1) posicao=';';   ip=192.168.68.57 ;;
-  robot2) posicao=';;';  ip=192.168.68.56 ;;
-  robot3) posicao=';;;'; ip=192.168.68.53 ;;
+  robot1) posicao=';' ;;
+  robot2) posicao=';;' ;;
+  robot3) posicao=';;;' ;;
   *) echo "$uso" >&2; exit 1 ;;
 esac
-ip=${ISAC_IP:-$ip}
+source "$(dirname -- "${BASH_SOURCE[0]}")/robos.sh"   # tabela de IPs (ips)
+ip=${ISAC_IP:-${ips[$robo]}}
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 mkdir -p "$repo/treino_visao/dados/oakd_$robo"
 tty=(-i); if [[ -t 0 ]]; then tty=(-it); fi

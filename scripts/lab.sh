@@ -11,8 +11,8 @@ set -euo pipefail
 uso='Uso: ./scripts/lab.sh robot1|robot2|robot3 [mais robôs]'
 (($# > 0)) || { echo "$uso" >&2; exit 1; }
 
-# O número do robô é o ID do Discovery Server dele, que é a posição na lista. IPs de 07/12/2026.
-declare -A ips=([robot1]=192.168.68.57 [robot2]=192.168.68.56 [robot3]=192.168.68.53)
+# O número do robô é o ID do Discovery Server dele, que é a posição na lista.
+source "$(dirname -- "${BASH_SOURCE[0]}")/robos.sh"   # tabela de IPs (ips)
 servidores=('' '' '' '')
 for robo in "$@"; do
   [[ -n ${ips[$robo]:-} ]] || { echo "$uso" >&2; exit 1; }
