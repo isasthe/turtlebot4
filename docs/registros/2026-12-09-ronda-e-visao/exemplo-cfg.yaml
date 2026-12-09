@@ -1,0 +1,10 @@
+base: ../../../missao/config/lab.yaml
+mapa: ../../../mapas/lab_final_editado.yaml
+pontos: pontos-k5.yaml
+robos:
+  - {nome: robot1, doca: [-21.99, -3.96, -6.0]}
+  - {nome: robot2, doca: [-22.02, -3.17, -6.9]}
+  - {nome: robot3, doca: [-22.12, -2.61, 7.0]}
+tempo: {limite: 600, margem: 60, velocidade: 0.2, por_ponto: 18, fator_caminho: 1.1, acoplar: 40}
+percepcao: {alcance: 1.5, campo_visao: 70}
+geracao: {espacamento: 1.8, raio_robo: 0.20, areas: 5}

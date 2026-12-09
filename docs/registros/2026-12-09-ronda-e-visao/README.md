@@ -1,0 +1,107 @@
+# 09/12: ronda, campo de visão, alcance, setores e plano da porta
+
+Estudo sem robô. Mapa `lab_final_editado`; docas provisórias de 08/12 (`mapas/pontos_doca.md`): (−21,99, −3,96), (−22,02, −3,17) e (−22,12, −2,61). Continua os [estudos de setores de 07/12](../2026-12-07-setores-do-mapa/README.md).
+
+**Pergunta:** a que distância o robô precisa enxergar um objeto para achá-lo em qualquer canto, e como isso muda os pontos, os setores e o tempo?
+
+## 1. O que o robô enxerga parado nos pontos (`visibilidade.py`)
+
+Para cada célula do chão livre (107 m²), o script calcula a menor distância até um ponto de observação que a vê sem parede no meio. A câmera tem 70° de campo de visão. Três modos de olhar em cada ponto:
+- **1 vista:** só a direção do ponto, como a missão faz hoje;
+- **3 vistas:** −60°, 0° e +60°;
+- **volta:** 360°.
+
+Resultado completo em `visibilidade.txt`.
+
+| Espaçamento | Pontos | Modo | Chão visto a ≤ 1,0 m | ≤ 1,5 m | ≤ 2,0 m | 95% do chão a até |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1,2 m | 103 | 1 vista | 49% | 73% | 84% | nunca (sobra canto cego) |
+| 1,2 m | 103 | 3 vistas | 83% | 93% | 96% | 1,8 m |
+| 1,2 m | 103 | volta | 97% | 99% | 99% | **0,9 m** |
+| 1,5 m | 65 | volta | 93% | 97% | 99% | 1,1 m |
+| 1,8 m | 48 | 1 vista | 26% | 48% | 66% | nunca |
+| 1,8 m | 48 | 3 vistas | 55% | 80% | 91% | 3,0 m |
+| 1,8 m | 48 | volta | 88% | 96% | 98% | **1,4 m** |
+
+- **Olhando numa direção só, o robô parado não vê boa parte do chão:** 48–73% a 1,5 m, conforme o espaçamento. Sobram cantos cegos que nenhum alcance resolve.
+- **Com uma volta em cada ponto**, pontos a 1,8 m cobrem 95% do chão a até 1,4 m. Ou seja: **o detector precisa reconhecer cada objeto a ~1,5 m**.
+- **Onde ficam os cegos:** atrás da bancada da sala, no canto da sala perto da porta, colados às paredes e em faixas entre os pontos do corredor (imagem `cegos-1.8m-3vistas-1.5m.png`, vermelho = não visto a ≤ 1,5 m com 3 vistas).
+
+## 2. Efeito no tempo da missão (`ronda.py`)
+
+Avaliador com 20 cenários, 4 objetos, 0,2 m/s, docas medidas e 5 setores à mão. O `ronda.py` acrescenta ao avaliador o que ele não tinha: **parar e girar 360° em cada ponto de busca** (10 s; sem giro, o robô segue direto). O avaliador continua contando o que o robô vê andando, o que é otimista para a câmera real. Resultado completo em `resultados/ronda.txt`.
+
+Tempo médio até os três reacoplarem com os 4 objetos concluídos (o limite é 600 s), e em quantos cenários os 4 foram concluídos:
+
+| Espaçamento | Alcance | Giro | `particao` | `plano` |
+| --- | --- | --- | --- | --- |
+| 1,8 m | 1,0 m | não | 582 s, 11/20 | 580 s, 10/20 |
+| 1,8 m | 1,0 m | sim | 593 s, 11/20 | 632 s, 11/20 |
+| 1,8 m | 1,5 m | não | 439 s, 18/20 | 491 s, 16/20 |
+| 1,8 m | **1,5 m** | **sim** | **454 s, 20/20** | 545 s, 19/20 |
+| 1,8 m | 2,0 m | não | 397 s, 20/20 | 439 s, 20/20 |
+| 1,8 m | 2,0 m | sim | 415 s, 20/20 | 530 s, 19/20 |
+| 1,2 m | 1,5 m | não | 467 s, 20/20 | 505 s, 19/20 |
+| 1,2 m | 1,5 m | sim | 572 s, 19/20 | 669 s, 20/20 |
+| 1,2 m | 1,0 m | sim | 635 s, 17/20 | 700 s, 16/20 |
+
+1. **O alcance real do detector manda em tudo.** A 1,0 m, nenhuma combinação acha os 4 objetos com segurança (10 a 18 de 20) e quase todas passam do prazo. De 1,5 m para cima, cabe. **Medir o alcance (D4) é a medição mais importante que falta.**
+2. **1,8 m com giro** é a melhor combinação se o alcance for ≥ 1,5 m: 20/20 a 454 s. O giro custa ~15 s no total e compra a robustez do item 1 (sem ele, a cobertura parada cai para 48%).
+3. **1,2 m com giro é lento demais:** 103 pontos × 10 s de giro levam a 572–700 s.
+4. **A `particao` (uma região por robô) ganhou do `plano` em quase todas as linhas**, por 40 a 120 s. Confirma os estudos de 07/12.
+
+## 3. Os setores, revistos
+
+O `lab-pontos.yaml` da `main` **ainda é do mapa antigo** (`mapa_lab_novo`), e as docas do `lab.yaml` estão em (−0,2, 0,1), que é posição do mapa antigo. Antes de rodar no laboratório, os pontos precisam ser regerados (tarefa A4).
+
+Os 5 setores à mão (sala oeste e leste, junção, corredor centro e oeste) fazem sentido pela geometria. O ponto fraco é o **equilíbrio entre robôs**. Estimativa com 1,8 m, giro de 10 s e 0,2 m/s (~19 s por ponto):
+
+| Robô | Setores | Pontos | Ida + volta | Total (com saída e acoplamento, ~50 s) |
+| --- | --- | --- | --- | --- |
+| Sala | sala oeste + leste | 17 | ~0 | ~370 s |
+| Meio | junção + corredor centro | 18 | ~100 s | ~490 s |
+| Fundo | corredor oeste | 13 | ~275 s | ~575 s |
+
+O robô do fundo é o gargalo: só a ida e a volta (27 m cada) levam ~275 s. **Proposta:** puxar a divisa do corredor oeste para x ≈ −42, deixando ~8–9 pontos para o robô do fundo e passando os outros ao do meio, e definir a divisão inicial **por setor nomeado** no YAML, não por k-means. O k-means da `particao` atual mede distância em linha reta e pode atravessar a porta. Conferir os números no avaliador quando o C1 existir.
+
+## 4. Plano da porta (a implementar depois do C1)
+
+**O problema:** a porta tem ~0,70 m livres e passa um robô por vez. Nos estudos, ela foi cruzada ~5,4 a 6 vezes por missão. O Nav2 não coordena robôs entre si: dois robôs de frente na porta abortam ou travam.
+
+**De onde vêm as travessias, com a partição:**
+- saída dos dois robôs do corredor (2): já saem um de cada vez, pela fila de desacoplar das docas coladas;
+- volta dos dois (2): mesmo sentido, um atrás do outro;
+- confirmações e ajuda entre lados (~1,4): **são as perigosas**, porque podem ser de frente.
+
+**Proposta em duas fases, do mais simples ao necessário (lei de Gall):**
+
+1. **Fase 1, sem mecanismo novo:**
+   - partição sala × corredor por setor nomeado (C1): o robô da sala não sai;
+   - o verificador já é escolhido pelo menor tempo de caminho (`logica.escolher_verificador`), então tende a ser do mesmo lado; deixar explícito que um robô do mesmo lado tem preferência;
+   - a volta mantém a fila de acoplamento que já existe.
+   - **Medir** no avaliador quantas travessias de frente sobram (métrica "2+ robôs na porta" do `estudo2.py`).
+2. **Fase 2, só se a fase 1 deixar travessias de frente** (ou se aparecerem no laboratório): uma **trava da porta** no coordenador, no modelo da fila das docas:
+   - um ponto de espera de cada lado da porta;
+   - antes de mandar uma meta do outro lado, se a porta estiver ocupada, o robô vai ao ponto de espera do seu lado;
+   - a trava é liberada quando o robô que passou está a mais de ~1 m da porta, do outro lado, ou quando a meta dele falha;
+   - estimativa de 40 a 60 linhas em `ciclo.py`, mais um teste com executores falsos.
+
+**Fica de fora:** resolver a porta pela LLM. Ela é lenta (segundos) e pode errar, e uma regra de segurança precisa valer sempre ([ADR-007](../../../../docs/decisoes/ADR-007-llm-fora-do-laco-de-controle.md) no repositório do Roberto).
+
+## Limites
+
+- **Detecção ideal:** o avaliador e a análise de visibilidade supõem que um objeto ao alcance e no campo de visão é sempre detectado. O modelo real viu o cubo em 21–39% dos quadros.
+- O giro de 10 s é estimado: o Nav2 `spin` do TurtleBot 4 não foi medido.
+- Velocidade de 0,2 m/s e 40 s para acoplar: valores do `lab.yaml`, não medidos no laboratório.
+
+## Reproduzir
+
+No container `isac-tb4:humble`, a partir da raiz do repositório:
+
+```bash
+R=docs/registros/2026-12-09-ronda-e-visao
+python3 $R/visibilidade.py                               # ~3 min
+python3 $R/ronda.py $R/exemplo-cfg.yaml 10 particao plano  # 1,8 m, alcance 1,5 m, giro de 10 s
+```
+
+Para outras combinações, copie `exemplo-cfg.yaml` e mude `percepcao.alcance` e `geracao.espacamento`. O `ronda.py` grava o `pontos-k5.yaml` na pasta da configuração.

@@ -1,0 +1,10 @@
+chão livre: 107 m²
+1.2 m 103 pts 1 vista   | vê a ≤1,0 m  49%  ≤1,5 m  73%  ≤2,0 m  84% | 95% do chão a ≤99.0 m | ≤1,5 m por setor: sala  61% juncao  83% corredor-centro  82% corredor-oeste  77%
+1.2 m 103 pts 3 vistas  | vê a ≤1,0 m  83%  ≤1,5 m  93%  ≤2,0 m  96% | 95% do chão a ≤ 1.8 m | ≤1,5 m por setor: sala  87% juncao  97% corredor-centro  98% corredor-oeste  94%
+1.2 m 103 pts volta     | vê a ≤1,0 m  97%  ≤1,5 m  99%  ≤2,0 m  99% | 95% do chão a ≤ 0.9 m | ≤1,5 m por setor: sala  98% juncao  99% corredor-centro 100% corredor-oeste  98%
+1.5 m  65 pts 1 vista   | vê a ≤1,0 m  35%  ≤1,5 m  61%  ≤2,0 m  76% | 95% do chão a ≤99.0 m | ≤1,5 m por setor: sala  56% juncao  63% corredor-centro  63% corredor-oeste  65%
+1.5 m  65 pts 3 vistas  | vê a ≤1,0 m  69%  ≤1,5 m  90%  ≤2,0 m  94% | 95% do chão a ≤ 2.1 m | ≤1,5 m por setor: sala  86% juncao  90% corredor-centro  94% corredor-oeste  90%
+1.5 m  65 pts volta     | vê a ≤1,0 m  93%  ≤1,5 m  97%  ≤2,0 m  99% | 95% do chão a ≤ 1.1 m | ≤1,5 m por setor: sala  96% juncao  97% corredor-centro  99% corredor-oeste  97%
+1.8 m  48 pts 1 vista   | vê a ≤1,0 m  26%  ≤1,5 m  48%  ≤2,0 m  66% | 95% do chão a ≤99.0 m | ≤1,5 m por setor: sala  46% juncao  52% corredor-centro  48% corredor-oeste  50%
+1.8 m  48 pts 3 vistas  | vê a ≤1,0 m  55%  ≤1,5 m  80%  ≤2,0 m  91% | 95% do chão a ≤ 3.0 m | ≤1,5 m por setor: sala  80% juncao  84% corredor-centro  79% corredor-oeste  78%
+1.8 m  48 pts volta     | vê a ≤1,0 m  88%  ≤1,5 m  96%  ≤2,0 m  98% | 95% do chão a ≤ 1.4 m | ≤1,5 m por setor: sala  94% juncao  97% corredor-centro  96% corredor-oeste  97%

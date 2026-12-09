@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 09/12/2026.**
+Criada em 09/12/2026. **Última atualização: 09/12/2026, tarde** (estudo de ronda e visão).
 
 ## Como usar
 
@@ -43,6 +43,23 @@ Criada em 09/12/2026. **Última atualização: 09/12/2026.**
 4. Busca boa (C, D).
 5. F e G em paralelo desde já: não dependem do laboratório.
 6. Fechamento (H).
+
+## Sem robô: o que dá para adiantar só no PC
+
+Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os testes, o avaliador e, quando indicado, a simulação (pedir OK antes de subir o Gazebo). Os detalhes e as etapas estão no bloco de cada uma.
+
+| Frente | Tarefas | Observação |
+| --- | --- | --- |
+| Pontos, ronda e setores | A4 (regerar os pontos no mapa novo), C1, C2, C3, C5, C6, C7, C8 | O `lab-pontos.yaml` da `main` ainda é do mapa antigo |
+| Porta | C4 | Plano em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md) |
+| LLM e coordenação | E2, E3, E4, E5, E6, E9, E10 | E4 e E5 usam a LLM no PC; E10 pede o Gazebo |
+| Visualização com mapa e chat | F1 a F9 | Desenvolver sobre o avaliador ou a simulação |
+| Diagrama | G1 a G6 | G2 fica "a definir" até o B1 |
+| Documentação | H5 (rascunho do guia), H6 (esqueleto do relatório), H7 (perguntas ao professor) | Os números finais dependem do H1 |
+| Infraestrutura | I2, I3, I5 | |
+| Visão sem robô | Parte do D3 e do D5 (decidir a abordagem com quadros já gravados) | Medir alcance e cores (D4, D6) precisa da câmera |
+
+**Só com robô:** A2, A3 (Victor), A6, A7, B1 a B4, D2 (trena e calibração), D4, D6, D7, E8 e H1 a H4.
 
 ---
 
@@ -103,14 +120,16 @@ Criada em 09/12/2026. **Última atualização: 09/12/2026.**
 2. [ ] **C2. Desenhar os setores do laboratório**: 6 a 8, com nomes de lugar. A sala dividida pelos lados da bancada, a junção e o corredor em 3 trechos.
    - [ ] Marcar os polígonos com `scripts/marcar_mapa.py`.
    - [ ] Escrever a descrição de cada setor (vai para a LLM).
-3. [ ] **C3. Espaçamento dos pontos** ❓ decidir. Hoje é 1,2 m; o estudo sugere 1,8 m. Depende do alcance real (D4).
-4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM.
+3. [ ] **C3. Espaçamento dos pontos** ❓ decidir. Hoje é 1,2 m. Com volta em cada ponto, 1,8 m funciona se o alcance for ≥ 1,5 m; 1,2 m com volta passa do prazo (09/12). Depende do alcance real (D4).
+4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM. Plano em duas fases em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md#4-plano-da-porta-a-implementar-depois-do-c1): primeiro partição sala × corredor e verificador do mesmo lado; a trava só se sobrarem travessias de frente.
    - [ ] Pontos de espera dos dois lados da porta.
    - [ ] Fila no `ciclo.py`, reaproveitando a das docas coladas.
    - [ ] Teste com executores falsos.
-5. [ ] **C5. Ordem de saída**: o primeiro vai ao mais longe e o último fica na sala.
-6. [ ] **C6. Olhar em volta em cada ponto** ❓ decidir: 3 vistas (−60°, 0°, +60°) ou volta inteira.
-   - [ ] Medir quanto custa (cabe nos 10 s por ponto?).
+5. [ ] **C5. Divisão inicial por setor nomeado** (sala, meio, fundo), não por k-means. O robô do fundo é o gargalo (~575 s estimados): puxar a divisa do corredor oeste para x ≈ −42. O primeiro a sair vai ao mais longe.
+6. [ ] **C6. Olhar em volta em cada ponto.** Estudo de 09/12: parado e numa direção só, o robô vê 48–73% do chão a 1,5 m; com uma volta, 96% (pontos a 1,8 m). 3 vistas não bastam.
+   - [x] Medir no avaliador o custo de uma volta de 10 s por ponto (09/12: ~15 s no total com 1,8 m).
+   - [ ] Usar a ação oficial `spin` do Nav2 no coordenador.
+   - [ ] Medir o tempo real do `spin` no TurtleBot 4.
 7. [ ] **C7. Separar "visto" de "desistido" na cobertura.** Hoje um ponto inalcançável conta como coberto (`logica.falhou_ponto`).
 8. [ ] **C8. Avaliador com a LLM e pistas**, para medir se setores menores ajudam. Precisa do `scripts/llm.sh` no ar; dezenas de minutos por configuração.
 
@@ -125,7 +144,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [ ] Conferir com trena a posição publicada, incluindo o desvio lateral.
    - [ ] Calibrar a projeção no robot2 e no robot3.
 3. [ ] **D3. Garrafa** ❓ decidir: duas da cena de teste não foram detectadas. Aceitar outras classes quando a cor confirmar, procurar só pela cor, ou outro modelo no PC.
-4. [ ] **D4. Alcance real de cada objeto**, a 0,5, 1 e 2 m, parado e andando devagar. Define C3, C6 e o `percepcao.alcance` (hoje 2 m, escolhido por conta de pixels).
+4. [ ] **D4. Alcance real de cada objeto**, a 0,5, 1 e 2 m, parado e andando devagar. **A medição mais importante que falta:** com 1,0 m a missão não fecha no prazo; com 1,5 m ou mais, fecha ([ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md)). Define C3, C6 e o `percepcao.alcance` (hoje 2 m, escolhido por conta de pixels).
 5. [ ] **D5. Bola de vôlei, urso e cubo.**
    - [ ] Medir a detecção e o limiar da bola e do urso.
    - [ ] Cubo: só o `ep30` detectou, em 21–39% dos quadros. Decidir a abordagem.
