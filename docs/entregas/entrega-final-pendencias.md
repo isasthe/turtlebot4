@@ -144,6 +144,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [ ] Conferir com trena a posição publicada, incluindo o desvio lateral.
    - [ ] Calibrar a projeção no robot2 e no robot3.
 3. [ ] **D3. Garrafa** ❓ decidir: duas da cena de teste não foram detectadas. Aceitar outras classes quando a cor confirmar, procurar só pela cor, ou outro modelo no PC.
+   - [ ] **Candidata provisória (09/12): opção 1.** Aceitar classes próximas de `bottle` (ex.: `parking meter`, `vase`), conferir a cor pedida e esperar a confirmação de outro robô. Não é decisão final: antes, medir com quadros reais da OAK-D quais classes o modelo dá às garrafas e quantos falsos positivos passam. Fallback: outro modelo no PC (opção B); só pela cor, evitar.
 4. [ ] **D4. Alcance real de cada objeto**, a 0,5, 1 e 2 m, parado e andando devagar. **A medição mais importante que falta:** com 1,0 m a missão não fecha no prazo; com 1,5 m ou mais, fecha ([ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md)). Define C3, C6 e o `percepcao.alcance` (hoje 2 m, escolhido por conta de pixels).
 5. [ ] **D5. Bola de vôlei, urso e cubo.**
    - [ ] Medir a detecção e o limiar da bola e do urso.
