@@ -125,3 +125,51 @@ Mesmo avaliador da seção 2 (pontos a 1,8 m, alcance de 1,5 m, giro de 10 s), e
 - **O melhor foi o robô da sala levar também a junção**, o trecho largo logo depois da porta (2,7 m). Ele termina a sala cedo, e a junção está ao lado. Os outros dois dividem o corredor perto de x ≈ −41.
 - **A ordem de saída pesa pouco** (~15 s, dentro do ruído de 20 cenários): mandar o primeiro ao fundo é um pouco melhor.
 - **Travessias:** 5 a 6 por missão em todas as divisões. Saídas e voltas dão 4; o resto vem de confirmação e ajuda entre lados. O robô que só tem a sala também cruza, quando vai ajudar ou confirmar no corredor.
+
+## 6. A divisão da equipe × onde estão os objetos (`cenarios.py`, 09/12, noite)
+
+**Ideia da equipe:**
+- um robô (o primeiro a sair, robot1) vai **direto ao fim do corredor** e volta varrendo em direção à porta;
+- os outros dois dividem a **sala**, um de cada lado da bancada;
+- **quem sai da sala para confirmar um objeto no corredor fica ajudando ali**, com o trecho do corredor mais perto da porta, e o outro robô da sala herda os pontos que ele deixou;
+- quem termina a sua parte ajuda os outros.
+
+**Objetos em quatro situações:**
+- espalhados (como o avaliador);
+- **cantos**: a até 0,3 m de parede ou móvel;
+- 3 na sala e 1 no corredor;
+- 1 na sala e 3 no corredor.
+
+São 30 cenários por linha, com parada e giro de 10 s em cada ponto, alcance de 1,5 m e pontos a 1,8 m (salvo indicação). Resultado completo em `resultados/cenarios.txt`.
+
+Os números são cenários **no prazo (≤ 600 s)** de 30, seguidos do tempo médio:
+
+| Divisão | Espalhados | Cantos | 3 na sala | 3 no corredor |
+| --- | --- | --- | --- | --- |
+| k-means de hoje (sala + junção / meio / fundo) | **30**, 460 s | 13, 607 s | 26, 472 s | 29, **437 s** |
+| Mesma divisão, por regra | 28, 475 s | 13, 616 s | 26, 470 s | 29, 448 s |
+| Equipe, mas o robô do corredor começa pelo ponto mais perto | 24, 548 s | 11, 619 s | 23, 486 s | 20, 559 s |
+| Equipe: robô do corredor vai ao fundo primeiro | 28, 479 s | 16, 610 s | 29, **426 s** | 29, 472 s |
+| **Equipe: fundo primeiro + quem confirma fica ajudando** | **30**, 473 s | **16**, 605 s | **29**, 431 s | **30**, 457 s |
+
+Com pontos mais juntos (só as duas melhores divisões; cenários no prazo / todos os 4 achados, de 30):
+
+| Espaçamento | Divisão | Espalhados | Cantos |
+| --- | --- | --- | --- |
+| 1,8 m (48 pts) | equipe + ajuda | 30 / 30 | 16 / 16 |
+| 1,8 m | k-means | 30 / 30 | 13 / 18 |
+| **1,5 m (65 pts)** | **equipe + ajuda** | **30 / 30** | **20 / 21** |
+| 1,5 m | k-means | 29 / 29 | 16 / 23 |
+| 1,2 m (103 pts) | equipe + ajuda | 26 / 30 | 18 / 26 |
+| 1,2 m | k-means | 11 / 30 | 7 / 26 |
+
+1. **A divisão da equipe com "ir ao fundo primeiro" e "quem confirma fica ajudando" foi a mais robusta:** a melhor ou empatada em cenários no prazo nas quatro situações. O k-means ganha por 10–20 s quando os objetos estão espalhados ou no corredor (dentro do ruído), mas perde quando estão na sala (26 contra 29) e nos cantos.
+2. **"Ir ao fundo primeiro" pesa muito:** começando pelo ponto mais perto, o robô do corredor perde 70–90 s. Indo ao fundo, a volta varrendo termina perto da porta e das docas.
+3. **"Quem confirma fica ajudando" ganha pouco em tempo**, mas tira os cenários que estouravam (28 → 30 espalhados; 29 → 30 no corredor) e corta travessias da porta quando os objetos estão no corredor (média de 7 para 5).
+4. **Cantos são o ponto fraco, para qualquer divisão:** com 1,8 m, ~13% dos objetos nunca são vistos (16 de 120 num diagnóstico), e só 4 de 120 foram vistos sem conseguir confirmação. É cobertura, não divisão. **1,5 m é o meio-termo:** melhora os cantos (16 → 20 no prazo) sem piorar os espalhados. Com 1,2 m o giro em 103 pontos estoura o tempo.
+5. **Mais pontos derrubam o k-means** (1,2 m: 11/30 no prazo) e quase não afetam a divisão da equipe (26/30). Uma divisão fixa e com ordem planejada aguenta melhor o aumento de trabalho.
+
+**O que este modelo não captura:**
+- **Cadeiras:** o mapa do lidar só tem as pernas. Um objeto entre cadeiras, ou embaixo de uma, fica mais escondido do que o avaliador supõe.
+- **Detecção ideal:** objeto ao alcance e no campo de visão é sempre detectado.
+- A porta segue sem disputa real: os robôs se atravessam no avaliador.

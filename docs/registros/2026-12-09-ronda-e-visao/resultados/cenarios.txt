@@ -1,0 +1,28 @@
+1.8 cantos     corr1-fundo-ajuda  todos-4 16/30  objetos 3.33  média  605 s  mediana  566 s  no prazo 16/30  porta 5.0 trav (3–10), 1.3 s com 2+  ajudas 1.2  1º ponto do robot1 x -47.2
+1.8 cantos     corr1-fundo        todos-4 16/30  objetos 3.30  média  610 s  mediana  553 s  no prazo 16/30  porta 5.0 trav (3–12), 0.8 s com 2+  ajudas 0.0  1º ponto do robot1 x -47.2
+1.8 cantos     corr1-proximo      todos-4 18/30  objetos 3.57  média  619 s  mediana  636 s  no prazo 11/30  porta 5.0 trav, 3.3 s com 2+  ajudas 0.0  1º ponto do robot1 x -25.7
+1.8 cantos     kmeans             todos-4 18/30  objetos 3.60  média  607 s  mediana  619 s  no prazo 13/30  porta 6.0 trav, 0.7 s com 2+  ajudas 0.0  1º ponto do robot1 x -31.1
+1.8 cantos     sala-juncao        todos-4 17/30  objetos 3.50  média  616 s  mediana  615 s  no prazo 13/30  porta 6.0 trav, 1.1 s com 2+  ajudas 0.0  1º ponto do robot1 x -29.2
+1.8 corredor   corr1-fundo-ajuda  todos-4 30/30  objetos 4.00  média  457 s  mediana  476 s  no prazo 30/30  porta 5.0 trav (4–8), 1.8 s com 2+  ajudas 1.7  1º ponto do robot1 x -47.2
+1.8 corredor   corr1-fundo        todos-4 29/30  objetos 3.97  média  472 s  mediana  472 s  no prazo 29/30  porta 7.0 trav (6–10), 1.9 s com 2+  ajudas 0.0  1º ponto do robot1 x -47.2
+1.8 corredor   corr1-proximo      todos-4 29/30  objetos 3.97  média  559 s  mediana  572 s  no prazo 20/30  porta 7.0 trav, 4.8 s com 2+  ajudas 0.0  1º ponto do robot1 x -25.7
+1.8 corredor   kmeans             todos-4 30/30  objetos 4.00  média  437 s  mediana  429 s  no prazo 29/30  porta 5.0 trav, 3.6 s com 2+  ajudas 0.0  1º ponto do robot1 x -31.1
+1.8 corredor   sala-juncao        todos-4 29/30  objetos 3.97  média  448 s  mediana  445 s  no prazo 29/30  porta 5.0 trav, 3.2 s com 2+  ajudas 0.0  1º ponto do robot1 x -29.2
+1.8 espalhados corr1-fundo-ajuda  todos-4 30/30  objetos 4.00  média  473 s  mediana  487 s  no prazo 30/30  porta 6.0 trav (4–8), 1.2 s com 2+  ajudas 1.7  1º ponto do robot1 x -47.2
+1.8 espalhados corr1-fundo        todos-4 28/30  objetos 3.93  média  479 s  mediana  478 s  no prazo 28/30  porta 6.0 trav (4–10), 1.1 s com 2+  ajudas 0.0  1º ponto do robot1 x -47.2
+1.8 espalhados corr1-proximo      todos-4 28/30  objetos 3.93  média  548 s  mediana  554 s  no prazo 24/30  porta 6.0 trav, 5.5 s com 2+  ajudas 0.0  1º ponto do robot1 x -25.7
+1.8 espalhados kmeans             todos-4 30/30  objetos 4.00  média  460 s  mediana  475 s  no prazo 30/30  porta 5.0 trav (4–8), 2.1 s com 2+  ajudas 0.0  1º ponto do robot1 x -31.1
+1.8 espalhados sala-juncao        todos-4 28/30  objetos 3.93  média  475 s  mediana  478 s  no prazo 28/30  porta 5.0 trav, 1.8 s com 2+  ajudas 0.0  1º ponto do robot1 x -29.2
+1.8 sala       corr1-fundo-ajuda  todos-4 29/30  objetos 3.97  média  431 s  mediana  434 s  no prazo 29/30  porta 5.0 trav (2–8), 0.4 s com 2+  ajudas 0.9  1º ponto do robot1 x -47.2
+1.8 sala       corr1-fundo        todos-4 29/30  objetos 3.97  média  426 s  mediana  434 s  no prazo 29/30  porta 5.0 trav (2–8), 0.4 s com 2+  ajudas 0.0  1º ponto do robot1 x -47.2
+1.8 sala       corr1-proximo      todos-4 29/30  objetos 3.97  média  486 s  mediana  504 s  no prazo 23/30  porta 5.0 trav, 3.4 s com 2+  ajudas 0.0  1º ponto do robot1 x -25.7
+1.8 sala       kmeans             todos-4 28/30  objetos 3.93  média  472 s  mediana  462 s  no prazo 26/30  porta 6.0 trav, 1.2 s com 2+  ajudas 0.0  1º ponto do robot1 x -31.1
+1.8 sala       sala-juncao        todos-4 28/30  objetos 3.93  média  470 s  mediana  457 s  no prazo 26/30  porta 6.0 trav, 1.3 s com 2+  ajudas 0.0  1º ponto do robot1 x -29.2
+e1.2 cantos     corr1-fundo-ajuda  todos-4 26/30  objetos 3.87  média  596 s  mediana  582 s  no prazo 18/30  porta 5.0 trav (3–8), 2.8 s com 2+  ajudas 1.4  1º ponto do robot1 x -47.8
+e1.2 cantos     kmeans             todos-4 26/30  objetos 3.87  média  650 s  mediana  682 s  no prazo  7/30  porta 6.0 trav (3–10), 4.5 s com 2+  ajudas 0.0  1º ponto do robot1 x -27.5
+e1.2 espalhados corr1-fundo-ajuda  todos-4 30/30  objetos 4.00  média  519 s  mediana  530 s  no prazo 26/30  porta 5.0 trav (4–8), 1.0 s com 2+  ajudas 1.6  1º ponto do robot1 x -47.8
+e1.2 espalhados kmeans             todos-4 30/30  objetos 4.00  média  608 s  mediana  637 s  no prazo 11/30  porta 5.0 trav (4–8), 4.8 s com 2+  ajudas 0.0  1º ponto do robot1 x -27.5
+e1.5 cantos     corr1-fundo-ajuda  todos-4 21/30  objetos 3.67  média  596 s  mediana  578 s  no prazo 20/30  porta 5.0 trav (3–10), 2.6 s com 2+  ajudas 1.5  1º ponto do robot1 x -47.5
+e1.5 cantos     kmeans             todos-4 23/30  objetos 3.73  média  576 s  mediana  593 s  no prazo 16/30  porta 6.0 trav (3–10), 1.1 s com 2+  ajudas 0.0  1º ponto do robot1 x -29.8
+e1.5 espalhados corr1-fundo-ajuda  todos-4 30/30  objetos 4.00  média  485 s  mediana  487 s  no prazo 30/30  porta 6.0 trav (4–8), 1.1 s com 2+  ajudas 1.5  1º ponto do robot1 x -47.5
+e1.5 espalhados kmeans             todos-4 29/30  objetos 3.97  média  476 s  mediana  472 s  no prazo 29/30  porta 5.0 trav (4–8), 1.8 s com 2+  ajudas 0.0  1º ponto do robot1 x -29.8
