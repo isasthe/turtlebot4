@@ -1,0 +1,1 @@
+k3    3 setores plano     objetos 4.00  todos-4 em  443 s  cobertura 83%  porta:  6.0 s com 2+ robôs, 5.9 travessias  decisões 15.7  objeto da pista em  136 s

@@ -111,3 +111,18 @@ O script também mede o que o avaliador não mede:
 - **Com pista do operador** (`--pista`), nada muda com a estratégia `plano`, porque só a LLM lê a pista. Para medir se setores menores ajudam quando há informação, é preciso rodar com a LLM no ar.
 - **O k-means atravessa a porta** (`estudo2/kmeans-atravessa-a-porta.png`). Ele usa distância em linha reta, e uma das 5 áreas juntou o sul da sala com a junção. Um robô nessa área cruza a porta várias vezes dentro do próprio setor. Setores desenhados à mão não têm esse defeito.
 - **A cobertura inclui pontos descartados.** Um ponto que falha duas vezes vira `visitado = True` (`missao/logica.py`, `falhou_ponto`) e conta como coberto. Vale para a missão real também.
+
+## Estudo 3: com as docas medidas em 08/12 (09/12)
+
+Mesmo script do estudo 2 (`estudo2/estudo2.py`), com as docas provisórias de `mapas/pontos_doca.md`: (−21,99, −3,96), (−22,02, −3,17) e (−22,12, −2,61). Também ficam na parede direita da sala, ~1,5 m mais ao sul que a hipótese do estudo 2. Configuração e resultados em `estudo3/`.
+
+| Setores | Estratégia | Tempo para os 4 objetos | 2+ robôs na porta | Travessias |
+| --- | --- | --- | --- | --- |
+| 3 | `plano` | 443 s | 6,0 s | 5,9 |
+| 5 | `plano` | 438 s | 5,6 s | 6,0 |
+| 8 | `plano` | 430 s | 4,8 s | 6,1 |
+| 5 | `gulosa` | 432 s | 4,8 s | 6,0 |
+| 5 | `particao` | **386 s** | **3,2 s** | **5,4** |
+
+- **As conclusões do estudo 2 se mantêm:** o número de setores não muda o tempo além do ruído.
+- **A `particao` (uma região fixa por robô) foi a mais rápida nos dois estudos com as docas na sala** (401 s e 386 s), e com menos tempo de robôs juntos na porta. Reforça a proposta de um robô para a sala e dois para o corredor, cada um com a sua parte. O `plano` (o que a LLM usa) pode ganhar isso com uma divisão inicial fixa por robô.
