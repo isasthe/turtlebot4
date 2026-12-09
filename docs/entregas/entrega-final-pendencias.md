@@ -153,12 +153,12 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
 7. [ ] **D7. Funcionamento longo e com o robô em movimento.**
 8. [ ] **D8. Modelo da câmera no PC do laboratório e publicado.**
    - [x] Copiar `ep30` e `final` (`.blob` e `.json`) para `treino_visao/pesos/oakd/robo/` do clone do laboratório (`~/physical_ai/isac/turtlebot4`), por `scp`, com o SHA-256 conferido (09/12).
-   - [x] Copiar os `.pt` publicados para `treino_visao/pesos/` do mesmo clone: `versao2_final_ep40.pt` e o `fase1_ep30.pt` publicado (em `oakd/hf/`), com SHA-256 igual ao do Hugging Face (09/12). Ver a observação sobre o `fase1_ep30.pt` na raiz dessa pasta, no relatório.
+   - [x] Copiar os `.pt` publicados para `treino_visao/pesos/` do mesmo clone: `versao2_final_ep40.pt` e o `fase1_ep30.pt` publicado (em `oakd/hf/`), com SHA-256 igual ao do Hugging Face (09/12). O `fase1_ep30.pt` completo (15,7 MB, com o otimizador) virou `fase1_ep30_treino.pt` e o `fase1_ep30.pt` passou a ser o enxuto, igual ao publicado, no notebook e no laboratório (09/12; [como-rodar](../../treino_visao/como-rodar.md#versões-dos-modelos)).
    - [x] Publicar os `.blob` e `.json` no Hugging Face (`Roberto2799/yolo11n-rubiks-cube`, pasta `oakd/`) e ajustar o README dele com o SHA-256 (09/12; tamanhos e hash dos `.blob` conferidos pela API do Hugging Face). O `treino_visao/huggingface/README.md` local é o mesmo texto.
 9. [ ] **D9. Implantar o modelo nos três robôs** (`scripts/implantar_visao.sh robotN modelo`: copia os arquivos, mostra a hora do robô e chama `carregar_modelo.sh`).
    - [x] Escrever o script, a partir do passo "Rodar" de [visao.md](../../visao/visao.md) (09/12, 29 linhas; ainda não commitado).
-   - [ ] robot1 (`192.168.68.59`). Conferido sem rodar (09/12): responde, `cv2`, `vision_msgs`, `message_filters`, `depthai_ros_driver` presentes, 18 GB livres, `~/isac_visao` já existe. Falta a chave SSH (`ssh-copy-id`) e rodar.
-   - [ ] robot2 (`192.168.68.60`). Conferido sem rodar (09/12): mesmo resultado do robot1; `~/isac_visao` só tem `ep30` e `carregar_modelo.sh`. Falta a chave SSH e rodar.
+   - [ ] robot1 (`192.168.68.59`). Conferido sem rodar (09/12): responde, `cv2`, `vision_msgs`, `message_filters`, `depthai_ros_driver` presentes, 18 GB livres, `~/isac_visao` já existe. Chave SSH instalada (09/12). Falta rodar.
+   - [ ] robot2 (`192.168.68.60`). Conferido sem rodar (09/12): mesmo resultado do robot1; `~/isac_visao` só tem `ep30` e `carregar_modelo.sh`. Chave SSH instalada (09/12). Falta rodar.
    - [ ] robot3: `ISAC_IP=192.168.68.57 ./scripts/implantar_visao.sh robot3 ep30` carregou o modelo e `/robot3/oakd/nn/detections` publicou a 10 Hz (09/12). **Falta rodar o `no_camera.py` e ver `/robot3/visao/deteccoes`.**
    - [x] Voltar ao driver de fábrica com `... robot3 original` (09/12, rc 0).
    - [x] Tabela de IPs numa fonte só, `scripts/robos.sh`, lida por `lab.sh`, `camera.sh` e `implantar_visao.sh` (09/12): robot1 `.59`, robot2 `.60`, robot3 `.57`, confirmados pelo `ROBOT_NAMESPACE` de cada um.
