@@ -1,0 +1,3 @@
+# Variante do lab-sim.yaml: dois robôs no corredor e um na sala (o de doca mais longe da porta).
+base: lab-sim.yaml
+corredor: {porta: [-26.07, -7.75], y_max: -7.8, robos: 2}

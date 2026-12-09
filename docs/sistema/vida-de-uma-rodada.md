@@ -69,13 +69,13 @@ Passo a passo:
 3. **A busca continua.** Os outros dois robôs não param. Só o verificador interrompe a rota (que fica guardada).
 4. **Confirmação.** O verificador vai a `pose_de_verificacao`: um ponto com visada para o objeto, virado para ele. Chegando, espera até 10 s (`ESPERA_CONFIRMACAO`) a observação.
 5. **Resultado.** Observação de outro robô a ≤ tolerância → `concluido` (evento `concluido`, com a distância). A mais que a tolerância → evento `divergente`. Sem observação → volta a `localizado`, com o verificador marcado como "já falhou" para tentar outro.
-6. **Fim da rodada.** Com todos os objetos concluídos, os três voltam (menos quem o operador segura); senão, só voltam por ordem do operador (desde 02/12, o prazo não manda voltar).
+6. **Fim da rodada.** Com todos os objetos concluídos, os três voltam (menos quem o operador segura); senão, voltam pelo prazo ou por ordem do operador (prazo religado em 09/12).
 
 Objetos do catálogo que **não** foram pedidos também geram avistamento (`avistado`): o coordenador guarda a posição, e um pedido novo do operador pode usá-lo sem buscar de novo.
 
 ## 5. Retorno e acoplamento
 
-Requisito 6. O robô volta quando todos os objetos foram concluídos ou quando o operador manda (a LLM só pode mandar `voltar` nesses dois casos). **Desde 02/12 não há volta por prazo:** antes, o código chamava de volta quem tivesse custo de retorno + `margem` ≥ tempo restante (`precisa_voltar`, removida). Se faltar objeto, o operador precisa mandar voltar a tempo.
+Requisito 6. O robô volta quando todos os objetos foram concluídos ou quando o operador manda (a LLM só pode mandar `voltar` nesses dois casos). **O prazo também manda voltar** (religado em 09/12, depois de desligado de 02/12 a 09/12): o código chama de volta quem tiver custo de retorno + `margem` ≥ tempo restante (`precisa_voltar`), até no meio de uma ordem do operador.
 
 1. Fase `retornando`: meta de navegação à **pose de aproximação** (a `aproximacao` metros da doca, na frente dela).
 2. O `Dock` só começa a até 0,75 m dessa pose (`APROXIMACAO_MAXIMA`). Se o Nav2 diz "cheguei" e o robô está longe, é `chegada_falsa` e a meta é reenviada.

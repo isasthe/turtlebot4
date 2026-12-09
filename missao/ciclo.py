@@ -30,6 +30,11 @@ TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por
 CHEGADA_MAXIMA = 1.0          # m: sucesso do Nav2 com o robô mais longe que isso do destino é falso
 CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o resultado
 SAIDA = 1.2                   # m: com docas coladas, o robô se afasta isso da doca antes de buscar
+# Porta de um robô por vez (corredor.porta no YAML): quem vai atravessar pede a vez a PORTA_PERTO
+# da porta; quem passou a libera ao se afastar PORTA_LIVRE. No laboratório a porta tem ~0,70 m.
+PORTA_PERTO = 1.5
+PORTA_LIVRE = 1.0
+PORTA_MAX = 60.0      # s: quem segura a porta mais que isso (preso nela) a perde para o próximo
 RETORNO_LONGE = 1.5           # m da pose de aproximação além dos quais o Dock não deve começar
 REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 
@@ -64,6 +69,9 @@ class Ciclo:
         self.espera = {}
         self.na_fila = {}             # robo -> instante a partir do qual pode acoplar
         self.fila_saida = []          # docas coladas: robôs que esperam a vez de desacoplar
+        self.porta_dono = None        # robô que atravessa a porta agora
+        self.porta_desde = 0.0
+        self.porta_fila = {}          # robo -> tarefa suspensa à espera da porta, em ordem de chegada
         self.consulta = None
         self.resposta_llm = None
         self.latencia_llm = 0.0
@@ -719,7 +727,8 @@ class Ciclo:
         self.evento('inicio', pedido=self.pedido, alvos=list(self.m.objetos),
                     limite=self.m.tempo['limite'], estrategia=self.m.estrategia)
         saindo = []
-        for nome, ex in self.exec.items():
+        for nome in self.m.ordem_saida():
+            ex = self.exec[nome]
             # Docas coladas (laboratório, ~0,5 m): um robô desacopla por vez, para não se tocarem.
             if any(hypot(*(a - b for a, b in zip(self.m.robos[nome].doca[:2], self.m.robos[o].doca[:2])))
                    < self.m.docas_coladas
@@ -898,6 +907,45 @@ class Ciclo:
         return any(hypot(r.doca[0] - o.doca[0], r.doca[1] - o.doca[1]) < self.m.docas_coladas
                    for o in self.m.robos.values() if o.nome != nome)
 
+    def _porta(self, agora):
+        """Porta de um robô por vez. Quem vai atravessar (lado da meta diferente do seu) e chega perto
+        com a porta ocupada para (a meta é cancelada) e retoma a mesma tarefa na sua vez."""
+        c = self.m.corredor
+        if not c:
+            return
+        px, py = c['porta']
+        lado = lambda y: y < c['y_max']
+        for nome, r in self.m.robos.items():
+            t = r.tarefa
+            if nome in self.porta_fila and self.porta_fila[nome] is not t:
+                del self.porta_fila[nome]                   # tarefa trocada (prazo, ordem): sai da fila
+            perto = hypot(r.pose[0] - px, r.pose[1] - py)
+            atravessa = t is not None and t.tipo != 'SAIR' and lado(r.pose[1]) != lado(t.y) and r.fase in (
+                L.BUSCANDO, L.CONFIRMANDO, L.RETORNANDO, L.EM_ORDEM)
+            if self.porta_dono == nome:
+                if not atravessa and perto > PORTA_LIVRE:
+                    self.porta_dono = None
+                    self.evento('porta_livre', robo=nome)
+                elif agora - self.porta_desde > PORTA_MAX and self.porta_fila:
+                    self.porta_dono = None                  # preso na porta: não trava os outros
+                    self.evento('porta_expirou', robo=nome)
+                continue
+            if not atravessa or perto > PORTA_PERTO or nome in self.porta_fila:
+                continue
+            if self.porta_dono is None and not self.porta_fila:
+                self.porta_dono, self.porta_desde = nome, agora
+                self.evento('porta_vez', robo=nome)
+            else:
+                self.exec[nome].cancelar()                  # para antes da porta
+                self.porta_fila[nome] = t
+                self.evento('porta_espera', robo=nome, dono=self.porta_dono)
+        if self.porta_dono is None and self.porta_fila:
+            nome, t = next(iter(self.porta_fila.items()))
+            del self.porta_fila[nome]
+            self.porta_dono, self.porta_desde = nome, agora
+            self.exec[nome].navegar(t.x, t.y, t.yaw)
+            self.evento('porta_vez', robo=nome)
+
     def _desacoplar_em_fila(self):
         """Docas coladas: o próximo da fila desacopla quando nenhum vizinho está saindo e ninguém
         em movimento está a menos de 1 m da sua doca."""
@@ -964,6 +1012,7 @@ class Ciclo:
         else:
             self.aplicar_llm()
         self._resultados(agora)
+        self._porta(agora)
         self._desacoplar_em_fila()
         self._acoplar_em_fila(agora)
         todos_concluidos = not self.m.pendentes()
@@ -979,15 +1028,21 @@ class Ciclo:
                 r.tarefa = None
                 self.fase(nome, L.LIVRE)
 
-        # Todos concluídos: volta à doca, exceto quem o operador segura (ordem ou "pare"). Desde
-        # 02/12 não há volta por prazo: só por ordem do operador ou com tudo concluído.
+        # Volta à doca: com tudo concluído (exceto quem o operador segura) ou por prazo. O prazo
+        # vale até sobre a ordem do operador: os três têm de estar nas docas no limite (09/12).
         for nome, r in self.m.robos.items():
-            if todos_concluidos and not r.retido and r.fase in (
-                    L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.PARADO):
+            prazo = r.fase in (L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.PARADO, L.EM_ORDEM) \
+                and self.m.precisa_voltar(nome, agora)
+            if prazo or (todos_concluidos and not r.retido and r.fase in (
+                    L.BUSCANDO, L.CONFIRMANDO, L.LIVRE, L.AGUARDANDO, L.PARADO)):
+                if r.fase == L.EM_ORDEM:
+                    self.evento('ordem_abandonada', robo=nome, destino=r.ordem['destino'], motivo='prazo')
+                    self.responder(f'{nome} abandonou a ordem: hora de voltar à doca.')
+                    r.suspenso, r.ordem, r.retido = None, None, False
                 self.exec[nome].cancelar()
                 self.esperando.pop(nome, None)
                 r.area, r.fila = None, []
-                self.voltar(nome, 'todos concluídos')
+                self.voltar(nome, 'prazo' if prazo else 'todos concluídos')
 
         # Ordem que passou do tempo máximo: o robô volta à rota guardada.
         for nome, r in self.m.robos.items():

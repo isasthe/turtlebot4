@@ -102,7 +102,7 @@ No RViz, a camada **Missão** mostra:
 
 ## 6. Fim da rodada
 
-Desde 02/12, o prazo não manda voltar. Com todos os objetos concluídos, os robôs voltam sozinhos. **Se faltar objeto, mande `./scripts/falar.sh 'voltem para as docas'` com folga antes dos 10 min**, porque a volta e o acoplamento em fila levam ~1,5–2 min. Sem essa ordem, os robôs ficam parados esperando, e a rodada não acaba nem é válida.
+Os robôs voltam sozinhos com todos os objetos concluídos **ou pelo prazo** (religado em 09/12): cada robô só aceita uma tarefa se a ida, a volta, o acoplamento em fila e a `tempo.margem` cabem no tempo restante, e volta quando a volta encosta no prazo, mesmo no meio de uma ordem do operador. De 02/12 a 09/12 o prazo não mandava voltar.
 
 Se o coordenador cair, os vigias assumem depois de 15 s sem `/missao/estado` e acoplam os três. O `rodada.sh` espera por isso até 10 min (logs em `logs/vigia-<robô>-<data>.log`).
 
@@ -138,6 +138,6 @@ Para comparar estratégias sem Gazebo (`avaliar.py`) e comparar modelos de LLM (
 | Missão com menos objetos que o pedido | Objeto ou cor fora do catálogo do detector escolhido | Use os nomes da seção 4 ou o detector certo |
 | `origem: regra: …` no evento `interpretacao` | A LLM não respondeu em 30 s ou está fora | `./scripts/estado.sh`; `curl -s 127.0.0.1:8080/v1/models` |
 | Simulação abaixo de ~60% do tempo real | Bateria, `power-saver` ou memória cheia | Seção 2 |
-| Rodada não termina | Falta objeto, e o prazo não manda voltar | `./scripts/falar.sh 'voltem para as docas'` |
+| Rodada não termina | Robô em falha ou preso (o prazo manda os outros voltarem) | `./scripts/falar.sh 'voltem para as docas'`; veja o log do robô |
 
 No laboratório, com robôs físicos, siga [Um robô no laboratório](../laboratorio/um-robo-no-laboratorio.md) e [Rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md). A missão usa `missao/config/lab.yaml`, e cada robô roda o próprio vigia.

@@ -268,3 +268,34 @@ def test_volta_com_docas_coladas_conta_a_espera_na_fila():
         missao.robos['robot1'].pose = (3.0, 0.0, 0.0)
     extra = m.custo_retorno('robot1') - sozinho.custo_retorno('robot1')
     assert extra == pytest.approx(20.0)              # um vizinho colado (robot2): +1 acoplamento
+
+
+def test_porta_um_robo_por_vez():
+    # Porta em (0, -1); corredor abaixo de y = -1. Os dois vão a um ponto do corredor.
+    m, c, ex, _ = montar_na_doca([(0.0, 3.0, 0.0), (1.0, 3.0, 0.0)])
+    m.corredor = {'porta': [0.0, -1.0], 'y_max': -1.0, 'robos': 2}
+    for nome, pose in (('robot1', (0.0, 0.0, -90.0)), ('robot2', (0.5, 0.2, -90.0))):
+        r = m.robos[nome]
+        r.fase, r.pose = L.BUSCANDO, pose
+        r.tarefa = L.Tarefa('BUSCAR', 0.0, -5.0, -90.0, ponto=0, inicio=0.0)
+    c._porta(0.0)
+    assert c.porta_dono == 'robot1' and 'robot2' in c.porta_fila
+    assert ex['robot2'].ordens == ['cancelar'] and ex['robot1'].ordens == []
+    m.robos['robot1'].pose = (0.0, -2.5, -90.0)          # atravessou e se afastou
+    c._porta(5.0)
+    assert c.porta_dono == 'robot2' and not c.porta_fila
+    assert ex['robot2'].ordens == ['cancelar', 'navegar']   # retoma a mesma meta
+
+
+def test_porta_expira_se_o_dono_fica_preso():
+    m, c, ex, _ = montar_na_doca([(0.0, 3.0, 0.0), (1.0, 3.0, 0.0)])
+    m.corredor = {'porta': [0.0, -1.0], 'y_max': -1.0, 'robos': 2}
+    for nome, pose in (('robot1', (0.0, -0.9, -90.0)), ('robot2', (0.5, 0.2, -90.0))):
+        r = m.robos[nome]
+        r.fase, r.pose = L.BUSCANDO, pose
+        r.tarefa = L.Tarefa('BUSCAR', 0.0, -5.0, -90.0, ponto=0, inicio=0.0)
+    c._porta(0.0)
+    c._porta(30.0)
+    assert c.porta_dono == 'robot1'                       # ainda dentro do prazo da porta
+    c._porta(61.0)
+    assert c.porta_dono == 'robot2'                       # robot1 preso: robot2 passa

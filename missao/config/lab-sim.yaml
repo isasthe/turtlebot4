@@ -1,0 +1,36 @@
+# Laboratório na simulação: o mundo do Gazebo é o mapa final extrudado (sim/mapa_para_mundo.py,
+# mundo "lab"). Herda lab.yaml e troca só as docas (medidas em 08/12, mapas/pontos_doca.md, ainda
+# com incerteza de 0,3–0,4 m), o tempo e os objetos simulados.
+# Subir: ./scripts/subir.sh --config missao/config/lab-sim.yaml --sem-visao --sem-llm
+base: lab.yaml
+mapa: ../../mapas/lab_final_editado.yaml     # repetido do lab.yaml: o subir.sh lê esta linha
+estrategia: corredor
+
+# Estratégia corredor (09/12): os `robos` de doca mais perto da porta saem primeiro e varrem o
+# corredor do fundo para a porta; os demais ficam na sala. A porta passa um robô por vez.
+# Corredor = pontos com y abaixo de y_max. Porta: centro da abertura no mapa (0,70 m livres entre
+# x −26,40 e −25,75 em y −7,7…−7,8; medido em 09/12). O (−27,1, −7,8) dos estudos é a quina da parede.
+corredor: {porta: [-26.07, -7.75], y_max: -7.8, robos: 3}
+
+robos:
+  - {nome: robot1, doca: [-21.99, -3.96, -6.0]}
+  - {nome: robot2, doca: [-22.02, -3.17, -6.9]}
+  - {nome: robot3, doca: [-22.12, -2.61, 7.0]}
+
+tempo:
+  limite: 600
+  margem: 30             # decisão de 09/12 (avaliador); conferir com o tempo de volta medido aqui
+  velocidade: 0.2
+  por_ponto: 10
+  fator_caminho: 1.1
+  acoplar: 40
+
+simulacao:
+  mundo: lab
+  ruido: 0.12
+  # Posições trocadas a cada rodada por --sortear (rodada_sim.sh); estas são só o padrão.
+  alvos:
+    - {id: garrafa, x: -30.0, y: -9.0, cor: [0.1, 0.4, 0.9]}
+    - {id: bola, x: -40.0, y: -9.0, cor: [0.95, 0.95, 0.95]}
+    - {id: cubo, x: -25.0, y: -2.0, forma: caixa, cor: [0.9, 0.6, 0.1]}
+    - {id: urso, x: -46.0, y: -9.0, cor: [0.55, 0.35, 0.2]}

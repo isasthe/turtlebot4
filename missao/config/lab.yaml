@@ -43,7 +43,7 @@ percepcao:
     camera_info: oakd/rgb/preview/camera_info
 
 geracao:
-  espacamento: 1.2
+  espacamento: 1.8      # 09/12: com volta em cada ponto (docs/registros/2026-12-09-ronda-e-visao)
   raio_robo: 0.20        # com 0,30 a porta (~0,70 m) some e o corredor fica sem caminho
   areas: 4
 

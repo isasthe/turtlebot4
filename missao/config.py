@@ -28,6 +28,7 @@ class Config:
     estrategia: str = 'gulosa'
     lugares: dict = field(default_factory=dict)   # nome -> {'descricao', 'pose': (x, y, yaw)}
     acoplamento: dict = field(default_factory=dict)  # docas_vizinhas (m)
+    corredor: dict = field(default_factory=dict)     # estratégia corredor: porta, y_max, robos
 
     def areas(self):
         dados = yaml.safe_load(Path(self.pontos).read_text())
@@ -100,5 +101,6 @@ def carregar_config(caminho, aceitar_provisorio=False):
         simulacao=dados.get('simulacao') or {},
         estrategia=dados.get('estrategia', 'gulosa'),
         acoplamento=dados.get('acoplamento') or {},
+        corredor=dados.get('corredor') or {},
         lugares=carregar_lugares(_resolver(base, dados['lugares'])) if dados.get('lugares') else {},
     )

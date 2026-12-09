@@ -37,7 +37,10 @@ FALHA = 'falha'
 #   plano:    o mesmo, sem LLM: segue o planejador conjunto (linha de base da LLM).
 #   particao: divide os pontos em uma região por robô no início; ao esgotar a
 #             sua, o robô ajuda nas outras pela regra gulosa.
-ESTRATEGIAS = ('llm', 'plano', 'proxima', 'gulosa', 'particao')
+#   corredor: os `corredor.robos` robôs de doca mais perto da porta saem primeiro e varrem o
+#             corredor do ponto mais longe da porta para ela; os outros ficam na sala. Quem
+#             esgota a sua parte ajuda pela regra gulosa. Estudo de 09/12 (ronda e visão).
+ESTRATEGIAS = ('llm', 'plano', 'proxima', 'gulosa', 'particao', 'corredor')
 
 # Fases em que uma ordem do operador é aceita; nas demais o robô está saindo, na doca,
 # voltando, acoplando ou em falha, e a ordem é recusada.
@@ -131,6 +134,7 @@ class Missao:
     doca_por_operador: set = field(default_factory=set)  # robôs que o operador mandou à doca
     docas_vizinhas: float = 3.0   # m: docas mais próximas que isso acoplam uma de cada vez
     docas_coladas: float = 1.0    # m: docas mais próximas que isso também desacoplam uma de cada vez
+    corredor: dict = field(default_factory=dict)     # porta: [x, y], y_max (corredor abaixo), robos
 
     # ---------- construção ----------
 
@@ -150,7 +154,8 @@ class Missao:
                    visibilidade=visibilidade, lugares=dict(getattr(cfg, 'lugares', None) or {}),
                    catalogo=dict(cfg.catalogo),
                    docas_vizinhas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_vizinhas', 3.0)),
-                   docas_coladas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_coladas', 1.0)))
+                   docas_coladas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_coladas', 1.0)),
+                   corredor=dict(getattr(cfg, 'corredor', None) or {}))
 
     def registrar(self, agora, tipo, **dados):
         inicio = agora if self.inicio is None else self.inicio
@@ -201,10 +206,24 @@ class Missao:
         return self.estimar(de or r.pose, r.aproximacao) + self.tempo['acoplar'] * (1 + coladas)
 
     def cabe(self, robo, destino, agora):
-        """Sempre cabe. Decisão de 02/12: o prazo não manda mais o robô de volta nem barra tarefa; a
-        volta à doca vem só de ordem do operador ou de todos os objetos concluídos. O prazo segue
-        no registro (tempo restante, `fim valido`). Mantida para não mexer nos chamadores."""
-        return True
+        """A tarefa até `destino` e a volta à doca cabem no tempo restante, com margem. Religada em
+        09/12: os três têm de estar nas docas até o limite, tenham ou não terminado a busca."""
+        r = self.robos[robo]
+        gasto = self.estimar(r.pose, destino) + self.custo_retorno(robo, destino)
+        return gasto + self.tempo['margem'] <= self.restante(agora)
+
+    def precisa_voltar(self, robo, agora):
+        return self.custo_retorno(robo) + self.tempo['margem'] >= self.restante(agora)
+
+    def ordem_saida(self):
+        """Robôs na ordem de desacoplar: com `corredor`, o de doca mais perto da porta primeiro."""
+        if not self.corredor:
+            return list(self.robos)
+        porta = tuple(self.corredor['porta'])
+        return sorted(self.robos, key=lambda n: self.metros(self.robos[n].doca, porta))
+
+    def no_corredor(self, p):
+        return p.y < self.corredor['y_max']
 
     # ---------- alocação ----------
 
@@ -216,11 +235,26 @@ class Missao:
             self.particionar()
         propria = self.estrategia == 'particao' and any(
             not p.visitado and not p.reservado and self.regiao.get(p.indice) == robo for p in self.pontos)
+        lado = None                    # corredor: True/False limita ao corredor ou à sala
+        if self.estrategia == 'corredor':
+            livres = [p for p in self.pontos if not p.visitado and not p.reservado
+                      and self.cabe(robo, (p.x, p.y), agora)]
+            no_corredor = robo in self.ordem_saida()[:int(self.corredor['robos'])]
+            if no_corredor and any(self.no_corredor(p) for p in livres):
+                porta = tuple(self.corredor['porta'])
+                melhor = max((p for p in livres if self.no_corredor(p)),
+                             key=lambda p: self.metros(porta, (p.x, p.y)))
+                melhor.reservado = robo
+                return Tarefa('BUSCAR', melhor.x, melhor.y, melhor.yaw, ponto=melhor.indice, inicio=agora)
+            if not no_corredor and any(not self.no_corredor(p) for p in livres):
+                lado = False
         melhor, custo_melhor = None, None
         for p in self.pontos:
             if p.visitado or p.reservado:
                 continue
             if propria and self.regiao.get(p.indice) != robo:
+                continue
+            if lado is not None and self.no_corredor(p) != lado:
                 continue
             custo = self.estimar(r.pose, (p.x, p.y))
             # Afastar dos destinos dos outros robôs reduz cobertura repetida.

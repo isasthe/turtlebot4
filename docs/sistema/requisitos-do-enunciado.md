@@ -10,7 +10,7 @@ Mapa do enunciado ([`contexto/enunciado-task2.md`](../../../../docs/contexto/enu
 | 10 min, do comando de início até os três reacoplados | `tempo.limite: 600` no YAML; o relógio corre de `iniciar()` até o último `acoplado`; evento `fim` com `valido` | `ciclo.finalizar`, `config/*.yaml` |
 | Objeto concluído = detectado por um robô e confirmado por outro, dentro da tolerância | `Missao.observar`: o 2º relato precisa ser de **outro** robô e a menos de `confirmacao.tolerancia` (0,5 m) do primeiro | `logica.py` |
 | Pontuação: mais objetos; empate, menor tempo | O evento `fim` traz `concluidos` e `duracao`; o resumo da rodada sai no log e no RViz | `registro-e-supervisao.md` |
-| Retorno dos três aos docks no prazo é obrigatório | **Desligado por decisão de 02/12:** a volta vem só de ordem do operador ou de todos os objetos concluídos; o prazo fica no registro (`fim valido`). O vigia cobre a queda do coordenador | `ciclo._passo`, `vigia.py` |
+| Retorno dos três aos docks no prazo é obrigatório | **Religado em 09/12** (desligado de 02/12 a 09/12): `logica.cabe` barra tarefa que não cabe e `precisa_voltar` chama de volta, até sobre ordem do operador; `tempo.margem` 30 s. O vigia cobre a queda do coordenador | `logica.cabe`, `ciclo._passo`, `vigia.py` |
 
 ## Requisitos
 

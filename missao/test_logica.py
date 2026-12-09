@@ -8,8 +8,9 @@ from missao.config import Robo
 from missao import logica as L
 
 
-def missao(limite=600, pontos=None):
+def missao(limite=600, pontos=None, corredor=None):
     cfg = SimpleNamespace(
+        corredor=corredor or {},
         robos=[Robo('robot1', (0.0, 0.0, 0.0), 0.6), Robo('robot2', (0.0, 2.0, 0.0), 0.6),
                Robo('robot3', (0.0, 4.0, 0.0), 0.6)],
         tempo={'limite': limite, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20},
@@ -36,13 +37,27 @@ def test_cada_robo_recebe_ponto_diferente_e_proximo():
     assert t2.ponto not in (t1.ponto, t3.ponto)
 
 
-def test_sem_prazo_o_ponto_longe_ainda_e_atribuido():
-    # Decisão de 02/12: o prazo não barra tarefa nem manda voltar. Ida de 10 m e volta de 10,6 m a
-    # 0,2 m/s passam de 120 s, e o ponto é atribuído mesmo assim.
+def test_prazo_barra_o_ponto_que_nao_cabe_e_manda_voltar():
+    # 09/12: os três nas docas até o limite. Ida de 10 m e volta de 10,6 m a 0,2 m/s passam de 120 s.
     m = missao(limite=120)
     m.pontos = [L.Ponto(0, 'A1', 10.0, 0.0, 0.0)]
-    assert m.proxima_busca('robot1', 0) is not None
-    assert m.proxima_busca('robot2', 500) is not None or m.pontos[0].reservado      # depois do prazo
+    assert m.proxima_busca('robot1', 0) is None
+    assert not m.precisa_voltar('robot1', 0) and m.precisa_voltar('robot1', 80)
+
+
+def test_corredor_mais_perto_da_porta_sai_primeiro_e_vai_ao_fundo():
+    # Porta abaixo de robot1; corredor é y < -1. Um robô no corredor: o de doca mais perto da porta.
+    pontos = [(2.0, -3.0, 0.0), (8.0, -3.0, 0.0), (2.0, 3.0, 0.0), (3.0, 5.0, 0.0)]
+    m = missao(pontos=pontos, corredor={'porta': [0.0, -1.0], 'y_max': -1.0, 'robos': 1})
+    m.estrategia = 'corredor'
+    assert m.ordem_saida() == ['robot1', 'robot2', 'robot3']
+    t1 = m.proxima_busca('robot1', 0)
+    assert (t1.x, t1.y) == (8.0, -3.0)                # o ponto do corredor mais longe da porta
+    t3 = m.proxima_busca('robot3', 0)
+    assert t3.y > -1.0                                # fora do corredor: fica na sala
+    m.proxima_busca('robot2', 0)                      # o outro ponto da sala
+    t3b = m.proxima_busca('robot3', 0)
+    assert (t3b.x, t3b.y) == (2.0, -3.0)              # sala esgotada: ajuda no corredor
 
 
 def test_confirmacao_exige_outro_robo_e_tolerancia():

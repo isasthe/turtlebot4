@@ -214,14 +214,15 @@ def test_ordem_interrompe_confirmacao_sem_penalizar_o_verificador():
     assert eventos(m, 'confirmacao_devolvida') and r.fase == L.EM_ORDEM
 
 
-def test_prazo_nao_tira_o_robo_da_ordem_nem_da_busca():
+def test_prazo_tira_o_robo_da_ordem_e_da_busca():
+    # 09/12: os três nas docas até o limite, mesmo com ordem do operador em curso.
     m, c, ex, relogio, respostas = montar()
     r1, r2 = buscando(m, c), buscando(m, c, 'robot2')
     relogio['t'] = 700.0                                  # passou do limite de 600 s
     c.comando('robot1, vá até o ponto_leste')
     c.passo()
-    assert r1.fase == L.EM_ORDEM and r2.fase != L.RETORNANDO
-    assert not eventos(m, 'ordem_abandonada')
+    assert r1.fase == L.RETORNANDO and r2.fase == L.RETORNANDO
+    assert eventos(m, 'ordem_abandonada')
 
 
 def test_outro_robo_nao_e_tocado_pela_ordem():
