@@ -18,9 +18,9 @@ ros2 launch turtlebot4_navigation localization.launch.py namespace:=/robot2 map:
 **Aba RViz**
 ```bash
 ./scripts/lab.sh robot2
-rviz2 -d /work/sim/mapa-lab.rviz --ros-args -r __ns:=/robot2 -r /tf:=tf -r /tf_static:=tf_static
+rviz2 -d /work/sim/localizacao-lab.rviz --ros-args -r __ns:=/robot2 -r /tf:=tf -r /tf_static:=tf_static
 ```
-**O robô só aparece depois de uma pose inicial:** até lá o AMCL não publica o referencial `map` (08/12). Como o mapa fica longe do (0, 0), mande antes uma pose aproximada (aqui, a parede direita da sala), numa aba do container:
+O `localizacao-lab.rviz` abre parado sobre a sala, já no tamanho certo para clicar (o `mapa-lab.rviz` é para o SLAM: segue o robô e abre no meio do grid, longe do mapa). **O robô só aparece depois de uma pose inicial:** até lá o AMCL não publica o referencial `map` (08/12). Como o mapa fica longe do (0, 0), mande antes uma pose aproximada (aqui, a parede direita da sala), numa aba do container:
 ```bash
 ros2 topic pub --once -w 1 /robot2/initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
   "{header: {frame_id: map}, pose: {pose: {position: {x: -22.6, y: -1.6}, orientation: {w: 1.0}}, \
