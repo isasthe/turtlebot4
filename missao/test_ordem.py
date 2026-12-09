@@ -79,6 +79,14 @@ def montar(tolerancia=0.5, tres=False):
     return m, c, ex, relogio, respostas
 
 
+def test_pedido_de_garrafa_transparente_troca_a_cor_pedida_antes():
+    m, c, ex, relogio, respostas = montar()
+    c.comando('procurem a garrafa vermelha')
+    assert c.cor_garrafa == 'vermelh'
+    c.comando('agora procurem a garrafa transparente')
+    assert c.cor_garrafa == 'transparent'   # sem cor: a vermelha do pedido anterior não vale mais
+
+
 def buscando(m, c, nome='robot1'):
     """Põe o robô em busca num ponto de A1, com a rota A1 → A2 decidida."""
     r = m.robos[nome]

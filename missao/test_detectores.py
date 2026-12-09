@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from missao.detectores import DetectorCor, DetectorNenhum, cor_do_objeto, cor_no_pedido
+from missao.detectores import DetectorCor, DetectorNenhum, TRANSPARENTE, cor_do_objeto, cor_no_pedido
 
 CATALOGO = {'garrafa': 'garrafa amarela com tampa preta', 'caixa': 'caixa vermelha de papelão',
             'mochila': 'mochila azul', 'cone': 'cone laranja de sinalização', 'bola': 'bola verde',
@@ -230,3 +230,12 @@ def test_cor_no_pedido_e_a_do_trecho_do_objeto():
     assert cor_no_pedido('Procurem a garrafa lilás.', garrafa) == 'lilas'
     assert cor_no_pedido('ache a garrafa e o urso rosa', garrafa) is None
     assert cor_no_pedido('ache o urso marrom', garrafa) is None
+
+
+def test_garrafa_transparente_e_sem_cor_e_nao_herda_a_cor_do_pedido_anterior():
+    garrafa = 'garrafa de água, garrafinha, bottle'
+    assert cor_no_pedido('Procurem a garrafa transparente.', garrafa) == TRANSPARENTE
+    assert cor_no_pedido('ache a garrafa incolor e o cubo azul', garrafa) == TRANSPARENTE
+    assert cor_no_pedido('ache o cubo azul e a garrafa transparente', garrafa) == TRANSPARENTE
+    assert cor_no_pedido('ache a garrafa vermelha', garrafa) == 'vermelh'
+    assert cor_do_objeto('garrafa transparente com tampa azul') == TRANSPARENTE

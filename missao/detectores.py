@@ -69,15 +69,19 @@ CORES = {
     # Rosa NÃO calibrado (sem objeto rosa nas fotos): matiz entre o roxo e o vermelho, mais o vermelho claro.
     'rosa': [((156, 50, 80), (171, 255, 255)), ((172, 40, 150), (179, 99, 255))],
 }
+# "Sem cor" (garrafa transparente): não é faixa HSV, então fica fora de CORES. Vale pelo formato, e a caixa não pode
+# ser dominada por nenhuma cor da tabela (visao/no_camera.py). Sem isso, a cor de um pedido anterior continuava valendo.
+TRANSPARENTE = 'transparent'
 PADRAO = {'area_minima': 100, 'area_maxima': 0.25, 'proporcao': (1.3, 3.5), 'confianca_cheia': 400,
           'descartar_borda': True}
 
 
 def cor_do_objeto(descricao):
-    """Radical da primeira cor citada na descrição (a do corpo), ou None."""
+    """Radical da primeira cor citada na descrição (a do corpo; `TRANSPARENTE` para \"sem cor\"), ou None."""
     texto = unicodedata.normalize('NFKD', descricao.casefold())
     texto = ''.join(c for c in texto if not unicodedata.combining(c))
-    achados = [(m.start(), radical) for radical in CORES for m in [re.search(rf'\b{radical}', texto)] if m]
+    padroes = {**{radical: radical for radical in CORES}, TRANSPARENTE: r'transparent|incolor'}
+    achados = [(m.start(), nome) for nome, padrao in padroes.items() for m in [re.search(rf'\b(?:{padrao})', texto)] if m]
     return min(achados)[1] if achados else None
 
 

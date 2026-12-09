@@ -27,7 +27,7 @@ from tf2_ros import Buffer, TransformException
 from vision_msgs.msg import Detection2DArray
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from missao.detectores import cor_do_objeto, fracao_da_cor  # noqa: E402
+from missao.detectores import CORES, TRANSPARENTE, cor_do_objeto, fracao_da_cor  # noqa: E402
 from missao.percepcao_camera import ligar_tf, ponto_no_chao, transformacao_no_mapa, transformar  # noqa: E402
 
 FRACAO_MINIMA = 0.3  # o mesmo limiar de cor usado em missao/
@@ -95,7 +95,13 @@ def main():
                     tr, q = no_mapa.translation, no_mapa.rotation
                     x, y, _ = transformar((*chao, 0.0), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w))
                     item.update(x_mapa=round(float(x), 2), y_mapa=round(float(y), 2))
-            if NOMES[classe] == 'garrafa' and (cor or classe != 'bottle'):
+            if cor == TRANSPARENTE and NOMES[classe] == 'garrafa':
+                # Sem cor: vale o formato (só `bottle`) e nenhuma cor da tabela pode dominar a caixa (medido em 09/12:
+                # transparente até 0,09 em cada cor; vermelha, preta e bege 0,53 a 0,75).
+                caixa_hsv = hsv[v0:v1, u0:u1]
+                fracao = max(fracao_da_cor(caixa_hsv, np.ones(caixa_hsv.shape[:2], bool), c) for c in CORES)
+                item.update(cor=cor, fracao_cor=round(fracao, 2), confere=classe == 'bottle' and fracao < FRACAO_MINIMA)
+            elif NOMES[classe] == 'garrafa' and (cor or classe != 'bottle'):
                 dentro = np.zeros(hsv.shape[:2], bool)
                 dentro[v0:v1, u0:u1] = True
                 fracao = fracao_da_cor(hsv, dentro, cor) if cor else 0.0
