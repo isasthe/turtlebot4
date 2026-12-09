@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Recarrega o driver da OAK-D com um dos nossos modelos dentro da câmera, ou volta ao de fábrica.
 # Serve para testar o detector no robô sem editar /etc nem /opt: reiniciar o robô desfaz.
-# Roda NA RASPBERRY, com os .blob e .json em ~/isac_visao: ./carregar_modelo.sh ep30|final|original
+# Roda NA RASPBERRY, com os .blob e .json em ~/isac_visao: ./carregar_modelo.sh ep30|final|original [parâmetro:=valor ...]
+# Os parâmetros extras vão por último ao driver e vencem os de cima (teste de profundidade, 09/12).
 modo=${1:?Uso: carregar_modelo.sh ep30|final|original}
 source /etc/turtlebot4/setup.bash
 export ROS_SUPER_CLIENT=True
@@ -53,6 +54,7 @@ else
     -r __node:=isac_oakd_container -r "__ns:=$ns" > "$pasta/container.log" 2>&1 < /dev/null &
   sleep 4
 fi
+params+=("${@:2}")
 args=(); for p in "${params[@]}"; do args+=(-p "$p"); done
 timeout 60 ros2 component load "$destino" depthai_ros_driver depthai_ros_driver::Camera \
   --node-name oakd --node-namespace "$ns" --no-daemon --spin-time 8 "${args[@]}"
