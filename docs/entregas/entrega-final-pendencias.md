@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 09/12/2026** (D8 e D9 acrescentadas).
+Criada em 09/12/2026. **Última atualização: 09/12/2026** (D8, D9 e E11 acrescentadas).
 
 ## Como usar
 
@@ -153,16 +153,16 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [ ] Cubo: só o `ep30` detectou, em 21–39% dos quadros. Decidir a abordagem.
 6. [ ] **D6. Cores da garrafa na câmera real**: amarelo, azul, verde, laranja, branco, marrom e rosa.
 7. [ ] **D7. Funcionamento longo e com o robô em movimento.**
-8. [ ] **D8. Modelo da câmera no PC do laboratório e publicado.**
+8. [x] **D8. Modelo da câmera no PC do laboratório e publicado.** Concluída em 09/12: as 3 etapas abaixo feitas e conferidas por SHA-256.
    - [x] Copiar `ep30` e `final` (`.blob` e `.json`) para `treino_visao/pesos/oakd/robo/` do clone do laboratório (`~/physical_ai/isac/turtlebot4`), por `scp`, com o SHA-256 conferido (09/12).
    - [x] Copiar os `.pt` publicados para `treino_visao/pesos/` do mesmo clone: `versao2_final_ep40.pt` e o `fase1_ep30.pt` publicado (em `oakd/hf/`), com SHA-256 igual ao do Hugging Face (09/12). O `fase1_ep30.pt` completo (15,7 MB, com o otimizador) virou `fase1_ep30_treino.pt` e o `fase1_ep30.pt` passou a ser o enxuto, igual ao publicado, no notebook e no laboratório (09/12; [como-rodar](../../treino_visao/como-rodar.md#versões-dos-modelos)).
    - [x] Publicar os `.blob` e `.json` no Hugging Face (`Roberto2799/yolo11n-rubiks-cube`, pasta `oakd/`) e ajustar o README dele com o SHA-256 (09/12; tamanhos e hash dos `.blob` conferidos pela API do Hugging Face). O `treino_visao/huggingface/README.md` local é o mesmo texto.
 9. [ ] **D9. Implantar o modelo nos três robôs** (`scripts/implantar_visao.sh robotN modelo`: copia os arquivos, mostra a hora do robô e chama `carregar_modelo.sh`).
-   - [x] Escrever o script, a partir do passo "Rodar" de [visao.md](../../visao/visao.md) (09/12, 29 linhas; ainda não commitado).
-   - [ ] robot1 (`192.168.68.59`). Conferido sem rodar (09/12): responde, `cv2`, `vision_msgs`, `message_filters`, `depthai_ros_driver` presentes, 18 GB livres, `~/isac_visao` já existe. Chave SSH instalada (09/12). Falta rodar.
-   - [ ] robot2 (`192.168.68.60`). Conferido sem rodar (09/12): mesmo resultado do robot1; `~/isac_visao` só tem `ep30` e `carregar_modelo.sh`. Chave SSH instalada (09/12). Falta rodar.
-   - [ ] robot3: `ISAC_IP=192.168.68.57 ./scripts/implantar_visao.sh robot3 ep30` carregou o modelo e `/robot3/oakd/nn/detections` publicou a 10 Hz (09/12). **Falta rodar o `no_camera.py` e ver `/robot3/visao/deteccoes`.**
-   - [x] Voltar ao driver de fábrica com `... robot3 original` (09/12, rc 0).
+   - [x] Escrever o script, a partir do passo "Rodar" de [visao.md](../../visao/visao.md) (09/12, commit `8fc220c`).
+   - [x] robot1 (`192.168.68.59`): `./scripts/implantar_visao.sh robot1 ep30` rc 0 (09/12, relógio do robô = o do PC), `/robot1/oakd/nn/detections` a 10,00 Hz. `no_camera.py` por 40 s: `/robot1/visao/deteccoes` a 8,1 Hz. Sem `over-current`, 55 °C.
+   - [x] robot2 (`192.168.68.60`): mesmo comando, rc 0; `detections` a 9,99 Hz; `no_camera.py` por 40 s: `/robot2/visao/deteccoes` a 7,1 Hz, mensagem com `classe`, `confianca`, `caixa`, `x`, `y`, `cor`, `fracao_cor`, `confere`. Sem `over-current`, 67 °C.
+   - [x] robot3 (`192.168.68.57`): reimplantado em 09/12 (rc 0); `detections` a 10,00 Hz; `no_camera.py` por 40 s: `/robot3/visao/deteccoes` a 6,9 Hz. Sem `over-current`, 67 °C. Os três rodaram ao mesmo tempo, apontados para a mesma cena (cor pedida: preta), com `depthai_ros_driver` 2.11.2. **Ainda falta:** `/missao/observacao` com o coordenador no ar e o robô em movimento (D7).
+   - [x] Voltar ao driver de fábrica com `... robot3 original` (09/12, rc 0). Os três robôs continuam com o `ep30` carregado para os testes de D3 e D4; restaurar com `original` ao final.
    - [x] Tabela de IPs numa fonte só, `scripts/robos.sh`, lida por `lab.sh`, `camera.sh` e `implantar_visao.sh` (09/12): robot1 `.59`, robot2 `.60`, robot3 `.57`, confirmados pelo `ROBOT_NAMESPACE` de cada um.
    - [ ] Corrigir o relógio do **notebook do Roberto**, 3 min atrasado (09/12, conferido contra o cabeçalho `Date` de um servidor web). Os 3 robôs e o PC do lab estão certos. O notebook não tem serviço de NTP instalado.
 
@@ -191,6 +191,9 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [ ] relato alternativo de um objeto já `localizado`;
     - [ ] robô encostando em objeto baixo (o cone de 03/12): conferir se o lidar e o costmap o veem;
     - [ ] modelo de LLM maior (o 4B erra ~1,5 ação por cenário, barrada pelo código).
+11. [ ] **E11. `scripts/falar.sh` não serve no laboratório** (09/12). Ele confere o container `isac-sim` e sai com "Simulação fora do ar"; no laboratório o container é o `isac-lab`, então o operador não consegue falar com o coordenador por ele.
+    - [ ] Decidir: fazer o script aceitar o `isac-lab`, ou documentar `python3 missao/falar.py '…'` dentro do `isac-lab`.
+    - [ ] Testar com o coordenador no laboratório (precisa de uma rodada real; depende de B1 e A6).
 
 ## F. Ferramenta de visualização da task (mapa e chat)
 
