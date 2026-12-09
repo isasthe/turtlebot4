@@ -8,15 +8,15 @@ O YOLO11n treinado em [treino_visao](../treino_visao/como-rodar.md) roda no chip
 
 **Converter** (uma vez por modelo): em tools.luxonis.com, YOLO11, RVC2, entrada 640, 6 shaves (um `.pt` enxuto por `strip_optimizer` fica com ~5,5 MB). No `.json` baixado, ajustar: `model` para `{"model_name": "/home/ubuntu/isac_visao/<nome>.blob", "zoo": "path"}`; `mappings.labels` com os nomes do `.pt` (o site grava os do COCO, sem `rubiks_cube` na 78); `nn_config.confidence_threshold` 0,10 (o menor dos limiares por classe). Os arquivos ficam em `treino_visao/pesos/oakd/robo/` (fora do Git) como `ep30` e `final`.
 
-**Rodar.** Copiar uma vez para `~/isac_visao/` no robô, mantendo as pastas: `.blob`, `.json` e `visao/carregar_modelo.sh` na raiz; `visao/no_camera.py` em `visao/`; `missao/__init__.py`, `config.py`, `detectores.py`, `llm.py` e `percepcao_camera.py` em `missao/`.
+**Rodar.** No PC: `./scripts/implantar_visao.sh robotN ep30` (ou `final`) copia o `.blob`, o `.json`, o `carregar_modelo.sh`, o `no_camera.py` e os 5 arquivos de `missao/` que ele importa (`__init__`, `config`, `detectores`, `llm`, `percepcao_camera`) para `~/isac_visao/` do robô, mostra a hora do robô contra a do PC (diferença grande quebra o TF) e carrega o modelo na câmera. Os IPs do script vêm de DHCP e mudam: `ISAC_IP=<ip>` sobrescreve. Depois, na Raspberry:
 
 ```bash
-cd ~/isac_visao && ./carregar_modelo.sh ep30          # ou final
-source /etc/turtlebot4/setup.bash; export ROS_SUPER_CLIENT=True
+cd ~/isac_visao && source /etc/turtlebot4/setup.bash; export ROS_SUPER_CLIENT=True
 python3 visao/no_camera.py --ros-args -r __ns:=$ROBOT_NAMESPACE -p modelo:=$HOME/isac_visao/ep30.json -p cor:=preta
 ros2 topic echo $ROBOT_NAMESPACE/visao/deteccoes       # em outro terminal, com o mesmo source
-./carregar_modelo.sh original                          # ao terminar: driver de fábrica
 ```
+
+Ao terminar, no PC: `./scripts/implantar_visao.sh robotN original` (driver de fábrica).
 
 **Fidelidade** (`robot3`, `ep30`, um quadro com cadeiras e tela): câmera e `.pt` no notebook deram as mesmas 5 detecções, com confiança a no máximo 0,02 e caixas a no máximo 2 px.
 

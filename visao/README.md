@@ -6,6 +6,7 @@ Tudo aqui é para os **TurtleBot 4 físicos**: o YOLO11n próprio dentro da câm
 | --- | --- |
 | [`visao.md`](visao.md) | Como converter e rodar o modelo, medições, limites e decisões |
 | [`proximos-passos.md`](proximos-passos.md) | O que falta, na ordem |
+| [`../scripts/implantar_visao.sh`](../scripts/implantar_visao.sh) | No PC: copia o modelo e o nó para a Raspberry do robô e carrega o modelo na câmera (ou volta ao de fábrica) |
 | [`carregar_modelo.sh`](carregar_modelo.sh) | Na Raspberry: recarrega o driver da câmera com o modelo, ou volta ao de fábrica |
 | [`no_camera.py`](no_camera.py) | Na Raspberry: nome, limiar, cor e posição de cada detecção, em `/robotN/visao/deteccoes`; avisa o coordenador em `/missao/observacao` |
 
