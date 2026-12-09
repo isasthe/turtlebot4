@@ -173,3 +173,54 @@ Com pontos mais juntos (só as duas melhores divisões; cenários no prazo / tod
 - **Cadeiras:** o mapa do lidar só tem as pernas. Um objeto entre cadeiras, ou embaixo de uma, fica mais escondido do que o avaliador supõe.
 - **Detecção ideal:** objeto ao alcance e no campo de visão é sempre detectado.
 - A porta segue sem disputa real: os robôs se atravessam no avaliador.
+
+## 7. Hipóteses variadas, objetos atrás de cadeira e porta de um robô por vez (`hipoteses.py`, `vistas_cadeira.py`)
+
+**O que mudou em relação à seção 6:**
+- **Objeto atrás de cadeira:** fica a até 0,4 m de um móvel. Uma barra que o mapa não mostra bloqueia metade dos lados (180°; na versão "dura", 240°), e a câmera acerta só 50% das olhadas (30% na dura).
+- **Porta de um robô por vez:** quem chega a 0,6 m da porta ocupada espera, e a espera é medida.
+- **Segunda volta (`+2v`):** acabados os pontos e faltando objeto, os robôs refazem a busca por uma grade deslocada meio espaçamento, para olhar de outro lado.
+
+**Hipóteses testadas** (66 combinações principais + 30 com a segunda volta, 30 cenários cada; os números estão em `resultados/hipoteses*.txt`):
+- `equipe`: a da seção 6;
+- `longe-sala`: o robô mais longe da porta sai primeiro e fica com a sala toda, sem atrapalhar a saída dos outros; robot1 no fundo, robot2 no meio;
+- `2corr-fundo`: dois robôs no corredor, ambos do fundo para a porta;
+- `sala-juncao` e `kmeans`;
+- `gulosa`: sem divisão;
+- duas extremas: **os três varrem a sala primeiro** (`todos-sala-1o`), ou **os três vão ao corredor primeiro** (`todos-corr-1o`);
+- ordem de saída 1-2-3 (o mais perto da porta primeiro) contra 3-1-2 (o mais longe primeiro).
+
+**Cenários no prazo, de 30 (objetos achados, média de 4):**
+
+| Divisão (saída) | Ideal, 1,5 m | Ideal, 1,8 m | Cadeira, 1,5 m | Cadeira, 1,8 m | Cadeira dura, 1,5 m |
+| --- | --- | --- | --- | --- | --- |
+| equipe (1-2-3) | 26 | 29 | 4 (2,4) | 3 (2,1) | 2 (1,7) |
+| equipe (3-1-2) | 27 | 29 | 5 (2,5) | 3 (2,1) | 1 (1,7) |
+| longe-sala (3-1-2) | 28 | 28 | 6 (2,7) | 3 (2,2) | 0 (1,7) |
+| 2corr-fundo (1-2-3) | 28 | 28 | 4 (2,6) | 4 (2,4) | 2 (1,8) |
+| sala-juncao | 28 | 28 | 5 (2,8) | 3 (2,3) | 2 (2,0) |
+| kmeans | 26 | 29 | 5 (2,8) | 4 (2,6) | 1 (2,0) |
+| todos-corr-1o | 28 | **30** | 6 (2,6) | **7 (2,7)** | 1 (1,9) |
+| gulosa | 19 | 27 | 2 (2,6) | 2 (2,3) | 0 (1,9) |
+| todos-sala-1o | **17** | 28 | 3 (2,7) | 3 (2,4) | 0 (1,8) |
+
+**De quantos pontos de busca dá para ver um objeto atrás de cadeira pelo lado livre** (`vistas_cadeira.py`, 400 objetos):
+
+| Pontos a | Alcance 1,0 m | 1,5 m | 2,0 m | 2,5 m |
+| --- | --- | --- | --- | --- |
+| 1,8 m (48 pts) | 49% sem vista | 30% | 20% | 16% |
+| 1,5 m (65 pts) | 40% | 22% | 15% | 12% |
+| 1,2 m (103 pts) | 24% | 14% | 11% | 8% |
+
+1. **Com objetos visíveis, quase toda divisão por regra empata** (26–30 de 30; diferença de 1–2 cenários é ruído com 30 sorteios). Só perdem as sem divisão: `gulosa` e "os três na sala primeiro" (17–19 com 1,5 m). Robôs juntos no mesmo lugar é o que custa.
+2. **A ordem de saída (o mais perto ou o mais longe da porta primeiro) não muda o resultado.** "O mais longe fica com a sala" (`longe-sala`) funciona tão bem quanto a divisão da equipe, mas não melhor.
+3. **Com objetos atrás de cadeira, todas as divisões desabam juntas:** 2–7 de 30 no prazo, 2,1–2,8 de 4 objetos; com a cadeira dura, 0–2 de 30. A diferença entre divisões fica dentro do ruído. **O gargalo é de onde se olha, não quem vai aonde:** com pontos a 1,8 m e alcance de 1,5 m, 30% desses objetos não têm nenhum ponto que os veja pelo lado livre.
+4. **O alcance da câmera vale tanto quanto adensar a grade:** passar o alcance de 1,5 para 2,0 m tem o efeito de ir de 1,8 para 1,5 m de espaçamento, sem custar pontos (tempo).
+5. **A segunda volta por grade deslocada quase não ajuda no prazo:** quando a primeira acaba (~450 s), não sobra tempo. Melhora um pouco o total de objetos achados depois do prazo.
+6. **Porta de um robô por vez custa quase nada:** de 0 a 1 s de espera média nas divisões por regra, e 2–3 s na `gulosa`. Uma trava simples sai barata em tempo. Ressalva: no real, dois robôs de frente na porta podem travar o Nav2, e isso o avaliador não mostra.
+7. **O prazo não manda os robôs de volta** (decisão de 02/12, `logica.cabe`). Por isso, com objetos escondidos, a missão segue além dos 600 s.
+
+**Próximos passos que os números sugerem:**
+- medir no robô real o **alcance** de detecção do YOLOE e a taxa de acerto por olhada;
+- **pontos extras junto a mesas e cadeiras**, olhando de mais de um lado, no lugar de adensar a grade toda;
+- trava da porta simples.
