@@ -250,7 +250,7 @@ Parâmetros e origem [medido 07/12, robot1]:
 - Focal 894 px, calibrada com um cubo de 5 cm a 1 m (base na linha 533) e a 2 m (linha 423).
 - Horizonte na linha 313 da imagem, o que corresponde a 0,7 grau de inclinação; o TF informa 0,55 grau.
 - Altura da câmera 0,246 m, lida do TF do robô.
-- Cada câmera tem inclinação própria, então o horizonte é um parâmetro por robô: `horizonte` (padrão 313; robot2 = 266), aplicado por `com_horizonte()` em `missao/percepcao_camera.py` e lido pelo `no_camera.py` como parâmetro ROS [código]. A tabela `horizontes` fica em `scripts/robos.sh`, e o `implantar_visao.sh` a imprime no comando de rodar o nó. O `visao/medir.py` aceita `HORIZONTE=`.
+- Cada câmera tem inclinação própria, então o horizonte é um parâmetro por robô: `horizonte` (padrão 313; robot2 = 270), aplicado por `com_horizonte()` em `missao/percepcao_camera.py` e lido pelo `no_camera.py` como parâmetro ROS [código]. A tabela `horizontes` fica em `scripts/robos.sh`, e o `implantar_visao.sh` a imprime no comando de rodar o nó. O `visao/medir.py` aceita `HORIZONTE=`.
 - Por que o robot2: com as distâncias reais (cubo 1,31 m, bola 1,82 m e urso 2,14 m), o horizonte implícito saiu em 262, 258 e 259 px contra os 313 usados. O modelo de projeção está certo; a câmera do robot2 está cerca de 3,4 graus mais inclinada para cima do que o TF informa. O erro de distância do robot2 era de 0,43, 1,48 e 1,75 m e passou a −7, +11 e −6 cm, ou cerca de 0,1 m, com o horizonte 266 (ótimo do ajuste offline: 266,5). O robot3 bate com 313 [medido 09/12].
 - Os três pontos de trena do robot2 foram usados no próprio ajuste, então ainda não há ponto independente: a confirmação em campo está pendente [pendente D4].
 - O `camera_info` da prévia não deve ser usado: informa focal de 512 px porque supõe a imagem cobrindo toda a largura do sensor, e o recorte quadrado não bate com isso.
@@ -368,7 +368,7 @@ cd ~/isac_visao && source /etc/turtlebot4/setup.bash; export ROS_SUPER_CLIENT=Tr
 python3 visao/no_camera.py --ros-args -r __ns:=$ROBOT_NAMESPACE -p modelo:=$HOME/isac_visao/ep30.json -p cor:=preta
 ```
 
-- No robot2, acrescentar `-p horizonte:=266` ao comando; o `implantar_visao.sh` já imprime o comando com o horizonte de cada robô, lido de `scripts/robos.sh` [código].
+- No robot2, acrescentar `-p horizonte:=270` ao comando; o `implantar_visao.sh` já imprime o comando com o horizonte de cada robô, lido de `scripts/robos.sh` [código].
 - Falta rodar o `no_camera.py` no robot3 e ver `/robot3/visao/deteccoes` [pendente D9]. A ligação `/missao/observacao` até o coordenador a partir do robô também nunca rodou [código].
 
 Resumo: o caminho do treino ao robô está escrito num script; a última milha (nó rodando nos três robôs e falando com o coordenador) é o que falta. O modelo está publicado no Hugging Face e pode ser baixado de novo se o notebook falhar.

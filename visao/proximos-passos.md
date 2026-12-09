@@ -12,10 +12,10 @@ Estado em 09/12/2026. Método para a posição: [projeção no chão](visao.md#p
 ## Na ordem
 
 1. **Garrafa (09/12):** decidido e implementado: `skateboard` com 0,30 ou mais vale como garrafa só com a cor pedida conferida; sem cor, só `bottle`. Bege em `CORES` e transparente como pedido sem cor, testados nos 3 robôs. Falta: mais cenas (fundo escuro para a transparente, outra garrafa bege) e a preta no robot1, perto do limiar. Detalhes em [visao.md](visao.md#alcance-e-garrafa-d3-e-d4-0912).
-2. **Alcance real (D4):** confirmar em campo o horizonte 266 do robot2 com um ponto de trena independente; medir o alcance a 0,5, 1 e 2 m, parado e andando; medir robot1 e robot3 com trena. O robot1 não tem `base_footprint` no TF: reiniciar fisicamente a Create 3. Conferir também a posição publicada, incluindo o desvio lateral.
+2. **Alcance real (D4):** confirmar em campo o horizonte 270 do robot2 com um ponto de trena independente; medir o alcance a 0,5, 1 e 2 m, parado e andando; medir robot1 e robot3 com trena. O robot1 não tem `base_footprint` no TF: reiniciar fisicamente a Create 3. Conferir também a posição publicada, incluindo o desvio lateral.
 3. Medir bola de vôlei e urso de pelúcia (detecção e limiar).
 4. Testar no robô a ligação com a missão, com a localização ativa: posição no mapa contra a trena; relógios da Raspberry, da Create 3 e do PC (diferença grande quebra o TF); `/missao/estado` chegando à Raspberry; quantos quadros ficam sem TF.
-5. Repetir a calibração em cada robô (09/12: o robot2 já tem o horizonte 266; faltam a confirmação em campo, o robot1 e o robot3 com trena).
+5. Repetir a calibração em cada robô (09/12: o robot2 já tem o horizonte 270; faltam a confirmação em campo, o robot1 e o robot3 com trena).
 
 ## Pendências abertas
 

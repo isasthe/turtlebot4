@@ -30,7 +30,7 @@ from missao.percepcao_camera import HORIZONTE, com_horizonte, ligar_tf, ponto_no
 rotulo, segundos = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 20.0
 cor = sys.argv[3] if len(sys.argv) > 3 else None   # radical de CORES, ex. 'vermelh'
 robo = os.environ['ROBOT_NAMESPACE'].strip('/')
-K = com_horizonte(float(os.environ.get('HORIZONTE', HORIZONTE)))   # HORIZONTE=266 python3 visao/medir.py ... (robot2)
+K = com_horizonte(float(os.environ.get('HORIZONTE', HORIZONTE)))   # HORIZONTE=270 python3 visao/medir.py ... (robot2)
 pasta = Path.home() / 'isac_visao'
 nomes = json.load(open(pasta / f"{os.environ.get('MODELO', 'ep30')}.json"))['mappings']['labels']
 rclpy.init()

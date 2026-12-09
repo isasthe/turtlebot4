@@ -69,7 +69,7 @@ Pixels na imagem 640×640 da rede. Origem: o chão abaixo da lente; `frente` vai
 - **Teste às cegas** (um ponto fora do ajuste): calculado 1,23 m, medido 1,17 m (erro de 6 cm); lateral calculado 28 cm à esquerda, não medido. Cubo em 112 de 112 quadros.
 - **Alcance mínimo:** abaixo de ~68 cm a base sai da imagem ou cai na margem recusada (a 0,5 m só o topo do cubo aparece, e ele continua detectado). Caixa que encosta na borda de baixo (`v_base` ≥ 636; uma garrafa cortada já veio com 638) não serve para posição.
 - **Sensibilidade:** a 2 m, 1 px na base vale ~1,8 cm.
-- **Outros robôs (09/12):** a inclinação difere: o robot2 usa horizonte 266 (parâmetro `horizonte`), o robot3 bate com 313; ver [Alcance e garrafa](#alcance-e-garrafa-d3-e-d4-0912).
+- **Outros robôs (09/12):** a inclinação difere: o robot2 usa horizonte 270 (parâmetro `horizonte`), o robot3 bate com 313; ver [Alcance e garrafa](#alcance-e-garrafa-d3-e-d4-0912).
 - **Não verificado:** precisão lateral, o horizonte do robot2 em ponto independente, o robot1 (sem `base_footprint` no TF), robô em movimento.
 
 ### Opções para a posição, e a decisão (07/12)

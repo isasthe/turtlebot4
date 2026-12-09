@@ -180,7 +180,7 @@ HORIZONTE = 313   # linha do horizonte de K_PREVIA
 
 def com_horizonte(horizonte):
     """K_PREVIA com o horizonte na linha `horizonte`. Existe porque cada câmera está inclinada um pouco diferente
-    do que o TF diz: no robot2 o horizonte medido é ~266, e com 313 ele errava 0,4 a 1,7 m a 1,3-2,1 m."""
+    do que o TF diz: no robot2 o horizonte medido é ~270, e com 313 ele errava 0,4 a 1,7 m a 1,3-2,1 m."""
     return (K_PREVIA[0], (0.0, K_PREVIA[1][1], K_PREVIA[1][2] + horizonte - HORIZONTE), K_PREVIA[2])
 
 
