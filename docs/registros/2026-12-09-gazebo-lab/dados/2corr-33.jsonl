@@ -1,0 +1,91 @@
+{"t": 0.0, "evento": "interpretacao", "origem": "regra: --sem-llm", "alvos": ["garrafa", "bola", "cubo", "urso"]}
+{"t": 0.0, "evento": "inicio", "pedido": "Encontre a garrafa, o urso, o cubo e a bola", "alvos": ["garrafa", "bola", "cubo", "urso"], "limite": 600, "estrategia": "corredor"}
+{"t": 0.0, "evento": "fase", "robo": "robot1", "fase": "saindo", "pose": [-21.99, -3.96]}
+{"t": 0.0, "evento": "fila_saida", "robos": ["robot2", "robot3"]}
+{"t": 4.8, "evento": "localizado", "objeto": "cubo", "robo": "robot1", "x": -22.15, "y": -5.56}
+{"t": 12.96, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [-22.66, -3.92], "motivo": "afastou-se das docas"}
+{"t": 12.96, "evento": "busca", "robo": "robot1", "ponto": 29, "area": "oeste", "x": -47.22, "y": -9.52}
+{"t": 13.21, "evento": "fase", "robo": "robot2", "fase": "saindo", "pose": [-22.02, -3.18], "motivo": "vez de desacoplar"}
+{"t": 25.08, "evento": "fase", "robo": "robot2", "fase": "livre", "pose": [-22.75, -3.13], "motivo": "afastou-se das docas"}
+{"t": 25.08, "evento": "verificacao", "objeto": "cubo", "robo": "robot2", "x": -21.02, "y": -4.68}
+{"t": 25.08, "evento": "fase", "robo": "robot2", "fase": "confirmando", "pose": [-22.75, -3.13], "objeto": "cubo"}
+{"t": 26.09, "evento": "fase", "robo": "robot3", "fase": "saindo", "pose": [-22.13, -2.61], "motivo": "vez de desacoplar"}
+{"t": 29.8, "evento": "concluido", "objeto": "cubo", "robo": "robot2", "distancia": 0.12, "relato": "robot1"}
+{"t": 29.8, "evento": "fase", "robo": "robot2", "fase": "livre", "pose": [-22.95, -3.82], "motivo": "cubo confirmado por robot2"}
+{"t": 29.99, "evento": "busca", "robo": "robot2", "ponto": 35, "area": "oeste", "x": -47.12, "y": -11.68}
+{"t": 34.1, "evento": "porta_vez", "robo": "robot1"}
+{"t": 38.84, "evento": "fase", "robo": "robot3", "fase": "livre", "pose": [-22.84, -2.71], "motivo": "afastou-se das docas"}
+{"t": 38.84, "evento": "busca", "robo": "robot3", "ponto": 6, "area": "leste", "x": -23.72, "y": -3.08}
+{"t": 45.76, "evento": "busca", "robo": "robot3", "ponto": 3, "area": "leste", "x": -22.52, "y": -1.73}
+{"t": 53.81, "evento": "porta_livre", "robo": "robot1"}
+{"t": 55.41, "evento": "busca", "robo": "robot3", "ponto": 2, "area": "leste", "x": -23.78, "y": -1.53}
+{"t": 56.7, "evento": "porta_vez", "robo": "robot2"}
+{"t": 64.95, "evento": "busca", "robo": "robot3", "ponto": 1, "area": "leste", "x": -25.67, "y": -1.57}
+{"t": 68.77, "evento": "porta_livre", "robo": "robot2"}
+{"t": 75.3, "evento": "localizado", "objeto": "garrafa", "robo": "robot1", "x": -33.8, "y": -9.7}
+{"t": 75.46, "evento": "verificacao", "objeto": "garrafa", "robo": "robot2", "x": -32.77, "y": -10.18}
+{"t": 75.46, "evento": "fase", "robo": "robot2", "fase": "confirmando", "pose": [-27.94, -9.39], "objeto": "garrafa"}
+{"t": 79.4, "evento": "busca", "robo": "robot3", "ponto": 0, "area": "leste", "x": -26.57, "y": -1.48}
+{"t": 91.13, "evento": "busca", "robo": "robot3", "ponto": 5, "area": "leste", "x": -25.52, "y": -3.53}
+{"t": 91.8, "evento": "concluido", "objeto": "garrafa", "robo": "robot2", "distancia": 0.33, "relato": "robot1"}
+{"t": 91.8, "evento": "fase", "robo": "robot2", "fase": "livre", "pose": [-32.05, -9.91], "motivo": "garrafa confirmado por robot2"}
+{"t": 91.9, "evento": "busca", "robo": "robot2", "ponto": 35, "area": "oeste", "x": -47.12, "y": -11.68}
+{"t": 103.94, "evento": "busca", "robo": "robot3", "ponto": 4, "area": "leste", "x": -26.52, "y": -3.58}
+{"t": 114.56, "evento": "busca", "robo": "robot3", "ponto": 9, "area": "leste", "x": -26.57, "y": -4.73}
+{"t": 130.8, "evento": "localizado", "objeto": "urso", "robo": "robot1", "x": -47.97, "y": -10.94}
+{"t": 131.0, "evento": "verificacao", "objeto": "urso", "robo": "robot2", "x": -47.08, "y": -10.62}
+{"t": 131.0, "evento": "fase", "robo": "robot2", "fase": "confirmando", "pose": [-41.87, -9.79], "objeto": "urso"}
+{"t": 132.71, "evento": "busca", "robo": "robot3", "ponto": 10, "area": "leste", "x": -25.47, "y": -5.12}
+{"t": 139.88, "evento": "busca", "robo": "robot3", "ponto": 11, "area": "leste", "x": -24.17, "y": -5.28}
+{"t": 147.3, "evento": "concluido", "objeto": "urso", "robo": "robot2", "distancia": 0.44, "relato": "robot1"}
+{"t": 147.3, "evento": "fase", "robo": "robot2", "fase": "livre", "pose": [-46.02, -10.49], "motivo": "urso confirmado por robot2"}
+{"t": 147.41, "evento": "busca", "robo": "robot2", "ponto": 35, "area": "oeste", "x": -47.12, "y": -11.68}
+{"t": 149.62, "evento": "busca", "robo": "robot3", "ponto": 16, "area": "leste", "x": -22.52, "y": -6.52}
+{"t": 156.85, "evento": "busca", "robo": "robot2", "ponto": 36, "area": "oeste", "x": -45.58, "y": -11.58}
+{"t": 162.92, "evento": "busca", "robo": "robot2", "ponto": 37, "area": "oeste", "x": -44.02, "y": -11.53}
+{"t": 166.52, "evento": "busca", "robo": "robot3", "ponto": 12, "area": "leste", "x": -22.12, "y": -5.18}
+{"t": 172.25, "evento": "busca", "robo": "robot2", "ponto": 34, "area": "oeste", "x": -43.62, "y": -10.42}
+{"t": 173.89, "evento": "busca", "robo": "robot1", "ponto": 44, "area": "sudoeste", "x": -39.97, "y": -10.48}
+{"t": 175.79, "evento": "busca", "robo": "robot3", "ponto": 13, "area": "leste", "x": -21.02, "y": -4.68}
+{"t": 181.61, "evento": "busca", "robo": "robot2", "ponto": 39, "area": "sudoeste", "x": -39.92, "y": -9.28}
+{"t": 184.32, "evento": "busca", "robo": "robot3", "ponto": 8, "area": "leste", "x": -21.07, "y": -3.58}
+{"t": 199.21, "evento": "busca", "robo": "robot2", "ponto": 45, "area": "sudoeste", "x": -38.27, "y": -10.42}
+{"t": 209.09, "evento": "busca", "robo": "robot2", "ponto": 40, "area": "sudoeste", "x": -38.38, "y": -9.28}
+{"t": 217.94, "evento": "busca", "robo": "robot2", "ponto": 46, "area": "sudoeste", "x": -36.32, "y": -10.38}
+{"t": 227.8, "evento": "busca", "robo": "robot2", "ponto": 41, "area": "sudoeste", "x": -36.32, "y": -9.18}
+{"t": 236.57, "evento": "busca", "robo": "robot2", "ponto": 47, "area": "sudoeste", "x": -34.62, "y": -10.28}
+{"t": 246.5, "evento": "busca", "robo": "robot2", "ponto": 18, "area": "sudeste", "x": -31.07, "y": -9.08}
+{"t": 263.0, "evento": "busca", "robo": "robot2", "ponto": 19, "area": "sudeste", "x": -29.17, "y": -9.18}
+{"t": 273.11, "evento": "busca", "robo": "robot2", "ponto": 28, "area": "sudeste", "x": -23.92, "y": -9.98}
+{"t": 285.3, "evento": "localizado", "objeto": "bola", "robo": "robot2", "x": -24.91, "y": -9.97}
+{"t": 285.5, "evento": "verificacao", "objeto": "bola", "robo": "robot3", "x": -25.67, "y": -8.93}
+{"t": 285.5, "evento": "fase", "robo": "robot3", "fase": "confirmando", "pose": [-21.18, -4.9], "objeto": "bola"}
+{"t": 305.3, "evento": "porta_vez", "robo": "robot3"}
+{"t": 308.41, "evento": "busca", "robo": "robot2", "ponto": 26, "area": "sudeste", "x": -27.42, "y": -10.18}
+{"t": 314.8, "evento": "concluido", "objeto": "bola", "robo": "robot3", "distancia": 0.28, "relato": "robot2"}
+{"t": 314.8, "evento": "fase", "robo": "robot3", "fase": "livre", "pose": [-25.87, -8.57], "motivo": "bola confirmado por robot3"}
+{"t": 314.9, "evento": "fase", "robo": "robot1", "fase": "retornando", "pose": [-47.34, -9.8], "motivo": "todos concluídos", "estimativa": 237.8}
+{"t": 314.9, "evento": "fase", "robo": "robot2", "fase": "retornando", "pose": [-24.5, -9.26], "motivo": "todos concluídos", "estimativa": 170.4}
+{"t": 314.9, "evento": "fase", "robo": "robot3", "fase": "retornando", "pose": [-25.87, -8.57], "motivo": "todos concluídos", "estimativa": 124.6}
+{"t": 315.2, "evento": "chegada_falsa", "robo": "robot3", "fase": "retornando", "distancia": 6.3, "sucesso": true, "tentativa": 1}
+{"t": 321.83, "evento": "porta_espera", "robo": "robot2", "dono": "robot3"}
+{"t": 327.41, "evento": "porta_livre", "robo": "robot3"}
+{"t": 327.41, "evento": "porta_vez", "robo": "robot2"}
+{"t": 338.03, "evento": "porta_livre", "robo": "robot2"}
+{"t": 347.26, "evento": "vez_de_acoplar", "robo": "robot3", "espera": 0.0}
+{"t": 350.21, "evento": "fase", "robo": "robot3", "fase": "acoplando", "pose": [-22.98, -2.76], "espera": 0.0}
+{"t": 352.67, "evento": "falha", "robo": "robot1", "acao": "retornar", "status": 6}
+{"t": 352.67, "evento": "fila_doca", "robo": "robot1"}
+{"t": 357.63, "evento": "fila_doca", "robo": "robot2"}
+{"t": 362.79, "evento": "fase", "robo": "robot3", "fase": "acoplado", "pose": [-22.17, -2.7], "restante": 237.2}
+{"t": 362.79, "evento": "vez_de_acoplar", "robo": "robot1", "espera": 10.1}
+{"t": 542.9, "evento": "chegada_falsa", "robo": "robot1", "fase": "retornando", "distancia": 25.5, "sucesso": false, "tentativa": 1}
+{"t": 723.29, "evento": "chegada_falsa", "robo": "robot1", "fase": "retornando", "distancia": 25.5, "sucesso": false, "tentativa": 2}
+{"t": 865.68, "evento": "porta_vez", "robo": "robot1"}
+{"t": 876.47, "evento": "porta_livre", "robo": "robot1"}
+{"t": 899.0, "evento": "fase", "robo": "robot1", "fase": "acoplando", "pose": [-22.69, -4.07], "espera": 0.0}
+{"t": 911.6, "evento": "fase", "robo": "robot1", "fase": "acoplado", "pose": [-22.17, -4.07], "restante": -311.6}
+{"t": 911.6, "evento": "vez_de_acoplar", "robo": "robot2", "espera": 554.0}
+{"t": 915.2, "evento": "fase", "robo": "robot2", "fase": "acoplando", "pose": [-23.03, -3.06], "espera": 0.0}
+{"t": 931.14, "evento": "fase", "robo": "robot2", "fase": "acoplado", "pose": [-22.27, -3.28], "restante": -331.1}
+{"t": 931.14, "evento": "fim", "valido": false, "concluidos": ["garrafa", "bola", "cubo", "urso"], "acoplados": ["robot1", "robot2", "robot3"], "cobertura": 0.917, "duracao": 931.1}

@@ -122,17 +122,22 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] Escrever a descrição de cada setor (vai para a LLM).
 3. [ ] **C3. Espaçamento dos pontos**: proposta de 1,8 m (09/12, seção 8 do estudo), com pontos extras perto de mesas e cadeiras quando o alcance (D4) for medido. Hoje é 1,2 m. Com volta em cada ponto, 1,8 m funciona se o alcance for ≥ 1,5 m; 1,2 m com volta passa do prazo (09/12). Depende do alcance real (D4).
 4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM. Plano em duas fases em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md#4-plano-da-porta-a-implementar-depois-do-c1): primeiro partição sala × corredor e verificador do mesmo lado; a trava só se sobrarem travessias de frente. Revisto em 09/12 (seção 7): com um robô por vez na porta, a espera média é de 0–1 s. A trava simples entra desde o começo.
-   - [ ] Pontos de espera dos dois lados da porta.
-   - [ ] Fila no `ciclo.py`, reaproveitando a das docas coladas.
-   - [ ] Teste com executores falsos.
-5. [ ] **C5. Divisão: os três ao corredor primeiro, do fundo para a porta; a sala por último** (proposta de 09/12, com a volta obrigatória). Cada robô pega o ponto livre do corredor mais a oeste; acabado o corredor, a sala. Bateu k-means, a divisão da equipe e "o mais longe com a sala" ([estudo, seções 7 e 8](../registros/2026-12-09-ronda-e-visao/README.md)). Revisitar pontos e fazer a segunda volta não cabem no prazo.
+   - [x] Fila no `ciclo.py` (09/12, `f72ec92`): quem chega a 1,5 m com a porta ocupada para e retoma a mesma meta; quem a segura por mais de 60 s a perde. Porta real em (−26,07, −7,75), 0,70 m (o (−27,1, −7,8) dos estudos é a quina da parede).
+   - [x] Testes com executores falsos (`test_porta_*`).
+   - [x] Gazebo (09/12): espera de 0–23 s por rodada; um robô preso dentro da porta segurou outro por 12 min antes do prazo da porta.
+   - [ ] Testar com dois robôs reais.
+5. [ ] **C5. Divisão: corredor primeiro, do fundo para a porta; a sala por último** (proposta de 09/12, com a volta obrigatória). Cada robô do corredor pega o ponto livre mais longe da porta; acabado o corredor, a sala. Bateu k-means, a divisão da equipe e "o mais longe com a sala" ([estudo, seções 7 e 8](../registros/2026-12-09-ronda-e-visao/README.md)). Revisitar pontos e fazer a segunda volta não cabem no prazo.
+   - [x] Implementada (09/12, `f72ec92`): `estrategia: corredor` e `corredor: {porta, y_max, robos}`; o de doca mais perto da porta sai primeiro.
+   - [x] Gazebo, 3 × 2 no corredor (09/12): inconclusivo (3/6 × 3/5 válidas); as falhas vêm de pontos em lugares apertados (C9). Padrão: **2 no corredor e 1 na sala**.
    - [ ] Aprovar com o trio.
-   - [ ] Testar no Gazebo os três juntos no corredor (o avaliador não modela robôs se cruzando).
 6. [ ] **C6. Olhar em volta em cada ponto.** Estudo de 09/12: parado e numa direção só, o robô vê 48–73% do chão a 1,5 m; com uma volta, 96% (pontos a 1,8 m). 3 vistas não bastam.
    - [x] Medir no avaliador o custo de uma volta de 10 s por ponto (09/12: ~15 s no total com 1,8 m).
    - [ ] Usar a ação oficial `spin` do Nav2 no coordenador.
    - [ ] Medir o tempo real do `spin` no TurtleBot 4.
 7. [ ] **C7. Separar "visto" de "desistido" na cobertura.** Hoje um ponto inalcançável conta como coberto (`logica.falhou_ponto`).
+9. [ ] **C9. Pontos de busca longe da bagunça.** No Gazebo (09/12), as falhas de navegação se concentram em pontos junto a paredes e pés de móveis (fundo do corredor, junção a leste da porta, sala perto da porta). Os pontos usam folga de 0,20 m; o Nav2 tem raio de 0,175 m e inflação de 0,45 m.
+   - [ ] Folga própria para os pontos (~0,35 m), mantendo 0,20 m para o caminho (a porta tem 0,70 m).
+   - [ ] Repetir a bateria do Gazebo (`docs/registros/2026-12-09-gazebo-lab/rodadas.sh`).
 8. [ ] **C8. Avaliador com a LLM e pistas**, para medir se setores menores ajudam. Precisa do `scripts/llm.sh` no ar; dezenas de minutos por configuração.
 
 ## D. Visão com os objetos reais
@@ -184,7 +189,9 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [x] Decidir.
    - [x] Medir no avaliador (09/12, `hipoteses.py` com `PRAZO=1`): a regra antiga (ida + giro + volta + fila das docas + margem cabem no restante) deixa os três docados a tempo.
    - [x] Margem: 30 s. Com 60 s sobra tempo; com 0 s, a doca falha em até 8 de 30 cenários ([estudo, seção 8](../registros/2026-12-09-ronda-e-visao/README.md#8-volta-obrigatória-até-600-s-0912-noite)).
-   - [ ] Religar no código: `cabe` com a conta de antes de 02/12, e `_sem_pontos` mandando de volta à doca.
+   - [x] Religar no código (09/12, `f72ec92`): `cabe` e `precisa_voltar`; o prazo vale até sobre ordem do operador.
+   - [x] Gazebo (09/12): volta real 0,4–0,5 da estimativa; acoplar 11–16 s contra 40 s na conta. Proposta: `acoplar: 20`, `margem: 30` ([registro](../registros/2026-12-09-gazebo-lab/README.md)).
+
    - [ ] Teste em `missao/test_logica.py`: tarefa que não cabe é recusada; sem tarefa, volta.
 4. [ ] **E4. Latência da LLM no PC do laboratório.** Os números atuais (~5 s na GPU, 15 s na CPU) são do notebook.
 5. [ ] **E5. Baixar a latência** ([sugestões do Roberto](../roberto_sugestoes.md)).

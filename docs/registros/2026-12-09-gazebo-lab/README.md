@@ -80,3 +80,42 @@ avaliador; riscos de navegação só no Gazebo (ou no real).
 | 2 no corredor + 1 na sala | 2/2 | 4,00 | 0 e 0 |
 
 A 2ª bateria está na seção 6.
+
+## 6. 2ª bateria (porta corrigida, prazo da porta) e a causa das falhas
+
+`python3 analisar.py rodadas.txt` (6 rodadas, sementes 11, 22 e 33):
+
+| Variante | Válidas | Objetos | Falhas de navegação por rodada |
+| --- | --- | --- | --- |
+| 3 no corredor | 1/3 | 3,67 | 10, 22 e 0 |
+| 2 no corredor + 1 na sala | 1/3 | 3,33 | 17, 0 e 1 (com dois robôs levando ~10 min para voltar) |
+
+Somando as duas baterias: **3 no corredor, 3/6 válidas; 2 no corredor, 3/5.** A porta não travou
+mais ninguém (espera de 0 a 13 s por rodada).
+
+**O erro do AMCL medido aqui não vale.** O `erro_amcl.py` lê a pose real com `ign model`, ~1 s por
+robô e um depois do outro: compara a estimativa do AMCL com uma pose real tirada até ~2 s depois, o que
+dá ~0,5 m de "erro" falso a 0,25 m/s (os `*-amcl.csv` têm a coluna `idade_s`; parado, o erro é de
+0,01–0,09 m). **A localização não se perde andando.** Fica de pé só o erro de ~0,3 m depois de acoplar.
+
+**A causa das falhas são os pontos de busca em lugares apertados.** Falhas de navegação ("No valid
+trajectories", metas abortadas) por ponto, nas duas baterias:
+
+| Ponto | Onde | Falhas |
+| --- | --- | --- |
+| 37 (−44,0, −11,5) | Fundo do corredor, junto à parede, entre pés de mesa | 4 |
+| 21, 22, 28 (x −24 a −25,7, y −8,9 a −10) | Junção a leste da porta, entre móveis | 2 + 3 + 3 |
+| 9, 10 (−26,6, −4,7) e (−25,5, −5,1) | Sala, perto da porta pelo lado de dentro | 3 + 3 |
+| outros 6 pontos | — | 1–2 cada |
+
+Os pontos são gerados com folga de 0,20 m (`geracao.raio_robo`), mas o Nav2 do TurtleBot 4 usa raio de
+0,175 m e inflação de 0,45 m: o robô se encurrala para chegar a eles, ou não chega. É o mesmo
+problema dos cantos com pés de cadeira no laboratório.
+
+**Conclusões:**
+1. **3 × 2 no corredor fica inconclusivo no Gazebo:** as falhas vêm dos pontos, não de robôs juntos. No
+   tempo (avaliador), as duas empatam. **Padrão: 2 no corredor e 1 na sala** (menos robôs no
+   corredor estreito, um perto das docas).
+2. **Próxima correção (quando liberada): folga maior para os pontos de busca** (~0,35 m dos obstáculos),
+   mantendo 0,20 m para o caminho, que precisa passar pela porta de 0,70 m. Depois, repetir esta bateria.
+3. Para medir a localização de verdade, ler a pose real pelo `/world/lab/dynamic_pose/info` (todas de uma vez), não pelo `ign model`.
