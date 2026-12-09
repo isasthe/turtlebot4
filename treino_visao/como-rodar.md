@@ -24,9 +24,18 @@ Os `.pt` ficam em `treino_visao/pesos/` (fora do Git).
 | --- | --- | --- | --- |
 | `yolo11n.pt` | base COCO, 2,6 M parâmetros | `hair drier` | release v8.4.0 da Ultralytics (sha256 no notebook) |
 | `yolo11m.pt` | base COCO, 20 M parâmetros; gerou os pseudo-rótulos | `hair drier` | release v8.4.0 da Ultralytics |
-| **`fase1_ep30.pt`** | **ajustado, `freeze=11`, época 30; o candidato principal ao robô** | `rubiks_cube` | `runs/fase1/weights/epoch29.pt` (versão 2 de `yolo11n-cubo-fase1-epocas`) |
+| **`fase1_ep30.pt`** | **ajustado, `freeze=11`, época 30, enxuto (5,5 MB); o candidato principal ao robô, o que foi convertido para `.blob` e publicado no Hugging Face** | `rubiks_cube` | `runs/fase1/weights/epoch29.pt` (versão 2 de `yolo11n-cubo-fase1-epocas`) depois do `strip_optimizer` |
+| `fase1_ep30_treino.pt` | o mesmo checkpoint, completo (15,7 MB), com o estado do otimizador; serve só para retomar o treino | `rubiks_cube` | cópia exata de `runs/fase1/weights/epoch29.pt` |
 | `fase1_ep40.pt` | ajustado, `freeze=11`, época 40 (fim do treino) | `rubiks_cube` | `runs/fase1/weights/epoch39.pt` |
 | `versao2_final_ep40.pt` | ajustado, `freeze=23` (opção A, só a cabeça treinou), época 40; o aceito pela regra do plano | `rubiks_cube` | `runs/cabeca/weights/epoch39.pt` (versão 2 de `yolo11n-cubo-bolas1`; a pasta se chama `cabeca` no Kaggle) |
+
+**Enxuto × de treino (09/12).** O Ultralytics grava a cada época um checkpoint completo: pesos (EMA), estado do otimizador
+AdamW (`exp_avg`, `exp_avg_sq`, `step`) e os argumentos de treino. O `strip_optimizer` apaga o otimizador e guarda os
+pesos em meia precisão. A inferência, a webcam e a conversão para a OAK-D usam só os pesos, então o enxuto basta e é
+o que usamos (`fase1_ep30.pt`). Só o completo (`fase1_ep30_treino.pt`) deixa retomar o treino com o otimizador no mesmo
+ponto; com o enxuto, um novo ajuste recomeça o otimizador do zero. Os dois têm os mesmos pesos (mesma data, versão e época).
+Em `pesos/oakd/` ficam cópias enxutas usadas na conversão. O `versao2_final_ep40.pt` publicado ainda traz o otimizador
+(9,3 MB); a cópia enxuta dele está em `pesos/oakd/` (5,5 MB).
 
 O arquivo `epochK.pt` corresponde à época K+1, porque a Ultralytics numera a partir de 0. Para tirar outra época
 dos checkpoints baixados, a partir de `treino_visao/`: `cp runs/fase1/weights/epoch19.pt pesos/fase1_ep20.pt`
