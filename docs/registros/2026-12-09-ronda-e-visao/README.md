@@ -105,3 +105,23 @@ python3 $R/ronda.py $R/exemplo-cfg.yaml 10 particao plano  # 1,8 m, alcance 1,5 
 ```
 
 Para outras combinações, copie `exemplo-cfg.yaml` e mude `percepcao.alcance` e `geracao.espacamento`. O `ronda.py` grava o `pontos-k5.yaml` na pasta da configuração.
+
+## 5. Quem fica com o quê: divisões comparadas (`divisoes.py`, 09/12, noite)
+
+Mesmo avaliador da seção 2 (pontos a 1,8 m, alcance de 1,5 m, giro de 10 s), estratégia `particao` com a região de cada robô dada por regra. O robot1 sai primeiro e tem a doca mais perto da porta. Resultado completo em `resultados/divisoes.txt`.
+
+| Divisão | Todos os 4 | Tempo médio | Pior | No prazo (≤ 600 s) | Travessias da porta |
+| --- | --- | --- | --- | --- | --- |
+| **k-means atual:** robot3 = sala + junção (25 pts); robot1 = corredor x −40 a −31 (12); robot2 = fundo, x < −42 (11) | 20/20 | **454 s** | 666 s | **19/20** | 5,0 |
+| 1 na sala, 2 no corredor, divisa x = −42 | 19/20 | 480 s | 720 s | 18/20 | 6,0 |
+| Igual, mas o primeiro a sair vai ao meio, não ao fundo | 18/20 | 495 s | 720 s | 17/20 | 5,0 |
+| 1 na sala, 2 no corredor, divisa x = −39 | 18/20 | 499 s | 720 s | 16/20 | 5,0 |
+| 1 na sala, 2 no corredor, divisa x = −35 | 20/20 | 490 s | 658 s | 16/20 | 6,0 |
+| 2 na sala, 1 no corredor | 19/20 | 557 s | 720 s | 14/20 | 6,0 |
+| **Só 2 robôs:** 1 na sala, 1 no corredor | 19/20 | 655 s | 720 s | **3/20** | 6,0 |
+
+- **Dois robôs não dão conta** do laboratório em 10 min com giro e alcance de 1,5 m (3/20 no prazo).
+- **Dois no corredor não é desperdício:** o lado do corredor tem 31 dos 48 pontos (65%) e toda a distância. Pôr dois na sala é ~100 s pior.
+- **O melhor foi o robô da sala levar também a junção**, o trecho largo logo depois da porta (2,7 m). Ele termina a sala cedo, e a junção está ao lado. Os outros dois dividem o corredor perto de x ≈ −41.
+- **A ordem de saída pesa pouco** (~15 s, dentro do ruído de 20 cenários): mandar o primeiro ao fundo é um pouco melhor.
+- **Travessias:** 5 a 6 por missão em todas as divisões. Saídas e voltas dão 4; o resto vem de confirmação e ajuda entre lados. O robô que só tem a sala também cruza, quando vai ajudar ou confirmar no corredor.

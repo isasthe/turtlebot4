@@ -1,0 +1,7 @@
+1sala-2corr-x35        todos-4 em 20/20  média  490 s  pior  658 s  no prazo (≤600 s) 16/20  porta: 6.0 travessias, 2.1 s com 2+
+1sala-2corr-x39        todos-4 em 18/20  média  499 s  pior  720 s  no prazo (≤600 s) 16/20  porta: 5.0 travessias, 1.4 s com 2+
+1sala-2corr-x42-inv    todos-4 em 18/20  média  495 s  pior  720 s  no prazo (≤600 s) 17/20  porta: 5.0 travessias, 1.9 s com 2+
+1sala-2corr-x42        todos-4 em 19/20  média  480 s  pior  720 s  no prazo (≤600 s) 18/20  porta: 6.0 travessias, 1.7 s com 2+
+2sala-1corr            todos-4 em 19/20  média  557 s  pior  720 s  no prazo (≤600 s) 14/20  porta: 6.0 travessias, 4.5 s com 2+
+kmeans                 todos-4 em 20/20  média  454 s  pior  666 s  no prazo (≤600 s) 19/20  porta: 5.0 travessias, 3.3 s com 2+
+so2-1sala-1corr        todos-4 em 19/20  média  655 s  pior  720 s  no prazo (≤600 s)  3/20  porta: 6.0 travessias, 1.2 s com 2+

@@ -60,7 +60,7 @@ w = A.Mundo(cfg, mapa, geo, dist, args)
 dist.preparar([tuple(p[:2]) for p in pontos] + [r.doca[:2] for r in cfg.robos])
 ale = random.Random(1)
 cenarios = [A.sortear_alvos(geo, [r.doca for r in cfg.robos], 4, ale, list(cfg.catalogo)[:4]) for _ in range(20)]
-for e in estrategias:
+for e in [e for e in estrategias if e != '__nenhuma__']:
     res = [w.rodar(e, alvos, 1 + i, 0.12) for i, alvos in enumerate(cenarios)]
     med = lambda k: statistics.mean(r[k] for r in res if r[k] is not None)
     todos = sum(r['concluidos'] == 4 for r in res)
