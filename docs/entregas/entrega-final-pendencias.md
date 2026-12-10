@@ -222,12 +222,16 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [ ] Campos estáveis antes dos voláteis.
    - [ ] Testar `--cache-reuse`.
 6. [ ] **E6. Agente por robô como processo próprio** ❓ decidir. Hoje é um objeto dentro do coordenador, e só o vigia é processo separado (limite do requisito 3).
-7. [ ] **E7. Tolerância da confirmação** ❓ perguntar ao professor. Hoje 0,5 m, provisória.
+7. [ ] **E7. Tolerância da confirmação** ❓ perguntar ao professor. Hoje 0,5 m, provisória. **Decidido pelo trio (10/12): opção (b), com teto de 1,5 m.**
    - **Análise do trio (10/12):** dá para aumentar, porque os testes de 09/12 mostram o robô reconhecendo o objeto com confiança a 2,5 m. **Proposta:** cada identificação leva o erro da sua projeção, e a confirmação usa esses erros em vez de um valor fixo.
    - **Erros medidos no robot2 (D4, 09/12, horizonte 270):** −8 a −14 cm a 1,5 m; +5 a +14 cm a 2,0 m; +3 a +5 cm a 2,5 m; ~+0,3 m a 3,5 m, onde 5 px de erro na base da caixa já pesam. O erro cresce com a distância porque a projeção no chão depende da linha da base da caixa.
    - **O que pesa contra os 0,5 m:** os relatos de **dois robôs** se somam. Dois erros de 0,25 m em sentidos opostos já dão 0,5 m. Some-se o erro de localização (AMCL) de cada robô, que não foi medido com o robô andando.
-   - [ ] Decidir a regra. Opções: (a) um valor fixo maior, como 1,0 m; (b) uma tolerância por par de relatos, a soma dos erros estimados de cada um (pela distância do robô ao objeto) mais uma folga para o AMCL.
-   - [ ] Se for (b): `no_camera.py` publica a distância (ou o erro estimado) em `/missao/observacao`, e `logica.observar` compara com ela.
+   - [x] **Regra decidida (10/12): opção (b).** Tolerância do par = `min(e(dA) + e(dB) + folga_AMCL, 1,5 m)`, onde `e(d)` é o erro estimado da projeção na distância `d` do robô ao objeto. Os 1,5 m são um teto fixo: nenhum par confirma com os pontos mais distantes que isso, qualquer que seja a soma dos erros. O teto protege contra um `e(d)` mal estimado ou uma distância absurda; com os erros medidos (até ~0,3 m a 3,5 m) a soma fica em ~0,3–0,8 m, abaixo do teto. A opção (a), valor fixo, foi descartada: afrouxaria os relatos bons sem justificativa medida.
+   - [x] **Avaliada (10/12):** a fusão errada só ocorre entre objetos de mesmo nome, e o catálogo tem um de cada, então 1,5 m não funde objetos distintos. Pendente: a folga do AMCL (palpite de 0,10 m por robô) e o `e(d)` (envelope, não curva ajustada a quatro medidas).
+   - [ ] `no_camera.py` publica a distância (ou o erro estimado) em `/missao/observacao`; `logica.observar` calcula a tolerância do par com ela. O relato guardado (`alvo.relato`) precisa levar o erro também. `confirmacao.tolerancia` do YAML passa a ser o teto (1,5).
+   - [ ] `avistar` usa `self.tolerancia` para decidir se o objeto "mudou de lugar": conferir o que fazer ali (provável: manter um valor fixo menor, já que não há par).
+   - [ ] Teste em `logica`: o mesmo par de pontos confirma com relatos próximos e diverge com relatos distantes; o teto vale mesmo com erros enormes.
+   - [ ] Ainda levar ao professor (H7) como informação, não mais como dúvida de regra.
 8. [ ] **E8. Vigia (`vigia.py`) em cada robô real.**
    - [ ] Rodar no robô e derrubar o coordenador de propósito.
    - [ ] Rever os 15 s de silêncio antes de assumir.
