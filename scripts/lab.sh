@@ -29,10 +29,14 @@ if docker ps --format '{{.Names}}' | grep -Fxq isac-lab; then
     echo "O isac-lab já está aberto para outros robôs ($atual). Feche antes com: docker stop isac-lab" >&2
     exit 1
   fi
+  [[ ${ISAC_DESTACADO:-0} == 1 ]] && { echo 'O isac-lab já está aberto.'; exit 0; }
   exec docker exec -it isac-lab /ros_entrypoint.sh bash
 fi
 
 export ROS_DOMAIN_ID=0 TB4_NS="/$1" RMW_IMPLEMENTATION=rmw_fastrtps_cpp ROS_SUPER_CLIENT=True
 export ROS_DISCOVERY_SERVER="$discovery"
 echo "Container isac-lab para $* (ROS_DISCOVERY_SERVER=$discovery). Outros terminais: ./scripts/lab.sh $*"
-exec "$(dirname -- "${BASH_SOURCE[0]}")/sim.sh" --lab
+# ISAC_DESTACADO=1: container em segundo plano, para scripts usarem com docker exec. Sem um comando
+# que fique rodando, o bash sem terminal terminaria na hora e o container fecharia junto.
+comando=(); [[ ${ISAC_DESTACADO:-0} == 1 ]] && comando=(sleep infinity)
+exec "$(dirname -- "${BASH_SOURCE[0]}")/sim.sh" --lab "${comando[@]}"
