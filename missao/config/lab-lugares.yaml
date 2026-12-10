@@ -1,0 +1,15 @@
+# Lugares nomeados do laboratório, para ordens do operador ("robot2, vá até a junção") e para
+# pistas no pedido ("a bola está no corredor fundo"). Pose [x, y, yaw em graus] no referencial map.
+# Um lugar por setor de lab.yaml (geracao.setores), com o mesmo nome: o operador, a LLM e o mapa
+# usam o mesmo vocabulário. Cada pose é o ponto de busca de lab-pontos.yaml mais perto do centro do
+# setor (10/12), então já está em área livre, com folga e alcançável das docas; o coordenador
+# confere de novo ao iniciar e recusa rodar se algum ficar inválido.
+# Ao renomear um setor ou regerar os pontos, refaça este arquivo.
+# Na frase, vale o nome com espaço no lugar do "_" e sem acento: "sala leste", "junção", "corredor fundo".
+lugares:
+  sala_leste:     {descricao: "sala do laboratório, lado das docas (leste da bancada)", pose: [-23.82, -2.83, 15.0]}
+  sala_oeste:     {descricao: "sala do laboratório, lado da porta (oeste da bancada)", pose: [-25.42, -3.62, 30.0]}
+  juncao:         {descricao: "junção logo abaixo da porta da sala, início do corredor", pose: [-26.07, -9.98, 0.0]}
+  corredor_perto: {descricao: "corredor, trecho mais perto da sala", pose: [-31.17, -9.23, 15.0]}
+  corredor_meio:  {descricao: "corredor, trecho do meio", pose: [-38.52, -9.43, 0.0]}
+  corredor_fundo: {descricao: "corredor, trecho do fundo, o mais longe da sala", pose: [-45.42, -10.53, 0.0]}

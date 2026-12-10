@@ -64,6 +64,7 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`maze-primitivas.yaml`](config/maze-primitivas.yaml) | Modo só HSV: herda do `maze.yaml` (`base:`) e troca o catálogo, o mundo (cilindros e caixas de cor lisa) e o detector |
 | [`maze-pontos.yaml`](config/maze-pontos.yaml) / [`.png`](config/maze-pontos.png) | Pontos de observação e áreas do `maze`, gerados por `gerar_pontos.py` |
 | [`maze-lugares.yaml`](config/maze-lugares.yaml) | Lugares com nome, para as ordens "vá até…" |
+| [`lab-lugares.yaml`](config/lab-lugares.yaml) | Os mesmos lugares no laboratório: um por setor do `lab.yaml`, com o mesmo nome ("robot2, vá até a junção") |
 | [`lab.yaml`](config/lab.yaml) | Missão no laboratório. As docas ainda são provisórias: o coordenador recusa rodar até medi-las ([docas no mapa](../docs/laboratorio/docas-no-mapa.md)) |
 | [`lab-edicoes.yaml`](config/lab-edicoes.yaml) | Edições do mapa do laboratório (limite do corredor, áreas espúrias, docas), aplicadas por `editar_mapa.py` |
 | [`lab-pontos.yaml`](config/lab-pontos.yaml) / [`.png`](config/lab-pontos.png) | Pontos de observação do laboratório: 37, a 1,8 m, em 6 setores com nome, a ≥ 0,45 m de obstáculos e 1,2 m das docas (09/12, com as docas medidas no `lab.yaml`) |

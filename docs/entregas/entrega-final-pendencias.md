@@ -193,7 +193,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
 ## E. Agentes, LLM e coordenação
 
 1. [x] **E1. Catálogo da prova no `lab.yaml`** (garrafa, bola, cubo, urso; commit `7dec108`).
-2. [ ] **E2. Setores com nomes reais para a LLM.** Depende de C2.
+2. [x] **E2. Setores com nomes reais para a LLM** (conferido em 10/12): o `lab-pontos.yaml` leva o nome e a descrição de cada setor, e o orquestrador os passa à LLM. Se o trio renomear os setores (C2), regerar os pontos e refazer o `lab-lugares.yaml`.
 3. [ ] **E3. Volta por prazo: obrigatória** (decidido em 09/12). Os três robôs têm de estar nas docas até 600 s, tenham ou não terminado a busca. Isso desfaz a decisão de 02/12 (`logica.cabe` sempre verdadeiro; `ciclo._sem_pontos` para o robô no lugar).
    - [x] Decidir.
    - [x] Medir no avaliador (09/12, `hipoteses.py` com `PRAZO=1`): a regra antiga (ida + giro + volta + fila das docas + margem cabem no restante) deixa os três docados a tempo.
@@ -212,7 +212,9 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
 8. [ ] **E8. Vigia (`vigia.py`) em cada robô real.**
    - [ ] Rodar no robô e derrubar o coordenador de propósito.
    - [ ] Rever os 15 s de silêncio antes de assumir.
-9. [ ] **E9. Ordens do operador com os lugares do laboratório** ("robot2, vá até a junção"). Depende de C2.
+9. [x] **E9. Ordens do operador com os lugares do laboratório** (10/12): `missao/config/lab-lugares.yaml`, um lugar por setor, com o mesmo nome; a pose é o ponto de busca mais perto do centro do setor. Conferido no contêiner: os 6 passam na validação que o coordenador faz ao iniciar (área livre, folga, alcançável das docas); "robot2, vá até a junção", "robot1, vá para a sala leste", "dois robôs vão ao corredor meio" e a pista "a bola está no corredor perto" são reconhecidos.
+   - [ ] **Limite:** a frase precisa do nome como está ("corredor fundo"); "fundo do corredor" não é reconhecido. Resolver junto com os nomes (C2).
+   - [ ] Testar uma ordem dessas com um robô real.
 10. [ ] **E10. Pendências da simulação que ainda valem**:
     - [ ] relato alternativo de um objeto já `localizado`;
     - [ ] robô encostando em objeto baixo (o cone de 03/12): conferir se o lidar e o costmap o veem;
