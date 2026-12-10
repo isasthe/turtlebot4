@@ -169,7 +169,7 @@ function desenharMapa() {
       const ang = (r.yaw * Math.PI) / 180;
       ctx.beginPath(); ctx.moveTo(u, v); ctx.lineTo(u + 14 * Math.cos(ang), v - 14 * Math.sin(ang)); ctx.stroke();
     }
-    rotulo(ctx, `${nome} · ${r.fase || '?'}`, u + 11, v - 9, cor, 12, true);
+    rotulo(ctx, r.fase ? `${nome} · ${r.fase}` : nome, u + 11, v - 9, cor, 12, true);
   }
 }
 

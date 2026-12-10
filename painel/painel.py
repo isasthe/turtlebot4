@@ -8,6 +8,7 @@ Os eventos vêm sempre do registro (logs/missao-*.jsonl): ao vivo, o mais novo, 
 import argparse
 import json
 import re
+import signal
 import sys
 import threading
 import time
@@ -65,6 +66,11 @@ class Painel:
         self.modelo = None
         self.vivo = {}                # ao vivo: prontidão e situação da rodada, escritos pela ponte ROS
 
+    @staticmethod
+    def comandos(acao, corpo):
+        """POST da página; ao vivo, a ponte ROS troca este método pelo dela."""
+        return {'ok': False, 'erro': 'Reprodução de um registro: o painel não fala com o coordenador.'}
+
     def atualizar_vivo(self, **dados):
         with self.trava:
             if any(self.vivo.get(k) != v for k, v in dados.items()):
@@ -73,7 +79,20 @@ class Painel:
 
     def novo_registro(self, nome):
         with self.trava:
-            self.estado, self.registro = Estado(self.robos), nome
+            antigo, self.estado, self.registro = self.estado, Estado(self.robos), nome
+            for robo, r in antigo.robos.items():   # robô parado não republica a pose: guarda a última
+                if robo in self.estado.robos:
+                    self.estado.robos[robo].update(pose=r['pose'], yaw=r['yaw'])
+            self.versao += 1
+
+    def pose(self, robo, x, y, yaw):
+        with self.trava:
+            self.estado.aplicar_pose(robo, x, y, yaw)
+            self.versao += 1
+
+    def resumo(self, dados):
+        with self.trava:
+            self.estado.aplicar_resumo(dados)
             self.versao += 1
 
     def evento(self, e):
@@ -110,11 +129,13 @@ def ler_linhas(arquivo, posicao):
     return eventos, posicao + fim
 
 
-def acompanhar(painel, pasta=LOGS):
-    """Ao vivo: segue o logs/missao-*.jsonl mais novo; um registro novo (nova rodada) recomeça o estado."""
+def acompanhar(painel, pasta=LOGS, desde=0.0):
+    """Ao vivo: segue o logs/missao-*.jsonl mais novo; um registro novo (nova rodada) recomeça o estado.
+    `desde`: ignora registros anteriores (o painel que sobe a rodada não mostra a rodada de ontem)."""
     atual, posicao = None, 0
     while True:
-        registros = sorted(pasta.glob('missao-*.jsonl'), key=lambda p: p.stat().st_mtime)
+        registros = sorted((p for p in pasta.glob('missao-*.jsonl') if p.stat().st_mtime >= desde),
+                           key=lambda p: p.stat().st_mtime)
         if registros and registros[-1] != atual:
             atual, posicao = registros[-1], 0
             painel.novo_registro(atual.name)
@@ -152,7 +173,7 @@ def consultar_modelo(painel):
 
 # ---------- servidor HTTP ----------
 
-def criar_handler(painel, comandos=None):
+def criar_handler(painel):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = 'HTTP/1.1'
 
@@ -187,9 +208,7 @@ def criar_handler(painel, comandos=None):
             acao = {'/comando': 'comando', '/nova_rodada': 'nova_rodada'}.get(self.path)
             if acao is None:
                 return self.send_error(404)
-            if comandos is None:
-                return self._json({'ok': False, 'erro': 'reprodução: o painel não fala com o coordenador'}, 409)
-            return self._json(comandos(acao, corpo))
+            return self._json(painel.comandos(acao, corpo))
 
         def _resposta(self, dados, tipo, codigo=200):
             self.send_response(codigo)
@@ -245,6 +264,11 @@ def criar_handler(painel, comandos=None):
     return Handler
 
 
+def interromper(*_):
+    """SIGTERM (docker stop, kill) encerra como o Ctrl+C: a rodada filha recebe o mesmo cancelamento."""
+    raise KeyboardInterrupt
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--config', help='YAML da missão (padrão: o do evento inicio, ou missao/config/lab.yaml)')
@@ -253,6 +277,10 @@ def main():
     parser.add_argument('--reproduzir', type=Path, help='Registro .jsonl a reproduzir, sem ROS')
     parser.add_argument('--velocidade', type=float, default=1.0, help='Na reprodução: vezes o tempo real')
     parser.add_argument('--sem-ros', action='store_true', help='Ao vivo, mas sem ligar ao ROS (só o registro)')
+    parser.add_argument('--sem-rodada', action='store_true',
+                        help='Não sobe a rodada: só acompanha a que foi subida pelo terminal')
+    parser.add_argument('--sem-llm', action='store_true', help='Repassado à rodada; tira a LLM da prontidão')
+    parser.add_argument('--sem-visao', action='store_true', help='Repassado à rodada; tira a visão da prontidão')
     args = parser.parse_args()
 
     robos = args.robos.split()
@@ -269,18 +297,32 @@ def main():
     if args.reproduzir and painel.mapa:
         painel.robos = robos = [r for r in painel.mapa['robos'] if r in robos] or robos
 
-    ponte, comandos = None, None
+    # A porta primeiro: com outro painel no ar, para aqui, antes de subir ponte ROS e rodada.
+    try:
+        servidor = ThreadingHTTPServer(('127.0.0.1', args.porta), criar_handler(painel))
+    except OSError as erro:
+        raise SystemExit(f'Porta {args.porta} ocupada ({erro}): já há um painel no ar? Feche-o antes.')
+    servidor.daemon_threads = True
+    signal.signal(signal.SIGTERM, interromper)
+
+    ponte, rodada = None, None
     if args.reproduzir:
         threading.Thread(target=reproduzir, args=(painel, args.reproduzir, args.velocidade), daemon=True).start()
     else:
-        threading.Thread(target=acompanhar, args=(painel,), daemon=True).start()
+        desde = 0.0 if args.sem_ros or args.sem_rodada else time.time()
+        threading.Thread(target=acompanhar, args=(painel, LOGS, desde), daemon=True).start()
         threading.Thread(target=consultar_modelo, args=(painel,), daemon=True).start()
         if not args.sem_ros:
             from ponte_ros import PonteRos
-            ponte = PonteRos(robos, painel)
-            comandos = ponte.comandos
-    servidor = ThreadingHTTPServer(('127.0.0.1', args.porta), criar_handler(painel, comandos))
-    servidor.daemon_threads = True
+            from rodada import Rodada
+            if not args.sem_rodada:
+                opcoes = [o for o, ligada in (('--sem-llm', args.sem_llm), ('--sem-visao', args.sem_visao)) if ligada]
+                rodada = Rodada(str(Path(config).relative_to(RAIZ)) if Path(config).is_relative_to(RAIZ) else config,
+                                robos, opcoes, ao_mudar=painel.atualizar_vivo)
+            ponte = PonteRos(robos, painel, rodada, llm=None if args.sem_llm else LLM, visao=not args.sem_visao)
+            painel.comandos = ponte.comandos
+            if rodada:
+                rodada.iniciar()
     print(f'Painel ({painel.modo}) em http://127.0.0.1:{args.porta}', flush=True)
     try:
         servidor.serve_forever()
@@ -288,6 +330,8 @@ def main():
         pass
     finally:
         servidor.server_close()
+        if rodada:
+            rodada.fechar()
         if ponte:
             ponte.fechar()
 

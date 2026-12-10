@@ -1,4 +1,4 @@
-"""Ligações ROS do painel (só no modo ao vivo): câmeras e caixas dos robôs.
+"""Ligações ROS do painel (só no modo ao vivo): poses, estado da missão, comandos e câmeras.
 
 No laboratório o JPEG da OAK-D (nn/passthrough, comprimido) é repassado sem decodificar, e as caixas
 vêm do visao/no_camera.py; o navegador desenha as caixas. Na simulação, a imagem já anotada pelo
@@ -6,35 +6,68 @@ missao/percepcao_camera.py é comprimida aqui (cv2), porque não há tópico com
 """
 import json
 import threading
+import time
+import urllib.request
+from math import atan2, degrees
 
 import rclpy
+from geometry_msgs.msg import PoseWithCovarianceStamped
 from rclpy.executors import SingleThreadedExecutor
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.signals import SignalHandlerOptions
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import CompressedImage, Image
 from std_msgs.msg import String
 
 
 class PonteRos:
-    def __init__(self, robos, cameras):
-        rclpy.init()
+    def __init__(self, robos, painel, rodada=None, llm=None, visao=True):
+        """`rodada`: painel/rodada.Rodada, ou None se a rodada foi subida pelo terminal.
+        `llm`: URL do llama-server a conferir na prontidão (None com --sem-llm)."""
+        # Sem os tratadores do rclpy: o painel encerra pelo próprio Ctrl+C/SIGTERM (como o coordenador.py).
+        rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
         self.no = rclpy.create_node('painel_missao')
-        self.cameras = cameras
+        self.painel, self.robos, self.rodada, self.llm, self.visao = painel, robos, rodada, llm, visao
+        self.ultima_pose = {}
+        cameras = painel.cameras
+        # Mesma QoS do coordenador: o AMCL publica a pose com transient_local.
+        qos_pose = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                              durability=DurabilityPolicy.TRANSIENT_LOCAL)
         for r in robos:
+            self.no.create_subscription(PoseWithCovarianceStamped, f'/{r}/amcl_pose',
+                                        lambda msg, r=r: self._pose(r, msg), qos_pose)
             self.no.create_subscription(
                 CompressedImage, f'/{r}/oakd/nn/passthrough/image_raw/compressed',
                 lambda msg, r=r: cameras.quadro(r, msg.data), qos_profile_sensor_data)
-            self.no.create_subscription(
-                String, f'/{r}/visao/deteccoes', lambda msg, r=r: self._caixas(r, msg), 10)
-            self.no.create_subscription(
-                Image, f'/missao/{r}/deteccoes_imagem', lambda msg, r=r: self._imagem_crua(r, msg),
-                qos_profile_sensor_data)
+            self.no.create_subscription(String, f'/{r}/visao/deteccoes', lambda msg, r=r: self._caixas(r, msg), 10)
+            self.no.create_subscription(Image, f'/missao/{r}/deteccoes_imagem',
+                                        lambda msg, r=r: self._imagem_crua(r, msg), qos_profile_sensor_data)
+        self.no.create_subscription(String, '/missao/estado', self._resumo, 1)
+        self.saida_comando = self.no.create_publisher(String, '/missao/comando', 10)
         self.executor = SingleThreadedExecutor()
         self.executor.add_node(self.no)
-        threading.Thread(target=self.executor.spin, daemon=True).start()
+        self.parar = threading.Event()
+        self.threads = [threading.Thread(target=self.executor.spin, daemon=True),
+                        threading.Thread(target=self._prontidao, daemon=True)]
+        for t in self.threads:
+            t.start()
+
+    # ---------- entradas ----------
+
+    def _pose(self, robo, msg):
+        p, q = msg.pose.pose.position, msg.pose.pose.orientation
+        yaw = degrees(atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)))
+        self.ultima_pose[robo] = time.time()
+        self.painel.pose(robo, p.x, p.y, yaw)
+
+    def _resumo(self, msg):
+        try:
+            self.painel.resumo(json.loads(msg.data))
+        except ValueError:
+            pass
 
     def _caixas(self, robo, msg):
         try:
-            self.cameras.deteccoes(robo, json.loads(msg.data))
+            self.painel.cameras.deteccoes(robo, json.loads(msg.data))
         except ValueError:
             pass
 
@@ -46,9 +79,56 @@ class PonteRos:
             imagem = cv2.cvtColor(imagem, cv2.COLOR_RGB2BGR)
         ok, jpeg = cv2.imencode('.jpg', imagem, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if ok:
-            self.cameras.quadro(robo, jpeg.tobytes())
+            self.painel.cameras.quadro(robo, jpeg.tobytes())
+
+    # ---------- saídas ----------
+
+    def comandos(self, acao, corpo):
+        """POST da página: texto para o coordenador (como o falar.sh) ou uma nova rodada."""
+        if acao == 'comando':
+            texto = str(corpo.get('texto', '')).strip()
+            if not texto:
+                return {'ok': False, 'erro': 'Texto vazio.'}
+            if self.no.count_subscribers('/missao/comando') == 0:
+                return {'ok': False, 'erro': 'Coordenador fora do ar: nada ouve /missao/comando.'}
+            self.saida_comando.publish(String(data=texto))
+            return {'ok': True}
+        if acao == 'nova_rodada':
+            if self.rodada is None:
+                return {'ok': False, 'erro': 'Painel aberto com --sem-rodada: suba a rodada pelo terminal.'}
+            return self.rodada.iniciar()
+        return {'ok': False, 'erro': f'Ação desconhecida: {acao}'}
+
+    def _prontidao(self):
+        """Lista mostrada até o pedido: LLM, localização de cada robô, visão e a rodada esperando."""
+        while not self.parar.is_set():
+            itens = []
+            if self.llm:
+                try:
+                    with urllib.request.urlopen(f'{self.llm}/health', timeout=2) as r:
+                        ok = r.status == 200
+                except OSError:
+                    ok = False
+                itens.append({'item': 'LLM', 'ok': ok, 'detalhe': '' if ok else 'sem resposta em /health'})
+            for r in self.robos:
+                visto = self.ultima_pose.get(r)
+                itens.append({'item': f'{r}: localização (amcl_pose)', 'ok': visto is not None,
+                              'detalhe': '' if visto else 'nenhuma pose ainda'})
+            if self.visao:
+                n = self.no.count_publishers('/missao/observacao')
+                itens.append({'item': 'visão dos robôs', 'ok': n >= len(self.robos),
+                              'detalhe': f'{n} de {len(self.robos)} publicando em /missao/observacao'})
+            ouvindo = self.no.count_subscribers('/missao/comando') > 0
+            itens.append({'item': 'coordenador esperando o pedido', 'ok': ouvindo,
+                          'detalhe': '' if ouvindo else 'ainda subindo'})
+            self.painel.atualizar_vivo(prontidao=itens)
+            self.parar.wait(2)
 
     def fechar(self):
+        """Para as threads antes do rclpy: chamada ao ROS com o contexto desligado aborta o processo."""
+        self.parar.set()
         self.executor.shutdown()
+        for t in self.threads:
+            t.join(timeout=5)
         self.no.destroy_node()
         rclpy.try_shutdown()
