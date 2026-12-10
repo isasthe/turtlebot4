@@ -104,7 +104,7 @@ No RViz, a camada **Missão** mostra:
 
 Os robôs voltam sozinhos com todos os objetos concluídos **ou pelo prazo** (religado em 09/12): cada robô só aceita uma tarefa se a ida, a volta, o acoplamento em fila e a `tempo.margem` cabem no tempo restante, e volta quando a volta encosta no prazo, mesmo no meio de uma ordem do operador. De 02/12 a 09/12 o prazo não mandava voltar.
 
-Se o coordenador cair, os vigias assumem depois de 15 s sem `/missao/estado` e acoplam os três. O `rodada.sh` espera por isso até 10 min (logs em `logs/vigia-<robô>-<data>.log`).
+Se o coordenador cair, os vigias assumem depois de duas checagens de 15 s sem `/missao/estado` (30 s) e acoplam os três. O `rodada.sh` espera por isso até 10 min (logs em `logs/vigia-<robô>-<data>.log`).
 
 ## 7. Conferir o resultado
 

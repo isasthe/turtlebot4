@@ -9,7 +9,7 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | Arquivo | O que faz |
 | --- | --- |
 | [`coordenador.py`](coordenador.py) | Nó central. Liga o ciclo de decisão ao ROS: ações `undock`, `navigate_to_pose` e `dock` de cada robô, `amcl_pose`, `/missao/observacao`, `/missao/comando`. Publica `/missao/resposta`, `/missao/estado` (1 Hz) e os marcadores do RViz |
-| [`vigia.py`](vigia.py) | Um processo por robô, independente do coordenador. Se `/missao/estado` calar por 15 s ou o prazo encostar, leva o robô à doca |
+| [`vigia.py`](vigia.py) | Um processo por robô, independente do coordenador. Se `/missao/estado` calar em duas checagens de 15 s (30 s) ou o prazo encostar, leva o robô à doca |
 | [`percepcao_camera.py`](percepcao_camera.py) | Percepção pela câmera dos três robôs: detector, profundidade e TF → posição no mapa, em `/missao/observacao`. Descarta além de `percepcao.alcance` |
 | [`percepcao_simulada.py`](percepcao_simulada.py) | Substitui a câmera na simulação: publica um alvo quando ele está ao alcance e à vista. Cria os alvos (sorteados ou fixos) e os distratores no Gazebo |
 | [`falar.py`](falar.py) | Envia um comando em português a `/missao/comando` e mostra a resposta. Use por `scripts/falar.sh` |

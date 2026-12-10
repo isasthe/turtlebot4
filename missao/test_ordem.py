@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from missao import logica as L
 from missao import orquestrador as O
-from missao.ciclo import Ciclo
+from missao.ciclo import ESPERA_ORQUESTRADOR, Ciclo
 from missao.config import Robo
 from missao.ordem import EXECUTADO, Ordem, interpretar
 from missao.test_ciclo import Falso
@@ -423,7 +423,7 @@ def test_pedido_com_avistamento_entra_localizado_e_outro_robo_confirma():
     alvo = m.objetos['caneca']
     assert alvo.estado == L.LOCALIZADO and alvo.relato['origem'] == 'avistamento'
     assert 'avistado por robot1' in respostas[-1] and 'caneca' not in m.avistamentos
-    relogio['t'] = 25.0                                   # a regra de reserva designa o verificador
+    relogio['t'] = ESPERA_ORQUESTRADOR + 5.0              # a regra de reserva designa o verificador
     c.passo()
     assert alvo.estado == L.EM_CONFIRMACAO and alvo.verificador == 'robot2'
 

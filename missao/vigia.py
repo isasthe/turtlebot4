@@ -2,8 +2,8 @@
 
 Um processo por robô, independente do coordenador e da LLM. O rodada.sh sobe um por robô no PC,
 na simulação e, por enquanto, no laboratório; rodar cada um no próprio robô é a pendência E8. Enquanto o coordenador publica
-/missao/estado (1 Hz), o vigia só observa. Se o estado sumir por SILENCIO segundos durante a
-missão, ou se o prazo encostar, ele:
+/missao/estado (1 Hz), o vigia só observa. Se o estado sumir em CHECAGENS checagens seguidas de
+SILENCIO segundos (2 × 15 s) durante a missão, ou se o prazo encostar depois da 1ª, ele:
   1. cancela o que o robô fazia e vai ao ponto de espera (1,2 m da doca, com docas coladas) ou à
      aproximação;
   2. com docas coladas, espera os vizinhos de nome menor acoplarem (no máximo ESPERA_MAXIMA s);
@@ -25,7 +25,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao.config import carregar_config  # noqa: E402
 
-SILENCIO = 15.0        # s sem /missao/estado durante a missão = coordenador caído
+SILENCIO = 15.0        # s sem /missao/estado por checagem
+CHECAGENS = 2          # checagens seguidas em silêncio = coordenador caído (10/12: 1 × 15 s era pouco no Wi-Fi)
 ESPERA_MAXIMA = 60.0   # s esperando vizinhos acoplarem antes de tentar mesmo assim
 SAIDA = 1.2            # m da doca: ponto de espera com docas coladas (igual a ciclo.SAIDA)
 FIM = ('acoplado', 'acoplando', 'na_doca')
@@ -46,6 +47,8 @@ def precisa_agir(agora, ultimo_estado, restante, fase, distancia_doca, tempo):
         + float(tempo['acoplar']) + float(tempo['margem'])
     if restante - silencio < volta:
         return f'prazo: {restante - silencio:.0f} s restantes, volta estimada {volta:.0f} s'
+    if silencio < SILENCIO * CHECAGENS:
+        return None
     return f'coordenador sem responder há {silencio:.0f} s'
 
 
@@ -133,6 +136,12 @@ def main():
             log('coordenador em silêncio e o robô já está na doca: nada a fazer.')
             s['agiu'], s['etapa'] = True, 'pronto'
             return
+        if s['etapa'] is None and s['ultimo'] is not None and s['fase'] not in FIM:
+            checagem = int((t - s['ultimo']) // SILENCIO)     # 0 enquanto o coordenador responde
+            if 0 < checagem < CHECAGENS and checagem != s.get('avisou'):
+                log(f'coordenador sem responder há {t - s["ultimo"]:.0f} s; checagem {checagem} de {CHECAGENS}, '
+                    f'confere de novo em {SILENCIO:.0f} s.')
+            s['avisou'] = checagem
         if s['etapa'] is None:
             motivo = precisa_agir(t, s['ultimo'], s['restante'], s['fase'],
                                   hypot(s['pose'][0] - aproximacao[0], s['pose'][1] - aproximacao[1]),
