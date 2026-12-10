@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="980" viewBox="0 0 1500 980" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="setaCinza" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <marker id="setaRoxa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+    </marker>
+    <style>
+      .t { font-size: 15px; fill: #0f172a; }
+      .tb { font-size: 16px; font-weight: bold; fill: #0f172a; }
+      .ts { font-size: 13px; fill: #334155; }
+      .tt { font-size: 12px; fill: #475569; font-family: DejaVu Sans Mono, monospace; }
+      .lig { stroke: #334155; stroke-width: 2; fill: none; marker-end: url(#seta); }
+      .lig2 { stroke: #334155; stroke-width: 2; fill: none; marker-end: url(#seta); marker-start: url(#seta); }
+      .ligc { stroke: #64748b; stroke-width: 2; fill: none; stroke-dasharray: 7 5; marker-end: url(#setaCinza); }
+      .ligr { stroke: #7c3aed; stroke-width: 2; fill: none; stroke-dasharray: 7 5; marker-end: url(#setaRoxa); }
+    </style>
+  </defs>
+  <rect width="1500" height="980" fill="#ffffff"/>
+
+  <text x="40" y="44" font-size="26" font-weight="bold" fill="#0f172a">Isac no laboratório: três TurtleBots 4 reais</text>
+  <text x="40" y="70" class="ts">Arquitetura em 10/12/2026 · a LLM decide o plano; o código garante regras e ordens; Nav2 no PC; a visão roda dentro da câmera de cada robô</text>
+
+  <!-- Operador -->
+  <rect x="40" y="110" width="230" height="120" rx="14" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+  <text x="155" y="140" text-anchor="middle" class="tb">Operador</text>
+  <text x="155" y="164" text-anchor="middle" class="ts">pedido e comandos</text>
+  <text x="155" y="182" text-anchor="middle" class="ts">em português</text>
+  <text x="155" y="210" text-anchor="middle" class="tt">scripts/falar.sh</text>
+
+  <!-- Tópicos pelo Wi-Fi -->
+  <rect x="40" y="250" width="230" height="320" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="56" y="276" class="tb" font-size="14">Pelo Wi-Fi</text>
+  <text x="56" y="302" class="tt">↓ /robotN/undock · dock</text>
+  <text x="56" y="322" class="tt">↓ /robotN/cmd_vel (Nav2)</text>
+  <text x="56" y="342" class="tt">↑ /robotN/scan · odom · tf</text>
+  <text x="56" y="370" class="tt" fill="#6d28d9">↑ /missao/observacao</text>
+  <text x="56" y="388" class="tt" fill="#6d28d9">  {robo, objeto, x, y,</text>
+  <text x="56" y="406" class="tt" fill="#6d28d9">   confianca, distancia}</text>
+  <text x="56" y="426" class="tt" fill="#6d28d9">↑ /robotN/visao/deteccoes</text>
+  <text x="56" y="454" class="tt">→ /missao/estado (1 Hz)</text>
+  <text x="56" y="472" class="tt">  = pulso para os vigias</text>
+  <text x="56" y="500" class="tt">→ /missao/comando</text>
+  <text x="56" y="518" class="tt">← /missao/resposta</text>
+  <text x="56" y="546" class="ts">Imagem não trafega:</text>
+  <text x="56" y="562" class="ts">só o JSON das detecções.</text>
+
+  <!-- PC do laboratório -->
+  <rect x="320" y="95" width="1140" height="480" rx="18" fill="#f8fafc" stroke="#475569" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="340" y="122" class="tb" fill="#475569">PC do laboratório · ASUS NUC 14 Pro (Core Ultra 7, GPU Intel Arc) · container isac-lab</text>
+
+  <!-- Coordenador -->
+  <rect x="340" y="140" width="560" height="415" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+  <text x="620" y="168" text-anchor="middle" class="tb">Coordenador · nó ROS 2</text>
+  <text x="620" y="187" text-anchor="middle" class="tt">missao/coordenador.py (5 Hz) · config lab.yaml</text>
+
+  <rect x="360" y="202" width="255" height="96" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="372" y="224" class="tb" font-size="14">Ordens diretas</text>
+  <text x="372" y="242" class="ts">doca, parar, ir a um lugar e</text>
+  <text x="372" y="258" class="ts">perguntas de estado: cumpre na</text>
+  <text x="372" y="274" class="ts">hora e avisa a LLM</text>
+  <text x="372" y="292" class="tt">ordem.py · lab-lugares.yaml</text>
+
+  <rect x="625" y="202" width="255" height="96" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="637" y="224" class="tb" font-size="14">Memória da missão</text>
+  <text x="637" y="242" class="ts">robôs, setores do lab, pontos,</text>
+  <text x="637" y="258" class="ts">objetos: não encontrado →</text>
+  <text x="637" y="274" class="ts">localizado → concluído</text>
+  <text x="637" y="292" class="tt">logica.py</text>
+
+  <rect x="360" y="308" width="255" height="112" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="372" y="330" class="tb" font-size="14">Validador e regras fixas</text>
+  <text x="372" y="350" class="ts">esquema restrito pelo estado,</text>
+  <text x="372" y="367" class="ts">confirmação por outro robô</text>
+  <text x="372" y="384" class="ts">(tolerância 0,5 m), reserva se a</text>
+  <text x="372" y="401" class="ts">LLM não decidir em 25 s</text>
+
+  <rect x="625" y="308" width="255" height="112" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="637" y="330" class="tb" font-size="14">Agentes por robô</text>
+  <text x="637" y="350" class="ts">seguem a rota da LLM, escolhem</text>
+  <text x="637" y="367" class="ts">o próximo ponto, confirmam;</text>
+  <text x="637" y="384" class="ts">filas de saída e de acoplamento</text>
+  <text x="637" y="401" class="ts">(docas reais a ~0,5 m)</text>
+  <text x="637" y="415" class="tt">ciclo.py</text>
+
+  <rect x="360" y="430" width="520" height="108" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="372" y="452" class="tb" font-size="14">Supervisão</text>
+  <text x="372" y="472" class="ts">RViz: mapa, robôs, pontos, objetos, tempo, última decisão da LLM</text>
+  <text x="372" y="489" class="ts">e a câmera com as caixas do YOLO; registro de cada evento;</text>
+  <text x="372" y="506" class="ts">foto de cada achado, gravada no robô</text>
+  <text x="372" y="526" class="tt">/missao/marcadores · /missao/estado · logs/missao-*.jsonl</text>
+
+  <!-- LLM -->
+  <rect x="960" y="140" width="480" height="195" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+  <text x="1200" y="168" text-anchor="middle" class="tb">LLM orquestradora (local, gratuita)</text>
+  <text x="1200" y="187" text-anchor="middle" class="tt">llama.cpp · Qwen3.5-4B Q4_K_M · GPU Arc (Vulkan)</text>
+  <text x="980" y="210" class="ts">Recebe MISSAO (pedido, objetos, setores) e ESTADO;</text>
+  <text x="980" y="227" class="ts">devolve JSON preso por esquema, uma ação por robô:</text>
+  <text x="980" y="246" class="tt">seguir_plano · planejar · buscar · confirmar · voltar</text>
+  <text x="980" y="268" class="ts">~5 s por decisão (mediana), cache do prompt aquecido</text>
+  <rect x="980" y="278" width="440" height="48" rx="10" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="992" y="298" class="tb" font-size="14">Ferramenta: planejador conjunto de rotas</text>
+  <text x="992" y="317" class="ts">máx. pontos cobertos no prazo, menor tempo total</text>
+
+  <!-- Vigias -->
+  <rect x="960" y="345" width="480" height="78" rx="14" fill="#f1f5f9" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="976" y="369" class="tb" font-size="15">Vigias · um por robô (reserva)</text>
+  <text x="976" y="389" class="ts">se /missao/estado calar 30 s ou o prazo encostar,</text>
+  <text x="976" y="406" class="ts">levam o robô à doca, respeitando a fila</text>
+  <text x="1430" y="369" text-anchor="end" class="tt">missao/vigia.py</text>
+
+  <!-- Nav2 -->
+  <rect x="960" y="433" width="480" height="122" rx="14" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.5"/>
+  <text x="976" y="457" class="tb" font-size="15">Localização e Nav2 · um par por robô</text>
+  <text x="976" y="478" class="ts">AMCL + navigate_to_pose no PC, no namespace /robotN</text>
+  <text x="976" y="495" class="ts">(a Raspberry não aguenta o Nav2: carga 21 em 10/12)</text>
+  <text x="976" y="512" class="ts">mapa lab_final_editado: sala + corredor, em setores</text>
+  <text x="976" y="536" class="tt">missao/subir_lab.sh · → cmd_vel · ← laser, odom, TF</text>
+
+  <!-- ligações dentro do PC -->
+  <path d="M270,160 C310,160 310,215 350,215" class="lig"/>
+  <path d="M350,240 C310,240 310,195 278,195" class="lig"/>
+  <path d="M900,214 L956,214" class="lig"/>
+  <text x="905" y="205" class="tt">HTTP</text>
+  <path d="M960,250 L908,250" class="lig"/>
+  <text x="905" y="270" class="tt">ações</text>
+  <path d="M900,384 L956,384" class="ligc"/>
+  <text x="904" y="377" class="tt">pulso</text>
+  <path d="M900,494 L956,494" class="lig"/>
+  <text x="903" y="487" class="tt" font-size="11">metas</text>
+
+  <!-- Barramento Wi-Fi -->
+  <rect x="320" y="598" width="1140" height="36" rx="10" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="890" y="621" text-anchor="middle" class="ts" font-weight="bold">Wi-Fi do laboratório · Fast DDS Discovery Server em cada robô; o PC é super cliente só dos robôs da rodada</text>
+  <path d="M620,557 L620,594" class="lig2"/>
+  <path d="M1200,557 L1200,594" class="lig2"/>
+  <path d="M500,636 L500,664" class="lig2"/>
+  <path d="M890,636 L890,664" class="lig2"/>
+  <path d="M1280,636 L1280,664" class="lig2"/>
+  <!-- observação da visão sobe ao coordenador -->
+  <path d="M440,668 L440,640 M440,596 L440,559" class="ligr"/>
+  <text x="432" y="571" text-anchor="end" class="tt" fill="#6d28d9">observação</text>
+
+  <!-- Robôs -->
+  <g>
+    <rect x="320" y="668" width="360" height="282" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="500" y="696" text-anchor="middle" class="tb">robot1 · namespace /robot1</text>
+    <rect x="340" y="710" width="320" height="58" rx="10" fill="#ede9fe" stroke="#8b5cf6"/>
+    <text x="352" y="732" class="tb" font-size="14">OAK-D · YOLO11n no chip</text>
+    <text x="352" y="752" class="ts">modelo ep30 (fine-tuning) · ~10 det./s</text>
+    <rect x="340" y="776" width="320" height="104" rx="10" fill="#f5f3ff" stroke="#a78bfa"/>
+    <text x="352" y="798" class="tb" font-size="14">Raspberry Pi 4 · no_camera.py</text>
+    <text x="352" y="817" class="ts">classe, limiar e cor HSV na caixa;</text>
+    <text x="352" y="834" class="ts">posição: projeção no chão → TF → mapa;</text>
+    <text x="352" y="851" class="ts">avisa após 3 quadros, até 2,5 m</text>
+    <text x="352" y="870" class="tt">horizonte 313 px</text>
+    <rect x="340" y="888" width="320" height="48" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="352" y="909" class="tb" font-size="14">Create 3 + lidar</text>
+    <text x="352" y="927" class="ts">undock / dock · odometria · laser</text>
+  </g>
+  <g>
+    <rect x="710" y="668" width="360" height="282" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="890" y="696" text-anchor="middle" class="tb">robot2 · namespace /robot2</text>
+    <rect x="730" y="710" width="320" height="58" rx="10" fill="#ede9fe" stroke="#8b5cf6"/>
+    <text x="742" y="732" class="tb" font-size="14">OAK-D · YOLO11n no chip</text>
+    <text x="742" y="752" class="ts">modelo ep30 (fine-tuning) · ~10 det./s</text>
+    <rect x="730" y="776" width="320" height="104" rx="10" fill="#f5f3ff" stroke="#a78bfa"/>
+    <text x="742" y="798" class="tb" font-size="14">Raspberry Pi 4 · no_camera.py</text>
+    <text x="742" y="817" class="ts">classe, limiar e cor HSV na caixa;</text>
+    <text x="742" y="834" class="ts">posição: projeção no chão → TF → mapa;</text>
+    <text x="742" y="851" class="ts">avisa após 3 quadros, até 2,5 m</text>
+    <text x="742" y="870" class="tt">horizonte 270 px (câmera inclinada)</text>
+    <rect x="730" y="888" width="320" height="48" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="742" y="909" class="tb" font-size="14">Create 3 + lidar</text>
+    <text x="742" y="927" class="ts">undock / dock · odometria · laser</text>
+  </g>
+  <g>
+    <rect x="1100" y="668" width="360" height="282" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+    <text x="1280" y="696" text-anchor="middle" class="tb">robot3 · namespace /robot3</text>
+    <rect x="1120" y="710" width="320" height="58" rx="10" fill="#ede9fe" stroke="#8b5cf6"/>
+    <text x="1132" y="732" class="tb" font-size="14">OAK-D · YOLO11n no chip</text>
+    <text x="1132" y="752" class="ts">modelo ep30 (fine-tuning) · ~10 det./s</text>
+    <rect x="1120" y="776" width="320" height="104" rx="10" fill="#f5f3ff" stroke="#a78bfa"/>
+    <text x="1132" y="798" class="tb" font-size="14">Raspberry Pi 4 · no_camera.py</text>
+    <text x="1132" y="817" class="ts">classe, limiar e cor HSV na caixa;</text>
+    <text x="1132" y="834" class="ts">posição: projeção no chão → TF → mapa;</text>
+    <text x="1132" y="851" class="ts">avisa após 3 quadros, até 2,5 m</text>
+    <text x="1132" y="870" class="tt">horizonte 313 px</text>
+    <rect x="1120" y="888" width="320" height="48" rx="10" fill="#ffffff" stroke="#86efac"/>
+    <text x="1132" y="909" class="tb" font-size="14">Create 3 + lidar</text>
+    <text x="1132" y="927" class="ts">undock / dock · odometria · laser</text>
+  </g>
+
+  <!-- Legenda -->
+  <rect x="40" y="598" width="250" height="352" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="56" y="626" class="tb">Legenda</text>
+  <rect x="56" y="642" width="22" height="16" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="88" y="655" class="ts">nó ROS central</text>
+  <rect x="56" y="668" width="22" height="16" rx="4" fill="#fef3c7" stroke="#d97706"/>
+  <text x="88" y="681" class="ts">LLM e sua ferramenta</text>
+  <rect x="56" y="694" width="22" height="16" rx="4" fill="#ccfbf1" stroke="#0d9488"/>
+  <text x="88" y="707" class="ts">localização e navegação</text>
+  <rect x="56" y="720" width="22" height="16" rx="4" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="88" y="733" class="ts">visão (no robô)</text>
+  <rect x="56" y="746" width="22" height="16" rx="4" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="88" y="759" class="ts">cada robô físico</text>
+  <rect x="56" y="772" width="22" height="16" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="88" y="785" class="ts">reserva, só age em falha</text>
+  <text x="56" y="822" class="ts">Sem LLM: os agentes seguem a</text>
+  <text x="56" y="839" class="ts">rota e a regra de reserva.</text>
+  <text x="56" y="866" class="ts">Sem coordenador: os vigias</text>
+  <text x="56" y="883" class="ts">levam os robôs às docas.</text>
+  <text x="56" y="910" class="ts">Mesmo código da simulação;</text>
+  <text x="56" y="927" class="ts">muda a config e a visão.</text>
+</svg>

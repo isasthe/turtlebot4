@@ -1,0 +1,5 @@
+# Só o corredor (junção logo abaixo da porta e os três trechos), sem a sala: os robôs saem das docas,
+# passam a porta e buscam fora do laboratório. Rodada de 10/12 com robot1 e robot2.
+# Uso: ./scripts/rodada.sh '…' --config missao/config/lab-corredor.yaml --robos 'robot1 robot2'
+base: lab.yaml
+areas_busca: [juncao, corredor_perto, corredor_meio, corredor_fundo]

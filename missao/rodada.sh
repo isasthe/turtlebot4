@@ -74,6 +74,15 @@ if ((visao && lab)); then
     echo 'Suba o visao/no_camera.py em cada robô (comando no fim do ./scripts/implantar_visao.sh) ou use --sem-visao.' >&2
     exit 1
   fi
+  # O nó pode existir com a câmera muda (10/12: o robot1 rodou duas rodadas cego, o modelo não carregou
+  # e o no_camera.py nunca recebeu um quadro). Ele publica visao/deteccoes a cada quadro, até vazio.
+  for robo in $robos; do
+    if ! timeout 25 ros2 topic echo "/$robo/visao/deteccoes" std_msgs/msg/String --once --spin-time 10 >/dev/null 2>&1; then
+      echo "Câmera do $robo sem quadros em /$robo/visao/deteccoes. Rode de novo ./scripts/implantar_visao.sh $robo ep30." >&2
+      exit 1
+    fi
+    echo "$robo: câmera entregando quadros."
+  done
 elif ((visao)); then
   topicos=$(timeout 15 ros2 topic list 2>/dev/null || true)     # sem pipe: grep -q + pipefail dá falso erro
   if ! grep -q '/oakd/rgb/preview/image_raw' <<<"$topicos"; then

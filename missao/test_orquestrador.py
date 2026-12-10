@@ -306,3 +306,19 @@ def test_decisao_registra_a_justificativa_e_aceita_orquestrador_sem_ela():
     c.iniciar()
     c.passo()
     assert next(e for e in m.eventos if e['evento'] == 'decisao_llm')['justificativa'] == ''
+
+
+def test_confirmar_recusa_quem_ja_falhou_demais_e_segunda_confirmacao_na_mesma_decisao():
+    from missao.test_ordem import montar
+    m, c, ex, _, _ = montar(tres=True)
+    m.observar('robot2', 'garrafa', 2.0, 0.0, 0.0)
+    m.objetos['caneca'] = L.Objeto('caneca', 'caneca branca')
+    m.observar('robot2', 'caneca', 4.0, 0.0, 0.0)
+    assert O.validar(m, O.Acao('confirmar', 'robot1', objeto='garrafa'), 1.0) is None
+    c._executar(O.Acao('confirmar', 'robot1', objeto='garrafa'), 1.0)
+    assert 'uma confirmação por robô' in O.validar(m, O.Acao('confirmar', 'robot1', objeto='caneca'), 1.0)
+    alvo = m.objetos['caneca']
+    for i in range(L.MAX_FALHAS_CONFIRMAR):
+        alvo.estado = L.EM_CONFIRMACAO
+        m.confirmacao_falhou('caneca', 2.0 + i, 'sem observação no ponto', excluir='robot3')
+    assert 'sem vê-lo' in O.validar(m, O.Acao('confirmar', 'robot3', objeto='caneca'), 9.0)

@@ -275,3 +275,19 @@ def test_nova_volta_nos_pontos_so_no_ensaio_e_com_objeto_pendente():
     m.repetir_pontos = True
     visitar_todos(m)
     assert m.proxima_na_area('robot1', 50) is None                     # recomeça, mas o prazo não cabe
+
+
+def test_verificador_que_falhou_tres_vezes_sai_da_confirmacao():
+    m = missao()
+    m.observar('robot2', 'garrafa', 5.0, 5.0, 1.0)
+    alvo = m.objetos['garrafa']
+    for robo in ('robot1', 'robot3'):
+        for i in range(L.MAX_FALHAS_CONFIRMAR - 1):
+            alvo.estado = L.EM_CONFIRMACAO
+            m.confirmacao_falhou('garrafa', 10.0 + i, 'sem observação no ponto', excluir=robo)
+    assert m.candidatos_confirmacao('garrafa') == ['robot1', 'robot3']   # ainda podem tentar
+    for robo in ('robot1', 'robot3'):
+        alvo.estado = L.EM_CONFIRMACAO
+        m.confirmacao_falhou('garrafa', 20.0, 'sem observação no ponto', excluir=robo)
+    assert m.candidatos_confirmacao('garrafa') == []
+    assert m.escolher_verificador('garrafa', 30.0) is None

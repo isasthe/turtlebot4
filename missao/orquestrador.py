@@ -440,6 +440,10 @@ def validar(m, acao, agora):
         return f'{acao.objeto} está {alvo.estado}'
     if alvo.relato['robo'] == acao.robo:
         return f'{acao.robo} localizou {acao.objeto}; a confirmação precisa de outro robô'
+    if acao.robo not in m.candidatos_confirmacao(acao.objeto):
+        return f'{acao.robo} já foi {L.MAX_FALHAS_CONFIRMAR} vezes ao ponto de {acao.objeto} sem vê-lo'
+    if r.fase == L.CONFIRMANDO and r.tarefa and r.tarefa.objeto != acao.objeto and r.tarefa.inicio == agora:
+        return f'{acao.robo} já vai confirmar {r.tarefa.objeto} (uma confirmação por robô em cada decisão)'
     x, y, _ = m.pose_de_verificacao(alvo, acao.robo)
     if not m.cabe(acao.robo, (x, y), agora):
         return f'confirmar {acao.objeto} não cabe no prazo para {acao.robo}'

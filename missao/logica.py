@@ -58,6 +58,9 @@ MAX_OBJETOS = 4               # o enunciado limita a até 4 objetos por rodada
 LUGAR_DO_AVISTAMENTO = 2.0    # m: um avistamento leva o nome do lugar cadastrado mais perto, se houver
 
 
+MAX_FALHAS_CONFIRMAR = 3
+
+
 @dataclass
 class Ponto:
     indice: int
@@ -82,6 +85,7 @@ class Objeto:
     confirmacao: dict = None
     tentativas: int = 0
     falharam: set = field(default_factory=set)   # robôs que não conseguiram confirmar
+    falhas: dict = field(default_factory=dict)   # robô -> vezes que chegou ao ponto e não viu o objeto
     sem_deteccao: set = field(default_factory=set)   # robôs que chegaram ao ponto e não viram o objeto
 
 
@@ -513,6 +517,7 @@ class Missao:
             alvo.estado, alvo.verificador = LOCALIZADO, None
             if excluir:
                 alvo.falharam.add(excluir)
+                alvo.falhas[excluir] = alvo.falhas.get(excluir, 0) + 1
             self.registrar(agora, 'reavaliacao', objeto=objeto, motivo=motivo, tentativas=alvo.tentativas,
                            excluido=excluir)
 
@@ -534,7 +539,7 @@ class Missao:
         antigo = alvo.relato
         robos = sorted(alvo.sem_deteccao)
         alvo.estado, alvo.relato, alvo.verificador = NAO_ENCONTRADO, None, None
-        alvo.falharam, alvo.sem_deteccao, alvo.tentativas = set(), set(), 0
+        alvo.falharam, alvo.sem_deteccao, alvo.tentativas, alvo.falhas = set(), set(), 0, {}
         self.registrar(agora, 'retratado', objeto=objeto, robos=robos,
                        relato=[antigo['robo'], round(antigo['x'], 2), round(antigo['y'], 2)] if antigo else None)
         return True
@@ -548,9 +553,12 @@ class Missao:
             self.registrar(agora, 'confirmacao_devolvida', objeto=objeto, motivo=motivo)
 
     def candidatos_confirmacao(self, objeto):
-        """Robôs que podem confirmar: não o que localizou; evita os que já falharam, se houver outros."""
+        """Robôs que podem confirmar: não o que localizou; evita os que já falharam, se houver outros.
+        Quem falhou MAX_FALHAS_CONFIRMAR vezes sai de vez: repetir a visita ao mesmo ponto não muda o
+        resultado (10/12: o robot1 voltou 13 vezes ao mesmo ponto, parado, e o objeto ficou sem confirmar)."""
         alvo = self.objetos[objeto]
-        todos = [r.nome for r in self.robos.values() if r.nome != alvo.relato['robo']]
+        todos = [r.nome for r in self.robos.values() if r.nome != alvo.relato['robo']
+                 and alvo.falhas.get(r.nome, 0) < MAX_FALHAS_CONFIRMAR]
         preferidos = [n for n in todos if n not in alvo.falharam]
         return preferidos or todos
 
