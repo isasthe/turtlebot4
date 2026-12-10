@@ -4,6 +4,40 @@ Passo a passo da missão com os TurtleBot 4 do laboratório: os robôs saem das 
 
 Os comandos rodam na raiz de Isac, no PC do laboratório. Os exemplos usam o `robot2` (`192.168.68.60`); troque pelos robôs da rodada (`robot1 robot2 robot3` na rodada completa). Os IPs e o `horizonte` da câmera de cada robô estão em `scripts/robos.sh`.
 
+## Exemplo rápido: dois robôs (robot1 e robot2), sala inteira, com visão e LLM
+
+Todos os comandos rodam na raiz de Isac, no PC. **Terminal A** é o principal; o **B** fica preso ao Nav2 durante a rodada; o **C** é só para falar com o sistema. Detalhes de cada passo estão nas seções 1 a 3.
+
+| Ordem | Terminal | Comando |
+| --- | --- | --- |
+| 1 | A | `ISAC_DESTACADO=1 ./scripts/lab.sh robot1 robot2` |
+| 2 | B | `docker exec -it -w /work isac-lab /ros_entrypoint.sh bash missao/subir_lab.sh robot1 robot2` (deixe aberto; espere os dois Nav2 ativos) |
+| 3 | A | `ISAC_DESTACADO=1 ./scripts/llm.sh` e depois `curl -s 127.0.0.1:8080/health` (`{"status":"ok"}`) |
+| 4 | A | `./scripts/implantar_visao.sh robot1 ep30` e o `ssh … no_camera.py` do robot1 (`__ns:=/robot1`, `horizonte:=313`, IP `192.168.68.59`) |
+| 5 | A | `./scripts/implantar_visao.sh robot2 ep30` e o `ssh … no_camera.py` do robot2 (`__ns:=/robot2`, `horizonte:=270`, IP `192.168.68.60`) |
+| 6 | A | `./scripts/rodada.sh 'Encontre o urso de pelúcia, a garrafa transparente, a bola de vôlei e o cubo mágico' --config missao/config/lab-sala.yaml --robos 'robot1 robot2'` (ocupa o terminal até o fim) |
+| 7 | C | `./scripts/falar.sh '…'`, durante a rodada (ver abaixo) |
+| 8 | A | Parar tudo: seção 6 |
+
+O `lab-sala.yaml` busca em `sala_leste` e `sala_oeste` (sem corredor) e pula os pontos 3 e 5 da `sala_leste`, na numeração do [`lab_final_editado-setores.png`](../../mapas/lab_final_editado-setores.png), que começa em 0. Para pular outros pontos, edite `excluir_pontos` no YAML.
+
+### Falar com o sistema durante a rodada (`falar.sh`)
+
+O `falar.sh` manda uma frase em português ao coordenador (`/missao/comando`) e mostra a resposta (`/missao/resposta`). Ele usa o container `isac-lab`, o mesmo da rodada, então só funciona com a rodada rodando; sem ela, avisa `Coordenador fora do ar` depois de 10 s. Rode-o **em outro terminal** (C), no host, na raiz de Isac:
+
+```bash
+./scripts/falar.sh 'quanto tempo falta?'          # estado, respondido pelo código
+./scripts/falar.sh 'onde está o robot2?'
+./scripts/falar.sh 'robot2, vá até a sala leste'   # ordem de movimento; os lugares estão em missao/config/lab-lugares.yaml
+./scripts/falar.sh 'robot2, cancele a ordem'
+./scripts/falar.sh 'robot1, pare'                  # ou 'parem todos'
+./scripts/falar.sh 'voltem para as docas'
+```
+
+Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada não passam pela LLM; perguntas livres e pedidos novos, sim. Os nomes dos lugares precisam estar como no arquivo ("sala leste" funciona; "lado leste da sala" não). Com `--aguardar` no lugar do pedido, a rodada espera o primeiro pedido por `./scripts/falar.sh 'encontre …'`.
+
+**Parar no meio:** `Ctrl+C` no terminal da rodada cancela as metas e os robôs param onde estão; os vigias também encerram, então ninguém volta sozinho para a doca.
+
 ## 1. Antes de começar
 
 - Robôs **acoplados**, com bateria, e o relógio igual ao do PC (o `implantar_visao.sh` mostra os dois).
@@ -126,7 +160,7 @@ Tempos reais (volta, acoplamento, porta) para ajustar o `lab.yaml`: [Rodada no l
 ## 6. Parar tudo
 
 ```bash
-ssh ubuntu@192.168.68.60 'pkill -f visao/no_camera.py'   # derruba o nó de visão (um por robô, com o IP de cada um)
+ssh ubuntu@192.168.68.60 "pkill -f '[v]isao/no_camera.py'"   # derruba o nó de visão (um por robô, com o IP de cada um)
 ./scripts/implantar_visao.sh robot2 original            # câmera de volta ao driver de fábrica (um por robô)
 docker stop isac-lab isac-llm                           # fecha o container (encerra também o passo 2) e a LLM
 ```
