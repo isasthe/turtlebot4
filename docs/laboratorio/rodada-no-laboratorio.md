@@ -92,6 +92,7 @@ Cada passo só depois do anterior funcionar. Em cada falha, anote o comando, o r
    ./scripts/rodada.sh 'encontre a bola' --robos robot2 --sem-visao --sem-llm --limite 300
    ```
    Confere: sai da doca, navega, passa pela porta, volta e acopla. Alguém acompanha o robô, pronto para pegá-lo.
+   - **1.5, à parte (10/12):** um robô, com visão e LLM, só na sala leste, acha dois objetos pedidos, ignora dois não pedidos e volta sozinho, sem confirmação por outro robô. Roteiro e comandos em [Ensaio 1.5](ensaio-1-5/README.md); não muda o ensaio 1 nem a configuração do desafio.
 2. **Três robôs, sem visão, sem LLM:** a fila de saída, a porta de um por vez e a fila das docas.
 3. **Três robôs com visão, sem LLM:** observação, confirmação por outro robô e a posição do objeto no mapa.
 4. **A rodada completa, com a LLM.**
