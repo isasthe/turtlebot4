@@ -240,3 +240,14 @@ def test_confirmacao_interrompida_por_ordem_nao_conta_como_sem_deteccao():
     alvo.estado = L.EM_CONFIRMACAO
     m.devolver_confirmacao('garrafa', 10.0, 'ordem do operador')
     assert alvo.estado == L.LOCALIZADO and not alvo.sem_deteccao and not alvo.falharam
+
+
+def test_sem_confirmacao_so_no_ensaio_de_um_robo():
+    m = missao()
+    assert m.sem_confirmacao is False                    # o desafio continua exigindo outro robô
+    m.sem_confirmacao = True                             # ensaio 1.5 (ensaio.sem_confirmacao)
+    ev = m.observar('robot1', 'garrafa', 3.0, 1.0, 10)
+    assert ev['evento'] == 'concluido' and ev['sem_confirmacao'] and m.objetos['garrafa'].estado == L.CONCLUIDO
+    assert m.observar('robot1', 'garrafa', 3.0, 1.0, 11) is None
+    assert m.observar('robot1', 'urso', 1.0, 1.0, 12) is None        # fora do catálogo do teste
+    assert m.pendentes() and m.objetos['caixa'].estado == L.NAO_ENCONTRADO

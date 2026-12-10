@@ -49,3 +49,11 @@ def test_areas_busca_limita_as_areas_e_recusa_nome_desconhecido():
     assert len(docas.areas()['sala_leste']) == 7 and docas.robos == carregar_config(CONFIG / 'lab.yaml').robos
     with pytest.raises(ValueError, match='cozinha'):
         replace(docas, areas_busca=['cozinha']).areas()
+
+
+def test_ensaio_1_5_tira_os_pontos_3_e_5_e_o_desafio_fica_igual():
+    ensaio = carregar_config(CONFIG / 'ensaio-1-5.yaml')
+    todos = carregar_config(CONFIG / 'lab-docas.yaml').areas()['sala_leste']
+    assert ensaio.areas()['sala_leste'] == [p for i, p in enumerate(todos) if i not in (3, 5)]
+    assert ensaio.ensaio['sem_confirmacao'] is True
+    assert carregar_config(CONFIG / 'lab.yaml').ensaio == {}

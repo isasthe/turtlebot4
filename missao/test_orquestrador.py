@@ -250,3 +250,14 @@ def test_llm_nao_tira_confirmacao_de_quem_ja_confirma():
     assert g.verificador == 'robot1'
     assert O.validar(m, O.Acao('confirmar', 'robot2', objeto='garrafa'), 0.0) == 'garrafa já está sendo confirmado por robot1'
     assert 'garrafa' not in str(O.esquema(m, list(AREAS), [], 0.0)['properties']['acoes']['items']['properties']['objeto']['enum'])
+
+
+def test_aviso_de_robo_sozinho_so_entra_no_ensaio(monkeypatch):
+    from missao import orquestrador as O
+    sistemas = []
+    monkeypatch.setattr(O.llm, '_chamar', lambda sistema, *a, **k: sistemas.append(sistema) or {'acoes': []})
+    monkeypatch.setattr(O, 'contexto', lambda *a, **k: {'missao': {}, 'estado': {}})
+    monkeypatch.setattr(O, 'esquema', lambda *a, **k: {})
+    for sozinho in (False, True):
+        O.consultar(type('M', (), {'sem_confirmacao': sozinho})(), 0, {}, [], [])
+    assert sistemas == [O.SISTEMA, O.SISTEMA + O.SOZINHO]

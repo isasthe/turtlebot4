@@ -61,6 +61,13 @@ Como decidir bem:
   rota e tempo, tirados do estado, e devolva a lista de ações vazia.
 - Resposta curta, no máximo duas frases."""
 
+# Só no ensaio de um robô (ensaio.sem_confirmacao); no desafio, o SISTEMA vai sem este aviso.
+SOZINHO = """
+
+ENSAIO COM UM ROBÔ SÓ: esta rodada tem um único robô e não há quem confirme. Para esta rodada, a
+regra de confirmação acima não vale: um objeto pedido que o robô vê já fica concluído. Nunca peça
+confirmação. Com todos os objetos pedidos concluídos, o código manda o robô voltar à doca."""
+
 ACOES = ('seguir_plano', 'planejar', 'buscar', 'confirmar', 'voltar', 'parar')
 
 
@@ -324,7 +331,7 @@ def mensagem(ctx):
 def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)
-    saida = llm._chamar(SISTEMA, mensagem(ctx),
+    saida = llm._chamar(SISTEMA + (SOZINHO if m.sem_confirmacao else ''), mensagem(ctx),
                         esquema(m, list(descricoes), motivos, agora),
                         url=url, tempo=60, max_tokens=400)
     acoes = []

@@ -31,6 +31,10 @@ class Config:
     acoplamento: dict = field(default_factory=dict)  # docas_vizinhas (m)
     corredor: dict = field(default_factory=dict)     # estratégia corredor: porta, y_max, robos
     areas_busca: list = field(default_factory=list)  # só estas áreas do arquivo de pontos; vazia = todas
+    # Só nos YAMLs de um ensaio (ex.: ensaio-1-5.yaml); vazio no desafio. Chaves:
+    #   pontos_fora: {area: [n, ...]}  tira os pontos n (ordem do arquivo de pontos) da busca
+    #   sem_confirmacao: true          robô sozinho: o objeto visto já conta como concluído
+    ensaio: dict = field(default_factory=dict)
 
     def _areas_lidas(self):
         areas = yaml.safe_load(Path(self.pontos).read_text())['areas']
@@ -40,7 +44,12 @@ class Config:
         return {nome: area for nome, area in areas.items() if not self.areas_busca or nome in self.areas_busca}
 
     def areas(self):
-        return {nome: [tuple(p) for p in area['pontos']] for nome, area in self._areas_lidas().items()}
+        fora = (self.ensaio.get('pontos_fora') or {})
+        areas = self._areas_lidas()
+        if set(fora) - set(areas):
+            raise ValueError(f'ensaio.pontos_fora com áreas fora da busca: {sorted(set(fora) - set(areas))}')
+        return {nome: [tuple(p) for i, p in enumerate(area['pontos']) if i not in fora.get(nome, ())]
+                for nome, area in areas.items()}
 
     def descricoes(self):
         """Nome da área -> descrição em português, para o orquestrador."""
@@ -117,5 +126,6 @@ def carregar_config(caminho, aceitar_provisorio=False):
         acoplamento=dados.get('acoplamento') or {},
         corredor=dados.get('corredor') or {},
         areas_busca=list(dados.get('areas_busca') or []),
+        ensaio=dict(dados.get('ensaio') or {}),
         lugares=carregar_lugares(_resolver(base, dados['lugares'])) if dados.get('lugares') else {},
     )

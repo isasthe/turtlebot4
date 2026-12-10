@@ -1,0 +1,12 @@
+# Ensaio 1.5 (10/12): um robô, com visão e LLM, só na sala_leste, sem os pontos 3 e 5.
+# Roteiro completo: docs/laboratorio/ensaio-1-5/README.md. Não é a configuração do desafio:
+# a seção `ensaio` só existe aqui e muda as regras só desta rodada.
+base: lab.yaml
+areas_busca: [sala_leste]
+ensaio:
+  nome: '1.5'
+  # Números de mapas/lab_final_editado-setores.png (ordem em lab-pontos.yaml). Há um objeto novo
+  # do laboratório perto do 3 e do 5; o 3 também fica do outro lado da bancada (ensaio 2).
+  pontos_fora: {sala_leste: [3, 5]}
+  # Um robô só: o objeto pedido que ele vê já conta como concluído, e a LLM é avisada disso.
+  sem_confirmacao: true
