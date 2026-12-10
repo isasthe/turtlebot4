@@ -112,7 +112,9 @@ def esquema(m, areas, motivos=(), agora=None):
     return {
         'type': 'object', 'required': ['acoes', 'resposta'], 'additionalProperties': False,
         'properties': {
-            'acoes': {'type': 'array', 'maxItems': 6, 'items': {
+            # Uma ação por robô, mais o seguir_plano. Com 6, a LLM repetia a mesma ação até o limite
+            # (10/12, um robô: 5 vezes buscar na mesma área, 107 tokens e ~11 s).
+            'acoes': {'type': 'array', 'maxItems': len(robos) + 1, 'items': {
                 'type': 'object', 'required': ['tipo', 'robo'], 'additionalProperties': False,
                 'properties': {
                     'tipo': {'type': 'string', 'enum': acoes},

@@ -214,6 +214,7 @@ def test_esquema_so_permite_acoes_possiveis():
     assert 'confirmar' not in e['tipo']['enum']               # nada localizado ainda
     assert 'voltar' not in e['tipo']['enum'] and 'forte' not in e['foco']['enum']
     assert e['objeto']['enum'] == ['']
+    assert O.esquema(m, list(AREAS), [], 0.0)['properties']['acoes']['maxItems'] == 4   # 3 robôs + seguir_plano
     m.observar('robot1', 'garrafa', 1.0, 1.0, 5)
     for p in m.pontos:
         if p.area == 'leste':
