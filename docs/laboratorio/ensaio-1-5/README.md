@@ -10,21 +10,23 @@ Um robô (`robot1`), **com visão e com LLM**, busca só na sala leste (o lado d
 2. **não** trata como achado a **garrafa** e o **urso de pelúcia**, que também estão na sala mas não foram pedidos;
 3. assim que acha os dois pedidos, **volta à doca e acopla sozinho**, sem esperar o prazo;
 4. não vai aos pontos **3** e **5** da sala leste (há um objeto novo do laboratório ali);
-5. tudo dentro de 300 s.
+5. se passar pelos 5 pontos sem achar os dois, **recomeça a volta** neles até achar ou o prazo mandar voltar;
+6. tudo dentro de 300 s, com uma **foto de cada objeto** que a câmera reconhecer, pedido ou não.
 
 Os quatro objetos ficam em posições surpresa, escolhidas pelo operador na hora.
 
 ## O que muda só neste ensaio
 
-No desafio, um objeto só conta quando um robô o localiza e **outro** confirma. Com um robô só, ninguém confirma. Por isso, no ensaio 2, o robot2 achou a bola aos 83 s mas continuou até cobrir os pontos, e a LLM pediu 9 vezes uma confirmação impossível. O ensaio 1.5 muda três coisas, e só nele:
+No desafio, um objeto só conta quando um robô o localiza e **outro** confirma. Com um robô só, ninguém confirma. Por isso, no ensaio 2, o robot2 achou a bola aos 83 s mas continuou até cobrir os pontos, e a LLM pediu 9 vezes uma confirmação impossível. O ensaio 1.5 muda quatro coisas, e só nele:
 
 | Mudança | Onde está | Efeito |
 |---|---|---|
 | Achado sem confirmação | `ensaio.sem_confirmacao: true` → `Missao.observar` em `missao/logica.py` | O primeiro relato de um objeto pedido já o deixa `concluido` (evento com `sem_confirmacao: true`). Com todos concluídos, o ciclo manda o robô à doca (motivo `todos concluídos`), regra que já existia. |
 | LLM sabe que o robô está sozinho | `SOZINHO` em `missao/orquestrador.py` | O texto é somado ao `SISTEMA` só quando `sem_confirmacao` está ligado: diz que há um robô só, que não há confirmação e que a volta à doca é automática. |
 | Pontos 3 e 5 fora | `ensaio.pontos_fora: {sala_leste: [3, 5]}` → `Config.areas()` em `missao/config.py` | Os pontos saem da busca. |
+| Nova volta nos pontos | `ensaio.repetir_pontos: true` → `Missao._nova_volta` em `missao/logica.py` | Com todos os pontos visitados e algum objeto pedido pendente, os pontos voltam à busca (evento `nova_volta`). Os desistidos (falharam duas vezes) ficam fora. Cada ponto só é dado se a ida e a volta à doca couberem no prazo, como sempre. |
 
-**O desafio não muda.** A seção `ensaio` só existe em `missao/config/ensaio-1-5.yaml`. Sem ela (`lab.yaml`, `lab-docas.yaml` e os do simulador), `sem_confirmacao` é falso, nenhum ponto sai e a LLM recebe o mesmo texto de antes. Os testes conferem isso (`test_ensaio_1_5_tira_os_pontos_3_e_5_e_o_desafio_fica_igual`, `test_sem_confirmacao_so_no_ensaio_de_um_robo`, `test_aviso_de_robo_sozinho_so_entra_no_ensaio`).
+**O desafio não muda.** A seção `ensaio` só existe em `missao/config/ensaio-1-5.yaml`. Sem ela (`lab.yaml`, `lab-docas.yaml` e os do simulador), `sem_confirmacao` é falso, nenhum ponto sai e a LLM recebe o mesmo texto de antes. Sem ela também não há nova volta: com tudo visitado, o robô para e espera (regra de 02/12). Os testes conferem isso (`test_ensaio_1_5_tira_os_pontos_3_e_5_e_o_desafio_fica_igual`, `test_sem_confirmacao_so_no_ensaio_de_um_robo`, `test_aviso_de_robo_sozinho_so_entra_no_ensaio`, `test_nova_volta_nos_pontos_so_no_ensaio_e_com_objeto_pendente`).
 
 ## Onde está cada coisa
 
@@ -53,7 +55,7 @@ Os números são os do mapa de setores (`mapas/lab_final_editado-setores.png`, o
 | 5 | fora |
 | 6 | 4 |
 
-**Se não achar os dois objetos:** depois de visitar os 5 pontos, o robô **não** repete a volta. Ele para onde está (`sem pontos por visitar`) e volta à doca quando o prazo manda (`precisa_voltar`, com a margem do `lab.yaml`). Repetir os pontos seria outra mudança, ainda não feita.
+**Se não achar os dois objetos:** depois de visitar os 5 pontos, o robô recomeça por eles (evento `nova_volta`), a partir do mais perto de onde está. Isso continua até achar os dois ou até o prazo: um ponto só é dado se a ida até ele e a volta à doca couberem no tempo que resta, e com o tempo acabando ele volta à doca (`precisa_voltar`, com a margem do `lab.yaml`). Passar a até 0,5 m de um ponto também o conta como visitado.
 
 ## Antes
 
@@ -116,6 +118,15 @@ Do diretório `physical_ai/isac`, no notebook. O IP do robot1 (`192.168.68.59` e
    docker stop isac-lab isac-llm
    ```
 
+## Fotos de cada objeto
+
+Com `-p fotos:=...` (passo 4), o nó da visão no robô grava uma foto **toda vez que avisa o coordenador** de um objeto: o quadro da câmera, com a caixa do YOLO, o nome, a confiança e a posição calculada no mapa. Vale para os quatro objetos, pedidos ou não. A câmera não sabe o pedido, então a garrafa e o urso também saem em foto, e isso não muda a lógica: quem decide que eles não contam é o coordenador (evento `avistado` em vez de `concluido`).
+
+- **Onde:** no robô, em `~/isac_visao/fotos/<objeto>-<HHMMSS>.jpg`, no horário do robô.
+- **Quantas:** no máximo uma a cada 5 s por objeto, enquanto ele estiver à vista. A primeira de cada objeto é o momento em que foi reconhecido.
+- **Como ligar a foto ao log:** o `concluido` (cubo, bola) ou o `avistado` (garrafa, urso) do log vem logo depois da foto do mesmo objeto.
+- **O que pode não sair:** objeto reconhecido em menos de 3 quadros seguidos, a mais de 2,5 m ou sem posição no mapa não vira aviso nem foto.
+
 ## Como saber se passou
 
 Tudo sai do registro da rodada (`logs/missao-<data>.jsonl`). Ninguém precisa cronometrar.
@@ -123,9 +134,9 @@ Tudo sai do registro da rodada (`logs/missao-<data>.jsonl`). Ninguém precisa cr
 | Critério | Passou se |
 |---|---|
 | Pedido entendido | Os eventos `interpretacao` e `inicio` trazem `alvos` com `cubo` e `bola`, e só eles. |
-| Pontos | Os eventos `busca` só trazem `ponto` de 0 a 4 (os pontos 0, 1, 2, 4 e 6 do mapa). |
-| Cubo e bola achados | Um evento `concluido` com `sem_confirmacao: true` para cada um, a posição perto da anotada e uma foto em `~/isac_visao/fotos`. |
-| Garrafa e urso ignorados | No máximo eventos `avistado` para eles, nunca `localizado` nem `concluido`. Não vistos também passa, mas não testa o critério. |
+| Pontos | Os eventos `busca` só trazem `ponto` de 0 a 4 (os pontos 0, 1, 2, 4 e 6 do mapa). Se houver `nova_volta`, os pontos se repetem depois dela. |
+| Cubo e bola achados | Um evento `concluido` com `sem_confirmacao: true` para cada um, a posição perto da anotada e uma foto de cada. |
+| Garrafa e urso ignorados | No máximo eventos `avistado` para eles, nunca `localizado` nem `concluido`. Se a câmera os viu, há foto deles. Não vistos também passa, mas não testa o critério. |
 | Sem pedido de confirmação | Nenhuma ação `confirmar` da LLM e nenhuma recusa "a confirmação precisa de outro robô". |
 | Volta automática | Logo depois do 2º `concluido`, um evento `fase` com `fase: retornando` e `motivo: todos concluídos`, e depois acoplado. |
 | Prazo | Acoplado antes de 300 s, com `FIM valido=True`. |
@@ -145,10 +156,21 @@ Crie `docs/registros/2026-12-10-ensaio-1-5/` (troque a data se for outro dia) co
   python3 docs/registros/2026-12-09-gazebo-lab/analisar.py /tmp/rodada.txt
   ```
 
-- as fotos da visão: `scp 'ubuntu@192.168.68.59:isac_visao/fotos/*' docs/registros/2026-12-10-ensaio-1-5/`.
+- as fotos da visão, todas em `logs/fotos-ensaio-1-5/` (fora do git) e só a primeira de cada objeto no registro:
+
+  ```bash
+  mkdir -p logs/fotos-ensaio-1-5
+  scp 'ubuntu@192.168.68.59:isac_visao/fotos/*' logs/fotos-ensaio-1-5/
+  for o in cubo bola garrafa urso; do
+    f=$(ls logs/fotos-ensaio-1-5/$o-*.jpg 2>/dev/null | sort | head -1)
+    [[ -n $f ]] && cp "$f" docs/registros/2026-12-10-ensaio-1-5/
+  done
+  ```
+
+  Antes da próxima rodada, apague as fotos antigas no robô (`ssh ubuntu@192.168.68.59 'rm -f ~/isac_visao/fotos/*'`), para não misturar rodadas.
 
 Os logs completos ficam em `logs/`, fora do git.
 
 ## Conferido antes do laboratório (revisão e testes, sem robô)
 
-Em 10/12, no container `isac-lab`, com `python3 -m pytest -q missao`: 169 testes passam. A falha de `test_percepcao.py::test_tf_atrasado_ancora_no_odom` (falta um módulo do ROS no container) já existia antes desta mudança. Um teste do ciclo (`test_ensaio_de_um_robo_volta_a_doca_quando_acha_os_dois_pedidos`) simula o ensaio com executores falsos: garrafa e urso viram só avistamentos, o cubo conclui, o robô segue buscando, a bola conclui e ele passa a `retornando` com motivo `todos concluídos`. **Ainda não testado:** a LLM de verdade com o aviso `SOZINHO`, e a rodada no robô.
+Em 10/12, no container `isac-lab`, com `python3 -m pytest -q missao`: 170 testes passam. A falha de `test_percepcao.py::test_tf_atrasado_ancora_no_odom` (falta um módulo do ROS no container) já existia antes desta mudança. Um teste do ciclo (`test_ensaio_de_um_robo_volta_a_doca_quando_acha_os_dois_pedidos`) simula o ensaio com executores falsos: garrafa e urso viram só avistamentos, o cubo conclui, o robô segue buscando, a bola conclui e ele passa a `retornando` com motivo `todos concluídos`. Outro teste (`test_nova_volta_nos_pontos_so_no_ensaio_e_com_objeto_pendente`) confere a nova volta: só com a chave ligada, só com objeto pendente, sem os desistidos e sem passar do prazo. **Ainda não testado:** a LLM de verdade com o aviso `SOZINHO`, a nova volta com a LLM decidindo rotas, e a rodada no robô.

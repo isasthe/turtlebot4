@@ -251,3 +251,26 @@ def test_sem_confirmacao_so_no_ensaio_de_um_robo():
     assert m.observar('robot1', 'garrafa', 3.0, 1.0, 11) is None
     assert m.observar('robot1', 'urso', 1.0, 1.0, 12) is None        # fora do catálogo do teste
     assert m.pendentes() and m.objetos['caixa'].estado == L.NAO_ENCONTRADO
+
+
+def test_nova_volta_nos_pontos_so_no_ensaio_e_com_objeto_pendente():
+    def visitar_todos(m):
+        for p in m.pontos:
+            p.visitado = True
+    m = missao()
+    visitar_todos(m)
+    assert m.proxima_busca('robot1', 10) is None                       # desafio: sem nova volta
+    m.repetir_pontos = True                                            # ensaio 1.5
+    m.pontos[3].desistido = True                                       # falhou duas vezes: fica fora
+    t = m.proxima_busca('robot1', 10)
+    assert t is not None and t.ponto != 3 and m.eventos[-1] == {'t': 10, 'evento': 'nova_volta', 'pontos': 3}
+    m = missao()
+    m.repetir_pontos = True
+    for o in m.objetos.values():
+        o.estado = L.CONCLUIDO
+    visitar_todos(m)
+    assert m.proxima_busca('robot1', 10) is None                       # nada pendente: não recomeça
+    m = missao(limite=60)
+    m.repetir_pontos = True
+    visitar_todos(m)
+    assert m.proxima_na_area('robot1', 50) is None                     # recomeça, mas o prazo não cabe

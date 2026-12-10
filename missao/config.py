@@ -34,6 +34,7 @@ class Config:
     # Só nos YAMLs de um ensaio (ex.: ensaio-1-5.yaml); vazio no desafio. Chaves:
     #   pontos_fora: {area: [n, ...]}  tira os pontos n (ordem do arquivo de pontos) da busca
     #   sem_confirmacao: true          robô sozinho: o objeto visto já conta como concluído
+    #   repetir_pontos: true           visitou todos e falta objeto: os pontos voltam à busca
     ensaio: dict = field(default_factory=dict)
 
     def _areas_lidas(self):

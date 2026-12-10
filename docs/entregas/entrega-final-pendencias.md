@@ -282,8 +282,9 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
 12. [ ] **E12. Ensaio 1.5: um robô acha dois objetos e volta sozinho** (decidido em 10/12; [roteiro](../laboratorio/ensaio-1-5/README.md)). `robot1`, com visão e LLM, só na `sala_leste` e sem os pontos 3 e 5 (objeto novo do laboratório ali). Pedido: cubo mágico e bola de vôlei; garrafa e urso ficam na sala e não podem contar como achados. Configuração própria, `missao/config/ensaio-1-5.yaml`, com a seção `ensaio`, que só existe nela:
     - `sem_confirmacao`: o achado do único robô já conclui o objeto, e a LLM recebe o aviso `SOZINHO` de que está com um robô só. Com os dois concluídos, o robô volta à doca pela regra que já existia.
     - `pontos_fora`: tira pontos de uma área da busca.
-    - **O desafio não muda:** sem a seção `ensaio`, tudo fica como antes (testes em `test_config.py`, `test_logica.py`, `test_orquestrador.py` e `test_ciclo.py`). 169 testes passam no container; a falha antiga de `test_percepcao.py` é de módulo ausente.
-    - Se não achar, ele não repete os pontos: para e volta pelo prazo.
+    - **O desafio não muda:** sem a seção `ensaio`, tudo fica como antes (testes em `test_config.py`, `test_logica.py`, `test_orquestrador.py` e `test_ciclo.py`). 170 testes passam no container; a falha antiga de `test_percepcao.py` é de módulo ausente.
+    - `repetir_pontos`: visitou todos e falta objeto pedido, os pontos voltam à busca (evento `nova_volta`), até achar ou o prazo mandar voltar. No desafio continua como antes: sem pontos, o robô para e espera.
+    - Fotos: o `no_camera.py` com `fotos` já grava uma por aviso, de qualquer objeto reconhecido (pedido ou não), sem mudar a lógica. O roteiro diz como guardar a primeira de cada objeto no registro.
     - [ ] Rodar no laboratório e registrar em `docs/registros/2026-12-10-ensaio-1-5/`.
 
 ## F. Ferramenta de visualização da task (mapa e chat)

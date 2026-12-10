@@ -10,3 +10,5 @@ ensaio:
   pontos_fora: {sala_leste: [3, 5]}
   # Um robô só: o objeto pedido que ele vê já conta como concluído, e a LLM é avisada disso.
   sem_confirmacao: true
+  # Sem achar os dois depois dos 5 pontos, ele recomeça a volta neles; o prazo manda voltar à doca.
+  repetir_pontos: true
