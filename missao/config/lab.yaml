@@ -10,10 +10,12 @@ pontos: lab-pontos.yaml
 estrategia: llm          # llm (orquestrador); proxima, gulosa ou particao só para comparação
 
 robos:
-  # "ponto inicial" medido por Roberto (pontos_mapa_lab_novo.md) para robot1.
-  - {nome: robot1, doca: [-0.20, 0.10, 38.5], provisorio: true}
-  - {nome: robot2, doca: [-0.20, 0.10, 38.5], provisorio: true}
-  - {nome: robot3, doca: [-0.20, 0.10, 38.5], provisorio: true}
+  # Docas medidas em 09/12 com o robot1 (AMCL sobre lab_final_editado, laser encostado nas paredes,
+  # incerteza declarada ~0,40 m): [x, y, yaw em graus]. Provisórias até a conferência com trena
+  # (robot1–robot2 dá 0,99 m e robot2–robot3, 0,85 m pelo AMCL) e o teste de Dock no real.
+  - {nome: robot1, doca: [-21.84, -4.29, -9.6], provisorio: true}
+  - {nome: robot2, doca: [-22.03, -3.32, -1.2], provisorio: true}
+  - {nome: robot3, doca: [-21.78, -2.51, 2.9], provisorio: true}
 
 # Docas próximas no laboratório: acoplam uma de cada vez abaixo desta distância (m).
 acoplamento:

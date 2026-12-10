@@ -72,8 +72,9 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 2. [ ] **A2. Pose das três docas com incerteza abaixo de 0,1 m** ([guia](../laboratorio/docas-no-mapa.md)).
    - [x] 1ª medição: provisória, com 0,29–0,40 m de incerteza (08/12, `mapas/pontos_doca.md`).
    - [x] Vista do RViz centrada na sala (`sim/localizacao-lab.rviz`, 09/12). Antes era preciso afastar e arrastar até o mapa para clicar a pose.
-   - [ ] Medir de novo: andar 2–3 m antes de acoplar e ler o `pose_atual.py` ainda fora da doca.
-   - [ ] Anotar qual robô usa cada doca.
+   - [x] 2ª medição (09/12, robot1, laser encostado nas paredes): `[-21.84, -4.29, -9.6]`, `[-22.03, -3.32, -1.2]`, `[-21.78, -2.51, 2.9]`, no `lab.yaml` como provisórias (doca 1 = robot1, 2 = robot2, 3 = robot3). Incerteza declarada ~0,40 m: parado, o AMCL quase não a reduz, nem com `request_nomotion_update`. O undock gira rápido e desalinha o laser; o scan chega ao PC ~0,14 s atrasado (provável relógio do robô fora do PC; assunto da equipe do INF).
+   - [ ] Conferir com trena a distância entre os centros: o AMCL dá 0,99 m (1–2) e 0,85 m (2–3). Diferença até ~0,1 m: manter. O robô acerta a própria doca com erro lateral menor que metade dessa distância.
+   - [ ] Confirmar o yaw: as docas estão na mesma parede, mas os ângulos vão de −9,6° a 2,9°.
 3. [ ] **A3. Lugar final das docas confirmado com o Victor** ❓ decidir. Hipótese: lado a lado na parede direita da sala, a ~0,6 m.
 4. [ ] **A4. Docas no `lab.yaml`.**
    - [ ] Copiar as poses de A2 e apagar `provisorio: true`.
