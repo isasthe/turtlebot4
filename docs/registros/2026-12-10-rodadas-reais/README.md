@@ -74,6 +74,7 @@ Não dá para provar, só pelos registros, se a resposta se perdeu ou se o robô
 - O filtro age nas bordas laterais e na de cima. Ali estão um objeto que entra pelo lado enquanto o robô passa ou gira e um objeto alto muito perto.
 - Para virar observação, ele precisa de 3 quadros seguidos fora da borda.
 - Isso deveria reduzir as detecções, não zerá-las. Mas não foi medido.
+- **Precedente:** o detector por cor da simulação já descarta objetos cortados pela borda (`0d2b9a9`, 01/12, em `missao/detectores.py`). Lá, uma ponta cortada de um objeto grande foi aceita como outro objeto, com a posição errada em 1,2 m. No robô real, em 09/12, a garrafa térmica vermelha cortada na borda virou `skateboard` 0,23 (registrado em `docs/estudo_task_real.md`). Ou seja: caixa cortada dá classe e posição piores, e o filtro tem motivo. A dúvida é só quanto ele custa em detecções reais.
 
 **Estado agora** (`1b48d37`). O filtro está desligado por padrão (`-p borda:=0`; ligue com `-p borda:=3`). O log marca `na borda; filtro desligado` em cada caso, então dá para contar sem perder nada.
 
