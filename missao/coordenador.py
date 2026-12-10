@@ -308,7 +308,7 @@ def main():
         ros = Ros(node, ciclo)
         try:
             for nome, ex in executores.items():
-                if not ex.servidores(15):
+                if not ex.servidores(45):   # 15 s não bastou para achar as ações do robot1 no Discovery Server (10/12)
                     raise RuntimeError(f'Ações de {nome} indisponíveis')
             # Com tempo simulado, espere o /clock antes de marcar o início.
             while ciclo.agora() == 0.0:
