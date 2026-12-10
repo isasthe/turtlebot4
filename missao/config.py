@@ -53,6 +53,23 @@ class Config:
         return {nome: [tuple(p) for i, p in enumerate(area['pontos']) if i not in fora.get(nome, ())]
                 for nome, area in areas.items()}
 
+    def limites_setores(self):
+        """Setores de `geracao.setores` como retângulos fechados [(nome, (x0, x1), (y0, y1))].
+
+        Lado sem limite (null): 1 m além do ponto mais extremo do setor no arquivo de pontos
+        (sem isso a área livre vazaria para o corredor). Usado pelo desenhar_setores.py e pelo painel.
+        """
+        pontos = yaml.safe_load(Path(self.pontos).read_text())['areas']
+        saida = []
+        for s in self.geracao.get('setores') or []:
+            seus = [p[:2] for p in pontos.get(s['nome'], {}).get('pontos', [])] or [[0.0, 0.0]]
+            xs, ys = [p[0] for p in seus], [p[1] for p in seus]
+            (xa, xb), (ya, yb) = s.get('x') or [None, None], s.get('y') or [None, None]
+            saida.append((s['nome'],
+                          (xa if xa is not None else min(xs) - 1.0, xb if xb is not None else max(xs) + 1.0),
+                          (ya if ya is not None else min(ys) - 1.0, yb if yb is not None else max(ys) + 1.0)))
+        return saida
+
     def descricoes(self):
         """Nome da área -> descrição em português, para o orquestrador."""
         return {nome: area.get('descricao', nome) for nome, area in self._areas_lidas().items()}

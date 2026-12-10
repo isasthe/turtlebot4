@@ -57,21 +57,14 @@ def main():
         cv2.putText(img, t, ponto, cv2.FONT_HERSHEY_SIMPLEX, tamanho, cor, grossura, cv2.LINE_AA)
 
     bgr = lambda k: tuple(int(v) for v in CORES[k % len(CORES)][::-1])  # noqa: E731
-    setores = cfg.geracao.get('setores') or []
-    # Lado sem limite (null) do setor: 1 m além do ponto mais extremo dele (a área livre vazaria para o corredor).
+    setores = cfg.limites_setores()
     pontos = yaml.safe_load(Path(cfg.pontos).read_text())['areas']
-    for k, s in enumerate(setores):
-        (xa, xb), (ya, yb) = s.get('x') or [None, None], s.get('y') or [None, None]
-        seus = np.array([p[:2] for p in pontos.get(s['nome'], {}).get('pontos', [])] or [[0.0, 0.0]])
-        xa = xa if xa is not None else seus[:, 0].min() - 1.0
-        xb = xb if xb is not None else seus[:, 0].max() + 1.0
-        ya = ya if ya is not None else seus[:, 1].min() - 1.0
-        yb = yb if yb is not None else seus[:, 1].max() + 1.0
+    for k, (nome, (xa, xb), (ya, yb)) in enumerate(setores):
         cv2.rectangle(img, px(xa, yb), px(xb, ya), bgr(k), 2)
         canto = px(xa, yb)
-        texto(s['nome'], (canto[0] + 6, canto[1] + 18), bgr(k), 0.55, 2)
+        texto(nome, (canto[0] + 6, canto[1] + 18), bgr(k), 0.55, 2)
 
-    ordem = [s['nome'] for s in setores] or list(pontos)
+    ordem = [nome for nome, _, _ in setores] or list(pontos)
     na_busca = {(nome, tuple(p)) for nome, lista in cfg.areas().items() for p in lista}
     for nome, area in pontos.items():
         k = ordem.index(nome) if nome in ordem else len(ordem)

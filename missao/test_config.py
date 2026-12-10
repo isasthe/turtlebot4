@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import yaml
 
 from missao.config import carregar_config, ler_yaml
 
@@ -50,3 +51,13 @@ def test_areas_busca_limita_as_areas_e_recusa_nome_desconhecido():
     with pytest.raises(ValueError, match='cozinha'):
         replace(docas, areas_busca=['cozinha']).areas()
 
+
+
+def test_limites_setores_fecham_lado_sem_limite():
+    """Lado null do setor: 1 m além do ponto extremo dele (como o desenhar_setores.py desenhava)."""
+    cfg = carregar_config(Path(__file__).parent / 'config' / 'lab.yaml')
+    setores = {nome: (x, y) for nome, x, y in cfg.limites_setores()}
+    pontos = yaml.safe_load(Path(cfg.pontos).read_text())['areas']['sala_oeste']['pontos']
+    (x0, x1), (y0, y1) = setores['sala_oeste']          # x: [null, -24.6], y: [-7.8, null]
+    assert x0 == min(p[0] for p in pontos) - 1.0 and x1 == -24.6
+    assert y0 == -7.8 and y1 == max(p[1] for p in pontos) + 1.0

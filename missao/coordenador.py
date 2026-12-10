@@ -303,7 +303,8 @@ def main():
         ciclo = Ciclo(missao, executores, lambda: node.get_clock().now().nanoseconds / 1e9,
                       registro, args.pedido or '',
                       None if args.sem_llm or orquestrar else llm.priorizar_areas, areas,
-                      orquestrar=orquestrar, descricoes=cfg.descricoes(), catalogo=cfg.catalogo)
+                      orquestrar=orquestrar, descricoes=cfg.descricoes(), catalogo=cfg.catalogo,
+                      config=args.config)
         ros = Ros(node, ciclo)
         try:
             for nome, ex in executores.items():

@@ -42,8 +42,9 @@ REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 class Ciclo:
     def __init__(self, missao, executores, relogio, registro=None, pedido='', consultor=None,
                  areas=None, imprimir=True, orquestrar=None, descricoes=None, sincrono=False,
-                 ao_responder=None, catalogo=None, atraso_simulado=0.0):
+                 ao_responder=None, catalogo=None, atraso_simulado=0.0, config=None):
         self.m = missao
+        self.config = config            # caminho do YAML, só para o registro (o painel acha o mapa por ele)
         self.exec = executores
         self.agora = relogio
         self.registro = registro
@@ -741,7 +742,7 @@ class Ciclo:
                 self.evento('llm_aquecida', erro=str(erro)[:120])
         self.m.inicio = self.agora()
         self.evento('inicio', pedido=self.pedido, alvos=list(self.m.objetos),
-                    limite=self.m.tempo['limite'], estrategia=self.m.estrategia)
+                    limite=self.m.tempo['limite'], estrategia=self.m.estrategia, config=self.config)
         saindo = []
         for nome in self.m.ordem_saida():
             ex = self.exec[nome]
