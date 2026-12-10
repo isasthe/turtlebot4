@@ -756,7 +756,7 @@ class Ciclo:
             self.evento('fila_saida', robos=list(self.fila_saida))
         if self.por_llm:
             # A primeira decisão sai enquanto os robôs desacoplam.
-            self.avisar('início da missão: distribua os três robôs pelas áreas')
+            self.avisar('início da missão: distribua os robôs pelas áreas')
             self._consultar()
         else:
             self.priorizar()
