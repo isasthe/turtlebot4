@@ -27,8 +27,8 @@ Regras: cada objeto só é concluído quando um robô o localiza e OUTRO robô o
 só, nada é confirmado. Todos precisam estar acoplados nas docas antes do fim do prazo; isso é
 obrigatório.
 Você coordena a busca como um todo: cobertura do mapa, rota de cada robô e o trabalho conjunto.
-Recebe MISSAO (pedido, objetos, áreas) e ESTADO (objetos, áreas, plano sugerido, robôs, tempo e, no
-fim, os motivos da consulta). Responda com a lista de ações e, se houver comando do operador, uma
+Recebe MISSAO (pedido, objetos, áreas) e ESTADO (tempo, robôs, objetos, plano sugerido e, no fim,
+os motivos da consulta). Responda com a lista de ações e, se houver comando do operador, uma
 resposta curta a ele, em português. JSON numa linha só, sem espaços nem quebras de linha, e sem
 campos vazios ou no valor padrão. Exemplo: {"acoes":[{"tipo":"seguir_plano","robo":"todos"}],"resposta":""}
 
@@ -303,18 +303,16 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
             item['pode_confirmar'] = podem[o.id]     # a LLM errava pedindo ao próprio localizador
         objetos[o.id] = item
     plano, resumo = planejar_rotas(m, agora, list(descricoes))
-    # Do que muda menos para o que muda a cada consulta: o llama-server reaproveita o cache até o
-    # primeiro token diferente (antes de 11/12, tempo_restante_s vinha primeiro e nada se aproveitava).
-    estado = {'objetos': objetos, 'areas_sem_visita': sem_visita}
+    estado = {
+        'tempo_restante_s': round(m.restante(agora)) if m.inicio is not None else m.tempo['limite'],
+        'pontos_vistos': f'{sum(p.visitado for p in m.pontos)} de {len(m.pontos)}',
+        'robos': robos, 'areas_sem_visita': sem_visita, 'objetos': objetos,
+        'plano_sugerido': plano, 'resumo_do_plano': resumo,
+    }
     if m.avistamentos:
         estado['avistados_fora_do_pedido'] = {
             o: {'pos': [round(a['x'], 1), round(a['y'], 1)], 'lugar': a['lugar'], 'robo': a['robo']}
             for o, a in m.avistamentos.items()}
-    estado.update({
-        'plano_sugerido': plano, 'resumo_do_plano': resumo, 'robos': robos,
-        'pontos_vistos': f'{sum(p.visitado for p in m.pontos)} de {len(m.pontos)}',
-        'tempo_restante_s': round(m.restante(agora)) if m.inicio is not None else m.tempo['limite'],
-    })
     estado['motivos'] = motivos
     return {
         'missao': {'pedido_do_operador': getattr(m, 'pedido', ''), 'prazo_s': m.tempo['limite'],

@@ -7,8 +7,7 @@ set -euo pipefail
 # Outro modelo: ISAC_LLM_MODELO=<repositório Hugging Face>:<quantização>.
 # Leitura de imagens (projetor multimodal, +0,7 GB): ISAC_LLM_VISAO=1.
 # Os pesos ficam no volume isac-llama-cache e são baixados no primeiro uso.
-# --cache-reuse N reaproveita do prompt anterior trechos iguais de N tokens ou mais, mesmo depois da
-# primeira diferença (ISAC_LLM_CACHE_REUSE=0 desliga). --cache-ram limita o cache de prompts em RAM (padrão 8 GB): em 01/12 o servidor chegou a
+# --cache-ram limita o cache de prompts em RAM (padrão 8 GB): em 01/12 o servidor chegou a
 # 6,8 GB e foi morto por falta de memória durante o avaliador.
 modelo=${ISAC_LLM_MODELO:-unsloth/Qwen3.5-4B-GGUF:Q4_K_M}
 threads=${ISAC_LLM_THREADS:-4}
@@ -44,5 +43,5 @@ exec docker run --rm "${modo[@]}" --name isac-llm --network isac "${gpu[@]}" \
   -v isac-llama-cache:/models \
   "$imagem" \
   -hf "$modelo" --alias isac -c 8192 -np 2 -t "$threads" "${camadas[@]}" "${visao[@]}" \
-  --cache-ram 512 --cache-reuse "${ISAC_LLM_CACHE_REUSE:-256}" \
+  --cache-ram 512 \
   --host 0.0.0.0 --port 8080
