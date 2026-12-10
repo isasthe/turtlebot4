@@ -16,14 +16,12 @@ marca=$(date +%Y%m%d-%H%M%S)
 mkdir -p logs
 trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 for robo in "$@"; do
-  ros2 launch turtlebot4_navigation localization.launch.py namespace:="/$robo" map:="$mapa" \
-    > "logs/lab-$robo-localizacao-$marca.log" 2>&1 &
-  # Um robô de cada vez: os servidores do mapa e os costmaps sobem mais rápido sem disputar a CPU.
-  sleep 5
-  ros2 launch turtlebot4_navigation nav2.launch.py namespace:="/$robo" \
+  # Os launches oficiais, com /parameter_events só entre os nós do PC (ver o launch).
+  ros2 launch missao/nav2_lab.launch.py namespace:="/$robo" map:="$mapa" \
     > "logs/lab-$robo-nav2-$marca.log" 2>&1 &
-  sleep 5
-  echo "$robo: localização e Nav2 subindo (logs/lab-$robo-*-$marca.log)"
+  # Um robô de cada vez: os servidores do mapa e os costmaps sobem mais rápido sem disputar a CPU.
+  sleep 10
+  echo "$robo: localização e Nav2 subindo (logs/lab-$robo-nav2-$marca.log)"
 done
 echo 'Confira com: ros2 lifecycle get /robotN/amcl e ros2 lifecycle get /robotN/bt_navigator (active [3]).'
 echo 'Ctrl+C encerra tudo.'
