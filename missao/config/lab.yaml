@@ -31,7 +31,7 @@ confirmacao:
   tolerancia: 0.5        # confirmar a regra com o coordenador da disciplina
 
 percepcao:
-  alcance: 2.0           # medir com a câmera real
+  alcance: 2.5           # medido em 09/12 (robot2): os 4 objetos passam até 2,5 m; a garrafa transparente se perde a 3,5 m
   campo_visao: 70
   # Tópicos da OAK-D no namespace de cada robô, para missao/percepcao_camera.py.
   # Os três robôs, 07/12/2026: OAK-D-PRO, depthai_ros_driver 2.11.2. rgb e camera_info confirmados;

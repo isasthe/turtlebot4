@@ -48,7 +48,7 @@ def main():
     no = rclpy.create_node('visao_cor')
     modelo = no.declare_parameter('modelo', '').value
     cor_fixa = cor_do_objeto(no.declare_parameter('cor', '').value)
-    alcance = no.declare_parameter('alcance', 2.0).value      # o mesmo de percepcao.alcance no lab.yaml
+    alcance = no.declare_parameter('alcance', 2.5).value      # o mesmo de percepcao.alcance no lab.yaml
     K = com_horizonte(no.declare_parameter('horizonte', HORIZONTE).value)   # inteiro, por robô: scripts/robos.sh
     robo = no.get_namespace().strip('/')
     with open(modelo) as arquivo:

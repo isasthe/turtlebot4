@@ -79,7 +79,7 @@ A `logica.py` guarda o estado da missão (fase de cada robô, tempo restante, es
 
 O que o mundo real pressiona nessas regras:
 - A tolerância de 0,5 m é provisória e precisa absorver, somados, o erro da projeção no chão (6 cm a 1,17 m, medido só no robot1 [medido 07/12]), o erro do AMCL de cada robô e o desvio entre robôs. Cada robô tem o seu AMCL; só concordam por carregarem o mesmo mapa e partirem de docas conhecidas. Se a soma passar de 0,5 m, objetos reais viram `divergente` [pendente E7, pergunta ao professor].
-- O `alcance` de 2 m, que entra no custo de `proxima_busca`, foi escolhido por conta de pixels, não medido no robô [pendente D4]. O estudo de 09/12, feito no avaliador sem robô, mostra que a 1,0 m a missão não fecha no prazo e que a 1,5 m ou mais fecha [código, simulação do avaliador].
+- O `alcance` era de 2 m, escolhido por conta de pixels, e passou a 2,5 m em 09/12, depois de medido no robot2: os quatro objetos passam em 100% dos quadros até 2,5 m e a garrafa transparente se perde a 3,5 m (3%). Ele entra no custo de `proxima_busca` [medido 09/12, D4]. O estudo de 09/12, feito no avaliador sem robô, mostra que a 1,0 m a missão não fecha no prazo e que a 1,5 m ou mais fecha [código, simulação do avaliador].
 
 ### 2.2 ciclo.py
 
@@ -272,7 +272,7 @@ Na simulação, toda detecção vai para `logs/percepcao-*.jsonl` com o motivo d
 O contrato com o coordenador é o mesmo da simulação: `{"robo", "objeto", "x", "y", "confianca"}` em `/missao/observacao`, com a posição no frame do mapa. Por isso `percepcao_simulada.py`, `percepcao_camera.py` e `no_camera.py` são intercambiáveis: o coordenador só lê `robo`, `objeto`, `x` e `y`. A diferença é que cada Raspberry publica com o seu próprio `robo` [código].
 
 Filtros que o nó real aplica antes de publicar:
-- Alcance de até 2,0 m (parâmetro `alcance`, o mesmo de `percepcao.alcance` no `lab.yaml`): obriga a busca a ser distribuída e evita detecções pequenas demais; o 2,0 foi escolhido por conta de pixels, não medido [pendente D4].
+- Alcance de até 2,5 m (parâmetro `alcance`, o mesmo de `percepcao.alcance` no `lab.yaml`): obriga a busca a ser distribuída e evita detecções pequenas demais; o 2,5 foi medido no robot2 em 09/12 (antes era 2,0, por conta de pixels). O alcance mínimo é ~0,7 m, porque abaixo disso a base do objeto sai da imagem e não há posição [medido 09/12].
 - Cor da garrafa: fração de 0,30 ou mais, o que descarta a garrafa da cor errada.
 - Três quadros seguidos (`QUADROS_SEGUIDOS`): o mesmo objeto precisa aparecer em 3 quadros consecutivos válidos para a observação sair; segura falso positivo de um quadro. É uma sugestão ainda não testada no robô, e o atraso e a perda de recall não foram medidos [pendente D7].
 - TF: quadro sem TF não conta nem zera a sequência; sem posição no mapa não há observação.
