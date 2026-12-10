@@ -9,6 +9,13 @@ mapa: ../../mapas/lab_final_editado.yaml
 pontos: lab-pontos.yaml
 lugares: lab-lugares.yaml        # destinos nomeados das ordens do operador, um por setor
 estrategia: llm          # llm (orquestrador); proxima, gulosa ou particao só para comparação
+                         # corredor: testada no Gazebo (lab-sim.yaml); trocar para ela depende do C5
+
+# Porta da sala, um robô por vez (C4, decidido em 09/12), e ordem de saída: o de doca mais perto
+# da porta sai primeiro. Valem com qualquer estratégia; `robos` (quantos vão ao corredor) só com
+# `estrategia: corredor`. Porta: centro da abertura de 0,70 m (medido em 09/12 no mapa).
+# Até 10/12 esta seção existia só no lab-sim.yaml, então a rodada real não teria a trava da porta.
+corredor: {porta: [-26.07, -7.75], y_max: -7.8, robos: 2}
 
 robos:
   # Docas medidas em 09/12 com o robot1 (AMCL sobre lab_final_editado, laser encostado nas paredes,
