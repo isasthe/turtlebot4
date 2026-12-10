@@ -285,7 +285,10 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - **O desafio não muda:** sem a seção `ensaio`, tudo fica como antes (testes em `test_config.py`, `test_logica.py`, `test_orquestrador.py` e `test_ciclo.py`). 170 testes passam no container; a falha antiga de `test_percepcao.py` é de módulo ausente.
     - `repetir_pontos`: visitou todos e falta objeto pedido, os pontos voltam à busca (evento `nova_volta`), até achar ou o prazo mandar voltar. No desafio continua como antes: sem pontos, o robô para e espera.
     - Fotos: o `no_camera.py` com `fotos` já grava uma por aviso, de qualquer objeto reconhecido (pedido ou não), sem mudar a lógica. O roteiro diz como guardar a primeira de cada objeto no registro.
-    - [ ] Rodar no laboratório e registrar em `docs/registros/2026-12-10-ensaio-1-5/`.
+    - [x] Rodado em 10/12, às 16:05, com o robot1 ([registro](../registros/2026-12-10-ensaio-1-5/README.md)): `FIM valido=True`, bola aos 103 s, cubo aos 186 s, garrafa só `avistado` e acoplado aos 228 s. Nunca foi aos pontos 3 e 5 e fez uma `nova_volta`. O urso não foi reconhecido.
+    - [ ] **Saída da doca em 90 s** (o `Undock` só respondeu aos 90,6 s; robot2: 6,8 s). Por isso a volta saiu por **prazo** aos 182 s, e o cubo apareceu já voltando. A volta por "todos concluídos" ainda não foi vista no robô. Repetir e observar se o robô fica parado na doca.
+    - [ ] Conferir com o operador a posição da bola: (-20,22; -5,91) cai fora da sala no mapa.
+    - [ ] `sim/localizacao-camera-lab.rviz` tem o tópico da câmera do robot2 fixo. Para outro robô, hoje é preciso uma cópia com o tópico trocado.
 
 ## F. Ferramenta de visualização da task (mapa e chat)
 

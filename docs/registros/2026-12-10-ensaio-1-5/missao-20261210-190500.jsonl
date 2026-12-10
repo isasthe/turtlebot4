@@ -1,0 +1,47 @@
+{"t": 0.0, "evento": "interpretacao", "origem": "llm", "alvos": ["cubo", "bola"]}
+{"t": 0.0, "evento": "inicio", "pedido": "Encontre o cubo mágico e a bola de vôlei", "alvos": ["cubo", "bola"], "limite": 300.0, "estrategia": "llm"}
+{"t": 0.08, "evento": "fase", "robo": "robot1", "fase": "saindo", "pose": [-21.84, -4.29]}
+{"t": 11.88, "evento": "decisao_llm", "segundos": 11.7, "motivos": ["início da missão: distribua os três robôs pelas áreas"], "acoes": ["planejar(robot1)", "planejar(robot1)", "planejar(robot1)"]}
+{"t": 11.88, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "planejar"}
+{"t": 11.88, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "planejar"}
+{"t": 11.88, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "planejar"}
+{"t": 64.18, "evento": "decisao_llm", "segundos": 3.9, "motivos": ["revisão periódica do plano"], "acoes": ["seguir_plano(todos)"]}
+{"t": 64.18, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "planejar"}
+{"t": 90.63, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [-21.92, -4.3]}
+{"t": 90.64, "evento": "busca", "robo": "robot1", "ponto": 3, "area": "sala_leste", "x": -22.52, "y": -5.62}
+{"t": 103.04, "evento": "concluido", "objeto": "bola", "robo": "robot1", "x": -20.22, "y": -5.91, "relato": "robot1", "sem_confirmacao": true}
+{"t": 106.0, "evento": "busca", "robo": "robot1", "ponto": 4, "area": "sala_leste", "x": -22.62, "y": -6.38}
+{"t": 117.58, "evento": "decisao_llm", "segundos": 14.4, "motivos": ["bola concluido por robot1"], "acoes": ["buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)"]}
+{"t": 117.58, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 117.58, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 117.58, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 117.58, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 117.58, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 117.58, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 123.52, "evento": "busca", "robo": "robot1", "ponto": 2, "area": "sala_leste", "x": -23.82, "y": -2.83}
+{"t": 133.39, "evento": "avistado", "objeto": "garrafa", "robo": "robot1", "x": -23.3, "y": -2.61, "lugar": "sala_leste"}
+{"t": 155.28, "evento": "busca", "robo": "robot1", "ponto": 1, "area": "sala_leste", "x": -22.72, "y": -1.43}
+{"t": 166.55, "evento": "decisao_llm", "segundos": 11.3, "motivos": ["robot1 está terminando a área sala_leste"], "acoes": ["buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)"]}
+{"t": 166.55, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 166.55, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 166.55, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 166.55, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 166.55, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 166.55, "evento": "rota", "robo": "robot1", "rota": ["sala_leste"], "origem": "buscar"}
+{"t": 174.15, "evento": "busca", "robo": "robot1", "ponto": 0, "area": "sala_leste", "x": -23.72, "y": -1.38}
+{"t": 178.63, "evento": "nova_volta", "pontos": 5}
+{"t": 178.63, "evento": "busca", "robo": "robot1", "ponto": 0, "area": "sala_leste", "x": -23.72, "y": -1.38}
+{"t": 178.9, "evento": "busca", "robo": "robot1", "ponto": 1, "area": "sala_leste", "x": -22.72, "y": -1.43}
+{"t": 182.18, "evento": "fase", "robo": "robot1", "fase": "retornando", "pose": [-23.57, -1.36], "motivo": "prazo", "estimativa": 57.9}
+{"t": 185.92, "evento": "concluido", "objeto": "cubo", "robo": "robot1", "x": -21.85, "y": -1.51, "relato": "robot1", "sem_confirmacao": true}
+{"t": 190.22, "evento": "decisao_llm", "segundos": 11.5, "motivos": ["robot1 terminou a rota (sala_leste); segue ajudando nos pontos mais próximos"], "acoes": ["buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)", "buscar(robot1, sala_leste)"]}
+{"t": 190.22, "evento": "acao_recusada", "acao": "buscar", "robo": "robot1", "motivo": "todos os objetos já foram concluídos"}
+{"t": 190.22, "evento": "acao_recusada", "acao": "buscar", "robo": "robot1", "motivo": "todos os objetos já foram concluídos"}
+{"t": 190.22, "evento": "acao_recusada", "acao": "buscar", "robo": "robot1", "motivo": "todos os objetos já foram concluídos"}
+{"t": 190.22, "evento": "acao_recusada", "acao": "buscar", "robo": "robot1", "motivo": "todos os objetos já foram concluídos"}
+{"t": 190.22, "evento": "acao_recusada", "acao": "buscar", "robo": "robot1", "motivo": "todos os objetos já foram concluídos"}
+{"t": 190.22, "evento": "acao_recusada", "acao": "buscar", "robo": "robot1", "motivo": "todos os objetos já foram concluídos"}
+{"t": 192.67, "evento": "decisao_llm", "segundos": 2.3, "motivos": ["cubo concluido por robot1"], "acoes": []}
+{"t": 205.31, "evento": "fase", "robo": "robot1", "fase": "acoplando", "pose": [-22.48, -4.07], "espera": 0.0}
+{"t": 227.98, "evento": "fase", "robo": "robot1", "fase": "acoplado", "pose": [-21.97, -4.1], "restante": 72.0}
+{"t": 227.98, "evento": "fim", "valido": true, "concluidos": ["cubo", "bola"], "acoplados": ["robot1"], "cobertura": 0.4, "duracao": 228.0}
