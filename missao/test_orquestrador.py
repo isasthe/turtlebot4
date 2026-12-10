@@ -218,6 +218,10 @@ def test_esquema_so_permite_acoes_possiveis():
     for p in m.pontos:
         if p.area == 'leste':
             p.visitado = True
+    so_robot1 = O.esquema(m, list(AREAS), [], 5.0)['properties']['acoes']['items']['properties']
+    assert 'confirmar' not in so_robot1['tipo']['enum']       # ninguém livre além de quem localizou
+    for r in m.robos.values():
+        r.fase = L.LIVRE
     e = O.esquema(m, list(AREAS), ['comando do operador: voltem'], 5.0)['properties']['acoes']['items']['properties']
     assert 'voltar' in e['tipo']['enum'] and 'forte' in e['foco']['enum']
     assert 'confirmar' in e['tipo']['enum'] and e['objeto']['enum'] == ['garrafa', '']

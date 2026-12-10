@@ -92,7 +92,10 @@ def esquema(m, areas, motivos=(), agora=None):
     robos = list(m.robos)
     # Só objeto sem confirmador: em 03/12 a LLM tirou a confirmação do hidrante de um robô a 1,5 m do
     # ponto e a deu a outro a 15 m. Quem já confirma termina; se falhar, o objeto volta a localizado.
-    confirmaveis = [o.id for o in m.objetos.values() if o.estado == L.LOCALIZADO]
+    # E só objeto que algum robô pode confirmar agora (não o que localizou): no laboratório (10/12),
+    # com um robô só, a LLM pediu 9 vezes que ele confirmasse o próprio achado, e todas foram recusadas.
+    podem = quem_pode_confirmar(m, agora if agora is not None else 0.0)
+    confirmaveis = [o.id for o in m.objetos.values() if o.estado == L.LOCALIZADO and podem.get(o.id)]
     com_pontos = [a for a in areas if m.restantes(a)] if m.pendentes() else []
     comando = any(mo.startswith(PREFIXO_COMANDO) for mo in motivos)
     inicio = any(mo.startswith('início') for mo in motivos)
