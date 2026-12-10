@@ -142,7 +142,7 @@ Critério: o undock deixa `is_docked: false` e o dock, a partir de perto da doca
 
 ## 6. Nav2 no PC com o robot2 (ensaio de 10/12/2026)
 
-Ensaio 1 da [rodada no laboratório](rodada-no-laboratorio.md#ordem-dos-ensaios): `robot2`, sem visão, sem LLM. Feito só com o `robot2`. Os robôs 1 e 3 estavam com colegas. PC `NUC14RVK-B` no Wi-Fi `Robotica_Deco` (`192.168.68.58`), imagem `isac-tb4:humble` (`sha256:b251017d19b7…`), `turtlebot4_navigation` 1.0.5 no PC e no robô, Fast DDS 2.6.12. **O robô não chegou a se mover:** quatro erros, um corrigido e três em aberto.
+Ensaio 1 da [rodada no laboratório](rodada-no-laboratorio.md#ordem-dos-ensaios): `robot2`, sem visão, sem LLM. Feito só com o `robot2`. Os robôs 1 e 3 estavam com colegas. PC `NUC14RVK-B` no Wi-Fi `Robotica_Deco` (`192.168.68.58`), imagem `isac-tb4:humble` (`sha256:b251017d19b7…`), `turtlebot4_navigation` 1.0.5 no PC e no robô, Fast DDS 2.6.12. **Resumo:** a rede foi corrigida (erros 1 a 4). Na última rodada o robô saiu da doca e voltou sozinho, mas a navegação ainda não alcança as metas (erro 5).
 
 ### Erro 1, corrigido: `/parameter_events` satura o Wi-Fi
 
@@ -156,24 +156,35 @@ Ensaio 1 da [rodada no laboratório](rodada-no-laboratorio.md#ordem-dos-ensaios)
 
 **Nav2 dentro do robô não serve:** o Wi-Fi fica limpo (44 pacotes/s), mas a carga do Pi foi a 21 em 4 núcleos, e o `lifecycle_manager` abortou dentro do robô, como em 25/11.
 
-### Erro 2, em aberto: resposta de serviço perdida dentro do PC
+### Erro 2, contornado: resposta de serviço perdida dentro do PC
 
 **Sintoma.** Em 3 de 9 subidas com o remap, a localização ou o Nav2 travou na subida, com o Wi-Fi limpo. O `lifecycle_manager_localization` pediu `Configuring amcl` e nunca recebeu a resposta. O AMCL registrou `failed to send response to /robot2/amcl/change_state (timeout): client will not receive response`. O mesmo aconteceu com o `smoother_server`.
 
 **Causa provável.** Os processos do PC só se descobrem pelo Discovery Server do robô, pelo Wi-Fi. Se o pedido chega antes de o leitor de resposta do cliente ser descoberto, o rmw descarta a resposta.
 
-**Possíveis correções.**
-1. Repetir a subida quando a localização não ficar ativa em 60 s. Funciona hoje e é o que foi feito no ensaio.
-2. Fazer o `preparar.sh` também configurar e ativar a localização: o `sim/retomar_nav2.py` já tem a fase `localizacao`.
-3. Um Discovery Server local no PC para os processos do PC. **Testado e pior:** com `fastdds discovery -i 4 -l 127.0.0.1 -p 11888` e o PC ligado aos dois servidores, o `preparar.sh` deixou de ver o `dock_status`, e o PC chegou a receber 11 000 pacotes/s.
+**Correção.** O `preparar.sh` agora chama `sim/retomar_nav2.py <robô> localizacao` antes da pose: ativa `map_server` e `amcl` se o gerente tiver parado no meio, e não faz nada se já estiverem ativos. Na rodada das 17:25 a localização subiu sozinha, então esse caminho ainda não foi exercitado numa trava real. Alternativas avaliadas: repetir a subida à mão funciona, mas pede alguém olhando o log. Um Discovery Server local no PC foi **testado e piorou**: com `fastdds discovery -i 4 -l 127.0.0.1 -p 11888` e o PC ligado aos dois servidores, o `preparar.sh` deixou de ver o `dock_status`, e o PC chegou a receber 11 000 pacotes/s.
 
-### Erro 3, em aberto: `lab.sh` não abre o container em segundo plano
+### Erro 3, corrigido: `lab.sh` não abria o container em segundo plano
 
-`ISAC_DESTACADO=1 ./scripts/lab.sh …` abre e fecha o container na hora: o `bash` sem terminal sai no fim da entrada, e o `lab.sh` não repassa um comando. No ensaio, o container foi aberto com as mesmas variáveis do `lab.sh` e `./scripts/sim.sh --lab sleep infinity`.
+`ISAC_DESTACADO=1 ./scripts/lab.sh …` abria e fechava o container na hora: o `bash` sem terminal sai no fim da entrada. Agora, com essa variável, o `lab.sh` passa `sleep infinity` ao `sim.sh --lab`, e uma segunda chamada só avisa que o container já está aberto. Conferido às 17:24 com `robot2`.
 
-### Erro 4, em aberto: a Create 3 do `robot2` sumiu do ROS
+### Erro 4, resolvido reiniciando: a Create 3 do `robot2` sumiu do ROS
 
-Às 17:03, o `dock_status` chegava (acoplado, 99 %). Às 17:11, a rodada parou com `Sem /robot2/dock_status`. Dentro do próprio robô, os nós `/robot2/_do_not_use/...` da Create 3 apareciam, mas nenhum tópico deles. A Create 3 respondia ao ping pela USB (`192.168.186.2`). `sudo systemctl restart discovery.service turtlebot4.service` no robô não resolveu em 5 minutos. Aconteceu depois de umas 20 subidas e descidas de processos do PC e do teste com o servidor local. **Próximo passo:** reiniciar o `robot2` inteiro, porque a Create 3 tem processador próprio, e conferir o `dock_status` antes de qualquer outro teste.
+Às 17:03, o `dock_status` chegava (acoplado, 99 %). Às 17:11, a rodada parou com `Sem /robot2/dock_status`. Dentro do próprio robô, os nós `/robot2/_do_not_use/...` da Create 3 apareciam, mas nenhum tópico deles. A Create 3 respondia ao ping pela USB (`192.168.186.2`). `sudo systemctl restart discovery.service turtlebot4.service` no robô não resolveu em 5 minutos. Aconteceu depois de umas 20 subidas e descidas de processos do PC e do teste com o servidor local. Com o `robot2` reiniciado (a Create 3 tem processador próprio), o `dock_status` voltou. Antes de cada ensaio, confira o `dock_status` dentro do robô.
+
+### Ensaio 1 às 17:25: rede limpa, navegação bloqueada (erro 5, em aberto)
+
+Com as correções acima, `./scripts/lab.sh robot2` (destacado), `missao/subir_lab.sh robot2` e `./scripts/rodada.sh 'encontre a bola' --robos robot2 --sem-visao --sem-llm --limite 300`:
+
+- **Rede:** 742 de 742 pings respondidos (RTT médio 3,8 ms), mediana de 333 pacotes/s saindo do PC.
+- **Missão:** `preparar.sh` terminou com `Frota pronta para a missão`. O robô saiu da doca em 6,8 s e no fim voltou a acoplar sozinho (na 3ª tentativa, aos 333 s). `FIM valido=False`: os 6 pontos de busca e 3 retornos terminaram com `status=6` (abortado) após ~23 s cada, e ele não passou de ~1,8 m da doca.
+- **Sintoma no Nav2:** `No valid trajectories out of 419` com `BaseObstacle/Trajectory Hits Obstacle` (587 vezes), `GridBased: failed to create plan with tolerance 0.50` (36) e recuperações paradas por `Collision Ahead` (spin e backup). Para o Nav2, o robô estava cercado de obstáculos.
+- **Descartado:** rede e TF. Só 2 scans descartados por horário e 60 avisos de ritmo do controlador em ~6 min.
+- **Causas prováveis, a conferir no RViz com o `local_costmap`:**
+  1. `inflation_radius` de 0,45 m do TurtleBot 4 numa área apertada, com as docas vizinhas e os outros robôs como obstáculo. É o mesmo ajuste previsto para a porta (B3).
+  2. A pose do AMCL deslocada em relação ao mapa: a camada estática do costmap poria paredes sobre o robô.
+  3. Objetos novos perto das docas que não estão no `lab_final_editado`.
+- **Próximo passo:** repetir com o RViz aberto (`local_costmap` e `scan` sobre o mapa) e uma meta manual a 1–2 m. Depois, testar `inflation_radius` menor, por exemplo 0,30 m, sobre os parâmetros do TurtleBot 4.
 
 ### Para repetir
 

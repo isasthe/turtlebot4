@@ -101,9 +101,9 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
      - [x] Subir localização + Nav2 no PC para o robot2 (10/12, agora por `missao/nav2_lab.launch.py`).
      - [x] Medir o Wi-Fi do PC a cada segundo e o `ping` ao robô (10/12).
      - [x] **Se falhar:** gravar o tráfego com `tcpdump` (10/12: captura completa decodificada por tópico) e testar o Nav2 no robô (10/12: carga 21 no Pi).
-     - [ ] Mandar uma meta a ~3 m e uma de volta, ou o ensaio 1 da rodada. **Bloqueado em 10/12:** a Create 3 do robot2 sumiu do ROS (sem `dock_status`); reiniciar o robot2 antes.
-     - [ ] **Passou se:** chega nas duas metas, o envio fica bem abaixo de 1 MB/s e a perda fica perto de 0%.
-     - [ ] Em aberto: em 3 de 9 subidas, a localização travou por resposta de serviço perdida dentro do PC (seção 6, erro 2). Por ora, subir de novo.
+     - [x] Ensaio 1 da rodada com o robot2 (10/12, 17:25): rede limpa (0% de perda, mediana de 333 pacotes/s). Saiu da doca e voltou a acoplar sozinho.
+     - [ ] **Passou se:** chega nas metas, o envio fica bem abaixo de 1 MB/s e a perda fica perto de 0%. **Rede passou, navegação não:** todas as metas abortaram com `No valid trajectories` / `Collision Ahead` (seção 6, erro 5). Próximo passo: RViz com o `local_costmap` e `inflation_radius` menor (ligado a B3).
+     - [x] Localização travada por resposta de serviço perdida dentro do PC (3 de 9 subidas): o `preparar.sh` agora ativa a localização se ela ficou parada (seção 6, erro 2).
      - [x] Registrar o resultado em [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md) (10/12).
 2. [ ] **B2. Tráfego no Wi-Fi com os três robôs**: scan, odometria, TF e detecções ([PC do laboratório](../laboratorio/pc-do-laboratorio.md#a-medir-neste-pc-antes-de-decidir)). Depende de B1.
    - [ ] Medir a banda (2,4 ou 5 GHz) de cada robô: `iwgetid -r` e `iw dev wlan0 link` no robô.
