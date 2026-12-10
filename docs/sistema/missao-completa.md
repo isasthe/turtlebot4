@@ -38,7 +38,7 @@ pedido em português ─► LLM (catálogo → alvos) ─┐
 - **Confirmação:** o verificador é o robô disponível mais próximo que não fez o relato. Ele vai a um ponto com visada para o objeto e se orienta para ele. A confirmação exige outro robô, o mesmo objeto e posição dentro da `tolerancia`. Enquanto isso, os demais continuam a busca.
 - **Volta à doca (religada em 09/12):** o robô volta por **ordem do operador**, quando **todos os objetos estão concluídos** ou **pelo prazo**. `logica.cabe` só aceita tarefa cuja ida e volta (com a fila das docas e a `margem`) caibam no restante, e `precisa_voltar` chama de volta quem encosta no prazo, até no meio de uma ordem do operador (`ordem_abandonada`): os três têm de estar nas docas até o limite. Sem pontos por visitar e com objetos pendentes, o robô para (`parado`) até o prazo o chamar. Com tudo concluído, quem o operador segura não volta sozinho (mas o prazo o chama). De 02/12 a 09/12 o prazo não mandava voltar.
 - **Docas:** ao voltar, o robô só inicia o `Dock` a até 0,5 m da pose de aproximação e quando nenhum outro está acoplando numa doca a menos de `acoplamento.docas_vizinhas` (3 m no `maze.yaml` e no `lab.yaml`, porque no laboratório as docas ficam próximas). Se o Nav2 der a volta por cumprida com o robô longe, a meta é reenviada (`chegada_falsa`). Se o `Dock` falhar, o coordenador cancela qualquer `Dock` que tenha ficado rodando na Create 3, espera 5 s (15 s se a Create 3 recusou por "already running"), volta à pose de aproximação e tenta de novo, até 3 vezes. Robô acoplado a mais de 0,5 m da própria doca gera o evento `doca_trocada`. Falhas de busca não contam nessas tentativas. Um ponto de busca que aborta duas vezes sai da busca.
-- **LLM:** interpreta o pedido e orquestra: busca, confirmação, retorno e respostas ao operador, com ações validadas pelo código. Sem resposta em 20 s, vale a regra de reserva. Sem servidor, a escolha dos alvos usa palavras do pedido e o registro indica `regra`.
+- **LLM:** interpreta o pedido e orquestra: busca, confirmação, retorno e respostas ao operador, com ações validadas pelo código. Sem resposta em 25 s, vale a regra de reserva. Sem servidor, a escolha dos alvos usa palavras do pedido e o registro indica `regra`.
 
 ## Rodar na simulação
 
@@ -91,7 +91,7 @@ Se nada disso bastar, o espaçamento deve ser revisto com o trio.
 
 ### Vigia por robô
 
-Cada robô tem um processo `missao/vigia.py`, independente do coordenador e da LLM. Enquanto o coordenador publica `/missao/estado` (1 Hz), o vigia só observa. Ele assume a volta se o estado sumir por 15 s ou se o prazo encostar:
+Cada robô tem um processo `missao/vigia.py`, independente do coordenador e da LLM. Enquanto o coordenador publica `/missao/estado` (1 Hz), o vigia só observa. Ele assume a volta se o estado sumir em duas checagens de 15 s (30 s) ou se o prazo encostar:
 1. vai ao ponto de espera;
 2. com docas coladas, espera os vizinhos de nome menor acoplarem;
 3. vai à aproximação e manda o `Dock`, com até 3 tentativas.
@@ -260,9 +260,17 @@ Teste de docas na mesma configuração (`missao/testar_docas.sh`, 3 ciclos nos t
 
 Na CPU, o gargalo é ler o prompt (~45 tokens/s com 4 threads). Com a simulação e as câmeras disputando a CPU, os 40–60 s vistos em 01/12 no outro PC vêm daí. **Use a GPU** (`ISAC_LLM_GPU=1 ./scripts/llm.sh`, que serve a qualquer placa com Vulkan, inclusive Intel integrada) ou rode a LLM em outra máquina da rede (`ISAC_LLM_URL`).
 
+**Latência no PC do laboratório (10/12).** Na GPU Arc do PC do laboratório o gargalo é o contrário do da CPU: ler é rápido (259 tokens/s) e escrever é lento (~10,5 tokens/s). Por isso, desde 10/12:
+- a resposta vem em JSON numa linha, sem espaços nem campos vazios (48 → 22 tokens);
+- a `MISSAO` vai no fim da mensagem de sistema, e a mensagem do usuário leva só o `ESTADO`. Com o Qwen3.5 (modelo híbrido), o `llama-server` só reaproveita o cache até o início da mensagem do usuário;
+- antes de a missão começar, uma chamada aquece o cache com a mensagem de sistema (evento `llm_aquecida`);
+- o esquema só oferece `confirmar` quando outro robô pode confirmar, e no máximo uma ação por robô.
+
+Resultado: 8,0 → 5,0 s por decisão (mediana) e 1ª decisão a frio 8,4 → 3,6 s, com a mesma qualidade no avaliador e no `testar_llm.py`. Cada `decisao_llm` do registro traz `prompt_n`, `prompt_ms`, `gerados` e `geracao_ms`; o `missao/medir_llm.py` resume. Detalhes em [latência da LLM](../registros/2026-12-10-latencia-llm/README.md).
+
 **Quando a LLM é consultada:** no início, a cada objeto localizado ou concluído, quando um robô termina a rota, a cada 60 s e a cada comando do operador. Os motivos de uma consulta que falhou voltam para a fila. A latência de cada decisão fica no registro (`segundos`).
 
-**Garantias do código:** validação de cada ação, prazo de retorno, fila de docas, ordens do operador (doca, parar, ir) cumpridas na hora e perguntas de estado respondidas pelo código. Robô que falhou ao confirmar um objeto não recebe o mesmo objeto de novo. Sem decisão da LLM, os agentes seguem buscando, e a confirmação sem dono passa à regra de reserva após 20 s.
+**Garantias do código:** validação de cada ação, prazo de retorno, fila de docas, ordens do operador (doca, parar, ir) cumpridas na hora e perguntas de estado respondidas pelo código. Robô que falhou ao confirmar um objeto não recebe o mesmo objeto de novo. Sem decisão da LLM, os agentes seguem buscando, e a confirmação sem dono passa à regra de reserva após 25 s.
 
 ### O que as medições mostraram (avaliador, `maze`, 8 a 30 cenários)
 

@@ -15,7 +15,7 @@ Termos que aparecem no diagrama, nos docs e no código. Ordem alfabética.
 | **confirmação cruzada** | Um objeto só conta como concluído se um robô o localiza e **outro** o confirma, a ≤ tolerância |
 | **coordenador** | O nó `coordenador.py`: memória, validação das ações, execução, prazo, registro |
 | **docas coladas** | Docas a menos de 1 m (laboratório: ~0,5 m). Desacoplam e acoplam **um por vez**, em fila |
-| **ESTADO / MISSÃO** | As duas partes da mensagem à LLM. `MISSAO` (pedido, objetos, áreas) muda pouco e fica no cache do prompt; `ESTADO` (tempo, robôs, objetos, plano sugerido, motivos) muda a cada consulta |
+| **ESTADO / MISSÃO** | As duas partes do que a LLM recebe. `MISSAO` (pedido, objetos, áreas) é fixa na rodada e vai no fim da mensagem de sistema, que fica no cache do prompt; `ESTADO` (tempo, robôs, objetos, plano sugerido, motivos) é a mensagem do usuário e muda a cada consulta |
 | **esquema restrito** | O JSON de resposta da LLM é limitado pelo estado: só entram ações e alvos possíveis agora. A LLM não consegue gerar o que o esquema não permite |
 | **foco** | `fraca` (padrão): o robô prefere a rota mas aproveita pontos próximos fora dela. `forte`: concentra-se na rota; só com motivo (pista, ordem) |
 | **margem** | Folga de segundos somada ao custo de retorno antes de aceitar uma tarefa ou chamar o robô de volta |
@@ -25,8 +25,8 @@ Termos que aparecem no diagrama, nos docs e no código. Ordem alfabética.
 | **pose de verificação** | Ponto com visada para o objeto, virado para ele, aonde o verificador vai |
 | **planejador conjunto** | `planejar_rotas`: testa as combinações de áreas por robô, descarta as que não cabem no prazo e escolhe a que cobre mais pontos e, empatando, termina antes. É ferramenta da LLM, não da missão |
 | **ponto de observação** | Posição alcançável onde o robô para e olha. Visitado = o robô passou a < 0,5 m |
-| **pulso** | `/missao/estado` a 1 Hz. Se calar por 15 s, os vigias assumem |
-| **regra de reserva** | Se a LLM não decide em 20 s, o código aplica o plano determinístico (mesmo critério do planejador) |
+| **pulso** | `/missao/estado` a 1 Hz. Se calar em duas checagens de 15 s (30 s), os vigias assumem |
+| **regra de reserva** | Se a LLM não decide em 25 s, o código aplica o plano determinístico (mesmo critério do planejador) |
 | **tolerância** | Distância máxima (0,5 m, provisória) entre a posição relatada e a confirmada |
 | **TF** | Árvore de transformações entre frames (`camera → base → odom → map`); leva o ponto detectado ao mapa |
 | **verificador** | O robô designado a confirmar um objeto localizado por outro |

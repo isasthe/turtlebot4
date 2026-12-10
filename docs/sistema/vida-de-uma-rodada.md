@@ -2,7 +2,7 @@
 
 Este documento segue **uma rodada no tempo** e, em cada etapa, diz quem age, por qual tópico ou ação, e em que arquivo está. Serve para ligar as caixas do [diagrama](arquitetura.md) ao código. As etapas seguem o enunciado: saída dos docks → busca distribuída → detecção e aviso → confirmação por outro robô → retorno.
 
-Valores como 5 Hz, 20 s e 0,5 m estão nas constantes de `missao/ciclo.py` e em `missao/config/*.yaml`; se mudarem lá, este texto fica velho.
+Valores como 5 Hz, 25 s e 0,5 m estão nas constantes de `missao/ciclo.py` e em `missao/config/*.yaml`; se mudarem lá, este texto fica velho.
 
 ## 0. Quem roda onde
 
@@ -65,7 +65,7 @@ em_confirmacao ──(10 s no ponto sem ver o objeto)──► localizado   (out
 Passo a passo:
 
 1. **Detecção e aviso.** Um robô que está buscando vê o objeto. A percepção publica; `Ciclo.observacao` chama `Missao.observar`: o estado vira `localizado` e o relato `{robo, x, y, t}` fica guardado. Evento `localizado`. O motivo "objeto localizado" entra na fila de consultas à LLM.
-2. **Escolha do verificador.** `escolher_verificador` pega, entre os robôs que não relataram e estão `livre`, `buscando` ou `aguardando`, o de **menor tempo de ida** ao ponto de verificação, desde que ida, volta à doca e acoplamento caibam no prazo (`Missao.cabe`). A LLM pode indicar (`confirmar(robo, objeto)`, entre os de `pode_confirmar`); se ela não decidir em 20 s, a **regra de reserva** designa o mesmo critério.
+2. **Escolha do verificador.** `escolher_verificador` pega, entre os robôs que não relataram e estão `livre`, `buscando` ou `aguardando`, o de **menor tempo de ida** ao ponto de verificação, desde que ida, volta à doca e acoplamento caibam no prazo (`Missao.cabe`). A LLM pode indicar (`confirmar(robo, objeto)`, entre os de `pode_confirmar`); se ela não decidir em 25 s, a **regra de reserva** designa o mesmo critério.
 3. **A busca continua.** Os outros dois robôs não param. Só o verificador interrompe a rota (que fica guardada).
 4. **Confirmação.** O verificador vai a `pose_de_verificacao`: um ponto com visada para o objeto, virado para ele. Chegando, espera até 10 s (`ESPERA_CONFIRMACAO`) a observação.
 5. **Resultado.** Observação de outro robô a ≤ tolerância → `concluido` (evento `concluido`, com a distância). A mais que a tolerância → evento `divergente`. Sem observação → volta a `localizado`, com o verificador marcado como "já falhou" para tentar outro.
@@ -91,6 +91,6 @@ Requisito 6. O robô volta quando todos os objetos foram concluídos ou quando o
 | `/missao/estado` | 1 Hz | Resumo JSON; é o **pulso** que os vigias ouvem |
 | `/missao/marcadores` | 1 Hz | O que o RViz desenha |
 | Consulta à LLM | início, objeto localizado/concluído, robô sem rota, ordem do operador, a cada 60 s | Uma por vez; motivos que falharam voltam para a fila |
-| Vigia | contínuo | Só age se `/missao/estado` calar por 15 s ou o prazo encostar |
+| Vigia | contínuo | Só age se `/missao/estado` calar em duas checagens de 15 s (30 s) ou o prazo encostar |
 
 Para o formato do registro e dos tópicos, veja [Registro e supervisão](registro-e-supervisao.md). Para os termos, o [glossário](glossario.md).

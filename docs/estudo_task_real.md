@@ -25,7 +25,7 @@ Resumo do desenho, que não muda: o pedido em português chega ao Coordenador, q
 
 Onde cada peça roda, na simulação e no real:
 - Coordenador, `logica`, `ciclo` e `orquestrador`: na simulação, no container `isac-sim` do notebook. No real, no container `isac-lab` do PC do laboratório, aberto por `./scripts/lab.sh robot1 robot2 robot3`, sem `use_sim_time` [código].
-- LLM (Qwen3.5-4B no `llama.cpp`): no PC do laboratório, que tem GPU Intel Arc integrada e nenhuma NVIDIA. A latência lá não foi medida [pendente E4].
+- LLM (Qwen3.5-4B no `llama.cpp`): no PC do laboratório, que tem GPU Intel Arc integrada e nenhuma NVIDIA. Medida em 10/12: ~5 s por decisão (mediana), depois dos ajustes de latência [medido 10/12, E4 e E5].
 - Percepção: na simulação, um nó no PC atende os três robôs. No real, há um nó por robô, na Raspberry Pi do próprio robô (`visao/no_camera.py`), mais o detector YOLO dentro da câmera OAK-D.
 - Nav2 e AMCL: na simulação, no PC. No real, a decisão de onde rodam está aberta: em 25/11 o Nav2 dentro do robô sobrecarregou a Raspberry (carga 12 em 4 núcleos) e em 26/11 o Nav2 no PC saturou o Wi-Fi (1 a 3,6 MB/s, até 58% de perda) [pendente B1].
 - Vigia: um por robô; no real roda na Raspberry [código].
@@ -136,7 +136,7 @@ Ela decide a alto nível, a cada consulta, e o código decide o resto. Recebe o 
 O ponto central é que ela é uma escolha restrita: o esquema JSON da resposta é gerado do estado atual, então só aparecem como alvo os objetos confirmáveis e as áreas com pontos por visitar. Mesmo assim, cada ação passa por `validar`, que barra o que não cabe no prazo, a confirmação pelo próprio robô que localizou e qualquer ação sobre robô em ordem do operador. A consulta é assíncrona, numa thread, e se passa de 20 s a regra de reserva age no lugar dela.
 
 No real:
-- A LLM roda no PC do laboratório. Os tempos conhecidos (cerca de 5 s por decisão na GPU e 15 s na CPU) são do notebook; no PC do laboratório não foram medidos [pendente E4].
+- A LLM roda no PC do laboratório, na GPU Arc pelo Vulkan. Lá ela lê o prompt a 259 tokens/s e escreve a ~10,5 tokens/s; o que custa é escrever. Por decisão: 8,0 s antes dos ajustes de 10/12 e 5,0 s depois (mediana; p90 8,5 s), e a 1ª decisão 3,6 s com o aquecimento do cache [medido 10/12, [registro](registros/2026-12-10-latencia-llm/README.md)].
 - O raciocínio semântico depende de áreas com nomes reais, como "bancada da janela" ou "corredor esquerdo". No `maze`, sem nomes de lugar, a LLM quase só aprovava o planejador [pendente E2 e C2].
 - A LLM nunca vê imagem nem detecção. No real isso é ainda mais forte: quem decide o que é um objeto é um detector dentro da câmera, fora do raciocínio [código].
 
@@ -151,7 +151,7 @@ python3 missao/vigia.py missao/config/lab.yaml robotN
 ```
 
 - Testado com `kill -9` no coordenador só no Gazebo, em 02/12 [medido 02/12]. No robô real nunca rodou [pendente E8].
-- Risco novo no Wi-Fi, ainda hipótese: uma queda de rede maior que 15 s entre o PC e a Raspberry é indistinguível de "o coordenador morreu", e o vigia cancelaria a busca. Falta medir a perda do Wi-Fi antes de confiar nos 15 s [pendente E8].
+- Risco novo no Wi-Fi, ainda hipótese: uma queda de rede maior que 15 s entre o PC e a Raspberry é indistinguível de "o coordenador morreu", e o vigia cancelaria a busca. Por isso, desde 10/12, o vigia faz duas checagens de 15 s (30 s) antes de assumir, a não ser que o prazo esteja encostando [código]. Falta medir a perda do Wi-Fi com três robôs [pendente B2].
 - A volta automática por prazo está desligada desde 02/12; o enunciado exige os três nas docas no prazo, então é preciso decidir [pendente E3].
 
 ### 4.3 Ela só diz, ou executa?
@@ -170,7 +170,7 @@ Em t=0, consulta "início da missão". A LLM recebe MISSAO e ESTADO.
 
 Em t=95 s, o robot1 vê o cubo. A observação chega ao coordenador, o objeto vira `localizado` e o motivo entra na fila de consultas. O ESTADO traz `pode_confirmar: ["robot2", "robot3"]`.
 - Com resposta: a LLM aprova o plano ou escolhe o verificador da lista.
-- Sem resposta: depois de 20 s com o objeto localizado e sem verificador, a regra de reserva escolhe o elegível de menor tempo de ida cuja viagem ainda caiba no prazo; o log registra `regra_reserva`.
+- Sem resposta: depois de 25 s com o objeto localizado e sem verificador, a regra de reserva escolhe o elegível de menor tempo de ida cuja viagem ainda caiba no prazo; o log registra `regra_reserva`.
 
 Limite a conhecer: enquanto há consulta pendente, nenhuma outra abre. A reserva cobre confirmações e robôs sem rota, mas não o que só a LLM faria, como reagir a uma pista no pedido. Esse exemplo é o comportamento do código; no robô real nunca rodou [código] [pendente H1].
 
@@ -181,7 +181,7 @@ Limite a conhecer: enquanto há consulta pendente, nenhuma outra abre. A reserva
 - Texto `resposta`: LLM, `Ciclo.responder`, `/missao/resposta`.
 - Resultado das ações: nunca volta direto à LLM; ela o vê no ESTADO seguinte.
 - Sem resposta: a regra de reserva e o prazo mantêm a rodada válida; só se perde o raciocínio semântico e a conversa.
-- Efeito prático: no laboratório, a qualidade da LLM depende de dois itens abertos, a latência no PC do lab (E4) e os setores com nome (C2).
+- Efeito prático: no laboratório, a qualidade da LLM depende dos setores com nome (C2); a latência no PC do lab foi medida e baixada em 10/12 (E4, E5).
 
 ---
 
@@ -382,7 +382,7 @@ Resposta direta: quase tudo que roda no robô real foi provado em partes (rede, 
 1. Mapa e localização. Existe: mapa `lab_final_editado` e docas provisórias [medido 07/12 e 08/12]. Falta: docas com incerteza abaixo de 0,1 m [pendente A2] e os três AMCL ao mesmo tempo [pendente A6].
 2. Percepção visual. Existe: YOLO11n na câmera, HSV e projeção no chão no robot1 [medido 07/12]. Falta: garrafa com a regra do `skateboard`, o bege e o transparente, que já rodaram nos robôs mas ainda sem fundos variados [pendente D3], bola e urso [pendente D5], cores [pendente D6], alcance real, a medição mais importante, incluindo a confirmação em campo do horizonte do robot2 [pendente D4], calibração por robô [pendente D2] e robô em movimento [pendente D7]. O robot1 não tem `base_footprint` nem `base_link` no TF: a Create 3 dele não entrega `odom` nem TF da base, mesmo depois de reiniciada pela API (`/api/reboot`) e respondendo a ping, então ele não dá distância nem posição no mapa; falta o reinício físico [pendente D4] [medido 09/12]. Os IPs e as chaves SSH dos três robôs já estão registrados [medido 09/12].
 3. Multiagente. Existe: coordenador e agentes por robô no PC, vigia previsto na Raspberry [código]. Falta: vigia no robô com o coordenador derrubado e o Wi-Fi não derrubando o pulso [pendente E8]; agente por robô como processo próprio, se for exigido [pendente E6].
-4. Reasoning. Existe: LLM com planejador e ordens diretas [código]. Falta: latência no PC do laboratório [pendente E4] e áreas com nome de lugar [pendente C2 e E2].
+4. Reasoning. Existe: LLM com planejador e ordens diretas [código]. Latência no PC do laboratório medida e baixada para ~5 s [medido 10/12]. Falta: áreas com nome de lugar [pendente C2].
 5. Memória e comunicação. Existe: `logica.Missao` na RAM e registro `.jsonl`. Falta: conferir o registro numa rodada real [pendente H4].
 6. Execução. Existe: `Undock`, Nav2 e `Dock` no Gazebo. Falta: Nav2 com três robôs e a porta [pendente B1 a B4] e docas a cerca de 0,6 m [pendente A7].
 7. Confirmação cruzada. Existe: tolerância por par de relatos, com teto de 1,5 m (E7, 10/12). Falta: medir o AMCL com o robô andando e confirmar a regra com o professor [pendente E7/H7].
@@ -414,11 +414,11 @@ Linha do tempo da rodada:
 3. Primeira consulta à LLM. PC: ela recebe MISSAO e ESTADO e normalmente responde `seguir_plano`; o `Ciclo` expande nas rotas do planejador e valida. Enquanto isso, os robôs que já saíram escolhem pontos pela regra local.
 4. Busca. PC: o `Ciclo` manda `NavigateToPose` ao Nav2 de cada robô. Raspberry: lê o lidar e a Create 3 (odometria). Câmera: a cada quadro roda o YOLO no chip Myriad X. Ao chegar a cada ponto, o robô deveria olhar em volta (~10 s por volta, a medir) [pendente C6].
 5. Detecção. Câmera: envia caixas e a imagem de passagem à Raspberry a cerca de 10 por segundo. Raspberry: o `no_camera.py` descarta classes e confianças baixas, confere a cor da garrafa, projeta a base da caixa no chão e leva o ponto ao frame `map` pelo TF do instante da foto. Com 3 quadros seguidos, a até 2 m, publica `{robo, objeto, x, y, confianca}` em `/missao/observacao`. Só esse JSON atravessa o Wi-Fi.
-6. Localizado. PC: `Missao.observar` põe o objeto em `localizado`, guarda o relato e o motivo entra na fila de consultas; a LLM, com timeout de 60 s e reserva em 20 s, designa outro robô como verificador (`escolher_verificador`).
+6. Localizado. PC: `Missao.observar` põe o objeto em `localizado`, guarda o relato e o motivo entra na fila de consultas; a LLM, com timeout de 60 s e reserva em 25 s, designa outro robô como verificador (`escolher_verificador`).
 7. Confirmação. PC: o `Ciclo` manda o verificador navegar até a pose de verificação, com visada para o objeto, e espera até 10 s a observação. Câmera e Raspberry do verificador: repetem o passo 5 com o erro do próprio AMCL. Se a observação vier a 0,5 m ou menos do relato, o objeto vira `concluido`; a mais, `divergente`; sem observação, volta a `localizado` e o verificador é marcado como "falhou". Os outros dois robôs seguem buscando.
 8. Ordens do operador, se houver. PC: `falar` (no laboratório, hoje só dentro do `isac-lab`, porque o `scripts/falar.sh` confere o container `isac-sim` e sai com "Simulação fora do ar") publica em `/missao/comando`; o `Ciclo` obedece sem LLM e a LLM replaneja os outros. Decisão do Roberto em 09/12: o `falar.sh` passará a aceitar os dois containers, `isac-sim` e `isac-lab`; a implementação ainda não foi feita [pendente E11].
 9. Retorno. PC: com todos os objetos concluídos (ou por ordem do operador; por prazo está desligado [pendente E3]), o `Ciclo` manda cada robô à pose de aproximação da doca. Os robôs voltam em fila, um acopla por vez (docas coladas). Create 3: executa `Dock`; falha leva a até 3 tentativas.
-10. Fim. PC: quando os três estão `acoplado`, o `fim` é registrado com `valido: true` se o tempo restante é de 0 ou mais. Se o coordenador cair no meio, o vigia de cada Raspberry assume a volta depois de 15 s de silêncio do `/missao/estado` [pendente E8].
+10. Fim. PC: quando os três estão `acoplado`, o `fim` é registrado com `valido: true` se o tempo restante é de 0 ou mais. Se o coordenador cair no meio, o vigia de cada robô (processo no PC, subido pelo `rodada.sh`) assume a volta depois de duas checagens de 15 s (30 s) sem `/missao/estado`, ou já na primeira se o prazo encostar [código; derrubar o coordenador no robô real: pendente E8].
 
 Quem faz o quê, resumido: o PC decide (coordenador, LLM, validação e, hoje, provavelmente Nav2); a Raspberry roda o nó de visão e o vigia; a câmera detecta; a Create 3 move, desacopla e acopla. Efeito prático: o tempo de uma rodada real depende de itens ainda não medidos (velocidade de 0,2 m/s, acoplar em 40 s, volta em cada ponto, margem de 60 s).
 

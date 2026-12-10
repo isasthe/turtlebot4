@@ -52,9 +52,9 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 | --- | --- | --- |
 | Pontos, ronda e setores | A4 (regerar os pontos no mapa novo), C1, C2, C3, C5, C6, C7, C8 | O `lab-pontos.yaml` da `main` ainda é do mapa antigo |
 | Porta | C4 | Plano em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md) |
-| LLM e coordenação | E2, E3, E4, E5, E6, E9, E10 | E4 e E5 usam a LLM no PC; E10 pede o Gazebo |
+| LLM e coordenação | E2, E3, E5, E6, E9, E10 | E5: mais cenários e o Qwen3.5-2B, com a LLM no PC; E10 pede o Gazebo |
 | Visualização com mapa e chat | F5 (medir a justificativa), F7 (no PC do lab) | O resto do F foi feito em 10/12; F10 precisa dos robôs |
-| Diagrama | G1 a G6 | G2 fica "a definir" até o B1 |
+| Diagrama | G1 a G6 | G2 já tem onde cada processo roda (B1 decidido em 10/12) |
 | Documentação | H5 (rascunho do guia), H6 (esqueleto do relatório), H7 (perguntas ao professor) | Os números finais dependem do H1 |
 | Infraestrutura | I2, I3, I5 | |
 | Visão sem robô | Parte do D3 e do D5 (decidir a abordagem com quadros já gravados) | Medir alcance e cores (D4, D6) precisa da câmera |
@@ -102,7 +102,7 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 
 ## B. Navegação com três robôs
 
-1. [ ] **B1. Testar o Nav2 no PC com a rede de hoje (robot2).** ❓ Decide onde o Nav2 roda.
+1. [x] **B1. Testar o Nav2 no PC com a rede de hoje (robot2).** **Testado, medido e corrigido em 10/12. Decisão: Nav2 no PC, com o remap do `/parameter_events`** (`missao/nav2_lab.launch.py`, subido por `missao/subir_lab.sh`). O que sobra de navegação (colisões, metas recusadas) vem do mapa diferente do laboratório e fica com A1, B3 e C9.
    - **Histórico:**
      - 25/11: Nav2 **dentro do robô** sobrecarregou o Raspberry Pi (carga 12 em 4 núcleos). Isso foi antes da visão, que hoje roda no chip da câmera.
      - 26/11: Nav2 **no PC** saturou o Wi-Fi (1–3,6 MB/s, até 58% de perda) no robot1 e no robot3. Naquela época, o PC falava com o robô por rotas para as sub-redes internas dele, a principal suspeita.
@@ -113,7 +113,12 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
      - [x] Medir o Wi-Fi do PC a cada segundo e o `ping` ao robô (10/12).
      - [x] **Se falhar:** gravar o tráfego com `tcpdump` (10/12: captura completa decodificada por tópico) e testar o Nav2 no robô (10/12: carga 21 no Pi).
      - [x] Ensaio 1 da rodada com o robot2 (10/12, 17:25): rede limpa (0% de perda, mediana de 333 pacotes/s). Saiu da doca e voltou a acoplar sozinho.
-     - [ ] **Passou se:** chega nas metas, o envio fica bem abaixo de 1 MB/s e a perda fica perto de 0%. **Rede passou, navegação não:** todas as metas abortaram com `No valid trajectories` / `Collision Ahead` (seção 6, erro 5). Próximo passo: RViz com o `local_costmap` e `inflation_radius` menor (ligado a B3).
+     - [x] **Passou se:** chega nas metas, o envio fica bem abaixo de 1 MB/s e a perda fica perto de 0%. Na 1ª tentativa, a rede passou e a navegação não: as metas abortaram com `No valid trajectories` / `Collision Ahead` (seção 6, erro 5). **Depois passou:**
+       - ensaio 1 (17:25): saiu da doca, navegou e voltou a acoplar sozinho;
+       - ensaio 2 (18:08, robot2 com visão e LLM): visitou os 7 pontos da `sala_leste`, achou a bola aos 83 s e terminou com `FIM valido=True`;
+       - robot1 (~18h): metas curtas com `Goal succeeded` (B6);
+       - ensaio 1.5 (robot1): `FIM valido=True` e acoplou aos 228 s ([registro](../registros/2026-12-10-ensaio-1-5/README.md)).
+     - [x] **O que ficou da navegação, fora do B1:** no ensaio 1 o robot2 bateu várias vezes no pé de uma mesa e foi preciso levantá-lo (mais de 600 erros de colisão ou plano no log do Nav2); no ensaio 2 bateu numa cadeira que não está no mapa, com 3 erros do Nav2 (colisão à frente e meta sem plano), e um ponto ficou atrás da bancada. A causa é o laboratório estar diferente do mapa (A1); a porta e a inflação ficam com B3, os pontos ruins com C9. Até o mapa novo, alguém fica ao lado do robô.
      - [x] Localização travada por resposta de serviço perdida dentro do PC (3 de 9 subidas): o `preparar.sh` agora ativa a localização se ela ficou parada (seção 6, erro 2).
      - [x] Registrar o resultado em [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md) (10/12).
 2. [ ] **B2. Tráfego no Wi-Fi com os três robôs**: scan, odometria, TF e detecções ([PC do laboratório](../laboratorio/pc-do-laboratorio.md#a-medir-neste-pc-antes-de-decidir)). Depende de B1.
@@ -249,10 +254,16 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
 
    - [ ] Teste em `missao/test_logica.py`: tarefa que não cabe é recusada; sem tarefa, volta.
 4. [x] **E4. Latência da LLM no PC do laboratório.** Medida em 10/12 (GPU Arc, Vulkan): 8,0 s por decisão (mediana), leitura 259 tokens/s, geração 10,5 tokens/s, que é o gargalo. [Registro](../registros/2026-12-10-latencia-llm/README.md).
-5. [ ] **E5. Baixar a latência** ([sugestões do Roberto](../roberto_sugestoes.md)). Na branch `teste_latencia_llms`: 8,0 → 5,0 s por decisão e 1ª decisão a frio 8,4 → 3,6 s, com a mesma qualidade ([registro](../registros/2026-12-10-latencia-llm/README.md)). Falta: ensaio real com a branch, mais cenários e o Qwen3.5-2B; depois, levar para a `main`.
-   - [ ] Medir os tokens de cada campo do `ESTADO`.
-   - [ ] Campos estáveis antes dos voláteis.
-   - [ ] Testar `--cache-reuse`.
+5. [ ] **E5. Baixar a latência** ([sugestões do Roberto](../roberto_sugestoes.md)). **Na `main` desde 10/12** (merge da branch `teste_latencia_llms`): 8,0 → 5,0 s por decisão (mediana) e 1ª decisão a frio 8,4 → 3,6 s, com a mesma qualidade ([registro](../registros/2026-12-10-latencia-llm/README.md)). Não troca o modelo: a LLM escreve menos e lê menos.
+   - [x] Medir os tokens de cada campo do `ESTADO` (`missao/medir_llm.py tokens`): SISTEMA 800, MISSAO 295, ESTADO ~360 no início e ~460 no meio da missão.
+   - [x] Resposta em JSON compacto (48 → 22 tokens), aquecimento do cache antes do início, `confirmar` só quando outro robô pode confirmar, no máximo uma ação por robô e a MISSAO na mensagem de sistema.
+   - [x] Campos estáveis antes dos voláteis e `--cache-reuse`: **sem efeito** com o Qwen3.5 (modelo híbrido, o cache só vale até o início da mensagem do usuário). Revertidos.
+   - [x] `-ub 1024`: sem ganho (259 tokens/s, igual ao 512).
+   - [ ] Ensaio real com a `main` atual: a 1ª decisão deve ficar bem abaixo dos 25 s do ensaio 2 e sem recusas de `confirmar`.
+   - [ ] Repetir o avaliador com mais cenários (`--cenarios 8`) e com o `maze.yaml`.
+   - [ ] Conferir as respostas ao operador (`falar.sh`) com a resposta compacta.
+   - [ ] Testar o Qwen3.5-2B com os mesmos critérios (pedidos ≥ 9/10, objetos e recusas iguais): a geração é o gargalo, e um modelo menor gera mais rápido.
+   - [ ] Cortar campos do `ESTADO`, um de cada vez, conferindo no avaliador.
 6. [ ] **E6. Agente por robô como processo próprio** ❓ decidir. Hoje é um objeto dentro do coordenador, e só o vigia é processo separado (limite do requisito 3).
 7. [ ] **E7. Tolerância da confirmação** ❓ perguntar ao professor. Hoje 0,5 m, provisória. **Decidido pelo trio (10/12): opção (b), com teto de 1,5 m.**
    - **Análise do trio (10/12):** dá para aumentar, porque os testes de 09/12 mostram o robô reconhecendo o objeto com confiança a 2,5 m. **Proposta:** cada identificação leva o erro da sua projeção, e a confirmação usa esses erros em vez de um valor fixo.
@@ -267,7 +278,8 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [ ] Ainda levar ao professor (H7) como informação, não mais como dúvida de regra.
 8. [ ] **E8. Vigia (`vigia.py`) em cada robô real.**
    - [ ] Rodar no robô e derrubar o coordenador de propósito.
-   - [ ] Rever os 15 s de silêncio antes de assumir.
+   - [x] Rever os 15 s de silêncio antes de assumir (10/12): agora são **duas checagens de 15 s** (30 s) antes de voltar à doca; com o prazo encostando, age já na primeira (`missao/vigia.py`, `CHECAGENS = 2`). Testes em `test_vigia.py`.
+   - [x] Vigia de cada robô real rodando nos ensaios 1, 2 e 1.5, no PC (sobe pelo `rodada.sh`), sem precisar assumir.
 9. [x] **E9. Ordens do operador com os lugares do laboratório** (10/12): `missao/config/lab-lugares.yaml`, um lugar por setor, com o mesmo nome; a pose é o ponto de busca mais perto do centro do setor. Conferido no contêiner: os 6 passam na validação que o coordenador faz ao iniciar (área livre, folga, alcançável das docas); "robot2, vá até a junção", "robot1, vá para a sala leste", "dois robôs vão ao corredor meio" e a pista "a bola está no corredor perto" são reconhecidos.
    - [ ] **Limite:** a frase precisa do nome como está ("corredor fundo"); "fundo do corredor" não é reconhecido. Resolver junto com os nomes (C2).
    - [ ] Testar uma ordem dessas com um robô real.
@@ -315,7 +327,7 @@ Feita em 10/12 na branch `dashboard`, a pedido do usuário, antes dos testes rea
 O diagrama de 02/12 ([`arquitetura.png`](../sistema/arquitetura.png), fonte [`arquitetura.svg`](../sistema/arquitetura.svg)) mostra a simulação.
 
 1. [ ] **G1. Visão dentro da OAK-D** de cada robô, no lugar da percepção no PC.
-2. [ ] **G2. Onde roda cada processo**: PC, Raspberry Pi e câmera. Depende de B1.
+2. [ ] **G2. Onde roda cada processo**: PC, Raspberry Pi e câmera. B1 decidido (10/12): **no PC**, localização, Nav2, coordenador, LLM e os vigias (um processo por robô, subido pelo `rodada.sh`); **na Raspberry**, o bringup do TurtleBot 4 e o `no_camera.py`; **na OAK-D**, o YOLO. Rodar o vigia na Raspberry, para ele sobreviver à queda do PC, segue em aberto (E6, E8).
 3. [ ] **G3. Ferramentas da LLM contra regras fixas**: planejador e ações permitidas de um lado; semáforo da porta, fila das docas e vigia do outro.
 4. [ ] **G4. Comunicação**: tópicos, ações, Wi-Fi e Discovery Server.
 5. [ ] **G5. Ferramenta de visualização e chat.** Depende de F1.

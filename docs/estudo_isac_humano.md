@@ -52,9 +52,9 @@ Não usa ROS. Guarda a memória e as regras puras (regras de decisão). Toma as 
 ├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
 │ Quais objetos buscar             │ LLM; regra de palavras se ela falhar             │ llm.interpretar_pedido     │
 ├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
-│ Rota de áreas de cada robô       │ LLM; planejador se ela demorar 20 s              │ orquestrador.py            │
+│ Rota de áreas de cada robô       │ LLM; planejador se ela demorar 25 s              │ orquestrador.py            │
 ├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
-│ Quem confirma um objeto          │ LLM; escolher_verificador se ela demorar 20 s    │ orquestrador.py, logica.py │
+│ Quem confirma um objeto          │ LLM; escolher_verificador se ela demorar 25 s    │ orquestrador.py, logica.py │
 ├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
 │ Se a confirmação vale            │ logica.py, sempre (outro robô, até 0,5 m)        │ logica.observar            │
 ├──────────────────────────────────┼──────────────────────────────────────────────────┼────────────────────────────┤
@@ -67,7 +67,7 @@ Transforma as regras e decisões em ações. Aqui vivem os "agentes por robô" d
 
 - Decide a **Máquina de fases do robô**: Sair da doca, buscar, confirmar, voltar e acoplar. Entradas: observacao (o que a percepção viu) e comando (frases do operador), com as ordens diretas (_ordem, _ordem_doca, _ordem_parar, _aceitar_ordem) e as perguntas de estado.
 
-- **LLM:** _consultar abre uma thread para consultar o orquestrador, e _aplicar_orquestrador valida e executa as ações que ela devolve. A regra de reserva (_reserva) entra se a LLM demora mais de 20 s.
+- **LLM:** _consultar abre uma thread para consultar o orquestrador, e _aplicar_orquestrador valida e executa as ações que ela devolve. A regra de reserva (_reserva) entra se a LLM demora mais de 25 s.
 
 - **Prazo e filas:** chama de volta quem precisa voltar e organiza as filas de saída e de acoplamento das docas coladas.
 
@@ -141,7 +141,7 @@ Ela decide a alto nível, a cada consulta, e o código decide o resto. **Quando 
 
 Ela também tem uma função que não é decisão: ser a ponte com o operador. Interpreta o pedido inicial do operador, aceita comandos livres e redistribui o trabalho dos outros robôs quando uma ordem direta tirou um deles.
 
-Por último, a consulta é assíncrona e nunca bloqueia nada. Roda numa thread, e se demora mais de 20 s a regra de reserva age no lugar dela. Isso é o que torna correto o desenho em que a LLM é opcional para a validade e útil para a qualidade.
+Por último, a consulta é assíncrona e nunca bloqueia nada. Roda numa thread, e se demora mais de 25 s a regra de reserva age no lugar dela. Isso é o que torna correto o desenho em que a LLM é opcional para a validade e útil para a qualidade.
 
 ### 4.2 Os agentes em cada robô: todos são o ciclo.py?
 
@@ -167,7 +167,7 @@ Só diz. A LLM devolve um JSON com uma lista de ações e um texto, e nada mais:
 
 **t=95 s, o robot1 vê a mochila.** A percepção publica, `Missao.observar` põe o objeto em `localizado`, e o motivo "mochila localizado por robot1" entra na fila de consultas. O `ESTADO` passa a trazer `pode_confirmar: ["robot2", "robot3"]`, do mais próximo ao mais distante.
 - **Com resposta:** a LLM devolve `seguir_plano` (o código expande em `confirmar(robot2, mochila)`) ou `confirmar` direto, escolhendo outro robô da lista. O `Ciclo` valida e chama `_designar_confirmacao`, que calcula o ponto de verificação e manda o robot2 navegar.
-- **Sem resposta:** a consulta roda numa thread com timeout de 60 s. Passados 20 s com a mochila `localizada` e sem verificador, a **regra de reserva** (`_reserva`) chama `escolher_verificador`: o robô elegível de menor tempo de ida cuja viagem ainda caiba no prazo. Resultado igual ao da LLM, só com critério fixo e sem julgamento. O log registra `regra_reserva`. A mesma regra cobre o robô que terminou a rota e ficou `aguardando` por mais de 20 s: aplica a primeira rota do planejador que couber, ou manda voltar se nenhuma couber.
+- **Sem resposta:** a consulta roda numa thread com timeout de 60 s. Passados 25 s com a mochila `localizada` e sem verificador, a **regra de reserva** (`_reserva`) chama `escolher_verificador`: o robô elegível de menor tempo de ida cuja viagem ainda caiba no prazo. Resultado igual ao da LLM, só com critério fixo e sem julgamento. O log registra `regra_reserva`. A mesma regra cobre o robô que terminou a rota e ficou `aguardando` por mais de 25 s: aplica a primeira rota do planejador que couber, ou manda voltar se nenhuma couber.
 
 **Quando o timeout enfim estoura:** o log ganha `llm_indisponivel`, os motivos voltam para a fila e uma nova tentativa abre no passo seguinte (na rodada de 02/12 houve dois timeouts seguidos de 60 s).
 

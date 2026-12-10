@@ -8,7 +8,7 @@ Como rodar a missão com os robôs físicos: docas → busca → confirmação �
 
 | Peça | Onde | Quem sobe |
 | --- | --- | --- |
-| Localização (AMCL) e Nav2 de cada robô | PC, container `isac-lab` | `missao/subir_lab.sh` (ainda em aberto, ver B1 nas [pendências](../entregas/entrega-final-pendencias.md#b-navegação-com-três-robôs)) |
+| Localização (AMCL) e Nav2 de cada robô | PC, container `isac-lab` | `missao/subir_lab.sh`, com o `/parameter_events` isolado (B1 decidido em 10/12: Nav2 no PC; [rede e docas, seção 6](rede-e-docas-da-frota.md#6-nav2-no-pc-com-o-robot2-ensaio-de-10122026)) |
 | Visão: modelo na OAK-D + `visao/no_camera.py` | Cada robô (câmera e Raspberry) | `scripts/implantar_visao.sh` + o comando que ele imprime, por SSH |
 | Coordenador, LLM e um vigia por robô | PC | `scripts/rodada.sh` |
 | LLM local | PC, host | `scripts/llm.sh` |
@@ -81,6 +81,7 @@ Os lugares são os setores do `lab.yaml`: `sala leste`, `sala oeste`, `junção`
 | `--robos 'robot2'` | Só parte da frota. Com um robô só, nenhum objeto é confirmado (a confirmação exige outro robô) |
 | `--sem-llm` | Só as regras do código, sem a LLM |
 | `--limite 300` | Prazo menor, para um ensaio curto |
+| `--config missao/config/lab-docas.yaml` | Outro YAML da missão. Variantes do `lab.yaml` (`base: lab.yaml`): `lab-docas.yaml` busca só na `sala_leste` (`areas_busca`); `lab-sala.yaml`, nas duas salas, sem os pontos 3 e 5 da leste (`excluir_pontos`); `ensaio-1-5.yaml`, um robô sem confirmação (seção `ensaio`). Setores e números dos pontos: `mapas/lab_final_editado-setores.png` |
 | `--aguardar` (no lugar do pedido) | Espera o pedido por `./scripts/falar.sh 'encontre …'` |
 
 ## Ordem dos ensaios
@@ -92,6 +93,8 @@ Cada passo só depois do anterior funcionar. Em cada falha, anote o comando, o r
    ./scripts/rodada.sh 'encontre a bola' --robos robot2 --sem-visao --sem-llm --limite 300
    ```
    Confere: sai da doca, navega, passa pela porta, volta e acopla. Alguém acompanha o robô, pronto para pegá-lo.
+   - **Feito em 10/12** com o robot2: saiu, navegou e acoplou, mas bateu várias vezes no pé de uma mesa e foi preciso levantá-lo (o laboratório mudou desde o mapa).
+   - **2, à parte (10/12): um robô com visão e LLM numa parte do mapa.** `./scripts/rodada.sh 'Encontre a bola de vôlei' --config missao/config/lab-docas.yaml --robos robot2 --limite 300`. Achou a bola aos 83 s e terminou com `FIM valido=True` ([rede e docas, seção 6](rede-e-docas-da-frota.md#6-nav2-no-pc-com-o-robot2-ensaio-de-10122026)).
    - **1.5, à parte (10/12):** um robô, com visão e LLM, só na sala leste, acha dois objetos pedidos, ignora dois não pedidos e volta sozinho, sem confirmação por outro robô. Roteiro e comandos em [Ensaio 1.5](ensaio-1-5/README.md); não muda o ensaio 1 nem a configuração do desafio.
 2. **Três robôs, sem visão, sem LLM:** a fila de saída, a porta de um por vez e a fila das docas.
 3. **Três robôs com visão, sem LLM:** observação, confirmação por outro robô e a posição do objeto no mapa.

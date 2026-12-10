@@ -32,7 +32,7 @@ O PC que comanda os robôs físicos e roda a simulação no laboratório. Esta p
 | Decisão | O que a máquina permite | Fonte |
 | --- | --- | --- |
 | Visão | Desde 07/12, o YOLO11n próprio roda **no chip da câmera OAK-D** de cada robô (~10 detecções/s) e só o resultado vem pelo Wi-Fi: não usa a CPU nem a GPU do PC. O YOLOE no PC roda na CPU (PyTorch sem CUDA); os tempos registrados (~150 ms por quadro a 640 px) **não dizem em que máquina** foram medidos. GPU Intel e NPU poderiam acelerar pelo OpenVINO: **não testado** | [visão](../../visao/visao.md#modelo-próprio-dentro-da-oak-d-do-robô-real-0712) |
-| LLM | `llama.cpp` na GPU Intel pelo Vulkan (padrão do `llm.sh`). Os tempos registrados (~5 s por decisão na GPU, 15 s na CPU, 40–60 s na CPU com a simulação) são **do notebook**; neste PC, **não medido** | `scripts/llm.sh` |
+| LLM | `llama.cpp` na GPU Intel pelo Vulkan (padrão do `llm.sh`). **Medido neste PC em 10/12:** leitura 259 tokens/s e geração ~10,5 tokens/s (na CPU, 85 e 11–12); por decisão, 5,0 s de mediana depois dos ajustes ([registro](../registros/2026-12-10-latencia-llm/README.md)) | `scripts/llm.sh` |
 | SLAM e RViz | Sobram núcleos: o SLAM usa ~1 núcleo; o RViz sem GPU, ~0,7–0,9 núcleo | Medido em 07/12 |
 | Memória | ~11 GiB disponíveis com o VS Code e o SLAM abertos. Simulação com 3 robôs + YOLOE + LLM: **não medido aqui** | Medido em 07/12 |
 | Wi-Fi | Ver abaixo: é o gargalo, não a CPU | |
@@ -41,7 +41,7 @@ O PC que comanda os robôs físicos e roda a simulação no laboratório. Esta p
 
 - Conectado ao `Robotica_Deco` (rede em malha, um nome para 2,4 e 5 GHz). Em 07/12 o PC estava no **canal 48 (5 GHz)**, 270 Mbit/s, sinal 59/100. Outro ponto `Robotica_Deco` aparece no canal 4 (2,4 GHz).
 - Em que banda cada robô está **não foi medido**. O `robot1` não se mantinha numa rede de 5 GHz (task 1).
-- Medido em 07/12: câmera crua de um robô ~4 MB/s; comprimida ~0,7 MB/s; SLAM, RViz e teleop de um robô ~0,2 MB/s recebidos. Em 26/11 o Nav2 no PC fez o envio subir a 1–3,6 MB/s e derrubou a navegação ([rede](rede-e-docas-da-frota.md)).
+- Medido em 07/12: câmera crua de um robô ~4 MB/s; comprimida ~0,7 MB/s; SLAM, RViz e teleop de um robô ~0,2 MB/s recebidos. Em 26/11 o Nav2 no PC fez o envio subir a 1–3,6 MB/s e derrubou a navegação. Causa achada em 10/12: o `/parameter_events` global; com o remap do `missao/nav2_lab.launch.py`, 0% de perda e o Nav2 fica no PC ([rede, seção 6](rede-e-docas-da-frota.md#6-nav2-no-pc-com-o-robot2-ensaio-de-10122026)).
 - A Ethernet de 2,5 GbE existe, mas os robôs só têm Wi-Fi na operação.
 
 ## Cuidados conhecidos
@@ -56,7 +56,7 @@ O PC que comanda os robôs físicos e roda a simulação no laboratório. Esta p
 
 | Medição | Por quê | Como |
 | --- | --- | --- |
-| Latência da LLM, sozinha e com a missão | Os números atuais são do notebook | `scripts/llm.sh`, depois o tempo por decisão no log da rodada |
+| Latência da LLM com a missão real | Medida sozinha em 10/12 (5,0 s por decisão, [registro](../registros/2026-12-10-latencia-llm/README.md)); com a rodada, só antes dos ajustes (ensaio 2: 8–25 s) | `segundos`, `prompt_ms` e `geracao_ms` de cada `decisao_llm` no `logs/missao-*.jsonl` |
 | Tráfego no Wi-Fi com os três robôs (scan, odom, TF, detecções) | O Wi-Fi é o gargalo conhecido | `cat /sys/class/net/wlo1/statistics/rx_bytes tx_bytes` a cada segundo |
 | Banda (2,4 ou 5 GHz) de cada robô | O `robot1` não se manteve em 5 GHz na task 1 | `iwgetid -r` e `iw dev wlan0 link` no robô |
 | Memória com localização dos três + Nav2 + LLM | Só há 15 GiB | `free -h` e `docker stats` durante a rodada |
