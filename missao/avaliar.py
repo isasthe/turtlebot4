@@ -188,7 +188,10 @@ class Mundo:
         return {'decisoes': decisoes, 'reservas': reservas, 'recusas': recusas, 't_objeto_da_pista': t_obj0,
                 'valido': valido, 'concluidos': len(concluidos), 'duracao': resumo['tempo'],
                 'cobertura': resumo['cobertura'], 'primeiro': primeiro_achado,
-                'sobra': min(retornos) if len(retornos) == len(self.m.robos) else None}
+                'sobra': min(retornos) if len(retornos) == len(self.m.robos) else None,
+                # Tempo real (s de parede) de cada consulta à LLM: a latência medida em missao/medir_llm.py.
+                'llm': [{k: e.get(k) for k in ('segundos', 'prompt_n', 'prompt_ms', 'gerados', 'geracao_ms')}
+                        for e in self.m.eventos if e['evento'] == 'decisao_llm']}
 
 
 def sortear_alvos(geo, docas, quantidade, aleatorio, ids):

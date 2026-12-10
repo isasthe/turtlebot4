@@ -15,6 +15,9 @@ from urllib.request import Request, urlopen
 # No host: 127.0.0.1:8080. No container da simulação, sim.sh define http://isac-llm:8080.
 BASE = os.environ.get('ISAC_LLM_URL', 'http://127.0.0.1:8080').rstrip('/')
 URL = BASE + '/v1/chat/completions'
+# `timings` da última resposta do llama-server: prompt_n é quanto do prompt foi recalculado (o resto
+# veio do cache); prompt_ms e predicted_ms separam leitura e geração. Medido por missao/medir_llm.py.
+ULTIMOS_TEMPOS = {}
 
 
 def _normalizar(texto):
@@ -32,7 +35,10 @@ def _chamar(sistema, usuario, esquema, url=URL, tempo=30, max_tokens=200):
     }
     pedido = Request(url, json.dumps(dados).encode(), {'Content-Type': 'application/json'})
     with urlopen(pedido, timeout=tempo) as resposta:
-        return json.loads(json.load(resposta)['choices'][0]['message']['content'])
+        corpo = json.load(resposta)
+    ULTIMOS_TEMPOS.clear()
+    ULTIMOS_TEMPOS.update(corpo.get('timings') or {})
+    return json.loads(corpo['choices'][0]['message']['content'])
 
 
 def nucleos(descricao):
