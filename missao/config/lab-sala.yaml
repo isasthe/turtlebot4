@@ -1,0 +1,7 @@
+# Sala inteira, sem corredor, pulando os pontos 3 e 5 da sala_leste (numeração do
+# mapas/lab_final_editado-setores.png, que começa em 0). Rodada de 10/12 com robot1 e robot2.
+# Uso: ./scripts/rodada.sh '…' --config missao/config/lab-sala.yaml --robos 'robot1 robot2'
+base: lab.yaml
+areas_busca: [sala_leste, sala_oeste]
+excluir_pontos:
+  sala_leste: [3, 5]

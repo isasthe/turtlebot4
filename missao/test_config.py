@@ -49,3 +49,13 @@ def test_areas_busca_limita_as_areas_e_recusa_nome_desconhecido():
     assert len(docas.areas()['sala_leste']) == 7 and docas.robos == carregar_config(CONFIG / 'lab.yaml').robos
     with pytest.raises(ValueError, match='cozinha'):
         replace(docas, areas_busca=['cozinha']).areas()
+
+
+def test_excluir_pontos_pula_os_numerados_e_recusa_numero_inexistente():
+    from dataclasses import replace
+    sala = carregar_config(CONFIG / 'lab-sala.yaml')
+    areas = sala.areas()
+    assert list(areas) == ['sala_leste', 'sala_oeste'] and len(areas['sala_leste']) == 5
+    assert (-24.42, -5.38, 105.0) not in areas['sala_leste'] and (-23.87, -6.52, 0.0) not in areas['sala_leste']
+    with pytest.raises(ValueError, match='excluir_pontos'):
+        replace(sala, excluir_pontos={'sala_leste': [9]}).areas()
