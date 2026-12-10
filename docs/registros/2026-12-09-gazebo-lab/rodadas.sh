@@ -19,7 +19,7 @@ rodar() {   # rodar <variante> <semente>: 0 se a rodada começou (gerou registro
     "/work/$dir/dados/$variante-$semente-amcl.csv" robot1 robot2 robot3
   timeout 1500 docker exec isac-sim /ros_entrypoint.sh bash /work/missao/rodada_sim.sh \
     'Encontre a garrafa, o urso, o cubo e a bola' --sem-visao --config "$cfg" --semente "$semente" --sem-llm \
-    > "logs/lab-$variante-$semente.log" 2>&1
+    > "logs/gazebo-lab/lab-$variante-$semente.log" 2>&1
   docker exec isac-sim pkill -f sim/erro_amcl.py
   depois=$(ls -t logs/missao-2*.jsonl | head -1)
   [[ $depois == "$antes" ]] && return 1

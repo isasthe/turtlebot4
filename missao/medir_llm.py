@@ -4,7 +4,7 @@ Para comparar as técnicas de latência uma de cada vez (docs/roberto_sugestoes.
 llama-server no ar (scripts/llm.sh). Uso, no container, com --network host:
   python3 missao/medir_llm.py tokens missao/config/lab-sim.yaml
       tokens de SISTEMA, MISSAO e de cada campo do ESTADO no início de uma missão (POST /tokenize)
-  python3 missao/medir_llm.py resumo logs/llm-base-avaliar.json [outro.json ...]
+  python3 missao/medir_llm.py resumo logs/llm/llm-base-avaliar.json [outro.json ...]
       por arquivo do avaliar.py --json: mediana e p90 do tempo de cada decisão, tokens recalculados
       (prompt_n: o que o cache não aproveitou), objetos, cobertura e recusas por cenário
 """

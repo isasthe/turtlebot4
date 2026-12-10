@@ -2,7 +2,7 @@
 
 Uso, no container: python3 comparar_avaliador.py rodadas.txt [velocidade] [acoplar]
 Para cada rodada do Gazebo (rodadas.txt), lê os objetos sorteados do log da rodada
-(logs/lab-<variante>-<semente>.log) e roda o avaliador com a mesma configuração e os mesmos objetos.
+(logs/gazebo-lab/lab-<variante>-<semente>.log) e roda o avaliador com a mesma configuração e os mesmos objetos.
 """
 import json
 import re
@@ -32,7 +32,7 @@ print(f'velocidade {velocidade} m/s, acoplar {acoplar} s\n')
 print(f'{"rodada":<12} {"":>9} {"válida":>7} {"objetos":>8} {"fim (s)":>8}  objetos concluídos em (s)')
 for linha in open(sys.argv[1], encoding='utf-8'):
     variante, semente, caminho = linha.split()
-    texto = Path(f'logs/lab-{variante}-{semente}.log').read_text()
+    texto = Path(f'logs/gazebo-lab/lab-{variante}-{semente}.log').read_text()
     alvos = [{'id': i, 'x': float(x), 'y': float(y)}
              for i, x, y in re.findall(r'(\w+) \((-?[\d.]+), (-?[\d.]+)\)', texto.split('Alvos sorteados')[1].splitlines()[0])]
     if variante not in mundos:
