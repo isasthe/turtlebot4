@@ -357,3 +357,24 @@ def test_undock_sem_resposta_segue_depois_do_prazo():
     c.passo()
     assert m.robos['robot1'].fase != L.SAINDO or m.robos['robot1'].tarefa.tipo == 'SAIR'
     assert any(e['evento'] == 'desacoplar_sem_resposta' for e in m.eventos)
+
+
+def test_no_ponto_de_verificacao_o_robo_vira_para_os_lados_e_segue_esperando():
+    from missao.ciclo import VARREDURA
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0), (5.0, 0.0, 0.0)])
+    m.observar('robot2', 'garrafa', 5.0, 5.0, 0.0)
+    r = m.robos['robot1']
+    r.tarefa = L.Tarefa('CONFIRMAR', 4.0, 5.0, 0.0, objeto='garrafa', inicio=0.0)
+    m.objetos['garrafa'].estado, m.objetos['garrafa'].verificador = L.EM_CONFIRMACAO, 'robot1'
+    c.fase('robot1', L.CONFIRMANDO, objeto='garrafa')
+    r.pose = (4.0, 5.0, 0.0)
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert 'robot1' in c.espera
+    antes = ex['robot1'].ordens.count('navegar')
+    for t, _ in VARREDURA:
+        relogio['t'] = t + 0.1
+        ex['robot1'].resultado = (2, 'navegar', True, 4)     # o giro anterior terminou
+        c.passo()
+        assert r.fase == L.CONFIRMANDO and 'robot1' in c.espera
+    assert ex['robot1'].ordens.count('navegar') == antes + len(VARREDURA)

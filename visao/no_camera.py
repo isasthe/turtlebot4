@@ -42,6 +42,9 @@ LIMIAR_PADRAO = 0.25  # classes ainda não medidas
 # Classe do modelo -> id no catálogo da missão. Só os objetos da prova saem daqui.
 NOMES = {'bottle': 'garrafa', 'skateboard': 'garrafa', 'sports ball': 'bola', 'rubiks_cube': 'cubo', 'teddy bear': 'urso'}
 # `skateboard` é o que o modelo diz das garrafas térmicas preta, bege e vermelha (09/12): só vale com a cor pedida conferida.
+# Caixa encostada na borda da imagem não vira observação: o objeto está cortado e a posição no chão sai errada.
+# 10/12, robot2: o piso tátil amarelo e vermelho virou cubo 0,75 e um móvel branco cubo 0,13, os dois no canto.
+BORDA = 3   # px
 QUADROS_SEGUIDOS = 3  # antes de avisar o coordenador. Sugestão ainda não testada no robô
 
 
@@ -119,7 +122,10 @@ def main():
                 fracao = fracao_da_cor(hsv, dentro, cor) if cor else 0.0
                 item.update(cor=cor, fracao_cor=round(fracao, 2), confere=fracao >= FRACAO_MINIMA)
             lista.append(item)
+            na_borda = u0 <= BORDA or v0 <= BORDA or u1 >= quadro.width - BORDA or v1 >= quadro.height - BORDA
+            item['na_borda'] = na_borda
             if (item['x_mapa'] is not None and hypot(item['x'], item['y']) <= alcance and item.get('confere', True)
+                    and not na_borda
                     and item['confianca'] > melhores.get(objeto, {}).get('confianca', 0)):
                 melhores[objeto] = item
         saida.publish(String(data=json.dumps(lista, ensure_ascii=False)))

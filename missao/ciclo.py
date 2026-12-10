@@ -20,7 +20,10 @@ from missao import ordem as OD
 from missao.ordem import TODOS
 from missao.mapa import Distancias, Geodesia, alcancaveis_das_docas, carregar, folga, ponto_invalido
 
-ESPERA_CONFIRMACAO = 10.0     # s parado no ponto de verificação aguardando a observação
+ESPERA_CONFIRMACAO = 14.0     # s no ponto de verificação aguardando a observação (10 até 10/12; agora com a varredura)
+# No ponto de verificação, o robô olha de frente e depois vira para os dois lados (graus, a partir do instante de chegada).
+# 10/12: o robot1 chegou a 1,6 m do urso e não o viu (obstrução ou orientação); girando, cobre ~100°.
+VARREDURA = ((4.0, 35.0), (8.0, -35.0), (12.0, 0.0))
 PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
 PAUSA_ACOPLAR_RECUSADO = 15.0 # s quando a Create 3 recusou o Dock por já haver um em andamento
 APROXIMACAO_MAXIMA = 0.75     # m: o Dock só começa a até isso da aproximação (o amcl_pose atrasa ~0,25 m)
@@ -66,6 +69,7 @@ class Ciclo:
         self.motivos = []                   # eventos e comandos ainda não levados à LLM
         self.ultima_revisao = None
         self.esperando = {}                 # robo -> instante em que ficou sem tarefa
+        self.varredura = {}                 # robo -> passos da varredura já feitos no ponto de verificação
         self.saindo_desde = {}              # robo -> instante em que pediu o undock
         self.sem_ponto = set()              # parados por falta de ponto: voltam à busca quando houver (nova volta)
         self.quase = set()                  # áreas já anunciadas como quase concluídas
@@ -855,8 +859,11 @@ class Ciclo:
                 r.tarefa = None
                 r.fase = L.LIVRE
             elif r.fase == L.CONFIRMANDO:
+                if nome in self.espera:
+                    continue                  # resultado de um giro da varredura: a espera segue
                 if ok:
                     self.espera[nome] = agora
+                    self.varredura[nome] = 0
                     self.evento('chegou_para_confirmar', robo=nome, objeto=r.tarefa.objeto)
                 else:
                     self.m.confirmacao_falhou(r.tarefa.objeto, agora, f'navegação status {status}', excluir=nome)
@@ -1052,6 +1059,11 @@ class Ciclo:
         # Espera no ponto de verificação.
         for nome, chegada in list(self.espera.items()):
             r = self.m.robos[nome]
+            passo = self.varredura.get(nome, 0)
+            if passo < len(VARREDURA) and agora - chegada >= VARREDURA[passo][0] and r.tarefa:
+                self.varredura[nome] = passo + 1
+                t = r.tarefa
+                self.exec[nome].navegar(t.x, t.y, t.yaw + VARREDURA[passo][1])
             if agora - chegada > ESPERA_CONFIRMACAO:
                 del self.espera[nome]
                 self.m.confirmacao_falhou(r.tarefa.objeto, agora, 'sem observação no ponto', excluir=nome)

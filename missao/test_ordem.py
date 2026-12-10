@@ -511,9 +511,11 @@ def test_relato_falso_e_retirado_quando_dois_robos_nao_veem_o_objeto():
     alvo = m.objetos['garrafa']
     c.observacao('robot1', 'garrafa', 5.0, 1.0)                   # relato (falso) de robot1
     assert alvo.estado == L.LOCALIZADO
-    for verificador, agora in (('robot2', 11.0), ('robot3', 25.0)):
-        c._designar_confirmacao(verificador, 'garrafa', agora - 11.0)
-        c.espera[verificador] = agora - 11.0                       # chegou ao ponto e ficou esperando
+    from missao.ciclo import ESPERA_CONFIRMACAO
+    e = ESPERA_CONFIRMACAO + 1.0
+    for verificador, agora in (('robot2', e), ('robot3', 2 * e + 3.0)):
+        c._designar_confirmacao(verificador, 'garrafa', agora - e)
+        c.espera[verificador] = agora - e                       # chegou ao ponto e ficou esperando
         relogio['t'] = agora
         c.passo()
         assert m.robos[verificador].fase != L.CONFIRMANDO
