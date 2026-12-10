@@ -324,7 +324,7 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
 def mensagens(ctx):
     """(sistema, usuário). A MISSAO, fixa durante a rodada, vai no fim da mensagem de sistema: com o
     Qwen3.5 (híbrido, com camadas recorrentes) o llama-server só reaproveita o cache até o início da
-    mensagem do usuário (medido em 11/12: mudando só o fim, recalculou 516 de 522 tokens; com a
+    mensagem do usuário (medido em 10/12: mudando só o fim, recalculou 516 de 522 tokens; com a
     MISSAO no sistema, 25). Na mensagem do usuário fica só o ESTADO."""
     compacto = {'ensure_ascii': False, 'separators': (',', ':')}
     return (SISTEMA + '\nMISSAO ' + json.dumps(ctx['missao'], **compacto),
