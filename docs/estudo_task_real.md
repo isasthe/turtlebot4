@@ -43,7 +43,7 @@ O operador escreve uma frase ("Encontre a garrafa amarela e o cubo mágico"). A 
 
 O que muda no laboratório:
 - O catálogo agora é o da prova, em `missao/config/lab.yaml`: `garrafa`, `bola`, `cubo` e `urso`, cada um com nomes alternativos separados por vírgula (garrafinha, bola de vôlei, cubo mágico, ursinho). Não há mais hidrante, extintor nem cone [medido 05/12, objetos informados pelo professor].
-- A cor da garrafa não está no catálogo: é definida na hora da rodada e sai do pedido. Ela chega à Raspberry pelo `/missao/estado`, no campo `cor_garrafa` [código].
+- A cor dos objetos (garrafa, bola e urso; o cubo não tem) não está no catálogo: é definida na hora da rodada e sai do pedido. Chega à Raspberry pelo `/missao/estado`, no campo `cores` (objeto → cor) [código].
 - O objeto surpresa é um urso de pelúcia de forma e cor desconhecidas. Está no catálogo como a classe `teddy bear`, sem cor a conferir [código].
 
 Por quê: o enunciado dá objetos reais e conhecidos de antemão, então um catálogo fechado de 4 itens basta e deixa o detector pequeno o suficiente para caber na câmera.

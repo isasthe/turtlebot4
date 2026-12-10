@@ -209,7 +209,7 @@ class Ros:
 
     def publicar(self):
         m = self.c.m
-        resumo = {**m.resumo(self.c.agora()), 'cor_garrafa': self.c.cor_garrafa}
+        resumo = {**m.resumo(self.c.agora()), 'cores': self.c.cores}
         self.estado.publish(String(data=json.dumps(resumo, ensure_ascii=False)))
         marcas = MarkerArray()
 

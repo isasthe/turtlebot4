@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from missao.detectores import DetectorCor, DetectorNenhum, TRANSPARENTE, cor_do_objeto, cor_no_pedido
+from missao.detectores import DetectorCor, DetectorNenhum, TRANSPARENTE, cita_objeto, cor_do_objeto, cor_no_pedido
 
 CATALOGO = {'garrafa': 'garrafa amarela com tampa preta', 'caixa': 'caixa vermelha de papelão',
             'mochila': 'mochila azul', 'cone': 'cone laranja de sinalização', 'bola': 'bola verde',
@@ -230,6 +230,15 @@ def test_cor_no_pedido_e_a_do_trecho_do_objeto():
     assert cor_no_pedido('Procurem a garrafa lilás.', garrafa) == 'lilas'
     assert cor_no_pedido('ache a garrafa e o urso rosa', garrafa) is None
     assert cor_no_pedido('ache o urso marrom', garrafa) is None
+
+
+def test_cor_de_bola_e_urso_vem_do_trecho_de_cada_um():
+    bola, urso = 'bola de vôlei, bola de futebol, ball', 'urso de pelúcia, ursinho, teddy'
+    frase = 'Ache a bola azul e o urso marrom'
+    assert (cor_no_pedido(frase, bola), cor_no_pedido(frase, urso)) == ('azul', 'marrom')
+    assert cor_no_pedido('ache a bola e o ursinho ciano', bola) is None
+    assert cor_no_pedido('ache a bola e o ursinho ciano', urso) == 'cian'
+    assert cita_objeto('o ursinho ciano', urso) and not cita_objeto('o ursinho ciano', bola)
 
 
 def test_garrafa_transparente_e_sem_cor_e_nao_herda_a_cor_do_pedido_anterior():

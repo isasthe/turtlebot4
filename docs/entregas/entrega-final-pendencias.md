@@ -200,9 +200,10 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [ ] **`scripts/camera.sh` só funciona com o driver de fábrica (09/12).** Ele liga a câmera pelo `rgb/preview/camera_info` e pelo `stop_camera`/`start_camera` do driver de fábrica. Com o modelo carregado (`implantar_visao.sh robotN ep30`) o driver publica só `nn/passthrough`, o preview some e o script termina com "Sem resposta do robô". Antes de usar o `camera.sh`, rodar `./scripts/implantar_visao.sh robotN original`; para fotografar com o modelo carregado, usar `visao/medir.py` (grava um PNG). Decidir se o `camera.sh` passa a ler `nn/passthrough` ou se basta documentar.
    - [x] Relógio do **notebook do Roberto** corrigido por ele (09/12); era 3 min atrasado. Conferido contra o cabeçalho `Date` de um servidor web.
 10. [ ] **D10. Qualquer objeto pode ter qualquer cor** ❓ decidir (análise do trio, 10/12). Exemplo: o cubo mágico não tem uma cor só.
-    - **Hoje:** só a garrafa tem cor. O pedido tira a cor da garrafa (`ciclo._cor_da_garrafa`), ela vai à câmera por `/missao/estado` (`cor_garrafa`) e o `no_camera.py` só confere cor na garrafa. Bola, cubo e urso são aceitos pela classe, de qualquer cor.
-    - [ ] Decidir para cada objeto: a cor dita no pedido filtra a detecção (como na garrafa), só desempata entre candidatos, ou é ignorada. Para o cubo, a cor provavelmente não serve de filtro.
-    - [ ] Se a cor passar a valer para mais objetos: o pedido guarda uma cor por objeto (não só `cor_garrafa`), e o `no_camera.py` confere a cor do objeto pedido.
+    - **Antes:** só a garrafa tinha cor (`cor_garrafa`); bola, cubo e urso eram aceitos pela classe, de qualquer cor.
+    - [x] **Decidido (Roberto, 10/12):** garrafa, bola e urso, com filtro rígido; cubo sem cor. Qualquer objeto também pode ser pedido sem cor.
+    - [x] **Implementado (10/12, revisão estática + testes):** `ciclo._atualizar_cores` guarda uma cor por objeto citado no pedido; objeto citado sem cor limpa a cor anterior (antes a garrafa herdava a do pedido anterior), objeto não citado mantém. `/missao/estado` publica `cores`; `no_camera.py` confere a cor do objeto de cada detecção (garrafa mantém `skateboard` e transparente; transparente em bola/urso não filtra). Ciano entrou em `CORES` (não calibrado). 165 testes passam no contêiner. **Não verificado no robô:** a fração de cor de bola e urso na OAK-D, a caixa inteira pode dar menos de 0,3 no urso.
+    - [ ] Medir bola e urso reais por cor na OAK-D (ligado ao D6); branco só pega V ≥ 230, cinza e prata seguem sem faixa.
 
 ## E. Agentes, LLM e coordenação
 

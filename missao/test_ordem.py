@@ -82,9 +82,19 @@ def montar(tolerancia=0.5, tres=False):
 def test_pedido_de_garrafa_transparente_troca_a_cor_pedida_antes():
     m, c, ex, relogio, respostas = montar()
     c.comando('procurem a garrafa vermelha')
-    assert c.cor_garrafa == 'vermelh'
+    assert c.cores['garrafa'] == 'vermelh'
     c.comando('agora procurem a garrafa transparente')
-    assert c.cor_garrafa == 'transparent'   # sem cor: a vermelha do pedido anterior não vale mais
+    assert c.cores['garrafa'] == 'transparent'   # sem cor: a vermelha do pedido anterior não vale mais
+
+
+def test_cor_por_objeto_sem_cor_limpa_e_frase_sem_objeto_mantem():
+    m, c, ex, relogio, respostas = montar()
+    c.comando('procurem a garrafa vermelha e a bola azul')
+    assert (c.cores['garrafa'], c.cores['bola']) == ('vermelh', 'azul')
+    c.comando('volte para a doca')
+    assert (c.cores['garrafa'], c.cores['bola']) == ('vermelh', 'azul')   # não citou objeto: nada muda
+    c.comando('agora só a garrafa')
+    assert (c.cores['garrafa'], c.cores['bola']) == (None, 'azul')        # citada sem cor: limpa só ela
 
 
 def buscando(m, c, nome='robot1'):

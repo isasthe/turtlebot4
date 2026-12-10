@@ -19,7 +19,7 @@ Estado em 09/12/2026. Método para a posição: [projeção no chão](visao.md#p
 
 ## Pendências abertas
 
-- Cores da garrafa ainda não medidas na câmera real: amarelo, azul, verde, laranja, branco, marrom e rosa.
+- Cores ainda não medidas na câmera real: amarelo, azul, verde, laranja, branco, marrom, rosa e ciano (ciano e rosa nem calibrados). Desde 10/12 a cor do pedido filtra também bola e urso (`cores` em `/missao/estado`, caixa inteira, limiar 0,3), mas nunca foi medida neles: o urso pode ficar abaixo de 0,3 por causa do fundo na caixa.
 - `lab.yaml`: já aponta para `lab_final_editado`, com os quatro objetos no catálogo (08/12). Com o Isac: docas medidas, pontos gerados de novo (os atuais ainda são do mapa antigo) e áreas com nomes de lugar.
 - **Sugestão a testar:** exigir 3 quadros seguidos antes de avisar o coordenador (`QUADROS_SEGUIDOS`). Medir falsos positivos que passam e o atraso, com o robô parado e andando.
 - Cinza e prata não existem na tabela de cores: sem cor reconhecida, qualquer garrafa é aceita. Bege entrou em 09/12 e transparente tem tratamento próprio.

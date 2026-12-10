@@ -67,6 +67,8 @@ CORES = {
     # Pega 70% da garrafa e no máximo 2% de chão, parede, vermelha, preta e transparente. Uma garrafa só: refazer com outra.
     'beg': [((8, 20, 120), (28, 90, 255))],
     # Rosa NÃO calibrado (sem objeto rosa nas fotos): matiz entre o roxo e o vermelho, mais o vermelho claro.
+    # Ciano NÃO calibrado: preenche a lacuna entre o verde (até 85) e o azul (desde 100).
+    'cian': [((86, 80, 60), (99, 255, 255))],
     'rosa': [((156, 50, 80), (171, 255, 255)), ((172, 40, 150), (179, 99, 255))],
 }
 # "Sem cor" (garrafa transparente): não é faixa HSV, então fica fora de CORES. Vale pelo formato, e a caixa não pode
@@ -95,6 +97,13 @@ def cor_no_pedido(texto, descricao):
         if re.search(rf'\b({nomes})s?\b', sem_acento) and cor_do_objeto(sem_acento):
             return cor_do_objeto(sem_acento)
     return None
+
+
+def cita_objeto(texto, descricao):
+    """O pedido cita algum dos nomes do objeto `descricao`."""
+    nomes = '|'.join(re.escape(n) for n in nucleos(descricao))
+    sem_acento = ''.join(c for c in unicodedata.normalize('NFKD', texto.casefold()) if not unicodedata.combining(c))
+    return bool(re.search(rf'\b({nomes})s?\b', sem_acento))
 
 
 def mascara_da_cor(hsv, cor):

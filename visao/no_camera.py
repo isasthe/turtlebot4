@@ -57,9 +57,9 @@ def main():
     observacao = no.create_publisher(String, '/missao/observacao', 20)
     tf = Buffer()
     ligar_tf(no, tf, robo)
-    pedido = {'cor': None}
+    pedido = {'cores': {}}   # objeto -> cor pedida
     no.create_subscription(String, '/missao/estado',
-                           lambda m: pedido.update(cor=json.loads(m.data).get('cor_garrafa')), 10)
+                           lambda m: pedido.update(cores=json.loads(m.data).get('cores') or {}), 10)
     contagem = {}   # objeto -> quadros seguidos em que apareceu
 
     def chegou(deteccoes, quadro):
@@ -75,7 +75,6 @@ def main():
         except TransformException as erro:
             no_mapa = None
             no.get_logger().warn(f'sem posição no mapa: {erro}', throttle_duration_sec=5.0)
-        cor = cor_do_objeto(pedido['cor'] or '') or cor_fixa
         lista, melhores = [], {}
         for d in deteccoes.detections:
             hipotese, caixa = d.results[0].hypothesis, d.bbox
@@ -97,19 +96,20 @@ def main():
                     tr, q = no_mapa.translation, no_mapa.rotation
                     x, y, _ = transformar((*chao, 0.0), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w))
                     item.update(x_mapa=round(float(x), 2), y_mapa=round(float(y), 2))
-            if cor == TRANSPARENTE and NOMES[classe] == 'garrafa':
+            objeto = NOMES[classe]
+            cor = cor_do_objeto(pedido['cores'].get(objeto) or '') or (cor_fixa if objeto == 'garrafa' else None)
+            if cor == TRANSPARENTE and objeto == 'garrafa':
                 # Sem cor: vale o formato (só `bottle`) e nenhuma cor da tabela pode dominar a caixa (medido em 09/12:
                 # transparente até 0,09 em cada cor; vermelha, preta e bege 0,53 a 0,75).
                 caixa_hsv = hsv[v0:v1, u0:u1]
                 fracao = max(fracao_da_cor(caixa_hsv, np.ones(caixa_hsv.shape[:2], bool), c) for c in CORES)
                 item.update(cor=cor, fracao_cor=round(fracao, 2), confere=classe == 'bottle' and fracao < FRACAO_MINIMA)
-            elif NOMES[classe] == 'garrafa' and (cor or classe != 'bottle'):
+            elif objeto != 'cubo' and (cor not in (None, TRANSPARENTE) or (objeto == 'garrafa' and classe != 'bottle')):
                 dentro = np.zeros(hsv.shape[:2], bool)
                 dentro[v0:v1, u0:u1] = True
                 fracao = fracao_da_cor(hsv, dentro, cor) if cor else 0.0
                 item.update(cor=cor, fracao_cor=round(fracao, 2), confere=fracao >= FRACAO_MINIMA)
             lista.append(item)
-            objeto = NOMES[classe]
             if (item['x_mapa'] is not None and hypot(item['x'], item['y']) <= alcance and item.get('confere', True)
                     and item['confianca'] > melhores.get(objeto, {}).get('confianca', 0)):
                 melhores[objeto] = item
