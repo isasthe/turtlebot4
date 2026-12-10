@@ -728,8 +728,16 @@ class Ciclo:
     # ---------- ciclo ----------
 
     def iniciar(self):
-        self.m.inicio = self.agora()
         self.m.pedido = self.pedido          # a LLM vê o pedido original, com eventuais pistas
+        if self.orquestrar is O.consultar:
+            # Antes de marcar o início: a leitura do prompt fixo não conta no prazo da missão.
+            antes = monotonic()
+            try:
+                lidos = O.aquecer(self.m, self.descricoes)
+                self.evento('llm_aquecida', segundos=round(monotonic() - antes, 1), prompt_n=lidos)
+            except Exception as erro:   # sem LLM, a 1ª decisão só fica mais lenta
+                self.evento('llm_aquecida', erro=str(erro)[:120])
+        self.m.inicio = self.agora()
         self.evento('inicio', pedido=self.pedido, alvos=list(self.m.objetos),
                     limite=self.m.tempo['limite'], estrategia=self.m.estrategia)
         saindo = []

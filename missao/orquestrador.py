@@ -321,6 +321,14 @@ def mensagem(ctx):
     return 'MISSAO ' + json.dumps(ctx['missao'], **compacto) + '\nESTADO ' + json.dumps(ctx['estado'], **compacto)
 
 
+def aquecer(m, descricoes, url=llm.URL):
+    """Põe SISTEMA e MISSAO no cache do llama-server antes do início (~1 100 tokens, medido em 10/12):
+    no laboratório a 1ª decisão levou 25 s, contra 8 s das seguintes. Devolve os tokens lidos."""
+    ctx = contexto(m, 0.0, descricoes, [], [])
+    texto = mensagem(ctx)
+    return llm.aquecer(SISTEMA, texto[:texto.index('\nESTADO ') + len('\nESTADO ')], url)
+
+
 def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)

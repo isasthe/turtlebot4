@@ -41,6 +41,16 @@ def _chamar(sistema, usuario, esquema, url=URL, tempo=30, max_tokens=200):
     return json.loads(corpo['choices'][0]['message']['content'])
 
 
+def aquecer(sistema, prefixo, url=URL, tempo=60):
+    """Lê `sistema` e o início fixo da mensagem do usuário sem gerar quase nada, para o llama-server
+    guardar esse prefixo no cache: a 1ª decisão da missão paga só a parte que muda."""
+    dados = {'model': 'isac', 'max_tokens': 1, 'chat_template_kwargs': {'enable_thinking': False},
+             'messages': [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': prefixo}]}
+    pedido = Request(url, json.dumps(dados).encode(), {'Content-Type': 'application/json'})
+    with urlopen(pedido, timeout=tempo) as resposta:
+        return (json.load(resposta).get('timings') or {}).get('prompt_n')
+
+
 def nucleos(descricao):
     """Primeira palavra de cada nome do objeto (separados por vírgula na descrição), para o pedido
     ser reconhecido por qualquer um deles."""
