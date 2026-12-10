@@ -21,7 +21,11 @@ Todos os comandos rodam na raiz de Isac, no PC. **Terminal A** é o principal; o
 | 7 | C | `./scripts/falar.sh '…'`, durante a rodada (ver abaixo) |
 | 8 | A | Parar tudo: seção 6 |
 
-O `lab-sala.yaml` busca em `sala_leste` e `sala_oeste` (sem corredor) (para pular pontos, use `ensaio.pontos_fora`, como no `ensaio-1-5.yaml`; numeração do [`lab_final_editado-setores.png`](../../mapas/lab_final_editado-setores.png), que começa em 0).
+**Antes de cada rodada, refaça os passos 4 e 5**, mesmo que a câmera já esteja carregada: em 10/12 a câmera caiu em todo acoplamento (`Segmentation fault` no `~/isac_visao/container.log`; provável `power_saver: True` do TurtleBot 4, que desliga a câmera na doca). O `rodada.sh` recusa começar se a câmera de um robô não entrega quadros.
+
+**Filtro de borda em análise.** O `no_camera.py` pode descartar caixas que encostam na borda da imagem (`-p borda:=3`), mas o padrão é desligado até medirmos com os objetos reais. Não ligue antes dessa análise (veja o [registro de 10/12](../registros/2026-12-10-rodadas-reais/README.md)).
+
+O `lab-sala.yaml` busca em `sala_leste` e `sala_oeste` (sem corredor); o `lab-corredor.yaml`, só em `juncao` e no corredor (para pular pontos, use `ensaio.pontos_fora`, como no `ensaio-1-5.yaml`; numeração do [`lab_final_editado-setores.png`](../../mapas/lab_final_editado-setores.png), que começa em 0).
 
 ### Falar com o sistema durante a rodada (`falar.sh`)
 
@@ -96,7 +100,7 @@ Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada nã
    | robot2 | `192.168.68.60` | `/robot2` | `270` |
    | robot3 | `192.168.68.57` | `/robot3` | `313` (padrão; ainda não calibrado) |
 
-   Para conferir que o nó está vivo: `ssh ubuntu@<IP> 'pgrep -af visao/no_camera; tail -3 ~/isac_visao/no_camera.log'`. Antes do passo de pose inicial, o aviso `sem posição no mapa` é normal.
+   Para conferir que o nó está vivo: `ssh ubuntu@<IP> 'pgrep -af visao/no_camera; tail -3 ~/isac_visao/no_camera.log'`. Antes do passo de pose inicial, o aviso `sem posição no mapa` é normal. Com um objeto na frente da câmera, o log mostra uma linha por objeto com o destino da detecção (`candidata`, `além do alcance`, `cor não confere`, `OBSERVAÇÃO publicada`…).
 
 5. **Terminal A, opcional.** Uma janela com mapa, laser, costmaps, plano e a câmera com as caixas do YOLO, de um robô. Os dois comandos voltam ao prompt; a janela fica aberta:
 
@@ -105,7 +109,7 @@ Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada nã
    docker exec -d -w /work isac-lab /ros_entrypoint.sh rviz2 -d /work/sim/localizacao-camera-lab.rviz --ros-args -r __ns:=/robot2 -r /tf:=tf -r /tf_static:=tf_static
    ```
 
-   O `localizacao-camera-lab.rviz` mostra a câmera do `robot2`. Para outro robô, troque `robot2` nos dois comandos e escolha o tópico `/missao/robotN/deteccoes_imagem` no painel **Deteccoes** do RViz.
+   O `localizacao-camera-lab.rviz` mostra a câmera do `robot2`. Para outro robô, troque `robot2` nos dois comandos e escolha o tópico `/missao/robotN/deteccoes_imagem` no painel **Deteccoes** do RViz. **Um RViz por vez:** em 10/12, com dois abertos, um travou e o PC ficou lento.
 
 ## 3. A rodada real
 
@@ -143,7 +147,9 @@ Outras opções: `--robos 'robot1 robot2'` (parte da frota; com um robô só, ne
 
 ## 5. Conferir o resultado
 
-Cada rodada grava `logs/missao-<data>.jsonl` (eventos), `logs/missao-rodada-<data>.log` (saída do coordenador), `logs/vigia-<robô>-<data>.log` e `logs/lab-<robô>-nav2-*.log`.
+Cada rodada grava `logs/missao-<data>.jsonl` (eventos), `logs/missao-rodada-<data>.log` (saída do coordenador), `logs/vigia-<robô>-<data>.log`, `logs/lab-<robô>-nav2-*.log` e, no laboratório, `logs/visao-<robô>-<data>.log` (o `no_camera.log` de cada robô, trazido no fim pelo `rodada.sh`).
+
+**Por que um objeto não foi achado:** `grep -E 'urso|OBSERVAÇÃO' logs/visao-robot1-<data>.log`. Cada linha diz classe, confiança, caixa, distância, posição no mapa e o destino: `confiança abaixo de …`, `sem posição no chão`, `além do alcance`, `cor não confere`, `na borda`, `candidata` (falta completar 3 quadros seguidos) ou `OBSERVAÇÃO publicada`. Nenhuma linha do objeto: a câmera não o detectou.
 
 ```bash
 # Onde o robô buscou, desenhado sobre os setores: logs/missao-<data>.png
@@ -178,6 +184,8 @@ No fim, confira que cada robô está acoplado (`dock_status`). Em 10/12 o robot2
 | Localização parada no `preparar.sh` | Resposta do AMCL perdida dentro do PC (erro 2 de 10/12) | O `preparar.sh` reativa sozinho; se persistir, veja `logs/lab-<robô>-nav2-*.log` |
 | Robô bate ou não acha caminho | Mapa diferente do laboratório atual | Alguém ao lado; registrar e esperar o mapa novo (A1) |
 | `sem posição no mapa` no log da visão | Localização ainda sem pose inicial | Normal antes do `preparar.sh`; some depois |
+| `Câmera do robotN sem quadros` no início da rodada | A câmera caiu (em 10/12, em todo acoplamento) ou o `implantar_visao.sh` travou | `./scripts/implantar_visao.sh robotN ep30` e o `ssh … no_camera.py` de novo |
+| `desacoplar_sem_resposta` ou `acoplar_sem_resposta` no registro | A resposta da ação Undock/Dock da Create 3 se perdeu no Wi-Fi (4 vezes em 10/12) | Nada: o coordenador segue pelo `dock_status`. Com `por: prazo`, nem o `dock_status` chegou: confira a rede do robô |
 
 ## Explicação do porquê
 
