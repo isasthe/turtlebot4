@@ -137,7 +137,8 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - **~10 min depois:** dentro do robô, `/robot1/_do_not_use/odom` (o nativo da Create 3) segue a 20 Hz, mas o `/robot1/odom` republicado deixou de aparecer. `imu` (34 Hz) e `dock_status` (1 Hz) seguem. Do PC, `odom` e `scan` não chegam.
    - **A Create 3 do robot1 não repete o robot3:** depois do reinício, 100% só no minuto da subida e 51–55% de média nos 15 minutos seguintes (log `system_health` em `http://192.168.186.2/logs-raw`).
    - **Armadilha de medição:** no Humble, `ros2 topic hz` não aceita `--qos-reliability` (o `echo` aceita). Com a opção, ele sai com erro e parece que "não chega nada".
-   - [ ] Desligar e ligar o robot1 de verdade (fora da doca, segurar o botão), como já pendia desde 09/12.
+   - [x] Desligado e ligado de verdade (10/12, 17h33): fora da doca, botão segurado até o anel apagar, de volta na doca. O `odom` voltou no robô ~3,5 min depois de ligar (20 Hz). No notebook, pelo Discovery Server do robot1: `odom` 19 Hz, `tf` 37 Hz, `scan` 8,4 Hz e `dock_status` acoplado.
+   - [ ] Acompanhar 15 min para ver se degrada de novo (em andamento).
    - [ ] Comparar com o que os colegas acharem no robot3.
 
 ## C. Setores e busca
