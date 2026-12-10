@@ -42,9 +42,15 @@ LIMIAR_PADRAO = 0.25  # classes ainda não medidas
 # Classe do modelo -> id no catálogo da missão. Só os objetos da prova saem daqui.
 NOMES = {'bottle': 'garrafa', 'skateboard': 'garrafa', 'sports ball': 'bola', 'rubiks_cube': 'cubo', 'teddy bear': 'urso'}
 # `skateboard` é o que o modelo diz das garrafas térmicas preta, bege e vermelha (09/12): só vale com a cor pedida conferida.
-# Caixa encostada na borda da imagem não vira observação: o objeto está cortado e a posição no chão sai errada.
-# 10/12, robot2: o piso tátil amarelo e vermelho virou cubo 0,75 e um móvel branco cubo 0,13, os dois no canto.
-BORDA = 3   # px
+# Filtro de borda: caixa que encosta na borda da imagem não vira observação. EM ANÁLISE, desligado por padrão
+# (-p borda:=0); ligue com -p borda:=3. A favor: em 10/12 o piso tátil (cubo 0,75) e um móvel branco (cubo
+# 0,13) do robot2 estavam no canto. Contra: um objeto real visto só de lado, no canto da imagem, deixa de
+# contar. O fundo da imagem não muda nada: base cortada embaixo já fica sem posição (ponto_no_chao).
+# Ligado, só na rodada de 10/12 22:31, que não teve nenhuma observação (causa não provada). O registro
+# abaixo diz quantas caixas reais e falsas encostam na borda antes de decidir.
+BORDA_PADRAO = 0     # px
+# Registro: uma linha por objeto e motivo a cada REGISTRO_S, no no_camera.log (trazido ao PC pelo rodada.sh).
+REGISTRO_S = 2.0
 QUADROS_SEGUIDOS = 3  # antes de avisar o coordenador. Sugestão ainda não testada no robô
 
 
@@ -55,6 +61,18 @@ def main():
     modelo = no.declare_parameter('modelo', '').value
     cor_fixa = cor_do_objeto(no.declare_parameter('cor', '').value)
     alcance = no.declare_parameter('alcance', 2.5).value      # o mesmo de percepcao.alcance no lab.yaml
+    borda = no.declare_parameter('borda', BORDA_PADRAO).value  # px; 0 desliga o filtro de borda (em análise)
+    registrado = {}   # (objeto, motivo) -> instante da última linha no log
+
+    def registrar(item, objeto, motivo):
+        """Toda detecção de objeto da prova vai ao log com o destino, para saber por que não virou observação."""
+        agora = time.monotonic()
+        if agora - registrado.get((objeto, motivo), 0.0) < REGISTRO_S:
+            return
+        registrado[(objeto, motivo)] = agora
+        d = f"{hypot(item['x'], item['y']):.2f} m" if item.get('x') is not None else 'sem distância'
+        no.get_logger().info(f"{objeto} ({item['classe']} {item['confianca']:.2f}) caixa {item['caixa']} {d} "
+                             f"mapa ({item.get('x_mapa')}, {item.get('y_mapa')}): {motivo}")
     K = com_horizonte(no.declare_parameter('horizonte', HORIZONTE).value)   # inteiro, por robô: scripts/robos.sh
     # Pasta para uma foto de cada observação publicada (no máximo uma por objeto a cada 5 s); vazio, não grava.
     # Para ensaios de um robô só, em que nenhum outro robô confirma o objeto (10/12).
@@ -91,13 +109,16 @@ def main():
         for d in deteccoes.detections:
             hipotese, caixa = d.results[0].hypothesis, d.bbox
             classe = nomes[int(hipotese.class_id)]
-            if classe not in NOMES or hipotese.score < LIMIARES.get(classe, LIMIAR_PADRAO):
+            if classe not in NOMES:
                 continue
             cx, cy = caixa.center.position.x, caixa.center.position.y
             u0, u1 = (int(max(0, cx + s * caixa.size_x / 2)) for s in (-1, 1))
             v0, v1 = (int(max(0, cy + s * caixa.size_y / 2)) for s in (-1, 1))
             item = {'classe': classe, 'confianca': round(hipotese.score, 2),
                     'caixa': [u0, v0, u1, v1], 'x': None, 'y': None, 'x_mapa': None, 'y_mapa': None}
+            if hipotese.score < LIMIARES.get(classe, LIMIAR_PADRAO):
+                registrar(item, NOMES[classe], f'confiança abaixo de {LIMIARES.get(classe, LIMIAR_PADRAO)}')
+                continue
             if pose:
                 tr, q = pose.translation, pose.rotation
                 chao = ponto_no_chao((u0, v0, u1, v1), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w), K,
@@ -122,12 +143,24 @@ def main():
                 fracao = fracao_da_cor(hsv, dentro, cor) if cor else 0.0
                 item.update(cor=cor, fracao_cor=round(fracao, 2), confere=fracao >= FRACAO_MINIMA)
             lista.append(item)
-            na_borda = u0 <= BORDA or v0 <= BORDA or u1 >= quadro.width - BORDA or v1 >= quadro.height - BORDA
-            item['na_borda'] = na_borda
-            if (item['x_mapa'] is not None and hypot(item['x'], item['y']) <= alcance and item.get('confere', True)
-                    and not na_borda
-                    and item['confianca'] > melhores.get(objeto, {}).get('confianca', 0)):
-                melhores[objeto] = item
+            margem = max(borda, 3)    # mede sempre (3 px), mesmo com o filtro desligado
+            item['na_borda'] = (u0 <= margem or v0 <= margem or u1 >= quadro.width - margem
+                                or v1 >= quadro.height - margem)
+            if item['x'] is None:
+                motivo = 'sem posição no chão (sem TF da câmera ou caixa acima do horizonte)'
+            elif item['x_mapa'] is None:
+                motivo = 'sem posição no mapa'
+            elif hypot(item['x'], item['y']) > alcance:
+                motivo = f'além do alcance de {alcance} m'
+            elif not item.get('confere', True):
+                motivo = f"cor não confere ({item.get('cor')}, fração {item.get('fracao_cor')})"
+            elif borda and item['na_borda']:
+                motivo = 'na borda da imagem (filtro ligado)'
+            else:
+                motivo = 'candidata' + (' (na borda; filtro desligado)' if item['na_borda'] else '')
+                if item['confianca'] > melhores.get(objeto, {}).get('confianca', 0):
+                    melhores[objeto] = item
+            registrar(item, objeto, motivo)
         saida.publish(String(data=json.dumps(lista, ensure_ascii=False)))
         if not (pose and no_mapa):
             return                 # quadro sem TF não conta nem zera a sequência
@@ -136,6 +169,7 @@ def main():
         contagem.update(seguidos)
         for objeto, item in melhores.items():
             if contagem[objeto] >= QUADROS_SEGUIDOS:
+                registrar(item, objeto, f'OBSERVAÇÃO publicada ({contagem[objeto]} quadros seguidos)')
                 observacao.publish(String(data=json.dumps(
                     {'robo': robo, 'objeto': objeto, 'x': item['x_mapa'], 'y': item['y_mapa'],
                      'confianca': item['confianca'], 'distancia': round(hypot(item['x'], item['y']), 2)})))
