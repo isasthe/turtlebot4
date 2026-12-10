@@ -179,11 +179,14 @@ Com as correções acima, `./scripts/lab.sh robot2` (destacado), `missao/subir_l
 - **Rede:** 742 de 742 pings respondidos (RTT médio 3,8 ms), mediana de 333 pacotes/s saindo do PC.
 - **Missão:** `preparar.sh` terminou com `Frota pronta para a missão`. O robô saiu da doca em 6,8 s e no fim voltou a acoplar sozinho (na 3ª tentativa, aos 333 s). `FIM valido=False`: os 6 pontos de busca e 3 retornos terminaram com `status=6` (abortado) após ~23 s cada, e ele não passou de ~1,8 m da doca.
 - **Sintoma no Nav2:** `No valid trajectories out of 419` com `BaseObstacle/Trajectory Hits Obstacle` (587 vezes), `GridBased: failed to create plan with tolerance 0.50` (36) e recuperações paradas por `Collision Ahead` (spin e backup). Para o Nav2, o robô estava cercado de obstáculos.
+- **Colisão (relato do operador):** o robô saiu da doca, andou e **bateu no pé de uma mesa várias vezes seguidas**; foi preciso tirá-lo do chão. Recolocado um pouco à frente, ficou parado um tempo (o AMCL não sabe que ele foi carregado, então a pose ficou ainda mais errada e o Nav2 não achou trajetória). Depois voltou e acoplou: o acoplamento final usa os sensores da doca, não o mapa.
+- **O laboratório estava bem diferente do dia do mapa** (móveis em outros lugares). O mapa só será regravado depois; os próximos ensaios seguem com o `lab_final_editado`, sabendo disso.
 - **Descartado:** rede e TF. Só 2 scans descartados por horário e 60 avisos de ritmo do controlador em ~6 min.
 - **Causas prováveis, a conferir no RViz com o `local_costmap`:**
-  1. `inflation_radius` de 0,45 m do TurtleBot 4 numa área apertada, com as docas vizinhas e os outros robôs como obstáculo. É o mesmo ajuste previsto para a porta (B3).
-  2. A pose do AMCL deslocada em relação ao mapa: a camada estática do costmap poria paredes sobre o robô.
-  3. Objetos novos perto das docas que não estão no `lab_final_editado`.
+  1. **Mapa desatualizado** (a mais provável). O AMCL compara o laser com um mapa de outro arranjo e erra a pose. O mapa põe obstáculos onde hoje é livre (daí `Trajectory Hits Obstacle` e `Collision Ahead`) e não tem os móveis novos. Um pé de mesa é fino e dá poucos pontos no laser 2D, o que explica a insistência das recuperações contra ele.
+  2. `inflation_radius` de 0,45 m do TurtleBot 4 numa área apertada, com as docas vizinhas como obstáculo. É o mesmo ajuste previsto para a porta (B3).
+  3. Pose inicial errada se a doca mudou de lugar desde 09/12 (ver A8 nas pendências).
+- **Segurança:** até o mapa novo, cada ensaio com o robô andando precisa de alguém ao lado, pronto para levantá-lo.
 - **Próximo passo:** repetir com o RViz aberto (`local_costmap` e `scan` sobre o mapa) e uma meta manual a 1–2 m. Depois, testar `inflation_radius` menor, por exemplo 0,30 m, sobre os parâmetros do TurtleBot 4.
 
 ### Para repetir

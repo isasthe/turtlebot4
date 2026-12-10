@@ -89,6 +89,17 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] Três robôs saindo e voltando em fila.
    - [ ] Calibrar no real as constantes das docas em `ciclo.py` (`SAIDA` 1,2 m, `APROXIMACAO_MAXIMA` 0,75 m) e o `acoplamento` do YAML, hoje calibrados só no Gazebo.
 
+8. [ ] **A8. Pose das docas medida a cada subida, pelo próprio robô acoplado** (pedido em 10/12). Hoje a `doca` de cada robô é fixa no `lab.yaml`, e o `preparar.sh` entrega essa pose ao AMCL. Se a doca ou os móveis mudam (como em 10/12), a pose inicial já nasce errada e a navegação falha. O script inverte isso: mede onde o robô acoplado está e passa a usar essa medida como doca daquela rodada.
+   - **Entrada:** mapa da missão, doca anterior do `lab.yaml` (ponto de partida da busca) e o robô **acoplado** (`dock_status`). Recusar se não estiver acoplado.
+   - **Ligar o lidar:** acoplado e parado, o modo de economia do TurtleBot 4 para o lidar (`rplidar_composition: Stop` no log do robot2 em 10/12). Religar antes de medir e conferir a taxa do `/robotN/scan`.
+   - **Medir sem depender do AMCL parado:** em 09/12, o AMCL parado quase não reduziu a incerteza, nem com `request_nomotion_update` (A2). Em vez disso: juntar ~20 scans com o robô imóvel e fazer *scan matching* contra o mapa. Busca em grade de x, y e yaw em torno da doca anterior (±1 m, ±20°, passos de 5 cm e 1°, depois refinamento), com pontuação por campo de probabilidade (distância de cada ponto do laser à parede mais próxima do mapa; reaproveitar `missao/mapa.py`).
+   - **Aceite:** pontuação mínima (fração de pontos a menos de ~10 cm de uma parede), pico único (a 2ª melhor pose longe da 1ª, senão há ambiguidade), deslocamento em relação à doca anterior abaixo de um teto (~1 m) e coerência com as docas vizinhas (distâncias de 0,85 a 1 m medidas em 09/12). Se falhar, parar e pedir conferência no RViz, sem chutar.
+   - **Saída:** `logs/docas-<data>.yaml` com pose, pontuação e incerteza por robô, e uma config derivada (`base: lab.yaml` + `robos` com as docas medidas) que o `preparar.sh` e o coordenador usam naquela rodada. O `lab.yaml` não é sobrescrito sozinho. Mesma convenção de hoje: pose do `base_link` acoplado. Se a doca andar mais de ~0,5 m, avisar para regerar os pontos (`longe_das_docas` depende delas).
+   - **Vários robôs:** um de cada vez. Os vizinhos acoplados aparecem no laser e não no mapa: descartar os pontos a menos de ~0,4 m das outras docas antes da pontuação.
+   - **Uso:** chamado pelo `preparar.sh` antes do `set_initial_pose`; a pose dada ao AMCL passa a ser a medida, com covariância pequena.
+   - **Testes:** a busca e o aceite como funções puras, com `pytest` sobre um scan sintético do mapa. No Gazebo, com as docas deslocadas 0,3 m e 10°. No laboratório, conferido no RViz (laser sobre as paredes).
+   - **Tamanho estimado:** ~100–150 linhas de Python e ~5 no `preparar.sh`. **Depende de A1:** com o mapa de outro arranjo do laboratório, o casamento erra junto. Fazer depois do mapa novo.
+
 ## B. Navegação com três robôs
 
 1. [ ] **B1. Testar o Nav2 no PC com a rede de hoje (robot2).** ❓ Decide onde o Nav2 roda.
