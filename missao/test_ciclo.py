@@ -344,3 +344,16 @@ def test_robo_parado_sem_pontos_refaz_a_volta_quando_ha_objeto_pendente():
     c.passo()
     assert m.robos['robot1'].fase == L.BUSCANDO and 'robot1' not in c.sem_ponto
     assert ex['robot1'].ordens[-1] == 'navegar'
+
+
+def test_undock_sem_resposta_segue_depois_do_prazo():
+    from missao.ciclo import PRAZO_DESACOPLAR
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    c.fase('robot1', L.SAINDO)
+    relogio['t'] = PRAZO_DESACOPLAR - 1
+    c.passo()
+    assert m.robos['robot1'].fase == L.SAINDO
+    relogio['t'] = PRAZO_DESACOPLAR + 1
+    c.passo()
+    assert m.robos['robot1'].fase != L.SAINDO or m.robos['robot1'].tarefa.tipo == 'SAIR'
+    assert any(e['evento'] == 'desacoplar_sem_resposta' for e in m.eventos)
