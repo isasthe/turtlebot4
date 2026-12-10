@@ -322,3 +322,12 @@ def test_confirmar_recusa_quem_ja_falhou_demais_e_segunda_confirmacao_na_mesma_d
         alvo.estado = L.EM_CONFIRMACAO
         m.confirmacao_falhou('caneca', 2.0 + i, 'sem observação no ponto', excluir='robot3')
     assert 'sem vê-lo' in O.validar(m, O.Acao('confirmar', 'robot3', objeto='caneca'), 9.0)
+
+
+def test_esquema_nunca_tem_lista_de_acoes_vazia():
+    from missao.test_ordem import montar
+    m, c, ex, _, _ = montar()
+    for p in m.pontos:
+        p.visitado = True
+    tipos = O.esquema(m, ['A1', 'A2', 'A3'], ['revisão periódica do plano'], 0.0)
+    assert tipos['properties']['acoes']['items']['properties']['tipo']['enum'] == ['seguir_plano']

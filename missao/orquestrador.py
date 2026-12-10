@@ -117,6 +117,9 @@ def esquema(m, areas, motivos=(), agora=None):
         acoes.insert(0, 'seguir_plano')
     if confirmaveis:
         acoes.insert(0, 'confirmar')
+    # Sem nenhuma ação possível (pontos todos visitados, nada a confirmar, sem comando), o enum vazio
+    # fazia o llama-server devolver erro 500 (10/12, 10 vezes seguidas). seguir_plano não muda nada.
+    acoes = acoes or ['seguir_plano']
     return {
         'type': 'object', 'required': ['justificativa', 'acoes', 'resposta'], 'additionalProperties': False,
         'properties': {
