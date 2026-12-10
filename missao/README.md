@@ -36,6 +36,7 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`preparar.sh`](preparar.sh) | Confere os robôs acoplados, informa a pose da doca ao AMCL e ativa o Nav2 |
 | [`subir_lab.sh`](subir_lab.sh) | No laboratório: localização (AMCL) e Nav2 de cada robô físico no PC, com os launches oficiais ([rodada no laboratório](../docs/laboratorio/rodada-no-laboratorio.md)) |
 | [`avaliar.py`](avaliar.py) | Avaliador rápido sem Gazebo: o mesmo ciclo em dezenas de cenários sorteados, para comparar estratégias, parâmetros e a LLM |
+| [`desenhar_setores.py`](desenhar_setores.py) | Mapa ampliado com setores, pontos numerados e docas, para conferência humana (`mapas/<mapa>-setores.png`); com `--log`, desenha também uma rodada em `logs/` |
 | [`gerar_pontos.py`](gerar_pontos.py) | Gera os pontos de observação e as áreas de busca a partir do mapa (`config/*-pontos.yaml` e a imagem de conferência). Áreas: os `geracao.setores` do YAML (retângulos com nome e descrição), ou k-means sem eles. `folga_pontos` afasta os pontos dos obstáculos e `longe_das_docas`, das docas |
 | [`editar_mapa.py`](editar_mapa.py) | Aplica `config/lab-edicoes.yaml` a uma cópia do mapa: apaga polígonos e desenha paredes virtuais. Grava o mapa editado e uma imagem de conferência |
 | [`testar_docas.sh`](testar_docas.sh) | Ciclos de undock → aproximação → dock, com tempos. Serve na simulação e no laboratório, um robô por vez |

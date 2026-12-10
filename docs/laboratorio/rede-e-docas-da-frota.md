@@ -189,6 +189,19 @@ Com as correções acima, `./scripts/lab.sh robot2` (destacado), `missao/subir_l
 - **Segurança:** até o mapa novo, cada ensaio com o robô andando precisa de alguém ao lado, pronto para levantá-lo.
 - **Próximo passo:** repetir com o RViz aberto (`local_costmap` e `scan` sobre o mapa) e uma meta manual a 1–2 m. Depois, testar `inflation_radius` menor, por exemplo 0,30 m, sobre os parâmetros do TurtleBot 4.
 
+### Ensaio 2 às 18:08: robot2 com visão e LLM, só no lado das docas: bola achada
+
+Mesmo mapa (o laboratório continua diferente dele), bola escondida pelo operador no lado das docas.
+
+- **Comando:** `./scripts/rodada.sh 'Encontre a bola de vôlei' --config missao/config/lab-docas.yaml --robos robot2 --limite 300`. O `lab-docas.yaml` limita a busca a `sala_leste` (7 pontos, `areas_busca`). Visão: `./scripts/implantar_visao.sh robot2 ep30` e `no_camera.py` no robô com `-p fotos:=$HOME/isac_visao/fotos`, sem cor. LLM: `ISAC_DESTACADO=1 ./scripts/llm.sh`.
+- **Resultado:** bola **localizada aos 83 s** em (-22,17; -5,81), confiança 0,99, no lugar certo segundo o operador. Três fotos com a caixa e a posição (`logs/fotos-ensaio2/`, fora do git); também avistou um urso aos 76 s. Cobertura de 7/7 pontos e volta à doca aos 213 s, `FIM valido=True`.
+- **Navegação:** 3 erros de colisão ou plano no log do Nav2, contra mais de 600 no ensaio 1. O robô **bateu numa cadeira que não deveria estar ali** (fora do mapa).
+- **Por onde andou:** depois da bola, foi aos pontos 6, 5 e 3 de `sala_leste`, todos dentro do retângulo do setor (x > -24,6, y > -7,8). Mas o setor cobre também a metade sul da sala, e o **ponto 3 (-24,42; -5,38) fica do outro lado da bancada**, com o limite em x = -24,6 a oeste dela. Ver `mapas/lab_final_editado-setores.png` e a rodada desenhada com `missao/desenhar_setores.py --log`. Para "só o lado das docas", o setor precisa de outro limite (pendente, a decidir com o mapa novo).
+- **LLM:** 1ª decisão em 25 s (acima dos 20 s de espera da regra de reserva, que passou a 25 s), as outras de 8 a 22 s. Ela pediu 9 vezes que o próprio robot2 confirmasse a bola, e o coordenador recusou todas, porque a confirmação exige outro robô. Com um robô só, a LLM não sabe que está sozinha.
+- **Ao parar tudo:** o `dock_status` mostrou o robot2 fora da doca (`dock_visible: true`, `is_docked: false`), embora a rodada tenha registrado o acoplamento.
+- **Engano meu durante a preparação:** `ros2 topic list` sem `--spin-time` mostrou 0 tópicos, no PC e no robô, e eu reiniciei o `discovery.service` e o `turtlebot4.service` do robot2 à toa. Com `--spin-time 15` aparecem os 33 tópicos. No modo super cliente, use sempre `--spin-time` antes de concluir que a descoberta caiu.
+- **Acompanhar ao vivo:** `python3 visao/ver_deteccoes.py robot2` e `rviz2 -d /work/sim/localizacao-camera-lab.rviz --ros-args -r __ns:=/robot2 -r /tf:=tf -r /tf_static:=tf_static` no `isac-lab`, que mostram mapa, laser, costmaps, plano e a câmera com as caixas do YOLO na mesma janela.
+
 ### Para repetir
 
 ```bash

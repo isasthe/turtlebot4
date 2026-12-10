@@ -14,5 +14,6 @@ Peças da simulação que rodam **dentro do container** (`scripts/sim.sh`). Os l
 | [`mapa-lab.rviz`](mapa-lab.rviz) | RViz oficial do TurtleBot 4 com a vista seguindo o robô (`base_link`): para o **SLAM** no laboratório, onde a odometria acumulada põe o mapa longe do (0, 0) |
 | [`localizacao-lab.rviz`](localizacao-lab.rviz) | Igual, mas fixa no mapa e centrada na sala das docas: para a **localização** no mapa final (pose inicial e [docas](../docs/laboratorio/docas-no-mapa.md)). O `mapa-lab.rviz` só acha o robô depois da pose inicial |
 | [`camera-mapa.rviz`](camera-mapa.rviz) | Câmera do `robot2` **comprimida** (~0,7 MB/s pelo Wi-Fi), para acompanhar o mapeamento |
+| [`localizacao-camera-lab.rviz`](localizacao-camera-lab.rviz) | A `localizacao-lab.rviz` com o painel **Deteccoes**: a câmera do `robot2` com as caixas do YOLO, publicada por `visao/ver_deteccoes.py` (ensaio 2, 10/12) |
 | [`coordenar.py`](coordenar.py) | Ensaio do dia 4: reserva de passagem e dupla verificação com três robôs, antes da missão completa ([guia 6](../docs/guias/6-coordenacao-ensaio-dia-4.md)) |
 | [`preparar_coordenacao.sh`](preparar_coordenacao.sh) | Posiciona os três robôs para o ensaio do dia 4 |
