@@ -130,6 +130,20 @@ def test_ponto_que_falha_duas_vezes_sai_da_busca():
     assert m.robos['robot1'].falhas == 0
 
 
+def test_ponto_que_falhou_fica_para_depois_e_desistido_nao_conta_como_visto():
+    m = missao()
+    t = m.proxima_busca('robot1', 0)
+    m.falhou_ponto(t)
+    outros = [m.proxima_busca('robot1', 0) for _ in range(3)]      # os outros três pontos vêm antes
+    assert t.ponto not in [o.ponto for o in outros]
+    for o in outros:
+        m.liberar_ponto(o, True)
+    de_novo = m.proxima_busca('robot2', 0)                         # sem outro livre, volta o adiado
+    assert de_novo.ponto == t.ponto
+    assert m.falhou_ponto(de_novo)
+    assert m.resumo(10.0)['cobertura'] == 0.75 and m.resumo(10.0)['desistidos'] == 1
+
+
 def test_quem_falhou_ao_confirmar_nao_e_escolhido_de_novo():
     m = missao()
     m.observar('robot1', 'garrafa', 3.0, 1.0, 10)

@@ -65,6 +65,8 @@ class Ponto:
     visitado: bool = False
     reservado: str = None
     falhas: int = 0               # metas abortadas; com 2, o ponto é descartado
+    adiado: bool = False          # falhou uma vez: só volta à busca quando não houver outro livre
+    desistido: bool = False       # falhou duas vezes: fora da busca e fora da cobertura
 
 
 @dataclass
@@ -227,18 +229,27 @@ class Missao:
 
     # ---------- alocação ----------
 
+    def _livre(self, p):
+        return not (p.visitado or p.reservado or p.adiado)
+
+    def _readmitir_adiados(self):
+        """Sem outro ponto livre, os adiados voltam à busca (2ª tentativa, de quem estiver mais perto)."""
+        if not any(self._livre(p) for p in self.pontos):
+            for p in self.pontos:
+                p.adiado = False
+
     def proxima_busca(self, robo, agora):
         """Ponto de observação de menor custo que ainda cabe no prazo, ou None."""
+        self._readmitir_adiados()
         r = self.robos[robo]
         outros = [o.tarefa for o in self.robos.values() if o.nome != robo and o.tarefa]
         if self.estrategia == 'particao' and not self.regiao:
             self.particionar()
         propria = self.estrategia == 'particao' and any(
-            not p.visitado and not p.reservado and self.regiao.get(p.indice) == robo for p in self.pontos)
+            self._livre(p) and self.regiao.get(p.indice) == robo for p in self.pontos)
         lado = None                    # corredor: True/False limita ao corredor ou à sala
         if self.estrategia == 'corredor':
-            livres = [p for p in self.pontos if not p.visitado and not p.reservado
-                      and self.cabe(robo, (p.x, p.y), agora)]
+            livres = [p for p in self.pontos if self._livre(p) and self.cabe(robo, (p.x, p.y), agora)]
             no_corredor = robo in self.ordem_saida()[:int(self.corredor['robos'])]
             if no_corredor and any(self.no_corredor(p) for p in livres):
                 porta = tuple(self.corredor['porta'])
@@ -250,7 +261,7 @@ class Missao:
                 lado = False
         melhor, custo_melhor = None, None
         for p in self.pontos:
-            if p.visitado or p.reservado:
+            if not self._livre(p):
                 continue
             if propria and self.regiao.get(p.indice) != robo:
                 continue
@@ -290,13 +301,14 @@ class Missao:
         orquestrador) + afastamento dos destinos dos outros robôs. Só aceita pontos
         cuja ida e volta caibam no prazo.
         """
+        self._readmitir_adiados()
         r = self.robos[robo]
         rota = ([r.area] if r.area else []) + list(r.fila)
         por_fila, fora = self.PREFERENCIA[r.foco]
         outros = [o.tarefa for o in self.robos.values() if o.nome != robo and o.tarefa]
         melhor, custo_melhor = None, None
         for p in self.pontos:
-            if p.visitado or p.reservado:
+            if not self._livre(p):
                 continue
             if p.area in rota:
                 custo = por_fila * rota.index(p.area)
@@ -328,13 +340,18 @@ class Missao:
             p.visitado = p.visitado or visitado
 
     def falhou_ponto(self, tarefa):
-        """Registra uma meta abortada. Devolve True quando o ponto é descartado."""
+        """Registra uma meta abortada. Devolve True quando o ponto é descartado.
+
+        1ª falha: o ponto fica para depois dos outros livres, para o robô não insistir nele em seguida.
+        2ª falha: sai da busca como inalcançável e não conta como visto na cobertura."""
         p = self.pontos[tarefa.ponto]
         p.reservado = None
         p.falhas += 1
         if p.falhas >= 2:
-            p.visitado = True     # sai da busca, como inalcançável
+            p.visitado = p.desistido = True
+            p.adiado = False
             return True
+        p.adiado = True
         return False
 
     # ---------- observações e confirmação ----------
@@ -502,5 +519,6 @@ class Missao:
             'restante': round(self.restante(agora), 1) if self.inicio is not None else self.tempo['limite'],
             'objetos': {o.id: o.estado for o in self.objetos.values()},
             'robos': {r.nome: r.fase for r in self.robos.values()},
-            'cobertura': round(sum(p.visitado for p in self.pontos) / max(1, len(self.pontos)), 3),
+            'cobertura': round(sum(p.visitado and not p.desistido for p in self.pontos) / max(1, len(self.pontos)), 3),
+            'desistidos': sum(p.desistido for p in self.pontos),
         }

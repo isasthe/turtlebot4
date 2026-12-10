@@ -130,7 +130,9 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [x] Medir no avaliador o custo de uma volta de 10 s por ponto (09/12: ~15 s no total com 1,8 m).
    - [ ] Usar a ação oficial `spin` do Nav2 no coordenador.
    - [ ] Medir o tempo real do `spin` no TurtleBot 4.
-7. [ ] **C7. Separar "visto" de "desistido" na cobertura.** Hoje um ponto inalcançável conta como coberto (`logica.falhou_ponto`).
+7. [x] **C7. Ponto que falha fica para depois; "desistido" não conta como visto** (10/12). Antes, depois de uma falha o mesmo robô voltava em seguida ao mesmo ponto (era o mais perto), e o ponto que falhava duas vezes contava como coberto.
+   - Agora (`logica.falhou_ponto`): na 1ª falha o ponto fica **adiado**, ou seja, só volta à busca quando não houver outro ponto livre, e aí vai para quem estiver mais perto. Na 2ª falha sai da busca como **desistido** e não entra na `cobertura`; o resumo traz `desistidos`. Teste em `test_logica.py` (158 passam).
+   - [ ] Ver no laboratório quanto tempo uma meta que falha consome: o Nav2 tenta até 6 recuperações (girar 90°, esperar 5 s, recuar 0,30 m) antes de desistir.
 9. [ ] **C9. Pontos de busca longe da bagunça.** No Gazebo (09/12), as falhas de navegação se concentram em pontos junto a paredes e pés de móveis (fundo do corredor, junção a leste da porta, sala perto da porta). Os pontos usam folga de 0,20 m; o Nav2 tem raio de 0,175 m e inflação de 0,45 m.
    - [x] Folga própria para os pontos (09/12): `geracao.folga_pontos: 0.45` (fora da inflação do Nav2), mantendo `raio_robo: 0.20` para o caminho; e `longe_das_docas: 1.2` (havia um ponto a 0,40 m das docas, entre os robôs acoplados, que o mapa não mostra). 48 → 37 pontos; cobertura de 97% do chão a 1,5 m (o resto é a área das docas); avaliador igual (30/30 válidas).
    - [ ] Conferir no robô real os pontos do fundo do corredor e da junção (sem mais Gazebo, decisão de 09/12).
