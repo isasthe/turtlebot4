@@ -71,6 +71,42 @@ def test_confirmacao_exige_outro_robo_e_tolerancia():
     assert m.observar('robot3', 'garrafa', 3.0, 1.0, 14) is None          # já concluído
 
 
+def test_tolerancia_do_par_cresce_com_a_distancia_dos_relatos():
+    m = missao()
+    m.tolerancia = 1.5                                   # teto de produção
+    assert m.tolerancia_do_par(1.5, 1.5) == pytest.approx(0.49, abs=0.01)
+    assert m.tolerancia_do_par(3.5, 3.5) == pytest.approx(0.89, abs=0.01)
+    assert m.observar('robot1', 'garrafa', 3.0, 1.0, 10, 1.5)['evento'] == 'localizado'
+    ev = m.observar('robot2', 'garrafa', 3.6, 1.0, 11, 1.5)           # 0,6 m: perto demais para dois relatos de 1,5 m
+    assert ev['evento'] == 'divergente' and ev['tolerancia'] == pytest.approx(0.49, abs=0.01)
+    m.objetos['garrafa'].relato['distancia'] = 3.5
+    ev = m.observar('robot2', 'garrafa', 3.6, 1.0, 12, 3.5)           # os mesmos 0,6 m, relatos de 3,5 m
+    assert ev['evento'] == 'concluido' and ev['tolerancia'] == pytest.approx(0.89, abs=0.01)
+
+
+def test_tolerancia_do_par_tem_teto():
+    m = missao()
+    m.tolerancia = 1.5
+    assert m.tolerancia_do_par(50.0, 50.0) == 1.5
+    m.observar('robot1', 'garrafa', 3.0, 1.0, 10, 50.0)
+    assert m.observar('robot2', 'garrafa', 4.6, 1.0, 11, 50.0)['evento'] == 'divergente'    # 1,6 m > teto
+    assert m.observar('robot2', 'garrafa', 4.4, 1.0, 12, 50.0)['evento'] == 'concluido'     # 1,4 m
+
+
+def test_relato_sem_distancia_usa_o_alcance_e_o_teto_antigo():
+    m = missao()                                         # teto 0,5, alcance 2,0: min(0,56, 0,5)
+    assert m.tolerancia_do_par(None, None) == 0.5
+
+
+def test_avistamento_so_muda_de_lugar_alem_de_0_5_m_mesmo_com_teto_maior():
+    m = missao()
+    m.tolerancia = 1.5
+    del m.objetos['caixa']                               # no catálogo, fora do pedido
+    assert m.observar('robot1', 'caixa', 1.0, 1.0, 5)['evento'] == 'avistado'
+    assert m.observar('robot2', 'caixa', 1.3, 1.0, 6) is None                 # 0,3 m: mesmo lugar
+    assert m.observar('robot2', 'caixa', 2.0, 1.0, 7)['evento'] == 'avistado'  # 0,7 m do último guardado
+
+
 def test_objeto_fora_do_pedido_e_ignorado():
     m = missao()
     assert m.observar('robot1', 'mochila', 1.0, 1.0, 5) is None

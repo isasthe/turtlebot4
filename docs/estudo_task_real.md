@@ -78,7 +78,7 @@ A `logica.py` guarda o estado da missão (fase de cada robô, tempo restante, es
 - Escolha do próximo ponto de busca: custo é o tempo pelo caminho livre, com penalidade para pontos a menos de 2 vezes o alcance do destino de outro robô e desconto para áreas priorizadas pela LLM.
 
 O que o mundo real pressiona nessas regras:
-- A tolerância de 0,5 m é provisória e precisa absorver, somados, o erro da projeção no chão (6 cm a 1,17 m, medido só no robot1 [medido 07/12]), o erro do AMCL de cada robô e o desvio entre robôs. Cada robô tem o seu AMCL; só concordam por carregarem o mesmo mapa e partirem de docas conhecidas. Se a soma passar de 0,5 m, objetos reais viram `divergente` [pendente E7, pergunta ao professor].
+- A tolerância de 0,5 m era provisória; desde 10/12 vale a regra por par (E7): `min(e(dA) + e(dB) + 0,20 m, 1,5 m)`, com `e(d) = 0,10 + 0,02·d²` e a distância de cada relato em `/missao/observacao`. Ela precisa absorver, somados, o erro da projeção no chão (6 cm a 1,17 m, medido só no robot1 [medido 07/12]), o erro do AMCL de cada robô (folga de 0,10 m, palpite) e o desvio entre robôs. Cada robô tem o seu AMCL; só concordam por carregarem o mesmo mapa e partirem de docas conhecidas. Se a soma passar do teto, objetos reais viram `divergente` [implementado 10/12; folga do AMCL ainda sem medida].
 - O `alcance` era de 2 m, escolhido por conta de pixels, e passou a 2,5 m em 09/12, depois de medido no robot2: os quatro objetos passam em 100% dos quadros até 2,5 m e a garrafa transparente se perde a 3,5 m (3%). Ele entra no custo de `proxima_busca` [medido 09/12, D4]. O estudo de 09/12, feito no avaliador sem robô, mostra que a 1,0 m a missão não fecha no prazo e que a 1,5 m ou mais fecha [código, simulação do avaliador].
 
 ### 2.2 ciclo.py
@@ -385,7 +385,7 @@ Resposta direta: quase tudo que roda no robô real foi provado em partes (rede, 
 4. Reasoning. Existe: LLM com planejador e ordens diretas [código]. Falta: latência no PC do laboratório [pendente E4] e áreas com nome de lugar [pendente C2 e E2].
 5. Memória e comunicação. Existe: `logica.Missao` na RAM e registro `.jsonl`. Falta: conferir o registro numa rodada real [pendente H4].
 6. Execução. Existe: `Undock`, Nav2 e `Dock` no Gazebo. Falta: Nav2 com três robôs e a porta [pendente B1 a B4] e docas a cerca de 0,6 m [pendente A7].
-7. Confirmação cruzada. Existe: regra com tolerância de 0,5 m. Falta: saber se a soma dos erros reais cabe em 0,5 m e qual tolerância o professor aceita [pendente E7].
+7. Confirmação cruzada. Existe: tolerância por par de relatos, com teto de 1,5 m (E7, 10/12). Falta: medir o AMCL com o robô andando e confirmar a regra com o professor [pendente E7/H7].
 8. Supervisão. Existe: RViz com marcadores. Falta: ferramenta única de mapa e chat [pendente F].
 
 Verificado em 09/12: `implantar_visao.sh` no robot3 (carregou e voltou ao original); `/robot3/oakd/nn/detections` a cerca de 10 Hz; SHA-256 dos `.blob`, `.json` e `.pt` iguais no notebook, no laboratório e no Hugging Face; namespaces e IPs lidos do `ROBOT_NAMESPACE` de cada robô [medido 09/12].

@@ -176,7 +176,7 @@ class Mundo:
                     if primeiro_achado is None:
                         primeiro_achado = self.t
                     ciclo.observacao(nome, a['id'], a['x'] + aleatorio.gauss(0, ruido),
-                                     a['y'] + aleatorio.gauss(0, ruido))
+                                     a['y'] + aleatorio.gauss(0, ruido), d)
             ciclo.passo()
         valido, concluidos, resumo = ciclo.finalizar()
         retornos = [e['restante'] for e in self.m.eventos if e['evento'] == 'fase' and e.get('fase') == 'acoplado']

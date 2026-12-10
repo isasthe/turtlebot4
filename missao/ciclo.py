@@ -107,10 +107,10 @@ class Ciclo:
 
     # ---------- entradas ----------
 
-    def observacao(self, robo, objeto, x, y):
+    def observacao(self, robo, objeto, x, y, distancia=None):
         if self.m.inicio is None or self.encerrado or robo not in self.m.robos:
             return
-        evento = self.m.observar(robo, objeto, x, y, self.agora())
+        evento = self.m.observar(robo, objeto, x, y, self.agora(), distancia)
         self.log(evento)
         if evento and evento['evento'] in ('localizado', 'concluido'):
             self.avisar(f'{objeto} {evento["evento"]} por {robo}')

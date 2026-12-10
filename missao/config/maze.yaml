@@ -31,7 +31,10 @@ tempo:
   acoplar: 20            # s da aproximação até acoplado; medido 12–18 s no Gazebo
 
 confirmacao:
-  tolerancia: 0.5        # m entre a posição relatada e a confirmada
+  tolerancia: 1.5        # teto (m) entre a posição relatada e a confirmada; abaixo dele vale o erro de cada relato
+  erro_base: 0.10        # tolerância do par = min(e(dA) + e(dB) + 2 * folga_amcl, teto), e(d) = erro_base + erro_por_m2 * d²
+  erro_por_m2: 0.02
+  folga_amcl: 0.10
 
 percepcao:
   # Alcance único: planejador, avaliador, percepção simulada e câmera (que descarta além dele).

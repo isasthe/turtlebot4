@@ -5,7 +5,7 @@ Roda na Raspberry, depois do carregar_modelo.sh, com a pasta missao/ ao lado de 
 Saídas:
   <ns>/visao/deteccoes  tudo o que passou do limiar. x, y: metros a partir de base_footprint (x à frente,
                         y à esquerda); x_mapa, y_mapa com a localização ligada; null quando não há como calcular.
-  /missao/observacao    o que o coordenador lê: {"robo", "objeto", "x", "y", "confianca"} no mapa, só do
+  /missao/observacao    o que o coordenador lê: {"robo", "objeto", "x", "y", "confianca", "distancia"} no mapa, só do
                         3º quadro seguido em diante, até `alcance` m e, na garrafa, na cor pedida (sem cor, só `bottle`).
 A cor vem de /missao/estado (pedido da rodada); sem ela, do parâmetro `cor`. Calibração: robot1; `horizonte` ajusta a inclinação de cada câmera.
 """
@@ -123,7 +123,7 @@ def main():
             if contagem[objeto] >= QUADROS_SEGUIDOS:
                 observacao.publish(String(data=json.dumps(
                     {'robo': robo, 'objeto': objeto, 'x': item['x_mapa'], 'y': item['y_mapa'],
-                     'confianca': item['confianca']})))
+                     'confianca': item['confianca'], 'distancia': round(hypot(item['x'], item['y']), 2)})))
 
     entradas = [Subscriber(no, tipo, topico, qos_profile=qos_profile_sensor_data)
                 for tipo, topico in ((Detection2DArray, 'oakd/nn/detections'),

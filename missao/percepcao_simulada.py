@@ -159,7 +159,7 @@ def main():
                 ultima[chave] = agora
                 dados = {'robo': robo, 'objeto': alvo['id'],
                          'x': round(alvo['x'] + aleatorio.gauss(0, ruido), 3),
-                         'y': round(alvo['y'] + aleatorio.gauss(0, ruido), 3)}
+                         'y': round(alvo['y'] + aleatorio.gauss(0, ruido), 3), 'distancia': round(d, 2)}
                 pub.publish(String(data=json.dumps(dados)))
                 print(f'{robo} vê {alvo["id"]} a {d:.1f} m', flush=True)
 

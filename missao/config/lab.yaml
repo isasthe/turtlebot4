@@ -38,7 +38,11 @@ tempo:
   acoplar: 40            # s: medir no roteiro de rede
 
 confirmacao:
-  tolerancia: 0.5        # confirmar a regra com o coordenador da disciplina
+  tolerancia: 1.5        # teto (m) da tolerância de um par de relatos (E7, decidido em 10/12)
+  # Tolerância do par = min(e(dA) + e(dB) + 2 * folga_amcl, teto), com e(d) = erro_base + erro_por_m2 * d².
+  erro_base: 0.10        # envelope dos erros medidos no robot2 (D4, 09/12): até 14 cm a 2 m, ~0,3 m a 3,5 m
+  erro_por_m2: 0.02
+  folga_amcl: 0.10       # por robô; palpite, o AMCL andando não foi medido
 
 percepcao:
   alcance: 2.5           # medido em 09/12 (robot2): os 4 objetos passam até 2,5 m; a garrafa transparente se perde a 3,5 m

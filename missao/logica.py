@@ -15,6 +15,9 @@ LOCALIZADO = 'localizado'
 EM_CONFIRMACAO = 'em_confirmacao'
 CONCLUIDO = 'concluido'
 
+# Um avistamento só vira evento novo se o objeto andou mais que isto (m).
+MUDOU_DE_LUGAR = 0.5
+
 # Fases de um robô.
 NA_DOCA = 'na_doca'
 SAINDO = 'saindo'
@@ -120,9 +123,12 @@ class Missao:
     pontos: list
     objetos: dict
     tempo: dict
-    tolerancia: float
+    tolerancia: float             # teto (m) da tolerância de confirmação de um par de relatos
     alcance: float
     inicio: float = None
+    erro_base: float = 0.10       # m: erro da projeção a distância zero
+    erro_por_m2: float = 0.02     # m por m² de distância: envelope dos erros medidos (E7)
+    folga_amcl: float = 0.10      # m por robô: erro de localização, ainda não medido andando
     prioridade: list = field(default_factory=list)   # áreas preferidas, em ordem
     eventos: list = field(default_factory=list)
     visibilidade: object = None   # função (a, b) -> bool; None aceita qualquer ponto
@@ -153,6 +159,9 @@ class Missao:
         objetos = {a: Objeto(a, cfg.catalogo[a]) for a in alvos}
         return cls(robos, pontos, objetos, dict(cfg.tempo),
                    float(cfg.confirmacao['tolerancia']), float(cfg.percepcao['alcance']),
+                   erro_base=float(cfg.confirmacao.get('erro_base', 0.10)),
+                   erro_por_m2=float(cfg.confirmacao.get('erro_por_m2', 0.02)),
+                   folga_amcl=float(cfg.confirmacao.get('folga_amcl', 0.10)),
                    visibilidade=visibilidade, lugares=dict(getattr(cfg, 'lugares', None) or {}),
                    catalogo=dict(cfg.catalogo),
                    docas_vizinhas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_vizinhas', 3.0)),
@@ -356,26 +365,41 @@ class Missao:
 
     # ---------- observações e confirmação ----------
 
-    def observar(self, robo, objeto, x, y, agora):
-        """Processa uma observação. Devolve o evento gerado, ou None se ignorada."""
+    def erro_estimado(self, distancia):
+        """Erro (m) esperado na posição projetada de um objeto visto a `distancia` m do robô.
+        Sem distância, vale o pior caso: o alcance da percepção."""
+        d = self.alcance if distancia is None else distancia
+        return self.erro_base + self.erro_por_m2 * d * d
+
+    def tolerancia_do_par(self, distancia_a, distancia_b):
+        """Distância máxima (m) entre dois relatos para confirmar: a soma dos erros estimados de
+        cada um mais a folga do AMCL dos dois robôs, limitada ao teto `tolerancia`."""
+        soma = self.erro_estimado(distancia_a) + self.erro_estimado(distancia_b) + 2 * self.folga_amcl
+        return min(soma, self.tolerancia)
+
+    def observar(self, robo, objeto, x, y, agora, distancia=None):
+        """Processa uma observação; `distancia` (m, robô até o objeto) dá o erro do relato.
+        Devolve o evento gerado, ou None se ignorada."""
         alvo = self.objetos.get(objeto)
         if alvo is None and objeto in self.catalogo:
-            return self.avistar(robo, objeto, x, y, agora)
+            return self.avistar(robo, objeto, x, y, agora, distancia)
         if alvo is None or alvo.estado == CONCLUIDO:
             return None
         if alvo.estado == NAO_ENCONTRADO:
             alvo.estado = LOCALIZADO
-            alvo.relato = {'robo': robo, 'x': x, 'y': y, 't': agora}
+            alvo.relato = {'robo': robo, 'x': x, 'y': y, 't': agora, 'distancia': distancia}
             return self.registrar(agora, 'localizado', objeto=objeto, robo=robo, x=round(x, 2), y=round(y, 2))
         if robo == alvo.relato['robo']:
             return None
-        distancia = hypot(x - alvo.relato['x'], y - alvo.relato['y'])
-        if distancia > self.tolerancia:
-            return self.registrar(agora, 'divergente', objeto=objeto, robo=robo, distancia=round(distancia, 2))
+        tolerancia = self.tolerancia_do_par(alvo.relato.get('distancia'), distancia)
+        distancia_pontos = hypot(x - alvo.relato['x'], y - alvo.relato['y'])
+        if distancia_pontos > tolerancia:
+            return self.registrar(agora, 'divergente', objeto=objeto, robo=robo,
+                                  distancia=round(distancia_pontos, 2), tolerancia=round(tolerancia, 2))
         alvo.estado = CONCLUIDO
         alvo.confirmacao = {'robo': robo, 'x': x, 'y': y, 't': agora}
-        return self.registrar(agora, 'concluido', objeto=objeto, robo=robo, distancia=round(distancia, 2),
-                              relato=alvo.relato['robo'])
+        return self.registrar(agora, 'concluido', objeto=objeto, robo=robo, distancia=round(distancia_pontos, 2),
+                              tolerancia=round(tolerancia, 2), relato=alvo.relato['robo'])
 
     def lugar_proximo(self, x, y):
         """Nome do lugar cadastrado mais perto de (x, y), a até LUGAR_DO_AVISTAMENTO m, ou None."""
@@ -383,13 +407,13 @@ class Missao:
         perto = [(d, nome) for d, nome in perto if d <= LUGAR_DO_AVISTAMENTO]
         return min(perto)[1] if perto else None
 
-    def avistar(self, robo, objeto, x, y, agora):
+    def avistar(self, robo, objeto, x, y, agora, distancia=None):
         """Guarda a observação de um objeto do catálogo que não está no pedido (sem mudar o
         estado de nenhum objeto da missão). Só gera evento quando é novo ou mudou de lugar."""
         antes = self.avistamentos.get(objeto)
         lugar = self.lugar_proximo(x, y)
-        mudou = antes is None or hypot(x - antes['x'], y - antes['y']) > self.tolerancia
-        self.avistamentos[objeto] = {'robo': robo, 'x': x, 'y': y, 't': agora, 'lugar': lugar}
+        mudou = antes is None or hypot(x - antes['x'], y - antes['y']) > MUDOU_DE_LUGAR
+        self.avistamentos[objeto] = {'robo': robo, 'x': x, 'y': y, 't': agora, 'lugar': lugar, 'distancia': distancia}
         if not mudou:
             return None
         return self.registrar(agora, 'avistado', objeto=objeto, robo=robo, x=round(x, 2), y=round(y, 2),
@@ -404,7 +428,7 @@ class Missao:
         if visto:
             novo.estado = LOCALIZADO
             novo.relato = {'robo': visto['robo'], 'x': visto['x'], 'y': visto['y'], 't': visto['t'],
-                           'origem': 'avistamento'}
+                           'distancia': visto.get('distancia'), 'origem': 'avistamento'}
         self.registrar(agora, 'pedido_acrescentado', objeto=objeto, origem='avistamento' if visto else 'busca',
                        robo=visto['robo'] if visto else None, lugar=visto['lugar'] if visto else None)
         return novo

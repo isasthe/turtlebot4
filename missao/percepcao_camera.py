@@ -7,7 +7,7 @@ Entrada, por robô (nomes em `percepcao.topicos` na configuração; confirme com
 `ros2 topic list` no robô, pois variam entre TurtleBot 4 e TurtleBot 4 Lite):
     imagem RGB, profundidade alinhada e camera_info da OAK-D, e o TF do robô.
 Saída:
-    /missao/observacao  JSON {"robo", "objeto", "x", "y", "confianca"} no referencial map
+    /missao/observacao  JSON {"robo", "objeto", "x", "y", "confianca", "distancia"} no referencial map
     /missao/deteccoes   JSON com todas as detecções (publicadas ou não), para depuração
     /missao/<robô>/deteccoes_imagem  o quadro com as caixas desenhadas (RViz: frota-visao.rviz)
     logs/percepcao-<data>.jsonl      uma linha por detecção, com o motivo de não publicar
@@ -286,7 +286,7 @@ def main():
         if linha['publicada']:
             pub_obs.publish(String(data=json.dumps(
                 {'robo': robo, 'objeto': d.objeto, 'x': linha['x'], 'y': linha['y'],
-                 'confianca': linha['confianca']})))
+                 'confianca': linha['confianca'], 'distancia': linha['profundidade_m']})))
         registro.write(json.dumps(linha, ensure_ascii=False) + '\n')
         registro.flush()
         pub_det.publish(String(data=json.dumps(linha, ensure_ascii=False)))
