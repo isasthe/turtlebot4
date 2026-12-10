@@ -32,7 +32,11 @@ ESPERA_ORQUESTRADOR = 25.0    # s sem decisão da LLM antes da regra de reserva 
 TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por expirada
 CHEGADA_MAXIMA = 1.0          # m: sucesso do Nav2 com o robô mais longe que isso do destino é falso
 CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o resultado
-PRAZO_DESACOPLAR = 40.0       # s sem resposta do undock: segue como fora da doca (10/12: a resposta do Create 3 se perdeu e o robot2 ficou parado)
+# Resultado das ações Undock e Dock da Create 3: em 10/12 a resposta se perdeu 4 vezes (o robô já tinha
+# saído ou acoplado e o coordenador seguia esperando: 40 s na saída, 143 s no acoplamento). O
+# /robotN/dock_status decide antes; os prazos abaixo só valem se nem ele chegar.
+PRAZO_DESACOPLAR = 40.0       # s sem resposta do undock nem dock_status: segue como fora da doca
+PRAZO_ACOPLAR = 90.0          # s acoplando sem resposta nem dock_status: conta como falha e tenta de novo
 SAIDA = 1.2                   # m: com docas coladas, o robô se afasta isso da doca antes de buscar
 # Porta de um robô por vez (corredor.porta no YAML): quem vai atravessar pede a vez a PORTA_PERTO
 # da porta; quem passou a libera ao se afastar PORTA_LIVRE. No laboratório a porta tem ~0,70 m.
@@ -70,7 +74,7 @@ class Ciclo:
         self.ultima_revisao = None
         self.esperando = {}                 # robo -> instante em que ficou sem tarefa
         self.varredura = {}                 # robo -> passos da varredura já feitos no ponto de verificação
-        self.saindo_desde = {}              # robo -> instante em que pediu o undock
+        self.desde = {}                     # robo -> instante em que entrou na fase atual
         self.sem_ponto = set()              # parados por falta de ponto: voltam à busca quando houver (nova volta)
         self.quase = set()                  # áreas já anunciadas como quase concluídas
         self.voltar_ordenado = set()
@@ -111,12 +115,10 @@ class Ciclo:
 
     def fase(self, robo, fase, **dados):
         r = self.m.robos[robo]
+        if r.fase != fase or robo not in self.desde:
+            self.desde[robo] = self.agora()
         r.fase = fase
         self.sem_ponto.discard(robo)
-        if fase == L.SAINDO:
-            self.saindo_desde.setdefault(robo, self.agora())
-        else:
-            self.saindo_desde.pop(robo, None)
         self.evento('fase', robo=robo, fase=fase, pose=[round(v, 2) for v in r.pose[:2]], **dados)
 
     # ---------- entradas ----------
@@ -807,11 +809,8 @@ class Ciclo:
         for nome, ex in self.exec.items():
             r = self.m.robos[nome]
             res = ex.colher()
-            if res is None and r.fase == L.SAINDO and not (r.tarefa and r.tarefa.tipo == 'SAIR') \
-                    and agora - self.saindo_desde.get(nome, agora) > PRAZO_DESACOPLAR:
-                # O undock terminou no robô, mas a resposta não chegou: segue como se tivesse saído.
-                self.evento('desacoplar_sem_resposta', robo=nome, segundos=round(agora - self.saindo_desde[nome], 1))
-                res = (None, 'desacoplar', True, 'sem resposta')
+            if res is None:
+                res = self._sem_resposta_da_doca(nome, r, ex, agora)
             if res is None:
                 continue
             _, tipo, ok, status = res
@@ -914,6 +913,27 @@ class Ciclo:
                         r.pausa_ate = agora + (PAUSA_ACOPLAR_RECUSADO if status == 'rejeitada' else PAUSA_ACOPLAR)
                     else:
                         self.fase(nome, L.FALHA, motivo='acoplamento')
+
+    def _sem_resposta_da_doca(self, nome, r, ex, agora):
+        """Resultado de Undock ou Dock que a ação não entregou, tirado do dock_status ou do prazo."""
+        acoplado = getattr(ex, 'acoplado', None)          # None: executor sem dock_status (testes, Gazebo antigo)
+        tempo = agora - self.desde.get(nome, agora)
+        if r.fase == L.SAINDO and not (r.tarefa and r.tarefa.tipo == 'SAIR'):
+            if acoplado is False or tempo > PRAZO_DESACOPLAR:
+                self.evento('desacoplar_sem_resposta', robo=nome, segundos=round(tempo, 1),
+                            por='dock_status' if acoplado is False else 'prazo')
+                return (None, 'desacoplar', True, 'sem resposta')
+        elif r.fase == L.ACOPLANDO:
+            if acoplado is True:
+                # Sem cancelar: o Dock pode ainda estar assentando nos contatos. Uma resposta atrasada
+                # chega com o robô já em ACOPLADO, fase que ignora resultados.
+                self.evento('acoplar_sem_resposta', robo=nome, segundos=round(tempo, 1), por='dock_status')
+                return (None, 'acoplar', True, 'sem resposta')
+            if tempo > PRAZO_ACOPLAR:
+                # Vale como falha: o caminho de falha cancela o Dock na Create 3 e tenta de novo.
+                self.evento('acoplar_sem_resposta', robo=nome, segundos=round(tempo, 1), por='prazo')
+                return (None, 'acoplar', False, 'sem resposta')
+        return None
 
     def _chegada_falsa(self, nome, r, ok, agora):
         """Reenvia a meta se o Nav2 deu a navegação por cumprida (ou, no retorno, abortada) com o

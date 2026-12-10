@@ -26,9 +26,10 @@ import rclpy
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import Point, PoseWithCovarianceStamped
 from irobot_create_msgs.action import Dock, Undock
+from irobot_create_msgs.msg import DockStatus
 from nav2_msgs.action import NavigateToPose
 from rclpy.executors import SingleThreadedExecutor
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import ColorRGBA, String
 from visualization_msgs.msg import Marker, MarkerArray
@@ -98,6 +99,10 @@ class Executor:
         self.nav = AcaoLeve(node, NavigateToPose, f'/{nome}/navigate_to_pose')
         self.undock = AcaoLeve(node, Undock, f'/{nome}/undock')
         self.dock = AcaoLeve(node, Dock, f'/{nome}/dock')
+        # Prova de saída e de acoplamento quando a resposta do Undock/Dock se perde (10/12, ciclo.py).
+        self.acoplado = None      # is_docked do último /robotN/dock_status; None até a primeira mensagem
+        node.create_subscription(DockStatus, f'/{nome}/dock_status',
+                                 lambda m: setattr(self, 'acoplado', bool(m.is_docked)), qos_profile_sensor_data)
         self.ordem = 0
         self.ativa = None         # (cliente, goal_id) da ação em andamento
         self.cancelar_pendente = None

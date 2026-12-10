@@ -23,6 +23,8 @@ def reconstruir(caminho, robos=()):
 
 @pytest.mark.parametrize('caminho', REGISTROS, ids=lambda p: p.name)
 def test_todo_registro_reconstroi_e_vira_json(caminho):
+    if '"evento": "inicio"' not in caminho.read_text(encoding='utf-8'):
+        pytest.skip('rodada encerrada antes do início (ex.: ações do robô não encontradas)')
     estado = reconstruir(caminho)
     json.dumps(estado.instantaneo())
     assert estado.missao['iniciada']

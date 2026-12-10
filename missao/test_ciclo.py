@@ -378,3 +378,43 @@ def test_no_ponto_de_verificacao_o_robo_vira_para_os_lados_e_segue_esperando():
         c.passo()
         assert r.fase == L.CONFIRMANDO and 'robot1' in c.espera
     assert ex['robot1'].ordens.count('navegar') == antes + len(VARREDURA)
+
+
+def test_dock_status_fora_da_doca_conclui_a_saida_sem_a_resposta_do_undock():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    c.fase('robot1', L.SAINDO)
+    ex['robot1'].acoplado = True                       # ainda nos contatos
+    relogio['t'] = 2.0
+    c.passo()
+    assert m.robos['robot1'].fase == L.SAINDO
+    ex['robot1'].acoplado = False                      # saiu, e a resposta do Undock não veio
+    relogio['t'] = 6.0
+    c.passo()
+    assert m.robos['robot1'].fase != L.SAINDO or m.robos['robot1'].tarefa.tipo == 'SAIR'
+    e = [e for e in m.eventos if e['evento'] == 'desacoplar_sem_resposta']
+    assert e and e[0]['por'] == 'dock_status'
+
+
+def test_dock_status_acoplado_conclui_o_acoplamento_sem_a_resposta_do_dock():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    assert m.robos['robot1'].fase == L.ACOPLANDO
+    ex['robot1'].acoplado = True
+    relogio['t'] = 25.0
+    c.passo()
+    assert m.robos['robot1'].fase == L.ACOPLADO
+
+
+def test_acoplando_sem_resposta_nem_dock_status_conta_falha_depois_do_prazo():
+    from missao.ciclo import PRAZO_ACOPLAR
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    relogio['t'] = PRAZO_ACOPLAR - 1
+    c.passo()
+    assert m.robos['robot1'].fase == L.ACOPLANDO
+    relogio['t'] = PRAZO_ACOPLAR + 1
+    c.passo()
+    assert m.robos['robot1'].tentativas_acoplar == 1 and m.robos['robot1'].fase == L.RETORNANDO
+    assert 'cancelar_acoplamento' in ex['robot1'].ordens
