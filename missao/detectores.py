@@ -78,32 +78,34 @@ PADRAO = {'area_minima': 100, 'area_maxima': 0.25, 'proporcao': (1.3, 3.5), 'con
           'descartar_borda': True}
 
 
+PADROES_COR = {**{radical: radical for radical in CORES}, TRANSPARENTE: r'transparent|incolor'}
+
+
+def _sem_acento(texto):
+    return ''.join(c for c in unicodedata.normalize('NFKD', texto.casefold()) if not unicodedata.combining(c))
+
+
 def cor_do_objeto(descricao):
     """Radical da primeira cor citada na descrição (a do corpo; `TRANSPARENTE` para \"sem cor\"), ou None."""
-    texto = unicodedata.normalize('NFKD', descricao.casefold())
-    texto = ''.join(c for c in texto if not unicodedata.combining(c))
-    padroes = {**{radical: radical for radical in CORES}, TRANSPARENTE: r'transparent|incolor'}
-    achados = [(m.start(), nome) for nome, padrao in padroes.items() for m in [re.search(rf'\b(?:{padrao})', texto)] if m]
+    texto = _sem_acento(descricao)
+    achados = [(m.start(), nome) for nome, padrao in PADROES_COR.items() for m in [re.search(rf'\b(?:{padrao})', texto)] if m]
     return min(achados)[1] if achados else None
 
 
-def cor_no_pedido(texto, descricao):
-    """Cor que o pedido atribui ao objeto `descricao`, ou None. Existe porque a cor da garrafa só é
-    dita na rodada, e a frase pode citar a cor de outro objeto."""
-    nomes = '|'.join(re.escape(n) for n in nucleos(descricao))
-    # separa antes de tirar os acentos, para o "é" não virar o "e" que separa objetos
-    for trecho in re.split(r'[,.;!?]|\be\b', texto.casefold()):
-        sem_acento = ''.join(c for c in unicodedata.normalize('NFKD', trecho) if not unicodedata.combining(c))
-        if re.search(rf'\b({nomes})s?\b', sem_acento) and cor_do_objeto(sem_acento):
-            return cor_do_objeto(sem_acento)
-    return None
-
-
-def cita_objeto(texto, descricao):
-    """O pedido cita algum dos nomes do objeto `descricao`."""
-    nomes = '|'.join(re.escape(n) for n in nucleos(descricao))
-    sem_acento = ''.join(c for c in unicodedata.normalize('NFKD', texto.casefold()) if not unicodedata.combining(c))
-    return bool(re.search(rf'\b({nomes})s?\b', sem_acento))
+def cores_no_pedido(texto, catalogo):
+    """{objeto: cor ou None} dos objetos do catálogo citados no pedido. A cor de um objeto é a primeira
+    cor depois dele e antes do próximo objeto citado (na mesma frase), com ou sem vírgula: "bola azul
+    urso vermelho". Objeto citado sem cor dá None; objeto não citado fica fora."""
+    resultado = {}
+    for frase in re.split(r'[.;!?]', _sem_acento(texto)):
+        objetos = sorted((m.start(), objeto) for objeto, descricao in catalogo.items()
+                         for m in re.finditer(rf"\b({'|'.join(re.escape(n) for n in nucleos(descricao))})s?\b", frase))
+        cores = sorted((m.start(), nome) for nome, padrao in PADROES_COR.items()
+                       for m in re.finditer(rf'\b(?:{padrao})', frase))
+        for i, (inicio, objeto) in enumerate(objetos):
+            fim = objetos[i + 1][0] if i + 1 < len(objetos) else len(frase)
+            resultado[objeto] = next((nome for posicao, nome in cores if inicio < posicao < fim), None)
+    return resultado
 
 
 def mascara_da_cor(hsv, cor):

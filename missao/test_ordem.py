@@ -95,6 +95,8 @@ def test_cor_por_objeto_sem_cor_limpa_e_frase_sem_objeto_mantem():
     assert (c.cores['garrafa'], c.cores['bola']) == ('vermelh', 'azul')   # não citou objeto: nada muda
     c.comando('agora só a garrafa')
     assert (c.cores['garrafa'], c.cores['bola']) == (None, 'azul')        # citada sem cor: limpa só ela
+    c.comando('procurem garrafa azul bola vermelha')                        # sem separador
+    assert (c.cores['garrafa'], c.cores['bola']) == ('azul', 'vermelh')
 
 
 def buscando(m, c, nome='robot1'):

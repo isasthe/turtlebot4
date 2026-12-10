@@ -178,10 +178,8 @@ class Ciclo:
         objeto não citado a mantém, para uma frase como "vá para a doca" não apagar nada."""
         if not texto:
             return
-        from missao.detectores import cita_objeto, cor_no_pedido   # só aqui: importar o ciclo não exige OpenCV
-        for objeto, descricao in self.catalogo.items():
-            if objeto != 'cubo' and cita_objeto(texto, descricao):
-                self.cores[objeto] = cor_no_pedido(texto, descricao)
+        from missao.detectores import cores_no_pedido   # só aqui: importar o ciclo não exige OpenCV
+        self.cores.update({o: c for o, c in cores_no_pedido(texto, self.catalogo).items() if o != 'cubo'})
 
     def comando(self, texto):
         """Comando do operador em português, a qualquer momento."""

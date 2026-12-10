@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from missao.detectores import DetectorCor, DetectorNenhum, TRANSPARENTE, cita_objeto, cor_do_objeto, cor_no_pedido
+from missao.detectores import DetectorCor, DetectorNenhum, TRANSPARENTE, cor_do_objeto, cores_no_pedido
 
 CATALOGO = {'garrafa': 'garrafa amarela com tampa preta', 'caixa': 'caixa vermelha de papelão',
             'mochila': 'mochila azul', 'cone': 'cone laranja de sinalização', 'bola': 'bola verde',
@@ -223,28 +223,30 @@ def test_cores_medidas_na_oakd_roxo_preto_e_rosa():
             assert fracao_da_cor(pixel, np.ones((1, 1)), cor) == (1.0 if cor == dona else 0.0), (dona, cor)
 
 
-def test_cor_no_pedido_e_a_do_trecho_do_objeto():
-    garrafa = 'garrafa de água, garrafinha, bottle'
-    assert cor_no_pedido('Encontre o urso marrom e a garrafa azul', garrafa) == 'azul'
-    assert cor_no_pedido('A garrafinha é vermelha, o cubo está na sala', garrafa) == 'vermelh'
-    assert cor_no_pedido('Procurem a garrafa lilás.', garrafa) == 'lilas'
-    assert cor_no_pedido('ache a garrafa e o urso rosa', garrafa) is None
-    assert cor_no_pedido('ache o urso marrom', garrafa) is None
+CATALOGO_PEDIDO = {'garrafa': 'garrafa de água, garrafinha, bottle', 'bola': 'bola de vôlei, bola de futebol, ball',
+            'cubo': 'cubo mágico, cube', 'urso': 'urso de pelúcia, ursinho, teddy'}
 
 
-def test_cor_de_bola_e_urso_vem_do_trecho_de_cada_um():
-    bola, urso = 'bola de vôlei, bola de futebol, ball', 'urso de pelúcia, ursinho, teddy'
-    frase = 'Ache a bola azul e o urso marrom'
-    assert (cor_no_pedido(frase, bola), cor_no_pedido(frase, urso)) == ('azul', 'marrom')
-    assert cor_no_pedido('ache a bola e o ursinho ciano', bola) is None
-    assert cor_no_pedido('ache a bola e o ursinho ciano', urso) == 'cian'
-    assert cita_objeto('o ursinho ciano', urso) and not cita_objeto('o ursinho ciano', bola)
+def test_cada_objeto_fica_com_a_primeira_cor_depois_dele():
+    assert cores_no_pedido('Encontre o urso marrom e a garrafa azul', CATALOGO_PEDIDO) == {'urso': 'marrom', 'garrafa': 'azul'}
+    assert cores_no_pedido('A garrafinha é vermelha, o cubo está na sala', CATALOGO_PEDIDO) == {'garrafa': 'vermelh', 'cubo': None}
+    assert cores_no_pedido('Procurem a garrafa lilás.', CATALOGO_PEDIDO) == {'garrafa': 'lilas'}
+    assert cores_no_pedido('ache a garrafa e o ursinho ciano', CATALOGO_PEDIDO) == {'garrafa': None, 'urso': 'cian'}
+    assert cores_no_pedido('ache o urso marrom', CATALOGO_PEDIDO) == {'urso': 'marrom'}   # a garrafa não foi citada
+
+
+def test_pares_objeto_cor_sem_separador():
+    assert cores_no_pedido('bola azul urso vermelho', CATALOGO_PEDIDO) == {'bola': 'azul', 'urso': 'vermelh'}
+    assert cores_no_pedido('garrafa azul, bola vermelha e urso marrom', CATALOGO_PEDIDO) == {
+        'garrafa': 'azul', 'bola': 'vermelh', 'urso': 'marrom'}
+    assert cores_no_pedido('garrafa azul e cubo vermelho', CATALOGO_PEDIDO) == {'garrafa': 'azul', 'cubo': 'vermelh'}
+    assert cores_no_pedido('garrafa azul com tampa preta', CATALOGO_PEDIDO) == {'garrafa': 'azul'}   # a primeira cor
+    assert cores_no_pedido('a bola azul. o urso', CATALOGO_PEDIDO) == {'bola': 'azul', 'urso': None}   # o ponto corta
 
 
 def test_garrafa_transparente_e_sem_cor_e_nao_herda_a_cor_do_pedido_anterior():
-    garrafa = 'garrafa de água, garrafinha, bottle'
-    assert cor_no_pedido('Procurem a garrafa transparente.', garrafa) == TRANSPARENTE
-    assert cor_no_pedido('ache a garrafa incolor e o cubo azul', garrafa) == TRANSPARENTE
-    assert cor_no_pedido('ache o cubo azul e a garrafa transparente', garrafa) == TRANSPARENTE
-    assert cor_no_pedido('ache a garrafa vermelha', garrafa) == 'vermelh'
+    assert cores_no_pedido('Procurem a garrafa transparente.', CATALOGO_PEDIDO) == {'garrafa': TRANSPARENTE}
+    assert cores_no_pedido('ache a garrafa incolor e o cubo azul', CATALOGO_PEDIDO)['garrafa'] == TRANSPARENTE
+    assert cores_no_pedido('ache o cubo azul e a garrafa transparente', CATALOGO_PEDIDO)['garrafa'] == TRANSPARENTE
+    assert cores_no_pedido('ache a garrafa vermelha', CATALOGO_PEDIDO)['garrafa'] == 'vermelh'
     assert cor_do_objeto('garrafa transparente com tampa azul') == TRANSPARENTE

@@ -203,6 +203,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - **Antes:** só a garrafa tinha cor (`cor_garrafa`); bola, cubo e urso eram aceitos pela classe, de qualquer cor.
     - [x] **Decidido (Roberto, 10/12):** garrafa, bola e urso, com filtro rígido; cubo sem cor. Qualquer objeto também pode ser pedido sem cor.
     - [x] **Implementado (10/12, revisão estática + testes):** `ciclo._atualizar_cores` guarda uma cor por objeto citado no pedido; objeto citado sem cor limpa a cor anterior (antes a garrafa herdava a do pedido anterior), objeto não citado mantém. `/missao/estado` publica `cores`; `no_camera.py` confere a cor do objeto de cada detecção (garrafa mantém `skateboard` e transparente; transparente em bola/urso não filtra). Ciano entrou em `CORES` (não calibrado). 165 testes passam no contêiner. **Não verificado no robô:** a fração de cor de bola e urso na OAK-D, a caixa inteira pode dar menos de 0,3 no urso.
+    - [x] **Pares objeto-cor sem separador (10/12, testes):** `detectores.cores_no_pedido` dá a cada objeto a primeira cor depois dele e antes do próximo objeto citado (o cubo conta como fronteira), com ou sem vírgula: "bola azul urso vermelho". Só `. ; ! ?` cortam a frase. Limites: cor antes do objeto não é lida; objeto fora do catálogo ("mochila") não é fronteira. Frase livre mais complexa fica para a LLM.
     - [ ] Medir bola e urso reais por cor na OAK-D (ligado ao D6); branco só pega V ≥ 230, cinza e prata seguem sem faixa.
 
 ## E. Agentes, LLM e coordenação
