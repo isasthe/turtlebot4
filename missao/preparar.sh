@@ -41,6 +41,9 @@ for linha in "${robos[@]}"; do
     echo "$robo não está acoplado. Leve-o à doca antes de iniciar a missão." >&2
     exit 1
   fi
+  # No laboratório, a resposta do AMCL ao lifecycle_manager às vezes se perde dentro do PC e a
+  # localização fica parada (ensaio de 10/12). Ativa map_server e amcl se ainda não estiverem ativos.
+  python3 sim/retomar_nav2.py "$robo" localizacao > /dev/null
   # Logo após a subida o serviço pode demorar a responder; tente três vezes.
   for tentativa in 1 2 3; do
     if timeout 20 ros2 service call "/$robo/set_initial_pose" nav2_msgs/srv/SetInitialPose \
