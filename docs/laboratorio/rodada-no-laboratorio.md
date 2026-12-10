@@ -1,6 +1,6 @@
 # Rodada no laboratório
 
-Como rodar a missão com os robôs físicos: docas → busca → confirmação → docas. É a mesma missão da simulação ([como rodar](../guias/como-rodar.md)), com `missao/config/lab.yaml`. Muda só o que sobe antes do coordenador.
+Como rodar a missão com os robôs físicos: docas → busca → confirmação → docas. É a mesma missão da simulação ([como rodar na simulação](../guias/como-rodar-simulacao.md)); os comandos de rodada e ensaio estão em [Como rodar no mundo real](../guias/como-rodar-real.md), com `missao/config/lab.yaml`. Muda só o que sobe antes do coordenador.
 
 > **Estado em 10/12/2026: ainda não rodou com robôs.** Os scripts foram conferidos no PC, sem robô (seção [O que já foi conferido](#o-que-já-foi-conferido)). A primeira ida ao laboratório deve seguir a [ordem dos ensaios](#ordem-dos-ensaios) e anotar o primeiro sintoma de cada falha.
 

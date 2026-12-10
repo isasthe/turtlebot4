@@ -42,7 +42,7 @@ Na ordem em que um colega novo deve seguir:
 | [4. Patrulha e LLM](guias/4-patrulha-e-llm.md) | Rota contínua e início por frase em português |
 | [5. Frota simulada](guias/5-frota-simulada.md) | Um, dois e três robôs no mesmo mapa e no mesmo RViz (dias 1 a 3) |
 | [6. Coordenação, ensaio do dia 4](guias/6-coordenacao-ensaio-dia-4.md) | Reserva de passagem e confirmação por outro robô, antes da missão completa |
-| [Como rodar a missão completa](guias/como-rodar.md) | Preparação, desempenho, `subir.sh` e `rodada.sh` com opções, pedido e catálogo, fim da rodada, conferência e problemas comuns |
+| [Como rodar na simulação](guias/como-rodar-simulacao.md) e [no mundo real](guias/como-rodar-real.md) | Preparação, desempenho, `subir.sh` e `rodada.sh` com opções, pedido e catálogo, fim da rodada, conferência e problemas comuns |
 
 ## laboratorio
 

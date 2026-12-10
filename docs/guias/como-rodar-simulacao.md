@@ -1,4 +1,4 @@
-# Como rodar a missão completa
+# Como rodar a missão completa na simulação
 
 Passo a passo para rodar uma rodada na simulação: três robôs saem das docas, buscam os objetos pedidos, confirmam cada achado com outro robô e voltam a acoplar. Como o sistema decide (regras, docas coladas, vigia, orquestração) está em [Missão completa](../sistema/missao-completa.md). A rodada no tempo, etapa por etapa, está em [Vida de uma rodada](../sistema/vida-de-uma-rodada.md).
 
@@ -129,80 +129,6 @@ docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD
 
 Para comparar estratégias sem Gazebo (`avaliar.py`) e comparar modelos de LLM (`testar_llm.py`), veja as seções correspondentes de [Missão completa](../sistema/missao-completa.md#comparar-estratégias-e-parâmetros-sem-gazebo).
 
-## 9. No laboratório (robôs físicos)
-
-Os comandos abaixo são os do ensaio 2 de 10/12 (`robot2`, visão e LLM, busca só no lado das docas), que achou a bola e voltou à doca ([registro](../laboratorio/rede-e-docas-da-frota.md#6-nav2-no-pc-com-o-robot2-ensaio-de-10122026)). O passo a passo com os três robôs, a ordem dos ensaios e os riscos estão em [Rodada no laboratório](../laboratorio/rodada-no-laboratorio.md). Troque `robot2` pelos robôs da rodada: `robot1 robot2 robot3` na rodada completa.
-
-**Antes:** robôs acoplados, com bateria e o relógio igual ao do PC (o `implantar_visao.sh` mostra os dois). Até existir o mapa novo, **alguém fica ao lado de cada robô que anda**, pronto para levantá-lo: o laboratório mudou desde o `lab_final_editado` e houve colisões em 10/12.
-
-1. Container do laboratório, em segundo plano (só com o Discovery Server dos robôs listados; não toca os outros):
-
-   ```bash
-   ISAC_DESTACADO=1 ./scripts/lab.sh robot2
-   ```
-
-2. Localização e Nav2 no PC, um processo por robô (deixe rodando; `Ctrl+C` encerra):
-
-   ```bash
-   docker exec -it -w /work isac-lab /ros_entrypoint.sh bash missao/subir_lab.sh robot2
-   ```
-
-3. LLM, em segundo plano, e conferência:
-
-   ```bash
-   ISAC_DESTACADO=1 ./scripts/llm.sh
-   curl -s 127.0.0.1:8080/health          # {"status":"ok"}
-   ```
-
-4. Visão em cada robô: carrega o modelo na câmera e sobe o nó que avisa o coordenador. Com `fotos`, o robô grava uma foto de cada observação (útil com um robô só, quando ninguém confirma o achado). Sem `cor`, vale a cor do pedido.
-
-   ```bash
-   ./scripts/implantar_visao.sh robot2 ep30
-   ssh ubuntu@192.168.68.60 'cd ~/isac_visao && setsid nohup bash -c "source /etc/turtlebot4/setup.bash && export ROS_SUPER_CLIENT=True && exec python3 visao/no_camera.py --ros-args -r __ns:=/robot2 -p modelo:=\$HOME/isac_visao/ep30.json -p horizonte:=270 -p fotos:=\$HOME/isac_visao/fotos" > no_camera.log 2>&1 < /dev/null &'
-   ```
-
-   O `horizonte` de cada robô está em `scripts/robos.sh` e os IPs, em [Rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md).
-
-5. Opcional, para acompanhar: uma janela com mapa, laser, costmaps, plano e a câmera com as caixas do YOLO.
-
-   ```bash
-   docker exec -d -w /work isac-lab /ros_entrypoint.sh python3 visao/ver_deteccoes.py robot2
-   docker exec -d -w /work isac-lab /ros_entrypoint.sh rviz2 -d /work/sim/localizacao-camera-lab.rviz --ros-args -r __ns:=/robot2 -r /tf:=tf -r /tf_static:=tf_static
-   ```
-
-6. A rodada. Ela dá a pose inicial na doca (`preparar.sh`), sobe um vigia por robô, roda o coordenador e termina com os robôs acoplados.
-
-   ```bash
-   # Rodada completa: três robôs, mapa inteiro (lab.yaml)
-   ./scripts/rodada.sh 'Encontre a garrafa vermelha, a bola de vôlei, o cubo mágico e o urso de pelúcia'
-
-   # Parte do mapa (lab-docas.yaml: só sala_leste, o lado das docas) e parte da frota
-   ./scripts/rodada.sh 'Encontre a bola de vôlei' --config missao/config/lab-docas.yaml --robos robot2 --limite 300
-
-   # Só navegação, docas e tempos: sem câmera e sem LLM
-   ./scripts/rodada.sh 'encontre a bola' --robos robot2 --sem-visao --sem-llm --limite 300
-   ```
-
-   Para buscar em outra parte do mapa, crie uma variante com `base: lab.yaml` e a lista `areas_busca` com os setores desejados (os nomes estão em `missao/config/lab-pontos.yaml` e no mapa `mapas/lab_final_editado-setores.png`). Atenção: `sala_leste` vai até a bancada e inclui a metade sul da sala.
-
-7. Conferir onde o robô buscou: desenha a rodada sobre os setores, em `logs/missao-<data>.png`. As fotos ficam no robô, em `~/isac_visao/fotos`.
-
-   ```bash
-   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work isac-tb4:humble \
-     python3 missao/desenhar_setores.py missao/config/lab-docas.yaml --log logs/missao-<data>.jsonl
-   scp 'ubuntu@192.168.68.60:isac_visao/fotos/*' logs/
-   ```
-
-8. Parar tudo e devolver a câmera ao driver de fábrica:
-
-   ```bash
-   ssh ubuntu@192.168.68.60 'pkill -f visao/no_camera.py'
-   ./scripts/implantar_visao.sh robot2 original
-   docker stop isac-lab isac-llm
-   ```
-
-**Diagnóstico:** com o Discovery Server, `ros2 topic list` precisa de `--no-daemon --spin-time 15`; sem isso ele lista 0 tópicos e parece que a rede caiu. Os logs ficam em `logs/lab-<robô>-nav2-*.log`, `logs/missao-rodada-*.log` e `logs/vigia-<robô>-*.log`.
-
 ## Problemas comuns
 
 | Sintoma | Causa provável | O que fazer |
@@ -214,4 +140,4 @@ Os comandos abaixo são os do ensaio 2 de 10/12 (`robot2`, visão e LLM, busca s
 | Simulação abaixo de ~60% do tempo real | Bateria, `power-saver` ou memória cheia | Seção 2 |
 | Rodada não termina | Robô em falha ou preso (o prazo manda os outros voltarem) | `./scripts/falar.sh 'voltem para as docas'`; veja o log do robô |
 
-No laboratório, com robôs físicos, siga [Rodada no laboratório](../laboratorio/rodada-no-laboratorio.md): os mesmos `rodada.sh` e `falar.sh`, com o `lab.yaml`. Por enquanto os vigias rodam no PC, como na simulação; rodar cada um no seu robô é a pendência E8.
+No laboratório, com robôs físicos, siga [Como rodar no mundo real](como-rodar-real.md): os mesmos `rodada.sh` e `falar.sh`, com o `lab.yaml`, e os ensaios. Por enquanto os vigias rodam no PC, como na simulação; rodar cada um no seu robô é a pendência E8.

@@ -42,7 +42,7 @@ pedido em português ─► LLM (catálogo → alvos) ─┐
 
 ## Rodar na simulação
 
-O passo a passo (preparação, desempenho, `subir.sh`, `rodada.sh` e suas opções, pedido e catálogo, fim da rodada e conferência) está em [Como rodar](../guias/como-rodar.md). Esta seção guarda só o que explica as decisões do sistema.
+O passo a passo (preparação, desempenho, `subir.sh`, `rodada.sh` e suas opções, pedido e catálogo, fim da rodada e conferência) está em [Como rodar na simulação](../guias/como-rodar-simulacao.md) e [no mundo real](../guias/como-rodar-real.md). Esta seção guarda só o que explica as decisões do sistema.
 
 ### Docas coladas no laboratório (0,5 m)
 
