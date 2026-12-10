@@ -1,5 +1,0 @@
-3corr 11 docs/registros/2026-12-09-gazebo-lab/dados-v1/3corr-11.jsonl
-3corr 22 docs/registros/2026-12-09-gazebo-lab/dados-v1/3corr-22.jsonl
-2corr 22 docs/registros/2026-12-09-gazebo-lab/dados-v1/2corr-22.jsonl
-3corr 33 docs/registros/2026-12-09-gazebo-lab/dados-v1/3corr-33.jsonl
-2corr 33 docs/registros/2026-12-09-gazebo-lab/dados-v1/2corr-33.jsonl

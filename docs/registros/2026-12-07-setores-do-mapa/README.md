@@ -1,5 +1,7 @@
 # 07/12: setores do mapa e divisão entre os três robôs
 
+> Nota (10/12): os arquivos intermediários citados abaixo (`config/`, `resultados/`, `estudo2/`, `estudo3/`) foram removidos para enxugar o repositório; ficam no histórico do Git (commit anterior a esta nota).
+
 Primeiro estudo sobre como dividir o mapa final (`mapas/lab_final_editado`) em setores e repartir a busca entre os três robôs. Foi feito **sem robô e sem Gazebo**, no avaliador (`missao/avaliar.py`). **As docas são hipotéticas:** a posição real depende da confirmação do Victor. O estudo serve para comparar alternativas, não para prever tempos reais.
 
 ![Setores propostos](setores-propostos.png)

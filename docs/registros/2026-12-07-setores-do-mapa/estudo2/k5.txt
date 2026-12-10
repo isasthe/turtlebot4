@@ -1,3 +1,0 @@
-k5    5 setores plano     objetos 4.00  todos-4 em  423 s  cobertura 82%  porta:  3.9 s com 2+ robôs, 5.9 travessias  decisões 14.9
-k5    5 setores gulosa    objetos 4.00  todos-4 em  417 s  cobertura 81%  porta:  4.8 s com 2+ robôs, 5.8 travessias  decisões 0.0
-k5    5 setores particao  objetos 4.00  todos-4 em  401 s  cobertura 79%  porta:  4.0 s com 2+ robôs, 5.4 travessias  decisões 0.0

@@ -1,5 +1,7 @@
 # Laboratório no Gazebo: corredor primeiro, volta por prazo e porta (09/12)
 
+> Nota (10/12): os arquivos intermediários citados abaixo (`rodadas-v1.txt`, `falhas-v1.txt`, `dados-v1/`) foram removidos para enxugar o repositório; ficam no histórico do Git (commit anterior a esta nota).
+
 Primeiros testes da missão no **mundo do laboratório** (o mapa final extrudado, `sim/mapa_para_mundo.py`),
 com três robôs, Nav2 completo e percepção simulada (posição real dos objetos, sem câmera nem LLM).
 Objetivo: medir o que o avaliador 2D não vê (volta às docas, porta, robôs juntos no corredor) e

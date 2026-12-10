@@ -1,7 +1,0 @@
-Preparando distâncias para 48 pontos...
-
-20 cenários, 4 alvos, limite 600 s, 0.2 m/s, alcance 2.0 m
-
-estratégia  válidas  objetos  todos  1º achado  duração  sobra mín  cobertura
-plano         20/20     4.00     20        40s     403s       119s        82%  decisões 15, reservas 0.0, recusas 0.0, 1º objeto concluído em 117s
-gulosa        19/20     3.95     19        40s     410s       139s        83%  decisões 0, reservas 0.0, recusas 0.0, 1º objeto concluído em 114s
