@@ -22,7 +22,7 @@ Os números marcados como **medido** saem dos nossos registros (`progresso.md`, 
 
 ## 1. O problema, em números
 
-O detector que vai rodar na OAK-D é o `yolo11n.pt`: um YOLO11 nano treinado no COCO 2017, com 80 classes e 2.624.080 parâmetros (**medido** no bloco 1). Dos 4 objetos da prova:
+O detector que vai rodar na OAK-D                        é o `yolo11n.pt`: um YOLO11 nano treinado no COCO 2017, com 80 classes e 2.624.080 parâmetros (**medido** no bloco 1). Dos 4 objetos da prova:
 
 | Objeto | Classe no COCO | O que o modelo base fez na webcam (**medido**, bloco 1) |
 | --- | --- | --- |
