@@ -19,11 +19,11 @@ Todos os comandos rodam na raiz de Isac, no PC. **Terminal A** é o principal; o
 | 7 | C | `./scripts/falar.sh '…'`, durante a rodada (ver abaixo) |
 | 8 | A | Parar tudo: seção 6 |
 
-O `lab-sala.yaml` busca em `sala_leste` e `sala_oeste` (sem corredor) e pula os pontos 3 e 5 da `sala_leste`, na numeração do [`lab_final_editado-setores.png`](../../mapas/lab_final_editado-setores.png), que começa em 0. Para pular outros pontos, edite `excluir_pontos` no YAML.
+O `lab-sala.yaml` busca em `sala_leste` e `sala_oeste` (sem corredor) (para pular pontos, use `ensaio.pontos_fora`, como no `ensaio-1-5.yaml`; numeração do [`lab_final_editado-setores.png`](../../mapas/lab_final_editado-setores.png), que começa em 0).
 
 ### Falar com o sistema durante a rodada (`falar.sh`)
 
-O `falar.sh` manda uma frase em português ao coordenador (`/missao/comando`) e mostra a resposta (`/missao/resposta`). Ele usa o container `isac-lab`, o mesmo da rodada, então só funciona com a rodada rodando; sem ela, avisa `Coordenador fora do ar` depois de 10 s. Rode-o **em outro terminal** (C), no host, na raiz de Isac:
+O `falar.sh` manda uma frase em português ao coordenador (`/missao/comando`) e mostra a resposta (`/missao/resposta`). Ele usa o container `isac-lab`, o mesmo da rodada, então só funciona com a rodada rodando; sem ela, avisa `Coordenador fora do ar` depois de 30 s. Rode-o **em outro terminal** (C), no host, na raiz de Isac:
 
 ```bash
 ./scripts/falar.sh 'quanto tempo falta?'          # estado, respondido pelo código

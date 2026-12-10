@@ -144,7 +144,7 @@ class Missao:
     docas_coladas: float = 1.0    # m: docas mais próximas que isso também desacoplam uma de cada vez
     corredor: dict = field(default_factory=dict)     # porta: [x, y], y_max (corredor abaixo), robos
     sem_confirmacao: bool = False  # só em ensaio de um robô (ensaio.sem_confirmacao): achado já conclui
-    repetir_pontos: bool = False   # só em ensaio (ensaio.repetir_pontos): sem achar tudo, nova volta nos pontos
+    repetir_pontos: bool = False   # com a config: ligado, salvo ensaio.repetir_pontos: false; sem achar tudo, nova volta nos pontos
 
     # ---------- construção ----------
 
@@ -170,7 +170,7 @@ class Missao:
                    docas_coladas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_coladas', 1.0)),
                    corredor=dict(getattr(cfg, 'corredor', None) or {}),
                    sem_confirmacao=bool((getattr(cfg, 'ensaio', None) or {}).get('sem_confirmacao')),
-                   repetir_pontos=bool((getattr(cfg, 'ensaio', None) or {}).get('repetir_pontos')))
+                   repetir_pontos=bool((getattr(cfg, 'ensaio', None) or {}).get('repetir_pontos', True)))
 
     def registrar(self, agora, tipo, **dados):
         inicio = agora if self.inicio is None else self.inicio
@@ -252,7 +252,7 @@ class Missao:
                 p.adiado = False
 
     def _nova_volta(self, agora):
-        """Só com ensaio.repetir_pontos: todos os pontos visitados e objeto pedido ainda pendente,
+        """Com repetir_pontos (padrão da config): todos os pontos visitados e objeto pedido ainda pendente,
         os pontos voltam à busca (menos os desistidos). O prazo continua mandando voltar à doca."""
         if not self.repetir_pontos or not self.pendentes() or any(self._livre(p) or p.reservado for p in self.pontos):
             return

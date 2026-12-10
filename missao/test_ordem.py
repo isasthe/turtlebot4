@@ -630,6 +630,7 @@ def test_llm_nao_para_quem_volta_a_doca_por_ordem_do_operador():
 
 def test_sem_pontos_o_robo_espera_em_vez_de_voltar():
     m, c, ex, _, respostas = montar()
+    m.repetir_pontos = False
     for p in m.pontos:
         p.visitado = True
     c.passo()

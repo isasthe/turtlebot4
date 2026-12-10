@@ -31,7 +31,7 @@ def main():
                              QoSProfile(depth=20, reliability=ReliabilityPolicy.RELIABLE))
     pub = node.create_publisher(String, '/missao/comando', 10)
     inicio = time.monotonic()
-    while pub.get_subscription_count() == 0 and time.monotonic() - inicio < 10:
+    while pub.get_subscription_count() == 0 and time.monotonic() - inicio < 30:
         rclpy.spin_once(node, timeout_sec=0.2)
     if pub.get_subscription_count() == 0:
         raise SystemExit('Coordenador fora do ar: rode ./scripts/rodada.sh antes.')

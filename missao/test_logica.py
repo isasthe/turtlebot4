@@ -258,9 +258,10 @@ def test_nova_volta_nos_pontos_so_no_ensaio_e_com_objeto_pendente():
         for p in m.pontos:
             p.visitado = True
     m = missao()
+    m.repetir_pontos = False
     visitar_todos(m)
-    assert m.proxima_busca('robot1', 10) is None                       # desafio: sem nova volta
-    m.repetir_pontos = True                                            # ensaio 1.5
+    assert m.proxima_busca('robot1', 10) is None                       # nova volta desligada: nada a fazer
+    m.repetir_pontos = True
     m.pontos[3].desistido = True                                       # falhou duas vezes: fica fora
     t = m.proxima_busca('robot1', 10)
     assert t is not None and t.ponto != 3 and m.eventos[-1] == {'t': 10, 'evento': 'nova_volta', 'pontos': 3}

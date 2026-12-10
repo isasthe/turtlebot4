@@ -327,3 +327,20 @@ def test_ensaio_de_um_robo_volta_a_doca_quando_acha_os_dois_pedidos():
     c.passo()
     assert m.robos['robot1'].fase == L.RETORNANDO
     assert any(e.get('motivo') == 'todos concluídos' for e in m.eventos)
+
+
+def test_robo_parado_sem_pontos_refaz_a_volta_quando_ha_objeto_pendente():
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    m.repetir_pontos = False
+    for p in m.pontos:
+        p.visitado = True
+    c.fase('robot1', L.LIVRE)
+    c.passo()
+    assert m.robos['robot1'].fase == L.PARADO and 'robot1' in c.sem_ponto
+    c.passo()                                           # segue parado, sem repetir o aviso
+    assert m.robos['robot1'].fase == L.PARADO
+    m.repetir_pontos = True                             # a nova volta liga: o robô volta à busca sozinho
+    relogio['t'] = 5.0
+    c.passo()
+    assert m.robos['robot1'].fase == L.BUSCANDO and 'robot1' not in c.sem_ponto
+    assert ex['robot1'].ordens[-1] == 'navegar'

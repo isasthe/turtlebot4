@@ -64,6 +64,7 @@ class Ciclo:
         self.motivos = []                   # eventos e comandos ainda não levados à LLM
         self.ultima_revisao = None
         self.esperando = {}                 # robo -> instante em que ficou sem tarefa
+        self.sem_ponto = set()              # parados por falta de ponto: voltam à busca quando houver (nova volta)
         self.quase = set()                  # áreas já anunciadas como quase concluídas
         self.voltar_ordenado = set()
         self.m.voltando = self.voltar_ordenado   # o otimizador não sugere busca a esses robôs
@@ -104,6 +105,7 @@ class Ciclo:
     def fase(self, robo, fase, **dados):
         r = self.m.robos[robo]
         r.fase = fase
+        self.sem_ponto.discard(robo)
         self.evento('fase', robo=robo, fase=fase, pose=[round(v, 2) for v in r.pose[:2]], **dados)
 
     # ---------- entradas ----------
@@ -764,7 +766,10 @@ class Ciclo:
     def _sem_pontos(self, nome):
         """Sem ponto por visitar e objetos pendentes: o robô para onde está e espera o operador
         (ou um objeto a confirmar). Antes de 02/12 ele voltava à doca."""
+        if nome in self.sem_ponto:     # já parado assim: a nova checagem não repete o aviso
+            return
         self.fase(nome, L.PARADO, motivo='sem pontos por visitar')
+        self.sem_ponto.add(nome)
         self.responder(f'{nome} não tem mais pontos por visitar; aguardando ordem.')
 
     def voltar(self, robo, motivo):
@@ -1089,7 +1094,7 @@ class Ciclo:
 
         # Robôs livres recebem o próximo ponto de busca.
         for nome, r in self.m.robos.items():
-            if r.fase != L.LIVRE:
+            if r.fase != L.LIVRE and nome not in self.sem_ponto:
                 continue
             tarefa = self.m.proxima_busca(nome, agora)
             if tarefa is None:
@@ -1098,6 +1103,7 @@ class Ciclo:
             r.tarefa = tarefa
             self.exec[nome].navegar(tarefa.x, tarefa.y, tarefa.yaw)
             r.fase = L.BUSCANDO
+            self.sem_ponto.discard(nome)
             ponto = self.m.pontos[tarefa.ponto]
             self.evento('busca', robo=nome, ponto=ponto.indice, area=ponto.area, x=ponto.x, y=ponto.y)
 
@@ -1107,7 +1113,7 @@ class Ciclo:
     def _passo_agentes(self, agora):
         """Agentes dos robôs seguem a área designada; o orquestrador decide o resto."""
         for nome, r in self.m.robos.items():
-            if r.fase != L.LIVRE:
+            if r.fase != L.LIVRE and nome not in self.sem_ponto:
                 continue
             # Áreas da rota já esgotadas saem da frente.
             while r.area and not self.m.restantes(r.area) and r.fila:
@@ -1125,6 +1131,7 @@ class Ciclo:
             r.tarefa = tarefa
             self.exec[nome].navegar(tarefa.x, tarefa.y, tarefa.yaw)
             r.fase = L.BUSCANDO
+            self.sem_ponto.discard(nome)
             ponto = self.m.pontos[tarefa.ponto]
             self.evento('busca', robo=nome, ponto=ponto.indice, area=ponto.area, x=ponto.x, y=ponto.y)
             if r.area and not r.fila and len(self.m.restantes(r.area)) <= 2 and r.area not in self.quase:

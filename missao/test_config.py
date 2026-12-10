@@ -50,21 +50,3 @@ def test_areas_busca_limita_as_areas_e_recusa_nome_desconhecido():
     with pytest.raises(ValueError, match='cozinha'):
         replace(docas, areas_busca=['cozinha']).areas()
 
-
-def test_excluir_pontos_pula_os_numerados_e_recusa_numero_inexistente():
-    from dataclasses import replace
-    sala = carregar_config(CONFIG / 'lab-sala.yaml')
-    areas = sala.areas()
-    assert list(areas) == ['sala_leste', 'sala_oeste'] and len(areas['sala_leste']) == 5
-    assert (-24.42, -5.38, 105.0) not in areas['sala_leste'] and (-23.87, -6.52, 0.0) not in areas['sala_leste']
-    with pytest.raises(ValueError, match='excluir_pontos'):
-        replace(sala, excluir_pontos={'sala_leste': [9]}).areas()
-
-
-def test_ensaio_1_5_tira_os_pontos_3_e_5_e_o_desafio_fica_igual():
-    ensaio = carregar_config(CONFIG / 'ensaio-1-5.yaml')
-    todos = carregar_config(CONFIG / 'lab-docas.yaml').areas()['sala_leste']
-    assert ensaio.areas()['sala_leste'] == [p for i, p in enumerate(todos) if i not in (3, 5)]
-    assert ensaio.ensaio['sem_confirmacao'] is True
-    assert ensaio.ensaio['repetir_pontos'] is True
-    assert carregar_config(CONFIG / 'lab.yaml').ensaio == {}

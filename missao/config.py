@@ -31,11 +31,10 @@ class Config:
     acoplamento: dict = field(default_factory=dict)  # docas_vizinhas (m)
     corredor: dict = field(default_factory=dict)     # estratégia corredor: porta, y_max, robos
     areas_busca: list = field(default_factory=list)  # só estas áreas do arquivo de pontos; vazia = todas
-    excluir_pontos: dict = field(default_factory=dict)  # área -> números dos pontos a pular (os do *-setores.png, de 0)
     # Só nos YAMLs de um ensaio (ex.: ensaio-1-5.yaml); vazio no desafio. Chaves:
     #   pontos_fora: {area: [n, ...]}  tira os pontos n (ordem do arquivo de pontos) da busca
     #   sem_confirmacao: true          robô sozinho: o objeto visto já conta como concluído
-    #   repetir_pontos: true           visitou todos e falta objeto: os pontos voltam à busca
+    #   repetir_pontos: false          desliga a nova volta (padrão: ligada; visitou todos e falta objeto, os pontos voltam)
     ensaio: dict = field(default_factory=dict)
 
     def _areas_lidas(self):
@@ -44,10 +43,6 @@ class Config:
         if fora:
             raise ValueError(f'areas_busca com áreas que não existem em {Path(self.pontos).name}: {sorted(fora)}')
         areas = {nome: area for nome, area in areas.items() if not self.areas_busca or nome in self.areas_busca}
-        for nome, numeros in self.excluir_pontos.items():
-            if nome not in areas or any(not 0 <= n < len(areas[nome]['pontos']) for n in numeros):
-                raise ValueError(f'excluir_pontos: {nome} {sorted(numeros)} não existe em {Path(self.pontos).name}')
-            areas[nome] = {**areas[nome], 'pontos': [p for i, p in enumerate(areas[nome]['pontos']) if i not in numeros]}
         return areas
 
     def areas(self):
@@ -133,7 +128,6 @@ def carregar_config(caminho, aceitar_provisorio=False):
         acoplamento=dados.get('acoplamento') or {},
         corredor=dados.get('corredor') or {},
         areas_busca=list(dados.get('areas_busca') or []),
-        excluir_pontos={str(k): [int(n) for n in v] for k, v in (dados.get('excluir_pontos') or {}).items()},
         ensaio=dict(dados.get('ensaio') or {}),
         lugares=carregar_lugares(_resolver(base, dados['lugares'])) if dados.get('lugares') else {},
     )
