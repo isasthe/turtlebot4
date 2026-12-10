@@ -12,42 +12,68 @@ Os comandos rodam na raiz de Isac, no PC do laboratório. Os exemplos usam o `ro
 
 ## 2. Subir o sistema
 
-1. Container do laboratório, em segundo plano:
+**Dois terminais bastam**, ambos na raiz de Isac no PC:
+- **Terminal A:** os passos 1, 3, 4 e 5 voltam ao prompt na hora, porque deixam tudo em segundo plano. Depois, a rodada (seção 3), que ocupa o terminal até o fim.
+- **Terminal B:** só o passo 2, que fica ocupado enquanto a localização e o Nav2 estiverem no ar.
+
+**Quais robôs.** Liste sempre os robôs da rodada, separados por espaço: `robot2` num ensaio de um robô, `robot1 robot2 robot3` na rodada completa. Não existe "sem nada = todos": o `lab.sh` sem robô só mostra o uso e sai. Use **a mesma lista** nos passos 1 e 2 e no `--robos` da rodada.
+
+1. **Terminal A.** Container do laboratório, em segundo plano, ligado só aos robôs listados:
 
    ```bash
-   ISAC_DESTACADO=1 ./scripts/lab.sh robot2
+   ISAC_DESTACADO=1 ./scripts/lab.sh robot2                  # um robô
+   ISAC_DESTACADO=1 ./scripts/lab.sh robot1 robot2 robot3    # rodada completa
    ```
 
-2. Localização e Nav2 no PC, um processo por robô. Deixe rodando; `Ctrl+C` encerra:
+   Se o container já estiver aberto para outra lista de robôs, o script recusa: feche antes com `docker stop isac-lab`.
+
+2. **Terminal B.** Localização e Nav2 de todos os robôs listados, num comando só. Por dentro, o script sobe um processo por robô (um a cada 10 s) e espera todos. Deixe o terminal assim; `Ctrl+C` encerra os de todos os robôs:
 
    ```bash
    docker exec -it -w /work isac-lab /ros_entrypoint.sh bash missao/subir_lab.sh robot2
+   docker exec -it -w /work isac-lab /ros_entrypoint.sh bash missao/subir_lab.sh robot1 robot2 robot3
    ```
 
-3. LLM, em segundo plano (pule nos ensaios com `--sem-llm`):
+3. **Terminal A.** LLM, em segundo plano. **Pule este passo se o comando da rodada que você vai usar tiver `--sem-llm`** (ensaios 1, 3 e 4 da seção 4):
 
    ```bash
    ISAC_DESTACADO=1 ./scripts/llm.sh
-   curl -s 127.0.0.1:8080/health          # {"status":"ok"}
+   curl -s 127.0.0.1:8080/health          # {"status":"ok"}; na 1ª vez, espere o modelo baixar
    ```
 
-4. Visão em cada robô (pule nos ensaios com `--sem-visao`). Carrega o modelo na câmera e sobe o nó que avisa o coordenador. Com `fotos`, o robô grava uma foto de cada observação; com um robô só, é o registro do achado, porque ninguém confirma. Sem `cor`, vale a cor do pedido.
+4. **Terminal A.** Visão, **uma vez para cada robô** da rodada, um robô depois do outro no mesmo terminal. **Pule este passo se a rodada tiver `--sem-visao`** (ensaios 1 e 3). São dois comandos por robô:
+   - o `implantar_visao.sh` copia o modelo e o código para o robô e carrega o modelo na câmera (menos de 1 min; volta ao prompt);
+   - o `ssh` sobe, dentro do robô, o nó que junta cor e posição e avisa o coordenador. Ele fica rodando no robô em segundo plano e o `ssh` volta na hora.
+
+   Com `fotos`, o robô grava uma foto de cada observação; com um robô só, é o registro do achado, porque ninguém confirma. Sem `cor`, vale a cor do pedido.
 
    ```bash
    ./scripts/implantar_visao.sh robot2 ep30
    ssh ubuntu@192.168.68.60 'cd ~/isac_visao && setsid nohup bash -c "source /etc/turtlebot4/setup.bash && export ROS_SUPER_CLIENT=True && exec python3 visao/no_camera.py --ros-args -r __ns:=/robot2 -p modelo:=\$HOME/isac_visao/ep30.json -p horizonte:=270 -p fotos:=\$HOME/isac_visao/fotos" > no_camera.log 2>&1 < /dev/null &'
    ```
 
-5. Opcional, para acompanhar: uma janela com mapa, laser, costmaps, plano e a câmera com as caixas do YOLO.
+   Para os outros robôs, troque três coisas no `ssh`: o IP, o `__ns` e o `horizonte`.
+
+   | Robô | IP | `__ns` | `horizonte` |
+   | --- | --- | --- | --- |
+   | robot1 | `192.168.68.59` | `/robot1` | `313` (padrão; ainda não calibrado) |
+   | robot2 | `192.168.68.60` | `/robot2` | `270` |
+   | robot3 | `192.168.68.57` | `/robot3` | `313` (padrão; ainda não calibrado) |
+
+   Para conferir que o nó está vivo: `ssh ubuntu@<IP> 'pgrep -af visao/no_camera; tail -3 ~/isac_visao/no_camera.log'`. Antes do passo de pose inicial, o aviso `sem posição no mapa` é normal.
+
+5. **Terminal A, opcional.** Uma janela com mapa, laser, costmaps, plano e a câmera com as caixas do YOLO, de um robô. Os dois comandos voltam ao prompt; a janela fica aberta:
 
    ```bash
    docker exec -d -w /work isac-lab /ros_entrypoint.sh python3 visao/ver_deteccoes.py robot2
    docker exec -d -w /work isac-lab /ros_entrypoint.sh rviz2 -d /work/sim/localizacao-camera-lab.rviz --ros-args -r __ns:=/robot2 -r /tf:=tf -r /tf_static:=tf_static
    ```
 
+   O `localizacao-camera-lab.rviz` mostra a câmera do `robot2`. Para outro robô, troque `robot2` nos dois comandos e escolha o tópico `/missao/robotN/deteccoes_imagem` no painel **Deteccoes** do RViz.
+
 ## 3. A rodada real
 
-Com os três robôs, a visão e a LLM no ar. A rodada dá a pose inicial na doca (`preparar.sh`), sobe um vigia por robô, roda o coordenador e termina com os robôs acoplados.
+Com os três robôs, a visão e a LLM no ar. No **terminal A**. A rodada dá a pose inicial na doca (`preparar.sh`), sobe um vigia por robô, roda o coordenador e termina com os robôs acoplados.
 
 ```bash
 ./scripts/rodada.sh 'Encontre a garrafa vermelha, a bola de vôlei, o cubo mágico e o urso de pelúcia'
@@ -96,9 +122,9 @@ Tempos reais (volta, acoplamento, porta) para ajustar o `lab.yaml`: [Rodada no l
 ## 6. Parar tudo
 
 ```bash
-ssh ubuntu@192.168.68.60 'pkill -f visao/no_camera.py'
-./scripts/implantar_visao.sh robot2 original     # câmera de volta ao driver de fábrica
-docker stop isac-lab isac-llm
+ssh ubuntu@192.168.68.60 'pkill -f visao/no_camera.py'   # derruba o nó de visão (um por robô, com o IP de cada um)
+./scripts/implantar_visao.sh robot2 original            # câmera de volta ao driver de fábrica (um por robô)
+docker stop isac-lab isac-llm                           # fecha o container (encerra também o passo 2) e a LLM
 ```
 
 No fim, confira que cada robô está acoplado (`dock_status`). Em 10/12 o robot2 apareceu fora da doca depois da rodada.
@@ -112,3 +138,30 @@ No fim, confira que cada robô está acoplado (`dock_status`). Em 10/12 o robot2
 | Localização parada no `preparar.sh` | Resposta do AMCL perdida dentro do PC (erro 2 de 10/12) | O `preparar.sh` reativa sozinho; se persistir, veja `logs/lab-<robô>-nav2-*.log` |
 | Robô bate ou não acha caminho | Mapa diferente do laboratório atual | Alguém ao lado; registrar e esperar o mapa novo (A1) |
 | `sem posição no mapa` no log da visão | Localização ainda sem pose inicial | Normal antes do `preparar.sh`; some depois |
+
+## Explicação do porquê
+
+O que cada peça dos comandos faz e por que está ali.
+
+| Peça | O que faz | Por quê |
+| --- | --- | --- |
+| `ISAC_DESTACADO=1` | Variável de ambiente lida pelos scripts `lab.sh` e `llm.sh`. Com ela, o container sobe em segundo plano (`docker run -d`) e o comando volta ao prompt; sem ela, o script abre um terminal dentro do container (`lab.sh`) ou mostra o log da LLM (`llm.sh`) e prende o terminal | Para subir tudo de um terminal só. No `lab.sh`, o container destacado roda `sleep infinity`: sem um processo vivo, o container fecharia na hora |
+| `./scripts/lab.sh robot2` | Abre o container `isac-lab` (imagem `isac-tb4:humble`, rede do PC) com `ROS_DISCOVERY_SERVER` apontando só para os robôs listados, e `ROS_SUPER_CLIENT=True` | Cada TurtleBot 4 tem o seu Discovery Server (Fast DDS). Listando só os robôs da rodada, o PC não enxerga nem atrapalha os outros, que podem estar com colegas. Rodar de novo com a mesma lista abre mais um terminal no mesmo container |
+| `docker exec -it -w /work isac-lab /ros_entrypoint.sh bash …` | Roda um comando dentro do container já aberto: `-it` liga o terminal (para o `Ctrl+C` funcionar), `-w /work` entra na pasta do repositório (montada no container), `/ros_entrypoint.sh` carrega o ROS 2 antes | Sem o `ros_entrypoint.sh`, o comando `ros2` não existe no shell |
+| `docker exec -d …` | Igual, mas em segundo plano (`-d`, destacado) | Para o RViz e o `ver_deteccoes.py` não prenderem o terminal |
+| `missao/subir_lab.sh` | Sobe no PC a localização (AMCL, `map_server`) e o Nav2 de cada robô, com o mapa do `lab.yaml`, pelos launches oficiais do TurtleBot 4 (`missao/nav2_lab.launch.py`) | A Raspberry não aguenta o Nav2 (carga 21 em 10/12). O launch isola o `/parameter_events` dos nós do PC, que saturava o Wi-Fi |
+| `./scripts/llm.sh` | Sobe o `llama-server` (container `isac-llm`) com o Qwen3.5-4B na GPU, em `127.0.0.1:8080` | É a LLM central que interpreta o pedido e orquestra os robôs. `curl …/health` responde `ok` quando o modelo terminou de carregar |
+| `./scripts/implantar_visao.sh robot2 ep30` | Copia para o robô o modelo `ep30` (YOLO11n treinado com o cubo) e o código da visão, e recarrega o driver da câmera com esse modelo. Com `original`, volta ao driver de fábrica | A detecção roda no chip da própria câmera OAK-D, sem mandar imagem pelo Wi-Fi |
+| `ssh … setsid nohup bash -c "…" … &` | Sobe o `no_camera.py` dentro do robô e solta do `ssh`: `setsid` e `nohup` impedem que ele morra quando o `ssh` fecha, `&` põe em segundo plano, `> no_camera.log 2>&1` guarda a saída no robô, `< /dev/null` solta a entrada | O nó precisa continuar no robô durante a rodada inteira, sem um terminal aberto |
+| `source /etc/turtlebot4/setup.bash` e `ROS_SUPER_CLIENT=True` (dentro do `ssh`) | Carrega o ROS 2 e a rede do robô; o super cliente enxerga todos os tópicos do Discovery Server | Sem isso, o nó não acha a câmera nem o mapa |
+| `-r __ns:=/robot2` | Põe o nó no namespace do robô | Os tópicos da câmera e do TF de cada robô ficam em `/robotN/...` |
+| `-p modelo:=…ep30.json` | Arquivo com os nomes das classes do modelo carregado na câmera | O nó traduz o número da classe para o nome do objeto |
+| `-p horizonte:=270` | Linha do horizonte da câmera daquele robô, em pixels | Usada para projetar a caixa no chão e achar a distância; cada câmera tem uma inclinação |
+| `-p fotos:=…` | Pasta onde o robô grava uma foto de cada observação publicada | Registro do achado quando não há outro robô para confirmar |
+| `./scripts/rodada.sh '<pedido>'` | Do PC, escolhe o container aberto (`isac-lab`) e roda nele `missao/rodada.sh`: pose inicial na doca, um vigia por robô, o coordenador e o fim | Um comando para a rodada inteira |
+| `--robos robot2` | Rodada com parte da frota | Tem de bater com a lista do `lab.sh` |
+| `--config missao/config/lab-docas.yaml` | Outro YAML da missão; o `lab-docas.yaml` herda o `lab.yaml` e limita a busca a `sala_leste` (`areas_busca`) | Buscar numa parte do mapa |
+| `--sem-visao` | Objetos virtuais sorteados no mapa, "vistos" pela posição do robô | Testar navegação e docas sem a câmera |
+| `--sem-llm` | Só as regras do código decidem | Testar sem a LLM, ou separar um problema dela |
+| `--limite 300` | Prazo da missão em segundos (o padrão é 600) | Ensaios curtos |
+| `docker stop isac-lab isac-llm` | Fecha os dois containers | Encerra a localização, o Nav2 e a LLM de uma vez |
