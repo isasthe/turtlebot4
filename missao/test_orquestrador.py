@@ -277,3 +277,32 @@ def test_aviso_de_robo_sozinho_so_entra_no_ensaio(monkeypatch):
     for sozinho in (False, True):
         O.consultar(type('M', (), {'sem_confirmacao': sozinho})(), 0, {}, [], [])
     assert sistemas == [O.SISTEMA + '\nMISSAO {}', O.SISTEMA + O.SOZINHO + '\nMISSAO {}']
+
+
+def test_justificativa_vem_primeiro_e_volta_do_consultar(monkeypatch):
+    """O painel mostra o porquê de cada decisão (bloco F): campo obrigatório, antes das ações."""
+    from missao import orquestrador as O
+    m, *_ = montar(None)
+    m.inicio = 0.0
+    e = O.esquema(m, list(AREAS), [], 0.0)
+    assert list(e['properties'])[0] == 'justificativa' and 'justificativa' in e['required']
+    assert e['properties']['justificativa']['maxLength'] == 100
+    monkeypatch.setattr(O.llm, '_chamar', lambda *a, **k: {
+        'justificativa': 'o plano cobre o mapa no prazo', 'acoes': [{'tipo': 'seguir_plano', 'robo': 'todos'}],
+        'resposta': ''})
+    monkeypatch.setattr(O, 'contexto', lambda *a, **k: {'missao': {}, 'estado': {}})
+    monkeypatch.setattr(O, 'esquema', lambda *a, **k: {})
+    acoes, resposta, justificativa = O.consultar(type('M', (), {'sem_confirmacao': False})(), 0, {}, [], [])
+    assert [a.tipo for a in acoes] == ['seguir_plano'] and justificativa == 'o plano cobre o mapa no prazo'
+
+
+def test_decisao_registra_a_justificativa_e_aceita_orquestrador_sem_ela():
+    m, c, *_ = montar(lambda motivos: (PLANO, '', 'cada robô numa área'))
+    c.iniciar()
+    c.passo()
+    decisao = next(e for e in m.eventos if e['evento'] == 'decisao_llm')
+    assert decisao['justificativa'] == 'cada robô numa área'
+    m, c, *_ = montar(regras_padrao)        # (ações, resposta), como o decidir_sem_llm
+    c.iniciar()
+    c.passo()
+    assert next(e for e in m.eventos if e['evento'] == 'decisao_llm')['justificativa'] == ''

@@ -28,9 +28,10 @@ só, nada é confirmado. Todos precisam estar acoplados nas docas antes do fim d
 obrigatório.
 Você coordena a busca como um todo: cobertura do mapa, rota de cada robô e o trabalho conjunto.
 Recebe MISSAO (pedido, objetos, áreas), no fim desta mensagem, e ESTADO (tempo, robôs, objetos,
-plano sugerido e, no fim, os motivos da consulta). Responda com a lista de ações e, se houver comando do operador, uma
-resposta curta a ele, em português. JSON numa linha só, sem espaços nem quebras de linha, e sem
-campos vazios ou no valor padrão. Exemplo: {"acoes":[{"tipo":"seguir_plano","robo":"todos"}],"resposta":""}
+plano sugerido e, no fim, os motivos da consulta). Responda com uma justificativa (uma frase curta, em português,
+dizendo por que essas ações, mostrada ao operador no painel), a lista de ações e, se houver comando do operador,
+uma resposta curta a ele. JSON numa linha só, sem espaços nem quebras de linha, e sem campos vazios ou no valor
+padrão. Exemplo: {"justificativa":"o plano cobre as áreas sem visita dentro do prazo","acoes":[{"tipo":"seguir_plano","robo":"todos"}],"resposta":""}
 
 Ações:
 - seguir_plano("todos"): aprova o plano_sugerido inteiro (rotas dos robôs e confirmações
@@ -117,8 +118,11 @@ def esquema(m, areas, motivos=(), agora=None):
     if confirmaveis:
         acoes.insert(0, 'confirmar')
     return {
-        'type': 'object', 'required': ['acoes', 'resposta'], 'additionalProperties': False,
+        'type': 'object', 'required': ['justificativa', 'acoes', 'resposta'], 'additionalProperties': False,
         'properties': {
+            # Primeiro campo: a LLM diz o porquê antes das ações. Mostrada no painel (bloco F);
+            # custa ~20 tokens por decisão (~2 s a 10 tokens/s no PC do lab), aceito em 10/12.
+            'justificativa': {'type': 'string', 'maxLength': 100},
             # Uma ação por robô, mais o seguir_plano. Com 6, a LLM repetia a mesma ação até o limite
             # (10/12, um robô: 5 vezes buscar na mesma área, 107 tokens e ~11 s).
             'acoes': {'type': 'array', 'maxItems': len(robos) + 1, 'items': {
@@ -349,7 +353,7 @@ def aquecer(m, descricoes, url=llm.URL):
 
 
 def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
-    """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
+    """Chama a LLM e devolve (ações, resposta, justificativa). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)
     saida = llm._chamar(*mensagens(ctx, m.sem_confirmacao),
                         esquema(m, list(descricoes), motivos, agora),
@@ -358,7 +362,7 @@ def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     for a in saida.get('acoes', []):
         acoes.append(Acao(a.get('tipo', ''), a.get('robo', ''), a.get('area', ''), a.get('objeto', ''),
                           tuple(a.get('rota', [])), a.get('foco', '')))
-    return acoes, str(saida.get('resposta', ''))[:300]
+    return acoes, str(saida.get('resposta', ''))[:300], str(saida.get('justificativa', ''))[:150]
 
 
 PERGUNTA = ('onde', 'o que', 'quanto', 'qual', 'quais', 'como', 'quem', 'está fazendo', 'status')

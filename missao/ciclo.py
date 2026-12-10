@@ -542,10 +542,11 @@ class Ciclo:
         def consultar():
             inicio = monotonic()
             try:
-                self.resposta_llm = ('ok', motivos, *self.orquestrar(self.m, agora, self.descricoes,
-                                                                      motivos, recentes))
+                saida = self.orquestrar(self.m, agora, self.descricoes, motivos, recentes)
+                # (ações, resposta[, justificativa]): o planejador sem LLM não justifica.
+                self.resposta_llm = ('ok', motivos, *(*saida, '')[:3])
             except Exception as erro:  # a missão segue com a regra de reserva
-                self.resposta_llm = ('erro', motivos, str(erro), '')
+                self.resposta_llm = ('erro', motivos, str(erro), '', '')
             self.latencia_llm = monotonic() - inicio
             self.tempos_llm = dict(llm.ULTIMOS_TEMPOS)
 
@@ -566,7 +567,7 @@ class Ciclo:
         if self.sincrono and agora < self.pronto_em:
             return
         self.consulta = None
-        estado, motivos, acoes, resposta = self.resposta_llm
+        estado, motivos, acoes, resposta, justificativa = self.resposta_llm
         if estado != 'ok':
             self.evento('llm_indisponivel', erro=str(acoes)[:120], motivos=motivos,
                         segundos=round(self.latencia_llm, 1))
@@ -580,7 +581,7 @@ class Ciclo:
                             acoes=[f'{a.tipo}({a.robo})' for a in acoes])
             acoes = []
         tempos = getattr(self, 'tempos_llm', {})
-        self.evento('decisao_llm', segundos=round(self.latencia_llm, 1), motivos=motivos,
+        self.evento('decisao_llm', segundos=round(self.latencia_llm, 1), motivos=motivos, justificativa=justificativa,
                     prompt_n=tempos.get('prompt_n'), prompt_ms=tempos.get('prompt_ms'),
                     gerados=tempos.get('predicted_n'), geracao_ms=tempos.get('predicted_ms'),
                     acoes=[f'{a.tipo}({a.robo}{", " + a.area if a.area else ""}'
