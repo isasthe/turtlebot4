@@ -18,6 +18,7 @@ Como rodar a missão com os robôs físicos: docas → busca → confirmação �
 - Os três robôs **acoplados**, cada um na sua doca: doca 1 = robot1, 2 = robot2, 3 = robot3 (poses no `lab.yaml`, medidas em 09/12).
 - Os IPs em `scripts/robos.sh` conferem com a tela de cada robô (vêm de DHCP).
 - O relógio de cada robô igual ao do PC: o `implantar_visao.sh` mostra os dois. Relógio diferente quebra o TF da localização.
+- A rede de cada robô e do PC conferida com o [manual, Networking](https://turtlebot.github.io/turtlebot4-user-manual/setup/networking.html), no modo Discovery Server (recomendação do Victor; pendência B5). Problema de conexão: comece por aqui.
 - Nenhum `isac-sim` aberto (`./scripts/descer.sh`): os scripts usam o container que estiver no ar e dão preferência ao `isac-lab`.
 
 ## Passo a passo

@@ -1,0 +1,8 @@
+giro 0 s | 1.8 cadeira      2corr-fundo PRAZO       saída 123  no prazo 30/30  todos-4 10/30  objetos 2.97  até 480 s 2.97  docados até 600 s 30/30  média  457 s  porta: espera  0.1 s, 7.1 travessias
+giro 0 s | 1.8 cadeira      corredor PRAZO          saída 123  no prazo 30/30  todos-4 10/30  objetos 2.87  até 480 s 2.87  docados até 600 s 30/30  média  457 s  porta: espera  0.6 s, 6.9 travessias
+giro 0 s | 1.8 ideal        2corr-fundo PRAZO       saída 123  no prazo 30/30  todos-4 29/30  objetos 3.97  até 480 s 3.97  docados até 600 s 30/30  média  391 s  porta: espera  0.1 s, 6.5 travessias
+giro 0 s | 1.8 ideal        corredor PRAZO          saída 123  no prazo 30/30  todos-4 30/30  objetos 4.00  até 480 s 4.00  docados até 600 s 30/30  média  381 s  porta: espera  0.2 s, 6.2 travessias
+giro 8 s | 1.8 cadeira      2corr-fundo PRAZO       saída 123  no prazo 30/30  todos-4  7/30  objetos 2.70  até 480 s 2.70  docados até 600 s 30/30  média  503 s  porta: espera  0.1 s, 7.3 travessias
+giro 8 s | 1.8 cadeira      corredor PRAZO          saída 123  no prazo 30/30  todos-4 12/30  objetos 3.07  até 480 s 3.07  docados até 600 s 30/30  média  502 s  porta: espera  0.3 s, 7.3 travessias
+giro 8 s | 1.8 ideal        2corr-fundo PRAZO       saída 123  no prazo 30/30  todos-4 27/30  objetos 3.90  até 480 s 3.90  docados até 600 s 30/30  média  411 s  porta: espera  0.1 s, 6.1 travessias
+giro 8 s | 1.8 ideal        corredor PRAZO          saída 123  no prazo 30/30  todos-4 30/30  objetos 4.00  até 480 s 4.00  docados até 600 s 30/30  média  406 s  porta: espera  0.4 s, 5.9 travessias

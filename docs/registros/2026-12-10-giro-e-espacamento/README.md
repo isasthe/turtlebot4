@@ -60,3 +60,32 @@ Troque `GIRO` (0 ou 8), o `cfg-*.yaml` (espaçamento 1,8, 2,2 ou 2,6 m) e o obje
 3. Regra prática:
    - se a detecção andando for boa, o giro é opcional;
    - se for fraca, o giro entra, e a volta obrigatória continua segurando o prazo.
+
+## Complemento: dois robôs no corredor indo "ao mesmo lugar"?
+
+**Preocupação (Isac, 10/12):** com 1 robô na sala e 2 no corredor, a estratégia `corredor` do código manda os dois do corredor ao ponto livre mais longe da porta. Os dois vão juntos ao fundo?
+
+**Como o código faz:** o primeiro a sair pega o ponto mais longe da porta, e o segundo, o mais longe que ainda está livre. Os dois vêm do fundo para a porta **alternando pontos**, a ~2 m um do outro. Não repetem ponto, mas andam próximos o tempo todo.
+
+**Comparação no avaliador:**
+- `corredor`: a estratégia do código (`cfg-corredor.yaml`, `robos: 2`);
+- `2corr-fundo`: o corredor dividido em x = −38, com robot1 do fundo até −38 e robot2 de −38 até a junção, os dois varrendo do oeste para a porta; o robot3 fica na sala.
+
+Alcance de 2,5 m, pontos a 1,8 m, volta obrigatória, 30 cenários. Saída completa em [`resultado-divisao.txt`](resultado-divisao.txt).
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -e PRAZO=1 -e GIRO=8 \
+  -v "$PWD:/work" -w /work isac-tb4:humble python3 $R/hipoteses.py $D/cfg-corredor.yaml corredor cadeira 30
+```
+
+| Giro | Divisão | Visíveis: achados / fim | Escondidos: achados / fim |
+| --- | --- | --- | --- |
+| 0 s | `corredor` (código) | 4,00 / 381 s | 2,87 / 457 s |
+| 0 s | `2corr-fundo` (2 trechos) | 3,97 / 391 s | 2,97 / 457 s |
+| 8 s | `corredor` (código) | 4,00 / 406 s | 3,07 / 502 s |
+| 8 s | `2corr-fundo` (2 trechos) | 3,90 / 411 s | 2,70 / 503 s |
+
+**Leitura:**
+- No tempo e nos objetos, as duas empatam, com vantagem leve para a do código.
+- **O avaliador não simula um robô atrapalhando o outro.** No Gazebo de 09/12, os robôs juntos no corredor não causaram falhas, mas o corredor real, com móveis e pessoas, não foi testado.
+- A divisão em dois trechos mantém os robôs longe um do outro, ao custo de nada no avaliador. **Decisão do trio (C5).**

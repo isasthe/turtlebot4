@@ -113,7 +113,8 @@ def proxima_busca(self, robo, agora):
             return L.Tarefa('BUSCAR', p.x, p.y, p.yaw, ponto=p.indice, inicio=agora)
     return original(self, robo, agora)
 L.Missao.proxima_busca = proxima_busca
-estrategia = 'gulosa' if divisao in ('gulosa', 'todos-sala-1o', 'todos-corr-1o') else 'particao'
+# corredor (10/12): a estratégia do código (logica.proxima_busca), com a seção corredor do cfg
+estrategia = 'corredor' if divisao == 'corredor' else 'gulosa' if divisao in ('gulosa', 'todos-sala-1o', 'todos-corr-1o') else 'particao'
 
 # ---------- porta: um robô por vez ----------
 mover_original = A.Virtual._mover

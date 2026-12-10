@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 10/12/2026** (C7, E9, E11 e a rodada no laboratório).
+Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7, E9, E11, B5, D10 e a rodada no laboratório).
 
 ## Como usar
 
@@ -24,16 +24,16 @@ Criada em 09/12/2026. **Última atualização: 10/12/2026** (C7, E9, E11 e a rod
 
 ## Visão geral
 
-| Bloco | Para quê (enunciado) | Estado em 09/12 |
+| Bloco | Para quê (enunciado) | Estado em 10/12 |
 | --- | --- | --- |
-| [A. Mapa, docas e localização](#a-mapa-docas-e-localização) | Requisitos 1 e 6 | Mapa pronto; docas provisórias |
-| [B. Navegação com três robôs](#b-navegação-com-três-robôs) | Requisito 6 | **Bloqueia o resto:** falta testar o Nav2 no PC com a rede atual |
-| [C. Setores e busca](#c-setores-e-busca) | Requisito 4 | Estudado; nada implementado |
-| [D. Visão com os objetos reais](#d-visão-com-os-objetos-reais) | Requisito 2 | Modelo na câmera; faltam objetos, alcance e calibração |
-| [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Funciona no Gazebo; falta adaptar ao laboratório |
-| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Não começada |
-| [G. Diagrama dos agentes](#g-diagrama-dos-agentes-ferramentas-e-comunicação) | Entrega 2 | Existe o de 02/12, só da simulação |
-| [H. Demonstração, registro e relatório](#h-demonstração-registro-e-relatório) | Entregas 1, 3, 4 e 5 | Não começado |
+| [A. Mapa, docas e localização](#a-mapa-docas-e-localização) | Requisitos 1 e 6 | Mapa pronto; docas medidas e em uso, falta conferir com trena |
+| [B. Navegação com três robôs](#b-navegação-com-três-robôs) | Requisito 6 | **Bloqueia o resto:** falta testar o Nav2 no PC com a rede atual e conferir a rede do manual (B5) |
+| [C. Setores e busca](#c-setores-e-busca) | Requisito 4 | Setores, porta, pontos e espaçamento prontos; ❓ divisão do corredor (C5) e giro (C6) |
+| [D. Visão com os objetos reais](#d-visão-com-os-objetos-reais) | Requisito 2 | Modelo nos três robôs; alcance 2,5 m (robot2); faltam detecção andando, calibração do robot1 e robot3 e ❓ cores (D10) |
+| [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Scripts do laboratório prontos, sem teste com robôs; ❓ tolerância (E7) |
+| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Não começada; fica para depois dos testes reais |
+| [G. Diagrama dos agentes](#g-diagrama-dos-agentes-ferramentas-e-comunicação) | Entrega 2 | Existe o de 02/12, só da simulação; fica para depois dos testes reais |
+| [H. Demonstração, registro e relatório](#h-demonstração-registro-e-relatório) | Entregas 1, 3, 4 e 5 | Guia da rodada no laboratório em rascunho (H5) |
 | [I. Infraestrutura e repositório](#i-infraestrutura-e-repositório) | Tudo | Parcial |
 
 **Ordem sugerida:**
@@ -41,8 +41,8 @@ Criada em 09/12/2026. **Última atualização: 10/12/2026** (C7, E9, E11 e a rod
 2. Um robô fazendo a missão inteira.
 3. Três robôs (A6, A7, B4, C4, E3).
 4. Busca boa (C, D).
-5. F e G em paralelo desde já: não dependem do laboratório.
-6. Fechamento (H).
+5. F e G **depois dos primeiros testes reais** (decisão de 10/12): o desenho e a tela dependem de onde cada processo roda (B1).
+6. Fechamento (H). Organizar pastas e escrever o relatório também ficam para o fim (10/12).
 
 ## Sem robô: o que dá para adiantar só no PC
 
@@ -110,6 +110,10 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] Metas dos dois lados da porta, ida e volta.
    - [ ] Se o Nav2 recusar a passagem, ajustar a inflação (0,45 m no oficial).
 4. [ ] **B4. Três robôs navegando juntos sem se bater.** Depende de B1 e C4.
+5. [ ] **B5. Conferir a configuração de rede do TurtleBot 4 em cada robô e no PC** (recomendação do Victor, 10/12, para problemas de conexão). Seguir o [manual, Networking](https://turtlebot.github.io/turtlebot4-user-manual/setup/networking.html): os dois modos, Simple Discovery e Discovery Server. Nós usamos o **Discovery Server** (`scripts/lab.sh` monta o `ROS_DISCOVERY_SERVER` com um servidor por robô).
+   - [ ] Ler a seção do manual e comparar, robô por robô, com o que está configurado (`/etc/turtlebot4/setup.bash`, `ROS_DISCOVERY_SERVER`, domínio, `RMW_IMPLEMENTATION`).
+   - [ ] Comparar o PC com o que o manual pede para o modo Discovery Server (super cliente, daemon do `ros2` reiniciado).
+   - [ ] Anotar diferenças e correções em [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md).
 
 ## C. Setores e busca
 
@@ -117,7 +121,7 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 2. [x] **C2. Setores do laboratório** (09/12, `lab.yaml`): `sala_leste` (lado das docas), `sala_oeste` (lado da porta), `juncao`, `corredor_perto`, `corredor_meio` e `corredor_fundo`, cada um com descrição para a LLM. Divisas: porta em y −7,8, bancada em x −24,6, corredor em x −29, −35,5 e −42.
    - [ ] Conferir os nomes com o trio (a LLM e as ordens do operador usam esses nomes).
 3. [x] **C3. Espaçamento dos pontos: fica 1,8 m** (10/12, alcance de 2,5 m no avaliador: 2,2 e 2,6 m não acham mais objetos e acham menos os escondidos; [registro](../registros/2026-12-10-giro-e-espacamento/README.md)). Histórico: proposta de 1,8 m (09/12, seção 8 do estudo), com pontos extras perto de mesas e cadeiras quando o alcance (D4) for medido. Hoje é 1,2 m. Com volta em cada ponto, 1,8 m funciona se o alcance for ≥ 1,5 m; 1,2 m com volta passa do prazo (09/12). Depende do alcance real (D4).
-4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM. Plano em duas fases em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md#4-plano-da-porta-a-implementar-depois-do-c1): primeiro partição sala × corredor e verificador do mesmo lado; a trava só se sobrarem travessias de frente. Revisto em 09/12 (seção 7): com um robô por vez na porta, a espera média é de 0–1 s. A trava simples entra desde o começo.
+4. [ ] **C4. Semáforo da porta** (no `lab.yaml` desde 10/12: antes a seção `corredor` só existia no `lab-sim.yaml`, e a rodada real ficaria sem a trava): um robô por vez, controlado pelo coordenador (código), não pela LLM. Plano em duas fases em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md#4-plano-da-porta-a-implementar-depois-do-c1): primeiro partição sala × corredor e verificador do mesmo lado; a trava só se sobrarem travessias de frente. Revisto em 09/12 (seção 7): com um robô por vez na porta, a espera média é de 0–1 s. A trava simples entra desde o começo.
    - [x] Fila no `ciclo.py` (09/12, `f72ec92`): quem chega a 1,5 m com a porta ocupada para e retoma a mesma meta; quem a segura por mais de 60 s a perde. Porta real em (−26,07, −7,75), 0,70 m (o (−27,1, −7,8) dos estudos é a quina da parede).
    - [x] Testes com executores falsos (`test_porta_*`).
    - [x] Gazebo (09/12): espera de 0–23 s por rodada; um robô preso dentro da porta segurou outro por 12 min antes do prazo da porta.
@@ -125,6 +129,8 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 5. [ ] **C5. Divisão: corredor primeiro, do fundo para a porta; a sala por último** (proposta de 09/12, com a volta obrigatória). Cada robô do corredor pega o ponto livre mais longe da porta; acabado o corredor, a sala. Bateu k-means, a divisão da equipe e "o mais longe com a sala" ([estudo, seções 7 e 8](../registros/2026-12-09-ronda-e-visao/README.md)). Revisitar pontos e fazer a segunda volta não cabem no prazo.
    - [x] Implementada (09/12, `f72ec92`): `estrategia: corredor` e `corredor: {porta, y_max, robos}`; o de doca mais perto da porta sai primeiro.
    - [x] Gazebo, 3 × 2 no corredor (09/12): inconclusivo (3/6 × 3/5 válidas); as falhas vêm de pontos em lugares apertados (C9). Padrão: **2 no corredor e 1 na sala**.
+   - [ ] **❓ decidir com o trio: os dois do corredor juntos ou em trechos separados?** Preocupação do Isac (10/12): os dois do corredor vão "ao mesmo lugar". No código, o 2º pega o ponto livre mais ao fundo, então os dois vêm do fundo para a porta alternando pontos, a ~2 m um do outro. No avaliador (10/12, [registro](../registros/2026-12-10-giro-e-espacamento/README.md#complemento-dois-robôs-no-corredor-indo-ao-mesmo-lugar)), isso empata com o corredor dividido em x = −38 (4,00 × 3,90–3,97 objetos visíveis; 2,87–3,07 × 2,70–2,97 escondidos). Mas o avaliador não simula um robô atrapalhando o outro, e o corredor real é estreito. Dividir em trechos mantém os robôs separados sem custo medido.
+   - [ ] **A rodada real ainda não usa esta divisão:** o `lab.yaml` está com `estrategia: llm` (a LLM e o planejador escolhem as áreas). Decidir se o laboratório roda com `estrategia: corredor` (a testada no Gazebo) ou se a LLM recebe essa regra.
    - [ ] Aprovar com o trio.
 6. [ ] **C6. Olhar em volta em cada ponto.** Estudo de 09/12: parado e numa direção só, o robô vê 48–73% do chão a 1,5 m; com uma volta, 96% (pontos a 1,8 m). 3 vistas não bastam. **Hoje o robô não gira:** chega ao ponto e segue.
    - [x] Avaliador com alcance de 2,5 m (10/12, [registro](../registros/2026-12-10-giro-e-espacamento/README.md)): giro de 8 s custa ~10 s em média (objetos visíveis) a ~45 s (escondidos), rende +0,1 a 0,2 objeto escondido, e 30/30 acoplam no prazo. A volta obrigatória impede que o giro estoure o prazo; ele só custa pontos visitados.
@@ -193,6 +199,10 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [x] Tabela de IPs numa fonte só, `scripts/robos.sh`, lida por `lab.sh`, `camera.sh` e `implantar_visao.sh` (09/12): robot1 `.59`, robot2 `.60`, robot3 `.57`, confirmados pelo `ROBOT_NAMESPACE` de cada um.
    - [ ] **`scripts/camera.sh` só funciona com o driver de fábrica (09/12).** Ele liga a câmera pelo `rgb/preview/camera_info` e pelo `stop_camera`/`start_camera` do driver de fábrica. Com o modelo carregado (`implantar_visao.sh robotN ep30`) o driver publica só `nn/passthrough`, o preview some e o script termina com "Sem resposta do robô". Antes de usar o `camera.sh`, rodar `./scripts/implantar_visao.sh robotN original`; para fotografar com o modelo carregado, usar `visao/medir.py` (grava um PNG). Decidir se o `camera.sh` passa a ler `nn/passthrough` ou se basta documentar.
    - [x] Relógio do **notebook do Roberto** corrigido por ele (09/12); era 3 min atrasado. Conferido contra o cabeçalho `Date` de um servidor web.
+10. [ ] **D10. Qualquer objeto pode ter qualquer cor** ❓ decidir (análise do trio, 10/12). Exemplo: o cubo mágico não tem uma cor só.
+    - **Hoje:** só a garrafa tem cor. O pedido tira a cor da garrafa (`ciclo._cor_da_garrafa`), ela vai à câmera por `/missao/estado` (`cor_garrafa`) e o `no_camera.py` só confere cor na garrafa. Bola, cubo e urso são aceitos pela classe, de qualquer cor.
+    - [ ] Decidir para cada objeto: a cor dita no pedido filtra a detecção (como na garrafa), só desempata entre candidatos, ou é ignorada. Para o cubo, a cor provavelmente não serve de filtro.
+    - [ ] Se a cor passar a valer para mais objetos: o pedido guarda uma cor por objeto (não só `cor_garrafa`), e o `no_camera.py` confere a cor do objeto pedido.
 
 ## E. Agentes, LLM e coordenação
 
@@ -213,6 +223,11 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [ ] Testar `--cache-reuse`.
 6. [ ] **E6. Agente por robô como processo próprio** ❓ decidir. Hoje é um objeto dentro do coordenador, e só o vigia é processo separado (limite do requisito 3).
 7. [ ] **E7. Tolerância da confirmação** ❓ perguntar ao professor. Hoje 0,5 m, provisória.
+   - **Análise do trio (10/12):** dá para aumentar, porque os testes de 09/12 mostram o robô reconhecendo o objeto com confiança a 2,5 m. **Proposta:** cada identificação leva o erro da sua projeção, e a confirmação usa esses erros em vez de um valor fixo.
+   - **Erros medidos no robot2 (D4, 09/12, horizonte 270):** −8 a −14 cm a 1,5 m; +5 a +14 cm a 2,0 m; +3 a +5 cm a 2,5 m; ~+0,3 m a 3,5 m, onde 5 px de erro na base da caixa já pesam. O erro cresce com a distância porque a projeção no chão depende da linha da base da caixa.
+   - **O que pesa contra os 0,5 m:** os relatos de **dois robôs** se somam. Dois erros de 0,25 m em sentidos opostos já dão 0,5 m. Some-se o erro de localização (AMCL) de cada robô, que não foi medido com o robô andando.
+   - [ ] Decidir a regra. Opções: (a) um valor fixo maior, como 1,0 m; (b) uma tolerância por par de relatos, a soma dos erros estimados de cada um (pela distância do robô ao objeto) mais uma folga para o AMCL.
+   - [ ] Se for (b): `no_camera.py` publica a distância (ou o erro estimado) em `/missao/observacao`, e `logica.observar` compara com ela.
 8. [ ] **E8. Vigia (`vigia.py`) em cada robô real.**
    - [ ] Rodar no robô e derrubar o coordenador de propósito.
    - [ ] Rever os 15 s de silêncio antes de assumir.
