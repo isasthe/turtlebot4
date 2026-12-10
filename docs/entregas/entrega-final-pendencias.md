@@ -138,7 +138,10 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - **A Create 3 do robot1 não repete o robot3:** depois do reinício, 100% só no minuto da subida e 51–55% de média nos 15 minutos seguintes (log `system_health` em `http://192.168.186.2/logs-raw`).
    - **Armadilha de medição:** no Humble, `ros2 topic hz` não aceita `--qos-reliability` (o `echo` aceita). Com a opção, ele sai com erro e parece que "não chega nada".
    - [x] Desligado e ligado de verdade (10/12, 17h33): fora da doca, botão segurado até o anel apagar, de volta na doca. O `odom` voltou no robô ~3,5 min depois de ligar (20 Hz). No notebook, pelo Discovery Server do robot1: `odom` 19 Hz, `tf` 37 Hz, `scan` 8,4 Hz e `dock_status` acoplado.
-   - [ ] Acompanhar 15 min para ver se degrada de novo (em andamento).
+   - [x] Acompanhado de 17:37 a 17:49 (uma medida por ~50 s, dentro do robô): `odom` e o nativo da Create 3 a 20 Hz o tempo todo; CPU da Create 3 com média de 56–60% (máx. 78%); Raspberry 70–78% ocioso. A única medida vazia foi às 17:49:44, no minuto em que o Nav2 subia no PC. Medido de novo depois: robô e PC com `odom` a 20 Hz e `scan` a 8 Hz.
+   - [x] Nav2 do robot1 no PC (17:49, `missao/subir_lab.sh robot1`, com o remap do `/parameter_events`): o `lifecycle_manager` parou no meio (`failed to send response ... change_state`, o erro 2 do ensaio com o robot2). O `planner_server` só respondeu depois da pose inicial, porque o costmap global espera a TF `map`. Com `ISAC_ROBOS=robot1 missao/preparar.sh`, ficou tudo `active`, e o AMCL ficou a 1 cm e 2° da doca do `lab.yaml`, com desvio de 0,2 m. **Ordem que funcionou:** `subir_lab.sh`, esperar ~1 min, `preparar.sh`.
+   - [x] `local_costmap` na doca: livre atrás do robô e obstáculos à frente (a doca e a parede), sem cercar o robô. A rodada sai da doca de ré, para o lado livre.
+   - [ ] Meta curta com o robot1, para comparar com o erro 5 do robot2.
    - [ ] Comparar com o que os colegas acharem no robot3.
 
 ## C. Setores e busca
