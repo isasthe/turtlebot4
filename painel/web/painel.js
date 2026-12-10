@@ -3,31 +3,313 @@
 
 const $ = (id) => document.getElementById(id);
 const SVG = 'http://www.w3.org/2000/svg';
+const CORES_ROBO = ['#2563eb', '#ea580c', '#16a34a', '#9333ea'];
+const CORES_SETOR = ['#2563eb', '#ea580c', '#0891b2', '#7c3aed', '#db2777', '#65a30d'];
+const NOMES_ESTADO = { nao_encontrado: 'não encontrado', localizado: 'localizado',
+                       em_confirmacao: 'em confirmação', concluido: 'concluído' };
 
-function elemento(tag, atributos = {}, texto = '') {
-  const e = tag === 'rect' || tag === 'text' ? document.createElementNS(SVG, tag) : document.createElement(tag);
-  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
-  if (texto) e.textContent = texto;
+let estado = null;        // último instantâneo do servidor
+let mapa = null;          // /mapa.json
+let imagemMapa = null;    // canvas com o PGM já colorido
+const corRobo = {};
+const ALTURA_MAXIMA = 520;   // px do mapa na tela
+
+function el(tag, atributos = {}, ...filhos) {
+  const svg = ['rect', 'text', 'svg'].includes(tag);
+  const e = svg ? document.createElementNS(SVG, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(atributos)) {
+    if (k === 'class') e.setAttribute('class', v);
+    else if (k === 'style') e.style.cssText = v;
+    else e.setAttribute(k, v);
+  }
+  for (const f of filhos) if (f !== null && f !== undefined) e.append(f);
   return e;
 }
 
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// ---------- mapa ----------
+
+async function carregarMapa() {
+  mapa = await (await fetch('/mapa.json')).json();
+  if (!mapa) return;
+  mapa.robos.forEach((r, i) => { corRobo[r] = CORES_ROBO[i % CORES_ROBO.length]; });
+  montarFiltro(mapa.robos);
+  $('legenda').replaceChildren(...mapa.robos.flatMap((r) => [el('span', { class: 'ponto-cor', style: `background:${corRobo[r]}` }), r]),
+    ' · ponto azul vazado = por buscar, cinza = buscado, × = fora da busca · objeto: anel tracejado = localizado, verde = concluído');
+  if (mapa.pgm) imagemMapa = lerPgm(await (await fetch('/mapa.pgm')).arrayBuffer());
+  if (estado) desenharTabelas(estado);   // as cores dos robôs vêm do mapa
+  desenharMapa();
+}
+
+// PGM binário (P5) do map_server: livre em branco, ocupado em escuro, desconhecido em cinza.
+function lerPgm(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let pos = 0;
+  const campos = [];
+  while (campos.length < 4) {
+    while (/\s/.test(String.fromCharCode(bytes[pos]))) pos++;
+    if (bytes[pos] === 35) { while (bytes[pos] !== 10) pos++; continue; }   // comentário
+    let palavra = '';
+    while (!/\s/.test(String.fromCharCode(bytes[pos]))) palavra += String.fromCharCode(bytes[pos++]);
+    campos.push(palavra);
+  }
+  pos++;
+  const [, largura, altura] = campos.map(Number);
+  const tela = el('canvas', { width: largura, height: altura });
+  const ctx = tela.getContext('2d');
+  const img = ctx.createImageData(largura, altura);
+  for (let i = 0; i < largura * altura; i++) {
+    const v = bytes[pos + i];
+    const c = v >= 250 ? 250 : v <= 100 ? 40 : 205;
+    img.data.set([c, c, c + (c === 205 ? 5 : 0), 255], i * 4);
+  }
+  ctx.putImageData(img, 0, 0);
+  return tela;
+}
+
+function desenharMapa() {
+  const tela = $('mapa');
+  if (!mapa) { tela.height = 0; return; }
+  // Recorte: setores com pontos na busca desta config, docas, robôs e objetos, com folga.
+  // Numa busca só na sala (ensaio), o corredor fica de fora e a sala aparece grande.
+  const e = estado || { buscados: [], robos: {}, objetos: {}, avistados: {} };
+  const areas = new Set(mapa.pontos.filter((p) => p.busca).map((p) => p.area));
+  const xs = [], ys = [];
+  for (const s of mapa.setores) if (!areas.size || areas.has(s.nome)) { xs.push(...s.x); ys.push(...s.y); }
+  for (const p of mapa.pontos) if (p.busca) { xs.push(p.x); ys.push(p.y); }   // o maze não tem setores
+  const posicoes = [...mapa.docas, ...Object.values(e.objetos), ...Object.values(e.avistados)]
+    .filter((p) => p.x !== null && p.x !== undefined).map((p) => [p.x, p.y]);
+  for (const r of Object.values(e.robos)) if (r.pose) posicoes.push(r.pose);
+  for (const [x, y] of posicoes) { xs.push(x); ys.push(y); }
+  const [x0, x1, y0, y1] = [Math.min(...xs) - 1, Math.max(...xs) + 2.5, Math.min(...ys) - 1, Math.max(...ys) + 1];
+  // Escala pela largura do cartão, sem passar de ALTURA_MAXIMA; sobra lateral fica centrada.
+  const largura = tela.parentElement.clientWidth || 800;
+  const escala = Math.min(largura / (x1 - x0), ALTURA_MAXIMA / (y1 - y0));
+  const altura = (y1 - y0) * escala, margem = (largura - (x1 - x0) * escala) / 2;
+  tela.width = largura * devicePixelRatio;
+  tela.height = altura * devicePixelRatio;
+  tela.style.height = `${altura}px`;
+  const ctx = tela.getContext('2d');
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, margem * devicePixelRatio, 0);
+  const px = (x, y) => [(x - x0) * escala, (y1 - y) * escala];
+
+  if (imagemMapa) {
+    const [ox, oy] = mapa.origem, res = mapa.resolucao, h = imagemMapa.height;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(imagemMapa, (x0 - ox) / res, h - (y1 - oy) / res, (x1 - x0) / res, (y1 - y0) / res,
+                  0, 0, (x1 - x0) * escala, altura);
+  }
+  const buscados = new Set(e.buscados.map((b) => `${b.x.toFixed(2)},${b.y.toFixed(2)}`));
+  const foiBuscado = (p) => buscados.has(`${p.x.toFixed(2)},${p.y.toFixed(2)}`);
+
+  // Setores com a cobertura: pontos já buscados sobre os pontos da busca.
+  mapa.setores.forEach((s, i) => {
+    const cor = CORES_SETOR[i % CORES_SETOR.length];
+    const seus = mapa.pontos.filter((p) => p.area === s.nome && p.busca);
+    const cobertura = seus.length ? seus.filter(foiBuscado).length / seus.length : 0;
+    const [a, b] = px(s.x[0], s.y[1]), [c, d] = px(s.x[1], s.y[0]);
+    ctx.fillStyle = cor + Math.round(20 + cobertura * 60).toString(16).padStart(2, '0');
+    ctx.fillRect(a, b, c - a, d - b);
+    ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(a, b, c - a, d - b);
+    rotulo(ctx, seus.length ? `${s.nome} · ${Math.round(cobertura * 100)}% coberta` : s.nome, a + 4, b + 14, cor);
+  });
+  // Pontos: azul vazado = por buscar; cinza cheio = já buscado; × = fora da busca desta config.
+  for (const p of mapa.pontos) {
+    const [u, v] = px(p.x, p.y);
+    ctx.lineWidth = 1.5;
+    if (!p.busca) { ctx.strokeStyle = '#9ca3af'; xis(ctx, u, v, 3); continue; }
+    ctx.beginPath(); ctx.arc(u, v, 3.5, 0, 2 * Math.PI);
+    if (foiBuscado(p)) { ctx.fillStyle = '#6b7280'; ctx.fill(); } else { ctx.strokeStyle = '#2563eb'; ctx.stroke(); }
+  }
+  for (const d of mapa.docas) {
+    const [u, v] = px(d.x, d.y);
+    ctx.fillStyle = '#15803d'; ctx.fillRect(u - 5, v - 5, 10, 10);
+    rotulo(ctx, d.robo.replace('robot', ''), u + 7, v + 4, '#15803d', 11);   // docas a ~0,5 m: só o número
+  }
+  if (mapa.porta) {
+    const [u, v] = px(...mapa.porta);
+    ctx.fillStyle = '#b45309'; ctx.fillRect(u - 8, v - 2, 16, 4);
+    rotulo(ctx, 'porta', u + 10, v + 4, '#b45309', 11);
+  }
+  // Objetos fora do pedido (avistados): losango cinza.
+  for (const [nome, a] of Object.entries(e.avistados)) {
+    if (a.x === null || a.x === undefined) continue;
+    const [u, v] = px(a.x, a.y);
+    ctx.fillStyle = '#9ca3af';
+    ctx.beginPath(); ctx.moveTo(u, v - 6); ctx.lineTo(u + 6, v); ctx.lineTo(u, v + 6); ctx.lineTo(u - 6, v); ctx.fill();
+    rotulo(ctx, `${nome} (fora do pedido)`, u + 8, v + 4, '#6b7280', 11);
+  }
+  // Objetos do pedido: anel tracejado = localizado ou em confirmação; verde cheio = concluído.
+  for (const [nome, o] of Object.entries(e.objetos)) {
+    if (o.x === null || o.x === undefined) continue;
+    const [u, v] = px(o.x, o.y);
+    const cor = o.estado === 'concluido' ? '#16a34a' : o.estado === 'em_confirmacao' ? '#2563eb' : '#d97706';
+    ctx.strokeStyle = cor; ctx.lineWidth = 3;
+    ctx.setLineDash(o.estado === 'concluido' ? [] : [5, 4]);
+    ctx.beginPath(); ctx.arc(u, v, 10, 0, 2 * Math.PI); ctx.stroke();
+    ctx.setLineDash([]);
+    if (o.estado === 'concluido') { ctx.fillStyle = cor + '55'; ctx.fill(); }
+    rotulo(ctx, nome, u + 13, v + 4, cor, 12);
+  }
+  // Robôs: linha tracejada até o alvo da tarefa, círculo com a direção e "robô · fase".
+  for (const [nome, r] of Object.entries(e.robos)) {
+    if (!r.pose) continue;
+    const cor = corRobo[nome] || '#111';
+    const [u, v] = px(...r.pose);
+    if (r.alvo) {
+      const [a, b] = px(...r.alvo);
+      ctx.strokeStyle = cor; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(u, v); ctx.lineTo(a, b); ctx.stroke(); ctx.setLineDash([]);
+      xis(ctx, a, b, 4);
+    }
+    ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(u, v, 8, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    if (r.yaw !== null && r.yaw !== undefined) {
+      const ang = (r.yaw * Math.PI) / 180;
+      ctx.beginPath(); ctx.moveTo(u, v); ctx.lineTo(u + 14 * Math.cos(ang), v - 14 * Math.sin(ang)); ctx.stroke();
+    }
+    rotulo(ctx, `${nome} · ${r.fase || '?'}`, u + 11, v - 9, cor, 12, true);
+  }
+}
+
+function rotulo(ctx, texto, u, v, cor, tamanho = 12, fundo = false) {
+  ctx.font = `600 ${tamanho}px system-ui, sans-serif`;
+  if (fundo) {
+    const w = ctx.measureText(texto).width;
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(u - 2, v - tamanho, w + 4, tamanho + 4);
+  }
+  ctx.fillStyle = cor; ctx.fillText(texto, u, v);
+}
+
+function xis(ctx, u, v, r) {
+  ctx.beginPath(); ctx.moveTo(u - r, v - r); ctx.lineTo(u + r, v + r); ctx.moveTo(u + r, v - r); ctx.lineTo(u - r, v + r);
+  ctx.stroke();
+}
+
+// ---------- cabeçalho, tabelas, conversa e decisões ----------
+
+function desenharCabecalho(e, modelo) {
+  const m = e.missao;
+  $('pedido').textContent = m.iniciada
+    ? `Pedido: "${m.pedido}" · decorrido ${mmss(m.t - (m.inicio_t || 0))} de ${mmss(m.limite || 0)}`
+    : 'Aguardando o pedido';
+  $('restante').textContent = m.restante === null ? '—' : mmss(m.restante);
+  $('concluidos').textContent = m.total ? `${m.concluidos}/${m.total}` : '—';
+  $('coordenador').textContent = !m.estrategia ? '—' : m.estrategia === 'llm' ? 'LLM' : `Regras (${m.estrategia})`;
+  $('modelo').textContent = `modelo: ${modelo || (e.modo === 'reprodução' ? '— (reprodução)' : 'LLM fora do ar')}`;
+  $('modo').textContent = e.modo === 'reprodução' ? `reprodução: ${e.registro}` : 'ao vivo';
+  $('modo').className = e.modo === 'reprodução' ? 'selo reproducao' : 'selo';
+  const fim = $('fim');
+  fim.hidden = !m.fim;
+  if (m.fim) {
+    fim.className = m.fim.valido ? 'faixa' : 'faixa invalida';
+    fim.textContent = `Missão encerrada ${m.fim.valido ? '(válida)' : '(inválida)'} em ${mmss(m.fim.duracao || 0)}: `
+      + `concluídos ${(m.fim.concluidos || []).join(', ') || 'nenhum'}; acoplados ${(m.fim.acoplados || []).join(', ') || 'nenhum'}.`;
+  }
+}
+
+function desenharTabelas(e) {
+  const robos = $('tabela-robos');
+  robos.replaceChildren(...Object.entries(e.robos).map(([nome, r]) => el('tr', {},
+    el('td', {}, el('span', { class: 'bolinha', style: `background:${corRobo[nome] || '#111'}` }), nome),
+    el('td', {}, r.fase || '—'), el('td', {}, r.tarefa || '—'), el('td', {}, r.area || '—'))));
+  const objetos = $('tabela-objetos');
+  objetos.replaceChildren(...Object.entries(e.objetos).map(([nome, o]) => el('tr', {},
+    el('td', {}, nome),
+    el('td', {}, el('span', { class: `pilula ${o.estado}` }, NOMES_ESTADO[o.estado] || o.estado)),
+    el('td', {}, o.achou || '—'),
+    el('td', {}, o.sem_confirmacao ? 'sem confirmação (um robô)' : o.confirmou || (o.verificador ? `${o.verificador}…` : '—')))));
+  const fora = Object.entries(e.avistados).map(([n, a]) => `${n} (${a.robo}${a.lugar ? ', ' + a.lugar : ''})`);
+  $('avistados').textContent = fora.length ? `Vistos fora do pedido: ${fora.join('; ')}` : '';
+}
+
+let chatDesenhado = -1;
+function desenharChat(e) {
+  if (e.chat.length === chatDesenhado) return;
+  chatDesenhado = e.chat.length;
+  const caixa = $('chat');
+  caixa.replaceChildren(...e.chat.map((m) => el('div', { class: `msg ${m.de}` },
+    m.de === 'sistema' ? el('small', {}, `coordenador · ${mmss(m.t)}`) : null, m.texto)));
+  caixa.scrollTop = caixa.scrollHeight;
+}
+
+function desenharVivo(e) {
+  const reproducao = e.modo === 'reprodução';
+  const vivo = e.vivo || {};
+  const iniciada = e.missao.iniciada;
+  // Prontidão: só até o pedido, e só ao vivo.
+  const lista = $('prontidao');
+  lista.hidden = reproducao || iniciada || !vivo.prontidao;
+  if (!lista.hidden) {
+    lista.replaceChildren(...vivo.prontidao.map((p) =>
+      el('li', {}, `${p.ok ? '✅' : '⏳'} ${p.item}${p.detalhe ? ' — ' + p.detalhe : ''}`)));
+  }
+  for (const id of ['texto', 'parar']) $(id).disabled = reproducao;
+  $('form-chat').querySelector('button[type=submit]').disabled = reproducao;
+  $('texto').placeholder = iniciada ? 'Ordem ou pergunta, ex.: robot2, vá até a sala leste'
+    : 'Diga o que procurar, ex.: encontre a garrafa vermelha';
+  $('nova-rodada').hidden = reproducao || !(e.missao.fim || vivo.rodada === 'terminada' || vivo.rodada === 'falhou');
+  $('aviso-chat').textContent = reproducao ? 'Reprodução de um registro: a conversa é só leitura.'
+    : vivo.rodada_texto || '';
+  const sugestoes = iniciada
+    ? ['quanto tempo falta?', 'onde está o robot1?', 'voltem para as docas', 'parem todos']
+    : ['encontre a garrafa vermelha', 'encontre a bola de vôlei e o cubo mágico'];
+  const caixa = $('sugestoes');
+  if (caixa.dataset.chave !== String(iniciada)) {
+    caixa.dataset.chave = String(iniciada);
+    caixa.replaceChildren(...sugestoes.map((s) => {
+      const b = el('button', { type: 'button' }, s);
+      b.onclick = () => { $('texto').value = s; $('texto').focus(); };
+      return b;
+    }));
+  }
+}
+
+function montarFiltro(robos) {
+  $('filtro-robo').replaceChildren(el('option', { value: '' }, 'todos os robôs'),
+    ...robos.map((r) => el('option', { value: r }, r)));
+  $('filtro-robo').onchange = () => estado && desenharDecisoes(estado, true);
+  $('so-llm').onchange = () => estado && desenharDecisoes(estado, true);
+}
+
+let decisoesDesenhadas = '';
+function desenharDecisoes(e, forcar = false) {
+  const robo = $('filtro-robo').value, soLlm = $('so-llm').checked;
+  const chave = `${e.decisoes.length}|${e.decisoes.at(-1)?.recusas.length}|${robo}|${soLlm}`;
+  if (chave === decisoesDesenhadas && !forcar) return;
+  decisoesDesenhadas = chave;
+  const itens = e.decisoes.filter((d) => (!soLlm || d.tipo === 'llm')
+    && (!robo || JSON.stringify(d.acoes).includes(robo) || d.recusas.some((r) => r.robo === robo)));
+  $('decisoes').replaceChildren(...itens.slice(-80).reverse().map((d) => {
+    const marca = { llm: 'LLM', erro: 'LLM fora', prioridade: 'LLM', recusa: 'regra', ignoradas: 'LLM' }[d.tipo];
+    const gatilho = d.motivos.length ? ` · gatilho: ${d.motivos.join('; ')}` : '';
+    return el('div', { class: `decisao ${d.tipo}` },
+      el('div', { class: 'linha1' }, `${mmss(d.t)} `, el('span', { class: 'marca' }, marca),
+        `${gatilho}${d.segundos !== null && d.segundos !== undefined ? ` · ${d.segundos} s` : ''}`),
+      d.justificativa ? el('div', { class: 'justificativa' }, d.justificativa) : null,
+      d.ordem ? el('div', { class: 'acoes' }, `ordem das áreas: ${d.ordem.join(' → ')}`) : null,
+      d.acoes.length ? el('div', { class: 'acoes' }, d.acoes.join(', ')) : null,
+      d.erro ? el('div', { class: 'recusa-linha' }, `erro: ${d.erro}`) : null,
+      ...d.recusas.map((r) => el('div', { class: 'recusa-linha' },
+        `${r.obsoleta ? 'obsoleta' : 'recusada'}: ${r.robo || ''} ${r.acao || ''}: ${r.motivo}`)));
+  }));
+}
+
 // ---------- câmeras ----------
+
 const cameras = {};
 
 function montarCameras(robos) {
   const caixa = $('cameras');
   caixa.replaceChildren();
   for (const robo of robos) {
-    const quadro = elemento('div', { class: 'camera' });
-    const img = elemento('img', { src: `/camera/${robo}`, alt: `câmera do ${robo}` });
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('viewBox', '0 0 640 640');
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    const aviso = elemento('div', { class: 'aviso' }, 'sem imagem');
-    const rotulo = elemento('span', { class: 'rotulo' }, robo);
-    quadro.append(img, svg, aviso, rotulo);
-    caixa.append(quadro);
-    cameras[robo] = { img, svg, aviso, rotulo };
+    const img = el('img', { src: `/camera/${robo}`, alt: `câmera do ${robo}` });
+    const svg = el('svg', { viewBox: '0 0 640 640', preserveAspectRatio: 'xMidYMid meet' });
+    const aviso = el('div', { class: 'aviso' }, 'sem imagem');
+    const nome = el('span', { class: 'rotulo' }, robo);
+    caixa.append(el('div', { class: 'camera' }, img, svg, aviso, nome));
+    cameras[robo] = { img, svg, aviso, nome };
   }
 }
 
@@ -40,26 +322,59 @@ function desenharCameras(resumo) {
     const parada = c.idade === null || c.idade > 3;
     cam.aviso.textContent = c.idade === null ? 'sem imagem' : `sem imagem há ${Math.round(c.idade)} s`;
     cam.aviso.style.display = parada ? 'flex' : 'none';
-    cam.rotulo.textContent = `${robo} · ${c.fps} fps`;
+    cam.nome.textContent = `${robo} · ${c.fps} fps`;
     cam.svg.replaceChildren();
     for (const d of c.caixas) {
       const [u0, v0, u1, v1] = d.caixa;
       // Verde: entra na missão (cor conferida e posição no mapa); laranja: só detectado. Igual ao ver_deteccoes.py.
       const vale = (d.confere ?? true) && d.x_mapa !== null && d.x_mapa !== undefined;
       const cor = vale ? '#22c55e' : '#f59e0b';
-      cam.svg.append(elemento('rect', { x: u0, y: v0, width: u1 - u0, height: v1 - v0, stroke: cor }));
+      cam.svg.append(el('rect', { x: u0, y: v0, width: u1 - u0, height: v1 - v0, stroke: cor }));
       let texto = `${d.classe} ${d.confianca.toFixed(2)}`;
       if (d.x !== null && d.x !== undefined) texto += ` ${Math.hypot(d.x, d.y).toFixed(1)} m`;
-      cam.svg.append(elemento('text', { x: u0, y: Math.max(18, v0 - 6), fill: cor }, texto));
+      cam.svg.append(el('text', { x: u0, y: Math.max(18, v0 - 6), fill: cor }, texto));
     }
   }
 }
 
-// ---------- ligação com o servidor ----------
-let montado = false;
-const fonte = new EventSource('/stream');
-fonte.onmessage = (ev) => {
-  const p = JSON.parse(ev.data);
-  if (!montado) { montarCameras(p.robos); montado = true; }
-  desenharCameras(p.cameras);
+// ---------- ações do operador ----------
+
+async function enviar(caminho, corpo) {
+  const r = await fetch(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                   body: JSON.stringify(corpo) });
+  const dados = await r.json().catch(() => ({}));
+  if (!dados.ok) $('aviso-chat').textContent = dados.erro || 'Não foi possível enviar.';
+  return dados;
+}
+
+$('form-chat').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const texto = $('texto').value.trim();
+  if (!texto) return;
+  $('texto').value = '';
+  await enviar('/comando', { texto });
 };
+$('parar').onclick = () => enviar('/comando', { texto: 'parem todos' });
+$('nova-rodada').onclick = () => enviar('/nova_rodada', {});
+
+// ---------- ligação com o servidor ----------
+
+let robosCamera = null;
+new EventSource('/stream').onmessage = (ev) => {
+  const pacote = JSON.parse(ev.data);
+  if (pacote.estado) {
+    estado = pacote.estado;
+    desenharCabecalho(estado, pacote.modelo);
+    desenharTabelas(estado);
+    desenharChat(estado);
+    desenharVivo(estado);
+    desenharDecisoes(estado);
+    desenharMapa();
+  }
+  const robos = Object.keys(pacote.cameras);
+  if (robos.join() !== robosCamera) { robosCamera = robos.join(); montarCameras(robos); }
+  desenharCameras(pacote.cameras);
+};
+
+window.addEventListener('resize', desenharMapa);
+carregarMapa();

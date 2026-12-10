@@ -2,22 +2,79 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel da missão</title>
 <link rel="stylesheet" href="/web/painel.css">
 </head>
 <body>
 <header class="cartao topo">
-  <div>
+  <div class="titulo">
     <h1>Busca colaborativa — TurtleBot 4</h1>
     <p id="pedido" class="sutil">Aguardando o pedido</p>
+    <p class="sutil"><span id="modelo">modelo: —</span> <span id="modo" class="selo">—</span></p>
+  </div>
+  <div class="placar">
+    <div><span class="rotulo-pequeno">Tempo restante</span><strong id="restante">—</strong></div>
+    <div><span class="rotulo-pequeno">Concluídos</span><strong id="concluidos">—</strong></div>
+    <div><span class="rotulo-pequeno">Coordenador</span><strong id="coordenador" class="menor">—</strong></div>
   </div>
 </header>
+<div id="fim" class="faixa" hidden></div>
 
 <main>
-  <section class="cartao cameras-cartao">
-    <h2>Câmeras</h2>
-    <div id="cameras" class="cameras"></div>
-  </section>
+  <div class="coluna">
+    <section class="cartao">
+      <h2>Mapa ao vivo</h2>
+      <div class="mapa-caixa"><canvas id="mapa"></canvas></div>
+      <p class="legenda" id="legenda"></p>
+    </section>
+
+    <section class="cartao">
+      <h2>Câmeras</h2>
+      <div id="cameras" class="cameras"></div>
+    </section>
+
+    <div class="tabelas">
+      <section class="cartao">
+        <h2>Robôs</h2>
+        <table><thead><tr><th>Robô</th><th>Estado</th><th>Tarefa</th><th>Área</th></tr></thead>
+          <tbody id="tabela-robos"></tbody></table>
+      </section>
+      <section class="cartao">
+        <h2>Objetos</h2>
+        <table><thead><tr><th>Objeto</th><th>Status</th><th>Achou</th><th>Confirmou</th></tr></thead>
+          <tbody id="tabela-objetos"></tbody></table>
+        <p class="sutil" id="avistados"></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="coluna">
+    <section class="cartao conversa">
+      <h2>Conversa</h2>
+      <ul id="prontidao" class="prontidao" hidden></ul>
+      <div id="chat" class="chat"></div>
+      <form id="form-chat" class="entrada">
+        <input id="texto" autocomplete="off" placeholder="Diga o que procurar, ex.: encontre a garrafa vermelha">
+        <button type="submit" class="escuro">Enviar</button>
+        <button type="button" id="parar" class="perigo">Parar</button>
+      </form>
+      <div class="sugestoes" id="sugestoes"></div>
+      <button type="button" id="nova-rodada" class="escuro largo" hidden>Nova rodada</button>
+      <p id="aviso-chat" class="sutil"></p>
+    </section>
+
+    <section class="cartao decisoes-cartao">
+      <div class="cabeca">
+        <h2>Decisões do coordenador</h2>
+        <div>
+          <select id="filtro-robo"><option value="">todos os robôs</option></select>
+          <label><input type="checkbox" id="so-llm"> só LLM</label>
+        </div>
+      </div>
+      <div id="decisoes" class="decisoes"></div>
+    </section>
+  </div>
 </main>
 
 <script src="/web/painel.js"></script>

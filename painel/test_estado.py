@@ -98,6 +98,8 @@ def test_chat_restante_e_ao_vivo():
                      {'t': 100.0, 'evento': 'fase', 'robo': 'robot1', 'fase': 'buscando', 'pose': [1.0, 1.0]})
     assert [m['de'] for m in estado.chat] == ['operador', 'sistema']
     assert estado.missao['restante'] == 500.0
+    estado.aplicar({'t': 101.0, 'evento': 'busca', 'robo': 'robot1', 'ponto': 7, 'area': 'sala', 'x': 3.0, 'y': 1.0})
+    assert estado.robos['robot1']['fase'] == 'buscando' and estado.robos['robot1']['alvo'] == [3.0, 1.0]
     estado.aplicar_resumo({'restante': 480.0, 'robos': {'robot1': 'confirmando'}, 'objetos': {'garrafa': 'localizado'}})
     estado.aplicar_pose('robot1', 2.345, 1.0, 90.0)
     assert estado.missao['restante'] == 480.0

@@ -58,7 +58,9 @@ class Estado:
             elif e['fase'] in SEM_TAREFA:
                 robo['tarefa'], robo['alvo'] = None, None
         elif tipo == 'busca' and robo is not None:
-            robo.update(tarefa=f'buscar ponto {e["ponto"]}', alvo=[e['x'], e['y']], area=e.get('area'))
+            # O ciclo despacha a busca trocando a fase sem evento `fase` (ciclo._passo_agentes): deduz aqui.
+            robo.update(fase='buscando', tarefa=f'buscar ponto {e["ponto"]}', alvo=[e['x'], e['y']],
+                        area=e.get('area'))
             self.buscados.append({'area': e.get('area'), 'ponto': e['ponto'], 'x': e['x'], 'y': e['y']})
         elif tipo == 'rota' and robo is not None:
             robo['rota'] = e.get('rota', [])
