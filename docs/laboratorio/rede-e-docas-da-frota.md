@@ -140,6 +140,51 @@ timeout 12 ros2 topic echo "/$r/dock_status" --once --qos-reliability best_effor
 
 Critério: o undock deixa `is_docked: false` e o dock, a partir de perto da doca, volta a `is_docked: true`. Anote os dois tempos. Depois, com localização e Nav2 do robô ativos, meça o retorno de um ponto distante até a pose de aproximação da doca e o acoplamento a partir dela. Esses tempos definem quando o coordenador manda voltar.
 
+## 6. Nav2 no PC com o robot2 (ensaio de 10/12/2026)
+
+Ensaio 1 da [rodada no laboratório](rodada-no-laboratorio.md#ordem-dos-ensaios): `robot2`, sem visão, sem LLM. Feito só com o `robot2`. Os robôs 1 e 3 estavam com colegas. PC `NUC14RVK-B` no Wi-Fi `Robotica_Deco` (`192.168.68.58`), imagem `isac-tb4:humble` (`sha256:b251017d19b7…`), `turtlebot4_navigation` 1.0.5 no PC e no robô, Fast DDS 2.6.12. **O robô não chegou a se mover:** quatro erros, um corrigido e três em aberto.
+
+### Erro 1, corrigido: `/parameter_events` satura o Wi-Fi
+
+**Sintoma.** Com `missao/subir_lab.sh` (localização e Nav2 do robô no PC), o PC passou a mandar 23 000 a 38 000 pacotes/s pelo Wi-Fi, e o ping ao robô teve 33 a 62 % de perda. Sem o Nav2 eram 40 pacotes/s e 0 %. O `preparar.sh` parava com `Sem resposta de /robot2/planner_server/get_state` ou `bt_navigator ficou em inactive`, e o log do Nav2 trazia `Failed to change state for node ... async_send_request failed` e `Aborting bringup`.
+
+**Causa, medida.** Captura completa de 100 s com o Nav2 subindo (`tcpdump -s 0`), decodificada por tópico a partir dos anúncios de descoberta. Do PC para o `robot2` foram 1 182 281 HEARTBEAT e 133 907 DATA de `rt/parameter_events`, e o robô respondeu com 110 737 ACKNACK desse tópico. Todo o resto somou menos de 3 %. O `/parameter_events` é global e confiável, e no Humble todo nó publica e assina nele: o Nav2 no PC tinha 41 publicadores e 54 assinantes ligados aos nós do robô. Com a perda do Wi-Fi, o reparo dessas amostras não termina e alimenta mais perda.
+
+**Hipóteses descartadas (medidas):** as rotas para a Create 3 (o `create3_repub` está nos três robôs), o `ROS_SUPER_CLIENT` dos comandos de CLI, um processo por servidor (com `use_composition` o tráfego ficou igual, 33 669 pacotes/s) e o PC ligado aos três servidores (ligado só ao do `robot2`, 23 569 pacotes/s).
+
+**Correção.** `missao/nav2_lab.launch.py` inclui os dois launches oficiais do TurtleBot 4 com `SetRemap('/parameter_events', '/robotN/parameter_events_pc')`. Os nós do PC só trocam esse tópico entre si, e os parâmetros seguem acessíveis pelos serviços de cada nó. O `subir_lab.sh` passou a usá-lo. Resultado em 8 subidas: 360 a 2 600 pacotes/s, 0 % de perda e RTT de 3 a 5 ms. Em duas delas o `preparar.sh` terminou com `Frota pronta para a missão`, e `amcl`, `bt_navigator` e `controller_server` ficaram `active [3]`.
+
+**Nav2 dentro do robô não serve:** o Wi-Fi fica limpo (44 pacotes/s), mas a carga do Pi foi a 21 em 4 núcleos, e o `lifecycle_manager` abortou dentro do robô, como em 25/11.
+
+### Erro 2, em aberto: resposta de serviço perdida dentro do PC
+
+**Sintoma.** Em 3 de 9 subidas com o remap, a localização ou o Nav2 travou na subida, com o Wi-Fi limpo. O `lifecycle_manager_localization` pediu `Configuring amcl` e nunca recebeu a resposta. O AMCL registrou `failed to send response to /robot2/amcl/change_state (timeout): client will not receive response`. O mesmo aconteceu com o `smoother_server`.
+
+**Causa provável.** Os processos do PC só se descobrem pelo Discovery Server do robô, pelo Wi-Fi. Se o pedido chega antes de o leitor de resposta do cliente ser descoberto, o rmw descarta a resposta.
+
+**Possíveis correções.**
+1. Repetir a subida quando a localização não ficar ativa em 60 s. Funciona hoje e é o que foi feito no ensaio.
+2. Fazer o `preparar.sh` também configurar e ativar a localização: o `sim/retomar_nav2.py` já tem a fase `localizacao`.
+3. Um Discovery Server local no PC para os processos do PC. **Testado e pior:** com `fastdds discovery -i 4 -l 127.0.0.1 -p 11888` e o PC ligado aos dois servidores, o `preparar.sh` deixou de ver o `dock_status`, e o PC chegou a receber 11 000 pacotes/s.
+
+### Erro 3, em aberto: `lab.sh` não abre o container em segundo plano
+
+`ISAC_DESTACADO=1 ./scripts/lab.sh …` abre e fecha o container na hora: o `bash` sem terminal sai no fim da entrada, e o `lab.sh` não repassa um comando. No ensaio, o container foi aberto com as mesmas variáveis do `lab.sh` e `./scripts/sim.sh --lab sleep infinity`.
+
+### Erro 4, em aberto: a Create 3 do `robot2` sumiu do ROS
+
+Às 17:03, o `dock_status` chegava (acoplado, 99 %). Às 17:11, a rodada parou com `Sem /robot2/dock_status`. Dentro do próprio robô, os nós `/robot2/_do_not_use/...` da Create 3 apareciam, mas nenhum tópico deles. A Create 3 respondia ao ping pela USB (`192.168.186.2`). `sudo systemctl restart discovery.service turtlebot4.service` no robô não resolveu em 5 minutos. Aconteceu depois de umas 20 subidas e descidas de processos do PC e do teste com o servidor local. **Próximo passo:** reiniciar o `robot2` inteiro, porque a Create 3 tem processador próprio, e conferir o `dock_status` antes de qualquer outro teste.
+
+### Para repetir
+
+```bash
+./scripts/lab.sh robot2                                  # só o servidor do robot2: não toca os outros robôs
+bash missao/subir_lab.sh robot2                          # no container; confira "Managed nodes are active" no log
+./scripts/rodada.sh 'encontre a bola' --robos robot2 --sem-visao --sem-llm --limite 300
+```
+
+Medições, capturas e logs do dia: `logs/rede-ensaio1*.csv`, `logs/ping-ensaio1*.txt`, `logs/rodada-ensaio1*.txt` e `logs/lab-robot2-*.log` (fora do git).
+
 ## Registro
 
 ```text

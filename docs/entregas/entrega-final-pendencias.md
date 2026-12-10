@@ -96,13 +96,15 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
      - 25/11: Nav2 **dentro do robô** sobrecarregou o Raspberry Pi (carga 12 em 4 núcleos). Isso foi antes da visão, que hoje roda no chip da câmera.
      - 26/11: Nav2 **no PC** saturou o Wi-Fi (1–3,6 MB/s, até 58% de perda) no robot1 e no robot3. Naquela época, o PC falava com o robô por rotas para as sub-redes internas dele, a principal suspeita.
      - 07/12: essas rotas não existem mais (republicador `create3_repub`), e SLAM, RViz e teleop do robot2 usaram ~0,2 MB/s.
+     - **10/12: causa achada e corrigida** ([rede e docas da frota, seção 6](../laboratorio/rede-e-docas-da-frota.md#6-nav2-no-pc-com-o-robot2-ensaio-de-10122026)). Quem saturava o Wi-Fi era o tópico global `/parameter_events`, que ligava os nós do Nav2 no PC a todos os nós do robô: 23 000 a 38 000 pacotes/s e até 62% de perda. Com o remap em `missao/nav2_lab.launch.py`, ficou em 360 a 2 600 pacotes/s e 0% de perda. O Nav2 no robô de novo sobrecarregou o Pi (carga 21). **Decisão proposta: Nav2 no PC, com o remap.**
    - **Etapas:**
-     - [ ] Subir localização + Nav2 no PC para o robot2 (`localization.launch.py` + `nav2.launch.py`, `namespace:=/robot2`).
-     - [ ] Medir o Wi-Fi do PC a cada segundo: `cat /sys/class/net/wlo1/statistics/{rx,tx}_bytes` e `ping` ao robô.
-     - [ ] Mandar uma meta a ~3 m e uma de volta (2D Goal Pose no RViz).
+     - [x] Subir localização + Nav2 no PC para o robot2 (10/12, agora por `missao/nav2_lab.launch.py`).
+     - [x] Medir o Wi-Fi do PC a cada segundo e o `ping` ao robô (10/12).
+     - [x] **Se falhar:** gravar o tráfego com `tcpdump` (10/12: captura completa decodificada por tópico) e testar o Nav2 no robô (10/12: carga 21 no Pi).
+     - [ ] Mandar uma meta a ~3 m e uma de volta, ou o ensaio 1 da rodada. **Bloqueado em 10/12:** a Create 3 do robot2 sumiu do ROS (sem `dock_status`); reiniciar o robot2 antes.
      - [ ] **Passou se:** chega nas duas metas, o envio fica bem abaixo de 1 MB/s e a perda fica perto de 0%.
-     - [ ] **Se falhar:** gravar o tráfego com `tcpdump` (precisa de `sudo`) para saber destino e origem, e testar o Nav2 no robô com parâmetros mais leves.
-     - [ ] Registrar o resultado em [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md).
+     - [ ] Em aberto: em 3 de 9 subidas, a localização travou por resposta de serviço perdida dentro do PC (seção 6, erro 2). Por ora, subir de novo.
+     - [x] Registrar o resultado em [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md) (10/12).
 2. [ ] **B2. Tráfego no Wi-Fi com os três robôs**: scan, odometria, TF e detecções ([PC do laboratório](../laboratorio/pc-do-laboratorio.md#a-medir-neste-pc-antes-de-decidir)). Depende de B1.
    - [ ] Medir a banda (2,4 ou 5 GHz) de cada robô: `iwgetid -r` e `iw dev wlan0 link` no robô.
    - [ ] Medir o tráfego com os três robôs ligados e localizados.
