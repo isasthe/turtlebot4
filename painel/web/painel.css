@@ -1,0 +1,52 @@
+:root {
+  --fundo: #f1f2f4;
+  --cartao: #ffffff;
+  --borda: #e3e5e8;
+  --texto: #1f2328;
+  --sutil: #6b7280;
+  --escuro: #1f2937;
+  --verde: #16a34a;
+  --laranja: #f59e0b;
+  --vermelho: #dc2626;
+  --azul: #2563eb;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 12px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+h1 { font-size: 18px; margin: 0 0 2px; }
+h2 {
+  font-size: 12px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--sutil);
+  margin: 0 0 8px;
+}
+.sutil { color: var(--sutil); margin: 0; font-size: 13px; }
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+main { display: grid; gap: 12px; }
+
+/* Câmeras: a imagem e, por cima, as caixas em SVG no mesmo sistema de pixels da imagem. */
+.cameras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.camera { position: relative; background: #111; border-radius: 6px; overflow: hidden; aspect-ratio: 1; }
+.camera img, .camera svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.camera .rotulo {
+  position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 4px;
+  background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px;
+}
+.camera .aviso {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #ddd; font-size: 13px;
+}
+.camera rect { fill: none; stroke-width: 3; }
+.camera text { font: 600 18px system-ui, sans-serif; paint-order: stroke; stroke: #000; stroke-width: 3px; }
