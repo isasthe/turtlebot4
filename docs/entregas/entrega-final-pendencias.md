@@ -127,6 +127,18 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] Ler a seção do manual e comparar, robô por robô, com o que está configurado (`/etc/turtlebot4/setup.bash`, `ROS_DISCOVERY_SERVER`, domínio, `RMW_IMPLEMENTATION`).
    - [ ] Comparar o PC com o que o manual pede para o modo Discovery Server (super cliente, daemon do `ros2` reiniciado).
    - [ ] Anotar diferenças e correções em [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md).
+6. [ ] **B6. robot1 não entrega a base (odometria) de forma estável** (10/12, notebook do Isac, robot1 na doca, robot2 e robot3 com os colegas). Comando de checagem no robô: `ros2 topic hz /robot1/odom`, com `source /etc/turtlebot4/setup.bash` e `ROS_SUPER_CLIENT=True`.
+   - **Primeiro sintoma:** o Nav2 do robot1 "não subia". Causa: sem `odom` e `tf` da base, o Nav2 espera para sempre. Não era carga: a CPU do Raspberry ficou 87–93% ociosa por 4 min, e a da Create 3 em ~44% de média.
+   - **Antes de mexer** (ligado havia 1h10): mesmo dentro do robô, só 6 tópicos na descoberta, nenhum da Create 3. O servidor de descoberta chegou a ter 174 KB parados na fila de entrada (`ss -ulpn`). Configuração coerente: domínio 0, Fast DDS, servidor ID 1 no Raspberry e na Create 3, namespace `/robot1/_do_not_use` na Create 3.
+   - **Reinícios, nesta ordem:** `sudo systemctl restart discovery`, `sudo systemctl restart turtlebot4` e o programa da Create 3 (`curl -X POST http://192.168.186.2/api/restart-app`, de dentro do robô). Nenhum outro aparelho usava o servidor do robot1 (porta 11811 escutada por 15 s).
+     - Depois do bringup: 36 tópicos, `scan` a 8 Hz.
+     - Depois da Create 3: `odom` a 20 Hz no robô.
+     - Do PC chegaram `tf` (31 Hz), `dock_status` (acoplado) e bateria (100%).
+   - **~10 min depois:** dentro do robô, `/robot1/_do_not_use/odom` (o nativo da Create 3) segue a 20 Hz, mas o `/robot1/odom` republicado deixou de aparecer. `imu` (34 Hz) e `dock_status` (1 Hz) seguem. Do PC, `odom` e `scan` não chegam.
+   - **A Create 3 do robot1 não repete o robot3:** depois do reinício, 100% só no minuto da subida e 51–55% de média nos 15 minutos seguintes (log `system_health` em `http://192.168.186.2/logs-raw`).
+   - **Armadilha de medição:** no Humble, `ros2 topic hz` não aceita `--qos-reliability` (o `echo` aceita). Com a opção, ele sai com erro e parece que "não chega nada".
+   - [ ] Desligar e ligar o robot1 de verdade (fora da doca, segurar o botão), como já pendia desde 09/12.
+   - [ ] Comparar com o que os colegas acharem no robot3.
 
 ## C. Setores e busca
 
