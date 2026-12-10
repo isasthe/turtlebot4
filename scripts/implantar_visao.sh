@@ -12,6 +12,12 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/robos.sh"   # tabela de IPs (ips)
 alvo=ubuntu@${ISAC_IP:-${ips[$robo]}}
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 pesos=(); [[ $modelo == original ]] || pesos=("$repo/treino_visao/pesos/oakd/robo/$modelo".{blob,json})
+# Pesos fora do git (treino_visao/pesos/): sem eles neste PC, vale o que já está no robô (ensaio 1.5, 10/12);
+# o carregar_modelo.sh avisa se faltarem lá também.
+if ((${#pesos[@]})) && [[ ! -f ${pesos[0]} || ! -f ${pesos[1]} ]]; then
+  echo "Sem $modelo.blob/.json neste PC: usa os que já estão em ~/isac_visao no $robo." >&2
+  pesos=()
+fi
 opcoes=(-o ControlMaster=auto -o ControlPath=/tmp/isac-implantar-%C -o ControlPersist=120 -o StrictHostKeyChecking=accept-new)
 
 ssh "${opcoes[@]}" "$alvo" 'mkdir -p ~/isac_visao/visao ~/isac_visao/missao'
