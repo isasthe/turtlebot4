@@ -18,4 +18,20 @@ container=$(docker ps --format '{{.Names}}' | grep -x -e isac-lab -e isac-sim | 
   exit 1
 }
 tty=(); [[ -t 0 ]] && tty=(-it)
-exec docker exec "${tty[@]}" "$container" /ros_entrypoint.sh bash /work/missao/rodada.sh "$@"
+inicio=$(date +%Y%m%d-%H%M%S)
+status=0
+docker exec "${tty[@]}" "$container" /ros_entrypoint.sh bash /work/missao/rodada.sh "$@" || status=$?
+# No laboratório, traz o log da visão de cada robô (o no_camera.py diz o que viu e por que descartou).
+# Em logs/visao-robotN-<início>.log; robô fora da rede só gera aviso.
+if [[ $container == isac-lab ]]; then
+  source scripts/robos.sh
+  robos=$(printf '%s\n' "$@" | grep -A1 -x -- --robos | tail -1 || true)
+  [[ -n $robos && $robos != --robos ]] || robos=${!ips[*]}
+  for robo in $robos; do
+    scp -q -o BatchMode=yes -o ConnectTimeout=5 "ubuntu@${ips[$robo]}:isac_visao/no_camera.log" \
+      "logs/visao-$robo-$inicio.log" 2>/dev/null \
+      && echo "Visão do $robo: logs/visao-$robo-$inicio.log" \
+      || echo "Sem o no_camera.log do $robo (${ips[$robo]})." >&2
+  done
+fi
+exit "$status"
