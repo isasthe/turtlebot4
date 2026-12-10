@@ -40,3 +40,12 @@ def test_isac_robos_deixa_so_parte_da_frota(monkeypatch):
     monkeypatch.setenv('ISAC_ROBOS', 'robot9')
     with pytest.raises(ValueError):
         carregar_config(CONFIG / 'lab.yaml')
+
+
+def test_areas_busca_limita_as_areas_e_recusa_nome_desconhecido():
+    from dataclasses import replace
+    docas = carregar_config(CONFIG / 'lab-docas.yaml')
+    assert list(docas.areas()) == ['sala_leste'] and list(docas.descricoes()) == ['sala_leste']
+    assert len(docas.areas()['sala_leste']) == 7 and docas.robos == carregar_config(CONFIG / 'lab.yaml').robos
+    with pytest.raises(ValueError, match='cozinha'):
+        replace(docas, areas_busca=['cozinha']).areas()

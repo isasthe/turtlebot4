@@ -2,6 +2,7 @@
 
 Roda na Raspberry, depois do carregar_modelo.sh, com a pasta missao/ ao lado de visao/ (como no repo):
   python3 visao/no_camera.py --ros-args -r __ns:=/robot1 -p modelo:=$HOME/isac_visao/ep30.json -p cor:=preta
+  Foto de cada observação (ensaio de um robô só): -p fotos:=$HOME/isac_visao/fotos
 Saídas:
   <ns>/visao/deteccoes  tudo o que passou do limiar. x, y: metros a partir de base_footprint (x à frente,
                         y à esquerda); x_mapa, y_mapa com a localização ligada; null quando não há como calcular.
@@ -11,7 +12,9 @@ A cor vem de /missao/estado (pedido da rodada); sem ela, do parâmetro `cor`. Ca
 """
 
 import json
+import os
 import sys
+import time
 from math import hypot
 from pathlib import Path
 
@@ -50,6 +53,12 @@ def main():
     cor_fixa = cor_do_objeto(no.declare_parameter('cor', '').value)
     alcance = no.declare_parameter('alcance', 2.5).value      # o mesmo de percepcao.alcance no lab.yaml
     K = com_horizonte(no.declare_parameter('horizonte', HORIZONTE).value)   # inteiro, por robô: scripts/robos.sh
+    # Pasta para uma foto de cada observação publicada (no máximo uma por objeto a cada 5 s); vazio, não grava.
+    # Para ensaios de um robô só, em que nenhum outro robô confirma o objeto (10/12).
+    fotos = no.declare_parameter('fotos', '').value
+    if fotos:
+        os.makedirs(fotos, exist_ok=True)
+    ultima_foto = {}
     robo = no.get_namespace().strip('/')
     with open(modelo) as arquivo:
         nomes = json.load(arquivo)['mappings']['labels']
@@ -124,6 +133,15 @@ def main():
                 observacao.publish(String(data=json.dumps(
                     {'robo': robo, 'objeto': objeto, 'x': item['x_mapa'], 'y': item['y_mapa'],
                      'confianca': item['confianca'], 'distancia': round(hypot(item['x'], item['y']), 2)})))
+                agora = time.time()
+                if fotos and agora - ultima_foto.get(objeto, 0) > 5:
+                    ultima_foto[objeto] = agora
+                    foto = cv2.cvtColor(imagem, cv2.COLOR_RGB2BGR) if quadro.encoding == 'rgb8' else imagem.copy()
+                    u0, v0, u1, v1 = item['caixa']
+                    cv2.rectangle(foto, (u0, v0), (u1, v1), (0, 255, 0), 2)
+                    cv2.putText(foto, f"{objeto} {item['confianca']:.2f} mapa ({item['x_mapa']}, {item['y_mapa']})",
+                                (5, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+                    cv2.imwrite(os.path.join(fotos, time.strftime(f'{objeto}-%H%M%S.jpg')), foto)
 
     entradas = [Subscriber(no, tipo, topico, qos_profile=qos_profile_sensor_data)
                 for tipo, topico in ((Detection2DArray, 'oakd/nn/detections'),

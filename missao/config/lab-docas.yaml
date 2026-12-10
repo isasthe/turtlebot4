@@ -1,0 +1,5 @@
+# Busca só no lado das docas da sala (sala_leste, 7 pontos): ensaios de um robô com o laboratório
+# ocupado, sem atravessar a bancada nem ir à porta e ao corredor (10/12).
+# Uso: ./scripts/rodada.sh 'Encontre a bola de vôlei' --config missao/config/lab-docas.yaml --robos robot2
+base: lab.yaml
+areas_busca: [sala_leste]

@@ -30,15 +30,21 @@ class Config:
     lugares: dict = field(default_factory=dict)   # nome -> {'descricao', 'pose': (x, y, yaw)}
     acoplamento: dict = field(default_factory=dict)  # docas_vizinhas (m)
     corredor: dict = field(default_factory=dict)     # estratégia corredor: porta, y_max, robos
+    areas_busca: list = field(default_factory=list)  # só estas áreas do arquivo de pontos; vazia = todas
+
+    def _areas_lidas(self):
+        areas = yaml.safe_load(Path(self.pontos).read_text())['areas']
+        fora = set(self.areas_busca) - set(areas)
+        if fora:
+            raise ValueError(f'areas_busca com áreas que não existem em {Path(self.pontos).name}: {sorted(fora)}')
+        return {nome: area for nome, area in areas.items() if not self.areas_busca or nome in self.areas_busca}
 
     def areas(self):
-        dados = yaml.safe_load(Path(self.pontos).read_text())
-        return {nome: [tuple(p) for p in area['pontos']] for nome, area in dados['areas'].items()}
+        return {nome: [tuple(p) for p in area['pontos']] for nome, area in self._areas_lidas().items()}
 
     def descricoes(self):
         """Nome da área -> descrição em português, para o orquestrador."""
-        dados = yaml.safe_load(Path(self.pontos).read_text())
-        return {nome: area.get('descricao', nome) for nome, area in dados['areas'].items()}
+        return {nome: area.get('descricao', nome) for nome, area in self._areas_lidas().items()}
 
 
 def _resolver(base, caminho):
@@ -110,5 +116,6 @@ def carregar_config(caminho, aceitar_provisorio=False):
         estrategia=dados.get('estrategia', 'gulosa'),
         acoplamento=dados.get('acoplamento') or {},
         corredor=dados.get('corredor') or {},
+        areas_busca=list(dados.get('areas_busca') or []),
         lugares=carregar_lugares(_resolver(base, dados['lugares'])) if dados.get('lugares') else {},
     )
