@@ -116,7 +116,7 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 1. [x] **C1. `gerar_pontos.py` aceita setores com nome** (09/12): `geracao.setores` no YAML, retângulos `x: [mín, máx]`, `y: [mín, máx]` (null = sem limite); cada ponto vai para o primeiro que o contém. Sem setores, segue o k-means. Retângulo bastou: a sala e o corredor são quase alinhados aos eixos. Teste em `test_config.py`.
 2. [x] **C2. Setores do laboratório** (09/12, `lab.yaml`): `sala_leste` (lado das docas), `sala_oeste` (lado da porta), `juncao`, `corredor_perto`, `corredor_meio` e `corredor_fundo`, cada um com descrição para a LLM. Divisas: porta em y −7,8, bancada em x −24,6, corredor em x −29, −35,5 e −42.
    - [ ] Conferir os nomes com o trio (a LLM e as ordens do operador usam esses nomes).
-3. [ ] **C3. Espaçamento dos pontos**: proposta de 1,8 m (09/12, seção 8 do estudo), com pontos extras perto de mesas e cadeiras quando o alcance (D4) for medido. Hoje é 1,2 m. Com volta em cada ponto, 1,8 m funciona se o alcance for ≥ 1,5 m; 1,2 m com volta passa do prazo (09/12). Depende do alcance real (D4).
+3. [x] **C3. Espaçamento dos pontos: fica 1,8 m** (10/12, alcance de 2,5 m no avaliador: 2,2 e 2,6 m não acham mais objetos e acham menos os escondidos; [registro](../registros/2026-12-10-giro-e-espacamento/README.md)). Histórico: proposta de 1,8 m (09/12, seção 8 do estudo), com pontos extras perto de mesas e cadeiras quando o alcance (D4) for medido. Hoje é 1,2 m. Com volta em cada ponto, 1,8 m funciona se o alcance for ≥ 1,5 m; 1,2 m com volta passa do prazo (09/12). Depende do alcance real (D4).
 4. [ ] **C4. Semáforo da porta**: um robô por vez, controlado pelo coordenador (código), não pela LLM. Plano em duas fases em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md#4-plano-da-porta-a-implementar-depois-do-c1): primeiro partição sala × corredor e verificador do mesmo lado; a trava só se sobrarem travessias de frente. Revisto em 09/12 (seção 7): com um robô por vez na porta, a espera média é de 0–1 s. A trava simples entra desde o começo.
    - [x] Fila no `ciclo.py` (09/12, `f72ec92`): quem chega a 1,5 m com a porta ocupada para e retoma a mesma meta; quem a segura por mais de 60 s a perde. Porta real em (−26,07, −7,75), 0,70 m (o (−27,1, −7,8) dos estudos é a quina da parede).
    - [x] Testes com executores falsos (`test_porta_*`).
@@ -126,7 +126,9 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [x] Implementada (09/12, `f72ec92`): `estrategia: corredor` e `corredor: {porta, y_max, robos}`; o de doca mais perto da porta sai primeiro.
    - [x] Gazebo, 3 × 2 no corredor (09/12): inconclusivo (3/6 × 3/5 válidas); as falhas vêm de pontos em lugares apertados (C9). Padrão: **2 no corredor e 1 na sala**.
    - [ ] Aprovar com o trio.
-6. [ ] **C6. Olhar em volta em cada ponto.** Estudo de 09/12: parado e numa direção só, o robô vê 48–73% do chão a 1,5 m; com uma volta, 96% (pontos a 1,8 m). 3 vistas não bastam.
+6. [ ] **C6. Olhar em volta em cada ponto.** Estudo de 09/12: parado e numa direção só, o robô vê 48–73% do chão a 1,5 m; com uma volta, 96% (pontos a 1,8 m). 3 vistas não bastam. **Hoje o robô não gira:** chega ao ponto e segue.
+   - [x] Avaliador com alcance de 2,5 m (10/12, [registro](../registros/2026-12-10-giro-e-espacamento/README.md)): giro de 8 s custa ~10 s em média (objetos visíveis) a ~45 s (escondidos), rende +0,1 a 0,2 objeto escondido, e 30/30 acoplam no prazo. A volta obrigatória impede que o giro estoure o prazo; ele só custa pontos visitados.
+   - [ ] **Decidir depois do teste andando (D7):** se a câmera detecta bem com o robô andando, o giro é opcional; se não, entra.
    - [x] Medir no avaliador o custo de uma volta de 10 s por ponto (09/12: ~15 s no total com 1,8 m).
    - [ ] Usar a ação oficial `spin` do Nav2 no coordenador.
    - [ ] Medir o tempo real do `spin` no TurtleBot 4.

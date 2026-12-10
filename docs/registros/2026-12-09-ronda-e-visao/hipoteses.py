@@ -17,7 +17,7 @@ detectar; mesma geometria). Sufixos combinam: equipe+rev, equipe+2v.
 Variável PRAZO=1: volta obrigatória: só aceita tarefa se ida + giro + volta à doca + margem cabem no
 tempo restante; sem tarefa, volta à doca (a regra de antes de 02/12).
 Porta: só um robô por vez a menos de 0,6 m da porta; quem chega espera (tempo medido).
-Todos: parada com giro de 10 s em cada ponto de busca, alcance 1,5 m.
+Todos: parada com giro de 10 s em cada ponto de busca (outro valor com a variável GIRO, em s), alcance 1,5 m.
 """
 import random, runpy, statistics, sys
 from math import atan2, degrees, hypot
@@ -40,7 +40,7 @@ if PRAZO:
     L.Missao.cabe = cabe
     C.Ciclo._sem_pontos = lambda self, nome: self.voltar(nome, 'sem pontos que caibam no prazo')
 N = int(sys.argv[4]) if len(sys.argv) > 4 else 30
-sys.argv = ['ronda.py', cfg_arq, '10', '__nenhuma__']
+sys.argv = ['ronda.py', cfg_arq, os.environ.get('GIRO', '10'), '__nenhuma__']   # GIRO=0: sem giro (10/12)
 ns = runpy.run_path(__file__.replace('hipoteses.py', 'ronda.py'))
 w, mapa, cfg = ns['w'], ns['mapa'], ns['cfg']
 PORTA, ZONA = (-27.1, -7.8), 0.6
