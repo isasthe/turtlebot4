@@ -248,8 +248,8 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [x] Gazebo (09/12): volta real 0,4–0,5 da estimativa; acoplar 11–16 s contra 40 s na conta. Proposta: `acoplar: 20`, `margem: 30` ([registro](../registros/2026-12-09-gazebo-lab/README.md)).
 
    - [ ] Teste em `missao/test_logica.py`: tarefa que não cabe é recusada; sem tarefa, volta.
-4. [ ] **E4. Latência da LLM no PC do laboratório.** Os números atuais (~5 s na GPU, 15 s na CPU) são do notebook.
-5. [ ] **E5. Baixar a latência** ([sugestões do Roberto](../roberto_sugestoes.md)).
+4. [x] **E4. Latência da LLM no PC do laboratório.** Medida em 10/12 (GPU Arc, Vulkan): 8,0 s por decisão (mediana), leitura 259 tokens/s, geração 10,5 tokens/s, que é o gargalo. [Registro](../registros/2026-12-10-latencia-llm/README.md).
+5. [ ] **E5. Baixar a latência** ([sugestões do Roberto](../roberto_sugestoes.md)). Na branch `teste_latencia_llms`: 8,0 → 5,0 s por decisão e 1ª decisão a frio 8,4 → 3,6 s, com a mesma qualidade ([registro](../registros/2026-12-10-latencia-llm/README.md)). Falta: ensaio real com a branch, mais cenários e o Qwen3.5-2B; depois, levar para a `main`.
    - [ ] Medir os tokens de cada campo do `ESTADO`.
    - [ ] Campos estáveis antes dos voláteis.
    - [ ] Testar `--cache-reuse`.

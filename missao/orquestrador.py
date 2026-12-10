@@ -21,13 +21,16 @@ from math import hypot
 from missao import llm
 from missao import logica as L
 
-SISTEMA = """Você é o orquestrador de três robôs TurtleBot 4 que buscam objetos num mapa conhecido.
-Regras: cada objeto só é concluído quando um robô o localiza e OUTRO robô o confirma. Os três
-precisam estar acoplados nas docas antes do fim do prazo; isso é obrigatório.
+SISTEMA = """Você é o orquestrador dos robôs TurtleBot 4 listados no ESTADO (de um a três), que buscam
+objetos num mapa conhecido.
+Regras: cada objeto só é concluído quando um robô o localiza e OUTRO robô o confirma; com um robô
+só, nada é confirmado. Todos precisam estar acoplados nas docas antes do fim do prazo; isso é
+obrigatório.
 Você coordena a busca como um todo: cobertura do mapa, rota de cada robô e o trabalho conjunto.
-Recebe MISSAO (pedido, objetos, áreas) e ESTADO (tempo, robôs, objetos, plano sugerido e, no fim,
-os motivos da consulta). Responda com a lista de ações e, se houver comando do operador, uma
-resposta curta a ele, em português. JSON numa linha só.
+Recebe MISSAO (pedido, objetos, áreas), no fim desta mensagem, e ESTADO (tempo, robôs, objetos,
+plano sugerido e, no fim, os motivos da consulta). Responda com a lista de ações e, se houver comando do operador, uma
+resposta curta a ele, em português. JSON numa linha só, sem espaços nem quebras de linha, e sem
+campos vazios ou no valor padrão. Exemplo: {"acoes":[{"tipo":"seguir_plano","robo":"todos"}],"resposta":""}
 
 Ações:
 - seguir_plano("todos"): aprova o plano_sugerido inteiro (rotas dos robôs e confirmações
@@ -49,7 +52,7 @@ Como decidir bem:
   do operador, pista no pedido sobre onde está um objeto, ou área cuja descrição combina com o
   objeto. Nesse caso, use seguir_plano e acrescente planejar com foco "forte" só para o robô que
   deve mudar, e diga o motivo.
-- No início, planeje os três robôs. Depois, replaneje só quem precisa: robô sem rota, rota que não
+- No início, planeje todos os robôs. Depois, replaneje só quem precisa: robô sem rota, rota que não
   cabe mais no prazo, ou mudança por achado ou comando.
 - Para confirmar, escolha um robô de "pode_confirmar" do objeto (o primeiro é o mais próximo);
   quem localizou nunca confirma o próprio achado.
@@ -91,7 +94,10 @@ def esquema(m, areas, motivos=(), agora=None):
     robos = list(m.robos)
     # Só objeto sem confirmador: em 03/12 a LLM tirou a confirmação do hidrante de um robô a 1,5 m do
     # ponto e a deu a outro a 15 m. Quem já confirma termina; se falhar, o objeto volta a localizado.
-    confirmaveis = [o.id for o in m.objetos.values() if o.estado == L.LOCALIZADO]
+    # E só objeto que algum robô pode confirmar agora (não o que localizou): no laboratório (10/12),
+    # com um robô só, a LLM pediu 9 vezes que ele confirmasse o próprio achado, e todas foram recusadas.
+    podem = quem_pode_confirmar(m, agora if agora is not None else 0.0)
+    confirmaveis = [o.id for o in m.objetos.values() if o.estado == L.LOCALIZADO and podem.get(o.id)]
     com_pontos = [a for a in areas if m.restantes(a)] if m.pendentes() else []
     comando = any(mo.startswith(PREFIXO_COMANDO) for mo in motivos)
     inicio = any(mo.startswith('início') for mo in motivos)
@@ -106,7 +112,9 @@ def esquema(m, areas, motivos=(), agora=None):
     return {
         'type': 'object', 'required': ['acoes', 'resposta'], 'additionalProperties': False,
         'properties': {
-            'acoes': {'type': 'array', 'maxItems': 6, 'items': {
+            # Uma ação por robô, mais o seguir_plano. Com 6, a LLM repetia a mesma ação até o limite
+            # (10/12, um robô: 5 vezes buscar na mesma área, 107 tokens e ~11 s).
+            'acoes': {'type': 'array', 'maxItems': len(robos) + 1, 'items': {
                 'type': 'object', 'required': ['tipo', 'robo'], 'additionalProperties': False,
                 'properties': {
                     'tipo': {'type': 'string', 'enum': acoes},
@@ -315,16 +323,27 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
     }
 
 
-def mensagem(ctx):
-    """Texto do usuário: a parte fixa primeiro, para o llama-server reaproveitar o prefixo em cache."""
+def mensagens(ctx):
+    """(sistema, usuário). A MISSAO, fixa durante a rodada, vai no fim da mensagem de sistema: com o
+    Qwen3.5 (híbrido, com camadas recorrentes) o llama-server só reaproveita o cache até o início da
+    mensagem do usuário (medido em 10/12: mudando só o fim, recalculou 516 de 522 tokens; com a
+    MISSAO no sistema, 25). Na mensagem do usuário fica só o ESTADO."""
     compacto = {'ensure_ascii': False, 'separators': (',', ':')}
-    return 'MISSAO ' + json.dumps(ctx['missao'], **compacto) + '\nESTADO ' + json.dumps(ctx['estado'], **compacto)
+    return (SISTEMA + '\nMISSAO ' + json.dumps(ctx['missao'], **compacto),
+            'ESTADO ' + json.dumps(ctx['estado'], **compacto))
+
+
+def aquecer(m, descricoes, url=llm.URL):
+    """Põe SISTEMA e MISSAO no cache do llama-server antes do início (~1 100 tokens, medido em 10/12):
+    no laboratório a 1ª decisão levou 25 s, contra 8 s das seguintes. Devolve os tokens lidos."""
+    sistema, _ = mensagens(contexto(m, 0.0, descricoes, [], []))
+    return llm.aquecer(sistema, 'ESTADO {}', url)
 
 
 def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)
-    saida = llm._chamar(SISTEMA, mensagem(ctx),
+    saida = llm._chamar(*mensagens(ctx),
                         esquema(m, list(descricoes), motivos, agora),
                         url=url, tempo=60, max_tokens=400)
     acoes = []

@@ -1,5 +1,7 @@
 # Contexto para continuar a conversa: setores do mapa e divisão dos robôs (07/12)
 
+> Nota (10/12): os arquivos intermediários citados abaixo (`config/`, `resultados/`, `estudo2/`, `estudo3/`) foram removidos para enxugar o repositório; ficam no histórico do Git (commit anterior a esta nota).
+
 Resumo da conversa de 07/12 à tarde, para retomar em outro dispositivo (com uma pessoa ou com outra sessão do Claude). O detalhe dos números está no [README desta pasta](README.md). Aqui está **o porquê de cada escolha** e o que falta decidir.
 
 ## 1. Onde estamos

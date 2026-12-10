@@ -544,6 +544,7 @@ class Ciclo:
             except Exception as erro:  # a missão segue com a regra de reserva
                 self.resposta_llm = ('erro', motivos, str(erro), '')
             self.latencia_llm = monotonic() - inicio
+            self.tempos_llm = dict(llm.ULTIMOS_TEMPOS)
 
         if self.sincrono:
             # Avaliador: consulta já, mas a decisão só vale após a latência simulada.
@@ -575,7 +576,10 @@ class Ciclo:
                 self.evento('acoes_ignoradas', motivo='pergunta do operador não muda o plano',
                             acoes=[f'{a.tipo}({a.robo})' for a in acoes])
             acoes = []
+        tempos = getattr(self, 'tempos_llm', {})
         self.evento('decisao_llm', segundos=round(self.latencia_llm, 1), motivos=motivos,
+                    prompt_n=tempos.get('prompt_n'), prompt_ms=tempos.get('prompt_ms'),
+                    gerados=tempos.get('predicted_n'), geracao_ms=tempos.get('predicted_ms'),
                     acoes=[f'{a.tipo}({a.robo}{", " + a.area if a.area else ""}'
                            f'{", " + a.objeto if a.objeto else ""})' for a in acoes])
         # seguir_plano vira as ações do planejador, antes dos ajustes da própria LLM.
@@ -724,8 +728,16 @@ class Ciclo:
     # ---------- ciclo ----------
 
     def iniciar(self):
-        self.m.inicio = self.agora()
         self.m.pedido = self.pedido          # a LLM vê o pedido original, com eventuais pistas
+        if self.orquestrar is O.consultar:
+            # Antes de marcar o início: a leitura do prompt fixo não conta no prazo da missão.
+            antes = monotonic()
+            try:
+                lidos = O.aquecer(self.m, self.descricoes)
+                self.evento('llm_aquecida', segundos=round(monotonic() - antes, 1), prompt_n=lidos)
+            except Exception as erro:   # sem LLM, a 1ª decisão só fica mais lenta
+                self.evento('llm_aquecida', erro=str(erro)[:120])
+        self.m.inicio = self.agora()
         self.evento('inicio', pedido=self.pedido, alvos=list(self.m.objetos),
                     limite=self.m.tempo['limite'], estrategia=self.m.estrategia)
         saindo = []
@@ -744,7 +756,7 @@ class Ciclo:
             self.evento('fila_saida', robos=list(self.fila_saida))
         if self.por_llm:
             # A primeira decisão sai enquanto os robôs desacoplam.
-            self.avisar('início da missão: distribua os três robôs pelas áreas')
+            self.avisar('início da missão: distribua os robôs pelas áreas')
             self._consultar()
         else:
             self.priorizar()

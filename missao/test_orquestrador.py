@@ -214,10 +214,15 @@ def test_esquema_so_permite_acoes_possiveis():
     assert 'confirmar' not in e['tipo']['enum']               # nada localizado ainda
     assert 'voltar' not in e['tipo']['enum'] and 'forte' not in e['foco']['enum']
     assert e['objeto']['enum'] == ['']
+    assert O.esquema(m, list(AREAS), [], 0.0)['properties']['acoes']['maxItems'] == 4   # 3 robôs + seguir_plano
     m.observar('robot1', 'garrafa', 1.0, 1.0, 5)
     for p in m.pontos:
         if p.area == 'leste':
             p.visitado = True
+    so_robot1 = O.esquema(m, list(AREAS), [], 5.0)['properties']['acoes']['items']['properties']
+    assert 'confirmar' not in so_robot1['tipo']['enum']       # ninguém livre além de quem localizou
+    for r in m.robos.values():
+        r.fase = L.LIVRE
     e = O.esquema(m, list(AREAS), ['comando do operador: voltem'], 5.0)['properties']['acoes']['items']['properties']
     assert 'voltar' in e['tipo']['enum'] and 'forte' in e['foco']['enum']
     assert 'confirmar' in e['tipo']['enum'] and e['objeto']['enum'] == ['garrafa', '']
@@ -250,3 +255,14 @@ def test_llm_nao_tira_confirmacao_de_quem_ja_confirma():
     assert g.verificador == 'robot1'
     assert O.validar(m, O.Acao('confirmar', 'robot2', objeto='garrafa'), 0.0) == 'garrafa já está sendo confirmado por robot1'
     assert 'garrafa' not in str(O.esquema(m, list(AREAS), [], 0.0)['properties']['acoes']['items']['properties']['objeto']['enum'])
+
+
+def test_aquecer_manda_o_mesmo_sistema_da_decisao(monkeypatch):
+    m, c, *_ = montar(None)
+    m.pedido = 'Encontrem a garrafa amarela.'
+    enviado = {}
+    monkeypatch.setattr(O.llm, 'aquecer', lambda sistema, prefixo, url: enviado.update(s=sistema, p=prefixo) or 7)
+    assert O.aquecer(m, {a: a for a in AREAS}) == 7
+    sistema, usuario = O.mensagens(O.contexto(m, 0.0, {a: a for a in AREAS}, ['início da missão'], []))
+    assert enviado['s'] == sistema and sistema.startswith(O.SISTEMA) and '\nMISSAO {' in sistema
+    assert enviado['p'] == 'ESTADO {}' and usuario.startswith('ESTADO {')
