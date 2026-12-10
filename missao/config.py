@@ -1,5 +1,6 @@
 """Configuração da missão: um YAML por ambiente (maze, laboratório)."""
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -88,6 +89,13 @@ def carregar_config(caminho, aceitar_provisorio=False):
              for r in dados['robos']]
     if len({r.nome for r in robos}) != len(robos):
         raise ValueError('Nomes de robôs repetidos na configuração')
+    # Rodada com parte da frota (rodada.sh --robos robot2): preparar, vigias, coordenador e
+    # percepção leem a configuração por aqui, então todos ficam com os mesmos robôs.
+    if os.environ.get('ISAC_ROBOS'):
+        pedidos = os.environ['ISAC_ROBOS'].split()
+        if not set(pedidos) <= {r.nome for r in robos}:
+            raise ValueError(f'ISAC_ROBOS={pedidos}: robô fora de {caminho.name}')
+        robos = [r for r in robos if r.nome in pedidos]
     return Config(
         origem=caminho,
         mapa=_resolver(base, dados['mapa']),

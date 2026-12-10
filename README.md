@@ -19,6 +19,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 | Ensaiar reserva de passagem e confirmação por outro robô | [Busca e confirmação em simulação](docs/guias/6-coordenacao-ensaio-dia-4.md) |
 | Rodar a missão inteira: docas, busca, confirmação e retorno | [Como rodar a missão completa](docs/guias/como-rodar.md) |
 | Ver dois ou três robôs físicos a partir do PC e medir as docas | [Rede e docas da frota física](docs/laboratorio/rede-e-docas-da-frota.md) |
+| Rodar a missão com os robôs físicos | [Rodada no laboratório](docs/laboratorio/rodada-no-laboratorio.md) |
 | Gerar, salvar ou editar o mapa do laboratório | [Mapa do laboratório](docs/laboratorio/mapa-do-laboratorio.md) · [Docas no mapa](docs/laboratorio/docas-no-mapa.md) |
 
 ## Projeto

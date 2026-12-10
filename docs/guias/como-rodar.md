@@ -133,11 +133,11 @@ Para comparar estratégias sem Gazebo (`avaliar.py`) e comparar modelos de LLM (
 
 | Sintoma | Causa provável | O que fazer |
 | --- | --- | --- |
-| `Simulação fora do ar. Rode ./scripts/subir.sh antes.` | O container `isac-sim` não está rodando | `./scripts/subir.sh …` |
+| `Nem simulação nem laboratório no ar.` | Nem o `isac-sim` nem o `isac-lab` estão rodando | `./scripts/subir.sh …` (simulação) ou `./scripts/lab.sh robot1 robot2 robot3` (laboratório) |
 | `Coordenador fora do ar` no `falar.sh` | Nenhuma rodada ouvindo `/missao/comando` | `./scripts/rodada.sh --aguardar` ou com o pedido |
 | Missão com menos objetos que o pedido | Objeto ou cor fora do catálogo do detector escolhido | Use os nomes da seção 4 ou o detector certo |
 | `origem: regra: …` no evento `interpretacao` | A LLM não respondeu em 30 s ou está fora | `./scripts/estado.sh`; `curl -s 127.0.0.1:8080/v1/models` |
 | Simulação abaixo de ~60% do tempo real | Bateria, `power-saver` ou memória cheia | Seção 2 |
 | Rodada não termina | Robô em falha ou preso (o prazo manda os outros voltarem) | `./scripts/falar.sh 'voltem para as docas'`; veja o log do robô |
 
-No laboratório, com robôs físicos, siga [Um robô no laboratório](../laboratorio/um-robo-no-laboratorio.md) e [Rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md). A missão usa `missao/config/lab.yaml`, e cada robô roda o próprio vigia.
+No laboratório, com robôs físicos, siga [Rodada no laboratório](../laboratorio/rodada-no-laboratorio.md): os mesmos `rodada.sh` e `falar.sh`, com o `lab.yaml`. Por enquanto os vigias rodam no PC, como na simulação; rodar cada um no seu robô é a pendência E8.

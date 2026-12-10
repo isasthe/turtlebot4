@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from missao.config import carregar_config, ler_yaml
 
 CONFIG = Path(__file__).resolve().parent / 'config'
@@ -30,3 +32,11 @@ def test_setor_de_primeiro_retangulo_que_contem():
     assert setor_de(-26.0, -9.0, setores) == 'juncao'
     assert setor_de(-40.0, -9.0, setores) == 'corredor'
     assert setor_de(-40.0, -9.0, setores[:2]) is None
+
+
+def test_isac_robos_deixa_so_parte_da_frota(monkeypatch):
+    monkeypatch.setenv('ISAC_ROBOS', 'robot2')
+    assert [r.nome for r in carregar_config(CONFIG / 'lab.yaml').robos] == ['robot2']
+    monkeypatch.setenv('ISAC_ROBOS', 'robot9')
+    with pytest.raises(ValueError):
+        carregar_config(CONFIG / 'lab.yaml')

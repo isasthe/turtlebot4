@@ -25,11 +25,18 @@ for linha in "${robos[@]}"; do
     python3 sim/esperar_robo.py "$robo"
   fi
   # Logo depois da subida, a descoberta do ROS pode não conhecer o tópico ainda: até 3 tentativas.
-  for _ in 1 2 3; do
+  # Sem o tópico, o echo escreve um aviso na saída e termina com erro; o grep fica só com True/False
+  # e o `|| true` evita que o pipefail encerre o script em silêncio (visto em 10/12, sem robôs).
+  for _ in 1 2 3 4 5; do
     acoplado=$(timeout 12 ros2 topic echo "/$robo/dock_status" --once --field is_docked \
-      --qos-reliability best_effort 2>/dev/null | head -1)
+      --qos-reliability best_effort 2>/dev/null | grep -m1 -ixE 'true|false' || true)
     [[ -n $acoplado ]] && break
+    sleep 3
   done
+  if [[ -z $acoplado ]]; then
+    echo "Sem /$robo/dock_status: o PC não vê o $robo (robô desligado, rede ou Discovery Server)." >&2
+    exit 1
+  fi
   if [[ ${acoplado,,} != true ]]; then
     echo "$robo não está acoplado. Leve-o à doca antes de iniciar a missão." >&2
     exit 1

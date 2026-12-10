@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 09/12/2026** (D8, D9 e E11 acrescentadas).
+Criada em 09/12/2026. **Última atualização: 10/12/2026** (C7, E9, E11 e a rodada no laboratório).
 
 ## Como usar
 
@@ -220,7 +220,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [ ] robô encostando em objeto baixo (o cone de 03/12): conferir se o lidar e o costmap o veem;
     - [ ] modelo de LLM maior (o 4B erra ~1,5 ação por cenário, barrada pelo código).
 11. [ ] **E11. `scripts/falar.sh` não serve no laboratório** (09/12). Ele confere o container `isac-sim` e sai com "Simulação fora do ar"; no laboratório o container é o `isac-lab`, então o operador não consegue falar com o coordenador por ele.
-    - [ ] Decidir: fazer o script aceitar o `isac-lab`, ou documentar `python3 missao/falar.py '…'` dentro do `isac-lab`.
+    - [x] Decidido e feito (10/12): `falar.sh`, `rodada.sh` e `estado.sh` usam o container que estiver no ar, o `isac-lab` primeiro.
     - [ ] Testar com o coordenador no laboratório (precisa de uma rodada real; depende de B1 e A6).
 
 ## F. Ferramenta de visualização da task (mapa e chat)
@@ -260,6 +260,8 @@ O diagrama de 02/12 ([`arquitetura.png`](../sistema/arquitetura.png), fonte [`ar
 3. [ ] **H3. Escolher a rodada que vai como prova** e anotar o commit, o log e a configuração.
 4. [ ] **H4. Registro (`.jsonl`) de cada rodada**: observações, decisões, objetos e tempos. Já existe na simulação; conferir no real.
 5. [ ] **H5. Guia "rodar a missão no laboratório" do zero**, testado por outra pessoa do trio.
+   - [x] Rascunho e scripts (10/12): [rodada no laboratório](../laboratorio/rodada-no-laboratorio.md), `missao/subir_lab.sh` (AMCL e Nav2 dos robôs no PC) e `missao/rodada.sh` (antigo `rodada_sim.sh`), que no `isac-lab` usa o `lab.yaml`, confere a visão dos robôs e aceita `--sem-visao` (objetos virtuais) e `--robos`. Conferido só sem robôs.
+   - [ ] Primeira rodada real, na ordem dos ensaios do guia.
 6. [ ] **H6. Relatório final**: resultados, intervenções do operador, falhas e limitações. Partir da [entrega 1](entrega-1-relatorio.md).
 7. [ ] **H7. Perguntas ao professor** ❓: tolerância (E7), LLM aceita, demonstração no robô real ou na simulação, data formal.
 

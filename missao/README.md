@@ -32,8 +32,9 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 
 | Arquivo | O que faz |
 | --- | --- |
-| [`rodada_sim.sh`](rodada_sim.sh) | Uma rodada na simulação, dentro do container: prepara a frota, sorteia e cria os alvos, sobe a percepção e os vigias e roda o coordenador. Use por `scripts/rodada.sh` |
+| [`rodada.sh`](rodada.sh) | Uma rodada, dentro do container da simulação ou do laboratório: prepara a frota, liga a percepção (no lab, confere a visão de cada robô ou, com `--sem-visao`, sorteia objetos virtuais), sobe os vigias e roda o coordenador. Use por `scripts/rodada.sh` |
 | [`preparar.sh`](preparar.sh) | Confere os robôs acoplados, informa a pose da doca ao AMCL e ativa o Nav2 |
+| [`subir_lab.sh`](subir_lab.sh) | No laboratório: localização (AMCL) e Nav2 de cada robô físico no PC, com os launches oficiais ([rodada no laboratório](../docs/laboratorio/rodada-no-laboratorio.md)) |
 | [`avaliar.py`](avaliar.py) | Avaliador rápido sem Gazebo: o mesmo ciclo em dezenas de cenários sorteados, para comparar estratégias, parâmetros e a LLM |
 | [`gerar_pontos.py`](gerar_pontos.py) | Gera os pontos de observação e as áreas de busca a partir do mapa (`config/*-pontos.yaml` e a imagem de conferência). Áreas: os `geracao.setores` do YAML (retângulos com nome e descrição), ou k-means sem eles. `folga_pontos` afasta os pontos dos obstáculos e `longe_das_docas`, das docas |
 | [`editar_mapa.py`](editar_mapa.py) | Aplica `config/lab-edicoes.yaml` a uma cópia do mapa: apaga polígonos e desenha paredes virtuais. Grava o mapa editado e uma imagem de conferência |

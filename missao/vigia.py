@@ -1,7 +1,7 @@
 """Vigia de um robô: traz o robô de volta à doca se o coordenador parar de responder.
 
-Um processo por robô, independente do coordenador e da LLM. No laboratório, roda no próprio
-robô; na simulação, o rodada.sh sobe um por robô. Enquanto o coordenador publica
+Um processo por robô, independente do coordenador e da LLM. O rodada.sh sobe um por robô no PC,
+na simulação e, por enquanto, no laboratório; rodar cada um no próprio robô é a pendência E8. Enquanto o coordenador publica
 /missao/estado (1 Hz), o vigia só observa. Se o estado sumir por SILENCIO segundos durante a
 missão, ou se o prazo encostar, ele:
   1. cancela o que o robô fazia e vai ao ponto de espera (1,2 m da doca, com docas coladas) ou à

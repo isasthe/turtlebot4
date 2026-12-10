@@ -11,5 +11,9 @@
 #   ./scripts/falar.sh 'quanto tempo falta?'                           (estado respondido pelo código)
 set -euo pipefail
 [[ $# -gt 0 ]] || { echo "Uso: $0 'comando em português'" >&2; exit 1; }
-docker ps --format '{{.Names}}' | grep -qx isac-sim || { echo 'Simulação fora do ar.' >&2; exit 1; }
-exec docker exec isac-sim /ros_entrypoint.sh python3 /work/missao/falar.py "$*"
+# Vale na simulação (isac-sim) e no laboratório (isac-lab), o container que estiver no ar.
+# Com os dois no ar, vale o laboratório (isac-lab vem antes de isac-sim na ordem alfabética).
+container=$(docker ps --format '{{.Names}}' | grep -x -e isac-lab -e isac-sim | sort | head -1 || true)
+[[ -n $container ]] || {
+  echo 'Nem simulação nem laboratório no ar.' >&2; exit 1; }
+exec docker exec "$container" /ros_entrypoint.sh python3 /work/missao/falar.py "$*"

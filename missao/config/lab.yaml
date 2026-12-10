@@ -69,3 +69,14 @@ catalogo:
   bola: bola de vôlei, bola de futebol, volei, ball
   cubo: cubo mágico, cube, cub, rubik
   urso: urso de pelúcia, ursinho, teddy
+
+# Ensaio sem câmera (missao/rodada.sh '…' --sem-visao): objetos virtuais, sorteados no mapa a cada
+# rodada (semente no log), que o percepcao_simulada.py "vê" pela pose do AMCL de cada robô. Testa
+# navegação, porta, docas e tempos sem depender da visão. Posições de --alvos-fixos: as do lab-sim.yaml.
+simulacao:
+  ruido: 0.12
+  alvos:
+    - {id: garrafa, x: -30.0, y: -9.0}
+    - {id: bola, x: -40.0, y: -9.0}
+    - {id: cubo, x: -25.0, y: -2.0}
+    - {id: urso, x: -46.0, y: -9.0}

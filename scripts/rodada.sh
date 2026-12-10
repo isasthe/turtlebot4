@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Roda uma rodada completa da missão na simulação já aberta por ./scripts/subir.sh.
+# Roda uma rodada completa da missão no container que estiver no ar: a simulação aberta por
+# ./scripts/subir.sh (isac-sim) ou o laboratório aberto por ./scripts/lab.sh (isac-lab, com lab.yaml).
+# O que cada opção faz está em missao/rodada.sh.
 # Uso: ./scripts/rodada.sh 'pedido em português' [--estrategia gulosa] [--limite 240] [--sem-llm] [--sem-visao]
 #                           [--detector hsv|yoloe|yoloe_hsv]
 #   Por padrão as observações vêm da câmera dos robôs: YOLOE + cor sobre os objetos do Fuel (maze.yaml).
@@ -9,9 +11,11 @@
 #   --sem-visao  usa a percepção simulada (posição real dos alvos); exige ./scripts/subir.sh --sem-visao
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-docker ps --format '{{.Names}}' | grep -qx isac-sim || {
-  echo 'Simulação fora do ar. Rode ./scripts/subir.sh antes.' >&2
+# Com os dois no ar, vale o laboratório (isac-lab vem antes de isac-sim na ordem alfabética).
+container=$(docker ps --format '{{.Names}}' | grep -x -e isac-lab -e isac-sim | sort | head -1 || true)
+[[ -n $container ]] || {
+  echo 'Nem simulação nem laboratório no ar. Rode ./scripts/subir.sh ou ./scripts/lab.sh antes.' >&2
   exit 1
 }
 tty=(); [[ -t 0 ]] && tty=(-it)
-exec docker exec "${tty[@]}" isac-sim /ros_entrypoint.sh bash /work/missao/rodada_sim.sh "$@"
+exec docker exec "${tty[@]}" "$container" /ros_entrypoint.sh bash /work/missao/rodada.sh "$@"
