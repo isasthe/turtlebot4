@@ -33,6 +33,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('config')
     parser.add_argument('--log', help='registro JSONL de uma rodada (logs/missao-<data>.jsonl)')
+    parser.add_argument('--saida', help='PNG de saída (padrão: ao lado do mapa ou do log)')
     args = parser.parse_args()
     cfg = carregar_config(args.config)
     mapa = carregar(cfg.mapa)
@@ -71,11 +72,18 @@ def main():
         texto(s['nome'], (canto[0] + 6, canto[1] + 18), bgr(k), 0.55, 2)
 
     ordem = [s['nome'] for s in setores] or list(pontos)
+    na_busca = {(nome, tuple(p)) for nome, lista in cfg.areas().items() for p in lista}
     for nome, area in pontos.items():
         k = ordem.index(nome) if nome in ordem else len(ordem)
-        for i, (x, y, _) in enumerate(area['pontos']):
-            cv2.circle(img, px(x, y), 6, bgr(k), -1)
-            texto(str(i), (px(x, y)[0] + 7, px(x, y)[1] - 5), bgr(k), 0.45)
+        for i, (x, y, yaw) in enumerate(area['pontos']):
+            # Fora da busca desta config (areas_busca, ensaio.pontos_fora): X cinza, mesmo número.
+            fora = (nome, (x, y, yaw)) not in na_busca
+            cor = (150, 150, 150) if fora else bgr(k)
+            if fora:
+                cv2.drawMarker(img, px(x, y), cor, cv2.MARKER_TILTED_CROSS, 14, 2)
+            else:
+                cv2.circle(img, px(x, y), 6, cor, -1)
+            texto(str(i), (px(x, y)[0] + 7, px(x, y)[1] - 5), cor, 0.45)
     for r in cfg.robos:
         cv2.drawMarker(img, px(*r.doca[:2]), (0, 140, 0), cv2.MARKER_SQUARE, 12, 3)
         texto(r.nome, (px(*r.doca[:2])[0] + 9, px(*r.doca[:2])[1] + 14), (0, 120, 0), 0.45)
@@ -89,17 +97,19 @@ def main():
         for n, e in enumerate(e for e in eventos if e['evento'] == 'busca'):
             texto(f'#{n + 1}', (px(e['x'], e['y'])[0] - 14, px(e['x'], e['y'])[1] + 22), (0, 0, 200), 0.5, 2)
         for e in eventos:
-            if e['evento'] in ('localizado', 'avistado'):
+            # concluido com x: achado sem confirmação (ensaio de um robô, ensaio.sem_confirmacao).
+            if e['evento'] in ('localizado', 'avistado', 'concluido') and 'x' in e:
                 cv2.drawMarker(img, px(e['x'], e['y']), (0, 0, 255), cv2.MARKER_STAR, 18, 2)
                 texto(e['objeto'], (px(e['x'], e['y'])[0] + 10, px(e['x'], e['y'])[1] + 4), (0, 0, 255), 0.5)
         saida = Path(args.log).with_suffix('.png')
+    saida = Path(args.saida) if args.saida else saida
 
     # Legenda e escala de 1 m.
     altura = img.shape[0]
     um_metro = int(1.0 / mapa.resolucao * ESCALA)
     cv2.line(img, (20, altura - 20), (20 + um_metro, altura - 20), (0, 0, 0), 3)
     texto('1 m', (20, altura - 28), (0, 0, 0))
-    legenda = 'pontos: numero = ordem no arquivo de pontos | quadrado verde: doca'
+    legenda = 'pontos: numero = ordem no arquivo de pontos | quadrado verde: doca | X cinza: fora da busca desta config'
     if args.log:
         legenda += ' | vermelho: #N ordem da busca, bolinha: pose numa troca de fase, estrela: objeto'
     texto(legenda, (20 + um_metro + 20, altura - 16), (0, 0, 0), 0.5)

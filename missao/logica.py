@@ -143,6 +143,8 @@ class Missao:
     docas_vizinhas: float = 3.0   # m: docas mais próximas que isso acoplam uma de cada vez
     docas_coladas: float = 1.0    # m: docas mais próximas que isso também desacoplam uma de cada vez
     corredor: dict = field(default_factory=dict)     # porta: [x, y], y_max (corredor abaixo), robos
+    sem_confirmacao: bool = False  # só em ensaio de um robô (ensaio.sem_confirmacao): achado já conclui
+    repetir_pontos: bool = False   # só em ensaio (ensaio.repetir_pontos): sem achar tudo, nova volta nos pontos
 
     # ---------- construção ----------
 
@@ -166,7 +168,9 @@ class Missao:
                    catalogo=dict(cfg.catalogo),
                    docas_vizinhas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_vizinhas', 3.0)),
                    docas_coladas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_coladas', 1.0)),
-                   corredor=dict(getattr(cfg, 'corredor', None) or {}))
+                   corredor=dict(getattr(cfg, 'corredor', None) or {}),
+                   sem_confirmacao=bool((getattr(cfg, 'ensaio', None) or {}).get('sem_confirmacao')),
+                   repetir_pontos=bool((getattr(cfg, 'ensaio', None) or {}).get('repetir_pontos')))
 
     def registrar(self, agora, tipo, **dados):
         inicio = agora if self.inicio is None else self.inicio
@@ -247,9 +251,20 @@ class Missao:
             for p in self.pontos:
                 p.adiado = False
 
+    def _nova_volta(self, agora):
+        """Só com ensaio.repetir_pontos: todos os pontos visitados e objeto pedido ainda pendente,
+        os pontos voltam à busca (menos os desistidos). O prazo continua mandando voltar à doca."""
+        if not self.repetir_pontos or not self.pendentes() or any(self._livre(p) or p.reservado for p in self.pontos):
+            return
+        for p in self.pontos:
+            if not p.desistido:
+                p.visitado = False
+        self.registrar(agora, 'nova_volta', pontos=sum(not p.desistido for p in self.pontos))
+
     def proxima_busca(self, robo, agora):
         """Ponto de observação de menor custo que ainda cabe no prazo, ou None."""
         self._readmitir_adiados()
+        self._nova_volta(agora)
         r = self.robos[robo]
         outros = [o.tarefa for o in self.robos.values() if o.nome != robo and o.tarefa]
         if self.estrategia == 'particao' and not self.regiao:
@@ -311,6 +326,7 @@ class Missao:
         cuja ida e volta caibam no prazo.
         """
         self._readmitir_adiados()
+        self._nova_volta(agora)
         r = self.robos[robo]
         rota = ([r.area] if r.area else []) + list(r.fila)
         por_fila, fora = self.PREFERENCIA[r.foco]
@@ -388,6 +404,12 @@ class Missao:
         if alvo.estado == NAO_ENCONTRADO:
             alvo.estado = LOCALIZADO
             alvo.relato = {'robo': robo, 'x': x, 'y': y, 't': agora, 'distancia': distancia}
+            if self.sem_confirmacao:
+                # Ensaio de um robô só: não há outro para confirmar, o próprio achado conclui.
+                alvo.estado = CONCLUIDO
+                alvo.confirmacao = dict(alvo.relato)
+                return self.registrar(agora, 'concluido', objeto=objeto, robo=robo, x=round(x, 2), y=round(y, 2),
+                                      relato=robo, sem_confirmacao=True)
             return self.registrar(agora, 'localizado', objeto=objeto, robo=robo, x=round(x, 2), y=round(y, 2))
         if robo == alvo.relato['robo']:
             return None

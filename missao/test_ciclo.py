@@ -299,3 +299,31 @@ def test_porta_expira_se_o_dono_fica_preso():
     assert c.porta_dono == 'robot1'                       # ainda dentro do prazo da porta
     c._porta(61.0)
     assert c.porta_dono == 'robot2'                       # robot1 preso: robot2 passa
+
+
+def test_ensaio_de_um_robo_volta_a_doca_quando_acha_os_dois_pedidos():
+    """Ensaio 1.5: um robô, cubo e bola pedidos, garrafa e urso no caminho. Sem outro robô para
+    confirmar (ensaio.sem_confirmacao), os dois achados concluem e ele volta à doca."""
+    cfg = SimpleNamespace(
+        robos=[Robo('robot1', (0.0, 0.0, 0.0), 0.6)],
+        tempo={'limite': 300, 'margem': 30, 'velocidade': 0.2, 'fator_caminho': 1.0, 'acoplar': 20},
+        confirmacao={'tolerancia': 0.5}, percepcao={'alcance': 2.0},
+        catalogo={'cubo': 'cubo mágico', 'bola': 'bola de vôlei', 'garrafa': 'garrafa', 'urso': 'urso'},
+        ensaio={'sem_confirmacao': True})
+    m = L.Missao.criar(cfg, {'A1': [(2.0, 0.0, 0.0), (4.0, 0.0, 0.0), (6.0, 0.0, 0.0)]}, ['cubo', 'bola'])
+    relogio = {'t': 0.0}
+    c = Ciclo(m, {'robot1': Falso()}, lambda: relogio['t'], imprimir=False)
+    m.inicio, m.robos['robot1'].fase = 0.0, L.LIVRE
+    c.passo()
+    assert m.robos['robot1'].fase == L.BUSCANDO
+    for t, objeto in ((10, 'garrafa'), (20, 'urso'), (30, 'cubo')):
+        relogio['t'] = t
+        c.observacao('robot1', objeto, 2.0, 1.0, 1.0)
+    c.passo()
+    assert m.robos['robot1'].fase == L.BUSCANDO                    # falta a bola
+    assert set(m.avistamentos) == {'garrafa', 'urso'} and m.objetos['cubo'].estado == L.CONCLUIDO
+    relogio['t'] = 40
+    c.observacao('robot1', 'bola', 4.0, 1.0, 1.0)
+    c.passo()
+    assert m.robos['robot1'].fase == L.RETORNANDO
+    assert any(e.get('motivo') == 'todos concluídos' for e in m.eventos)

@@ -51,6 +51,7 @@ Na ordem em que um colega novo deve seguir:
 | [Um robô no laboratório](laboratorio/um-robo-no-laboratorio.md) | Robô físico com o mapa da sala |
 | [Rede e docas da frota](laboratorio/rede-e-docas-da-frota.md) | Ver dois ou três robôs a partir do PC e medir as docas |
 | [Rodada no laboratório](laboratorio/rodada-no-laboratorio.md) | A missão com os robôs físicos: o que sobe onde, a rodada, os ensaios em ordem e os tempos tirados do registro |
+| [Ensaio 1.5](laboratorio/ensaio-1-5/README.md) | Um robô, com visão e LLM, na sala leste: acha cubo e bola, ignora garrafa e urso e volta sozinho (sem confirmação, só neste ensaio) |
 | [Mapa do laboratório](laboratorio/mapa-do-laboratorio.md) | Gerar o mapa por SLAM, salvar, editar limites e áreas espúrias; problemas conhecidos |
 | [Docas no mapa](laboratorio/docas-no-mapa.md) | Medir a pose das docas com um robô só e marcá-las no mapa |
 | [PC do laboratório](laboratorio/pc-do-laboratorio.md) | Configuração do PC (CPU, GPU, NPU, RAM, Wi-Fi, Docker) e o que ela permite, para decidir o que roda onde |

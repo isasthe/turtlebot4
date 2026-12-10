@@ -64,6 +64,13 @@ Como decidir bem:
   rota e tempo, tirados do estado, e devolva a lista de ações vazia.
 - Resposta curta, no máximo duas frases."""
 
+# Só no ensaio de um robô (ensaio.sem_confirmacao); no desafio, o SISTEMA vai sem este aviso.
+SOZINHO = """
+
+ENSAIO COM UM ROBÔ SÓ: esta rodada tem um único robô e não há quem confirme. Para esta rodada, a
+regra de confirmação acima não vale: um objeto pedido que o robô vê já fica concluído. Nunca peça
+confirmação. Com todos os objetos pedidos concluídos, o código manda o robô voltar à doca."""
+
 ACOES = ('seguir_plano', 'planejar', 'buscar', 'confirmar', 'voltar', 'parar')
 
 
@@ -323,27 +330,28 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
     }
 
 
-def mensagens(ctx):
-    """(sistema, usuário). A MISSAO, fixa durante a rodada, vai no fim da mensagem de sistema: com o
+def mensagens(ctx, sozinho=False):
+    """(sistema, usuário). Com sozinho (ensaio.sem_confirmacao), o aviso SOZINHO entra depois do SISTEMA.
+    A MISSAO, fixa durante a rodada, vai no fim da mensagem de sistema: com o
     Qwen3.5 (híbrido, com camadas recorrentes) o llama-server só reaproveita o cache até o início da
     mensagem do usuário (medido em 10/12: mudando só o fim, recalculou 516 de 522 tokens; com a
     MISSAO no sistema, 25). Na mensagem do usuário fica só o ESTADO."""
     compacto = {'ensure_ascii': False, 'separators': (',', ':')}
-    return (SISTEMA + '\nMISSAO ' + json.dumps(ctx['missao'], **compacto),
+    return (SISTEMA + (SOZINHO if sozinho else '') + '\nMISSAO ' + json.dumps(ctx['missao'], **compacto),
             'ESTADO ' + json.dumps(ctx['estado'], **compacto))
 
 
 def aquecer(m, descricoes, url=llm.URL):
     """Põe SISTEMA e MISSAO no cache do llama-server antes do início (~1 100 tokens, medido em 10/12):
     no laboratório a 1ª decisão levou 25 s, contra 8 s das seguintes. Devolve os tokens lidos."""
-    sistema, _ = mensagens(contexto(m, 0.0, descricoes, [], []))
+    sistema, _ = mensagens(contexto(m, 0.0, descricoes, [], []), m.sem_confirmacao)
     return llm.aquecer(sistema, 'ESTADO {}', url)
 
 
 def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)
-    saida = llm._chamar(*mensagens(ctx),
+    saida = llm._chamar(*mensagens(ctx, m.sem_confirmacao),
                         esquema(m, list(descricoes), motivos, agora),
                         url=url, tempo=60, max_tokens=400)
     acoes = []

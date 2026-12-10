@@ -266,3 +266,14 @@ def test_aquecer_manda_o_mesmo_sistema_da_decisao(monkeypatch):
     sistema, usuario = O.mensagens(O.contexto(m, 0.0, {a: a for a in AREAS}, ['início da missão'], []))
     assert enviado['s'] == sistema and sistema.startswith(O.SISTEMA) and '\nMISSAO {' in sistema
     assert enviado['p'] == 'ESTADO {}' and usuario.startswith('ESTADO {')
+
+
+def test_aviso_de_robo_sozinho_so_entra_no_ensaio(monkeypatch):
+    from missao import orquestrador as O
+    sistemas = []
+    monkeypatch.setattr(O.llm, '_chamar', lambda sistema, *a, **k: sistemas.append(sistema) or {'acoes': []})
+    monkeypatch.setattr(O, 'contexto', lambda *a, **k: {'missao': {}, 'estado': {}})
+    monkeypatch.setattr(O, 'esquema', lambda *a, **k: {})
+    for sozinho in (False, True):
+        O.consultar(type('M', (), {'sem_confirmacao': sozinho})(), 0, {}, [], [])
+    assert sistemas == [O.SISTEMA + '\nMISSAO {}', O.SISTEMA + O.SOZINHO + '\nMISSAO {}']
