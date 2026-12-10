@@ -66,6 +66,6 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`maze-lugares.yaml`](config/maze-lugares.yaml) | Lugares com nome, para as ordens "vá até…" |
 | [`lab.yaml`](config/lab.yaml) | Missão no laboratório. As docas ainda são provisórias: o coordenador recusa rodar até medi-las ([docas no mapa](../docs/laboratorio/docas-no-mapa.md)) |
 | [`lab-edicoes.yaml`](config/lab-edicoes.yaml) | Edições do mapa do laboratório (limite do corredor, áreas espúrias, docas), aplicadas por `editar_mapa.py` |
-| [`lab-pontos.yaml`](config/lab-pontos.yaml) / [`.png`](config/lab-pontos.png) | Pontos de observação do laboratório: 37, a 1,8 m, em 6 setores com nome, a ≥ 0,45 m de obstáculos e 1,2 m das docas (09/12; gerados com o `lab-sim.yaml`, que tem as docas medidas) |
+| [`lab-pontos.yaml`](config/lab-pontos.yaml) / [`.png`](config/lab-pontos.png) | Pontos de observação do laboratório: 37, a 1,8 m, em 6 setores com nome, a ≥ 0,45 m de obstáculos e 1,2 m das docas (09/12, com as docas medidas no `lab.yaml`) |
 | [`lab-sim.yaml`](config/lab-sim.yaml) | O laboratório no Gazebo (mundo `lab`, gerado do mapa por `sim/mapa_para_mundo.py`): herda o `lab.yaml`, com as docas medidas em 08/12, a estratégia `corredor` (3 robôs no corredor, porta de um robô por vez) e objetos simulados |
 | [`lab-sim-2corr.yaml`](config/lab-sim-2corr.yaml) | Variante do `lab-sim.yaml`: 2 robôs no corredor e 1 na sala |
