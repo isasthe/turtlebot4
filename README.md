@@ -20,6 +20,7 @@ Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, r
 | Rodar a missão inteira: docas, busca, confirmação e retorno | [Na simulação](docs/guias/como-rodar-simulacao.md) e [no mundo real](docs/guias/como-rodar-real.md) |
 | Ver dois ou três robôs físicos a partir do PC e medir as docas | [Rede e docas da frota física](docs/laboratorio/rede-e-docas-da-frota.md) |
 | Rodar a missão com os robôs físicos | [Rodada no laboratório](docs/laboratorio/rodada-no-laboratorio.md) |
+| Subir tudo e acompanhar a rodada no navegador (mapa, conversa, decisões, câmeras), ou rever uma rodada gravada | [Painel da missão](docs/guias/painel.md) |
 | Gerar, salvar ou editar o mapa do laboratório | [Mapa do laboratório](docs/laboratorio/mapa-do-laboratorio.md) · [Docas no mapa](docs/laboratorio/docas-no-mapa.md) |
 
 ## Projeto

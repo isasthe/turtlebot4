@@ -4,6 +4,8 @@ Passo a passo da missão com os TurtleBot 4 do laboratório: os robôs saem das 
 
 Os comandos rodam na raiz de Isac, no PC do laboratório. Os exemplos usam o `robot2` (`192.168.68.60`); troque pelos robôs da rodada (`robot1 robot2 robot3` na rodada completa). Os IPs e o `horizonte` da câmera de cada robô estão em `scripts/robos.sh`.
 
+**Caminho curto:** `./scripts/painel.sh robot1 robot2 robot3` faz os passos 1 a 5 abaixo e abre o [painel](painel.md), onde se dá o pedido pelo chat. Ainda não foi conferido com os robôs (pendência F10); os passos manuais abaixo continuam valendo.
+
 ## Exemplo rápido: dois robôs (robot1 e robot2), sala inteira, com visão e LLM
 
 Todos os comandos rodam na raiz de Isac, no PC. **Terminal A** é o principal; o **B** fica preso ao Nav2 durante a rodada; o **C** é só para falar com o sistema. Detalhes de cada passo estão nas seções 1 a 3.

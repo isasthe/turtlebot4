@@ -43,6 +43,7 @@ Na ordem em que um colega novo deve seguir:
 | [5. Frota simulada](guias/5-frota-simulada.md) | Um, dois e três robôs no mesmo mapa e no mesmo RViz (dias 1 a 3) |
 | [6. Coordenação, ensaio do dia 4](guias/6-coordenacao-ensaio-dia-4.md) | Reserva de passagem e confirmação por outro robô, antes da missão completa |
 | [Como rodar na simulação](guias/como-rodar-simulacao.md) e [no mundo real](guias/como-rodar-real.md) | Preparação, desempenho, `subir.sh` e `rodada.sh` com opções, pedido e catálogo, fim da rodada, conferência e problemas comuns |
+| [Painel da missão](guias/painel.md) | Página no navegador com mapa, conversa, decisões e câmeras; `scripts/painel.sh` sobe tudo; reprodução de registros |
 
 ## laboratorio
 

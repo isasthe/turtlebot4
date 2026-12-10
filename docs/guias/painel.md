@@ -1,0 +1,119 @@
+# Painel da missão (mapa, conversa, decisões, câmeras)
+
+Uma página no navegador para acompanhar e comandar a rodada (requisito 8, bloco F das [pendências](../entregas/entrega-final-pendencias.md#f-ferramenta-de-visualização-da-task-mapa-e-chat)). Ela mostra:
+- o mapa com robôs, setores, pontos, docas e objetos;
+- a conversa com o coordenador, onde se dá o pedido inicial e as ordens;
+- as decisões da LLM, com a justificativa e as ações recusadas;
+- as tabelas de robôs e objetos;
+- as três câmeras com as caixas do YOLO.
+
+Endereço: **http://127.0.0.1:8090** (a 8080 é da LLM). O código está em [`painel/`](../../painel/).
+
+## No laboratório: um comando sobe tudo
+
+Na raiz de Isac, no PC, com os robôs **acoplados** e ligados:
+
+```bash
+./scripts/painel.sh robot2                    # um robô
+./scripts/painel.sh robot1 robot2 robot3      # a frota
+```
+
+O script faz os passos do [como rodar no mundo real](como-rodar-real.md), na mesma ordem. Cada passo mostra ✅, ou ❌ com o primeiro sintoma, e o script para no primeiro erro.
+
+1. Container `isac-lab` ligado aos robôs listados (`lab.sh`).
+2. LLM (`llm.sh`), se ainda não responde em `/health`.
+3. Localização e Nav2 no PC (`missao/subir_lab.sh`). O script espera ~1 min antes da pose inicial, a ordem que funcionou no B6. Se já estiverem no ar, pula o passo.
+4. Visão, em cada robô:
+   - `implantar_visao.sh` carrega o modelo na câmera. Sem os pesos neste PC, usa os que já estão no robô.
+   - Depois, (re)sobe o `no_camera.py` com `fotos`.
+5. O painel. Ele sobe a rodada (`missao/rodada.sh --aguardar`), que dá a pose inicial, sobe os vigias e deixa o coordenador **esperando o pedido**.
+
+O navegador abre sozinho. Até o pedido, a conversa mostra uma lista de prontidão: LLM, pose de cada robô, visão publicando e coordenador ouvindo. Quando tudo estiver ✅, escreva o pedido, por exemplo **"encontre a garrafa vermelha"**, e clique em **Enviar**.
+
+| Opção | Para quê |
+| --- | --- |
+| `--config missao/config/<yaml>` | Outra config, como `lab-sala.yaml`. Padrão: `lab.yaml` |
+| `--sem-llm`, `--sem-visao` | Como no `rodada.sh`. Também saem da prontidão |
+| `--visao-pronta` | Não recarrega o modelo na câmera, só reinicia o nó (o modelo já foi carregado desde que o robô ligou) |
+| `--modelo final` | Outro modelo da OAK-D (padrão `ep30`) |
+
+**Durante a rodada:**
+- A conversa aceita as mesmas frases do `falar.sh`: "quanto tempo falta?", "robot2, vá até a sala leste", "voltem para as docas".
+- **Parar** manda "parem todos".
+- No fim, ou se a rodada falhar, aparece **Nova rodada**. Ela sobe outro coordenador esperando pedido, com Nav2, LLM e visão ainda no ar.
+
+**Encerrar:**
+
+```bash
+docker exec isac-lab pkill -f painel/painel.py   # cancela a rodada como o Ctrl+C: robôs param onde estão
+docker stop isac-lab                             # Nav2 e localização
+./scripts/descer.sh --tudo                       # LLM, se quiser
+```
+
+**Não rode o `visao/ver_deteccoes.py` junto:** ele assina o mesmo JPEG da câmera, que passaria duas vezes pelo Wi-Fi.
+
+## Painel com a rodada subida pelo terminal
+
+Se a rodada já roda pelo [guia do mundo real](como-rodar-real.md), o painel só acompanha. Ele recebe o pedido e as ordens pelo chat, mas não sobe nem reinicia a rodada:
+
+```bash
+docker exec -d -w /work isac-lab /ros_entrypoint.sh bash -c "python3 painel/painel.py --robos 'robot1 robot2' --sem-rodada > logs/painel.log 2>&1"
+```
+
+## Rever uma rodada gravada (sem robô e sem ROS)
+
+O painel lê o registro `logs/missao-<data>.jsonl`, o mesmo que a rodada grava, no ritmo do tempo da rodada, `--velocidade` vezes mais rápido. Roda no host:
+
+```bash
+python3 painel/painel.py --reproduzir docs/registros/2026-12-10-ensaio-1-5/missao-20261210-190500.jsonl \
+  --config missao/config/ensaio-1-5.yaml --robos robot1 --velocidade 10
+```
+
+- **Config:** os registros a partir de 10/12 gravam a config no evento `inicio`, e aí o `--config` é dispensável. Nos antigos, informe a config da rodada.
+- **Registros do maze:** o mapa do maze só existe no container. Rode lá:
+
+  ```bash
+  docker run --rm --network host -v "$PWD:/work" -w /work isac-tb4:humble python3 painel/painel.py --reproduzir logs/<registro>.jsonl --config missao/config/maze.yaml --velocidade 15
+  ```
+
+- **Limitação:** o registro só tem a pose nas trocas de fase, então os robôs andam aos saltos na reprodução. Ao vivo, a pose vem do `amcl_pose`.
+
+## Como funciona
+
+| Parte | De onde vem |
+| --- | --- |
+| Eventos: pedido, fases, buscas, objetos, decisões, conversa | O `.jsonl` mais novo em `logs/`, lido como um `tail -f`. O painel aberto no meio da rodada recupera tudo |
+| Pose contínua dos robôs | `/robotN/amcl_pose` |
+| Fase, estado dos objetos, tempo restante | `/missao/estado` (a palavra final ao vivo) |
+| Pedido e ordens | O painel publica em `/missao/comando`, como o `falar.sh` |
+| Câmeras | Real: `/robotN/oakd/nn/passthrough/image_raw/compressed`, repassado sem decodificar, mais as caixas de `/robotN/visao/deteccoes`, desenhadas pelo navegador. Simulação: `/missao/robotN/deteccoes_imagem` |
+| Modelo da LLM | `127.0.0.1:8080/v1/models`. Trocar o modelo muda o nome sozinho |
+| Justificativa | Campo `justificativa` da resposta da LLM, primeiro do JSON, gravado em `decisao_llm` |
+
+Arquivos em `painel/`:
+
+| Arquivo | O que faz |
+| --- | --- |
+| `painel.py` | Servidor (biblioteca padrão e `yaml`) |
+| `estado.py` | Reconstrói o estado a partir dos eventos; função pura, com `test_estado.py` |
+| `ponte_ros.py` | Lado ROS do modo ao vivo |
+| `rodada.py` | A rodada como processo filho |
+| `cameras.py` | Último quadro e últimas caixas de cada robô |
+| `simular_cameras.py` | Câmeras falsas, para testar sem robô |
+| `web/` | A página, em JS puro e sem build |
+
+## O que foi conferido (10/12/2026)
+
+| Conferência | Onde | Resultado |
+| --- | --- | --- |
+| Testes | Container | `python3 -m pytest missao/ painel/`: 207 passaram (commit `7102e1a`). `test_estado.py` reconstrói os 27 registros e confere o ensaio 1.5 |
+| Reprodução | Host | Ensaio 1.5: bola e cubo "sem confirmação (um robô)", garrafa vista fora do pedido, as 6 recusas e o fim válido aos 3:48 |
+| Reprodução | Container | Uma rodada de três robôs no maze: confirmação por outro robô, ordem do operador na conversa e erros 500 da LLM nas decisões |
+| Modo ao vivo, sem robô | Container isolado (domínio 77, só localhost) | Prontidão; falha do `preparar.sh` ("Sem /robot2/dock_status") mostrada na página; texto do chat publicado em `/missao/comando`; aviso com o coordenador fora do ar; SIGTERM encerrando painel e rodada |
+| Carga das 3 câmeras | Notebook, não o PC do lab | Painel ~1% de um núcleo, mais o Chrome ~20%; 3 × `ver_deteccoes` + RViz ~15%. Os dois são leves. [Registro](../registros/2026-12-10-painel-carga/README.md) |
+
+**Ainda não conferido:**
+- o `scripts/painel.sh` com robôs (só revisão estática);
+- as câmeras e caixas reais;
+- a carga no PC do laboratório;
+- o custo da justificativa na latência da LLM.

@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7, E9, E11, B5, D10 e a rodada no laboratório).
+Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
 
 ## Como usar
 
@@ -31,7 +31,7 @@ Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7,
 | [C. Setores e busca](#c-setores-e-busca) | Requisito 4 | Setores, porta, pontos e espaçamento prontos; ❓ divisão do corredor (C5) e giro (C6) |
 | [D. Visão com os objetos reais](#d-visão-com-os-objetos-reais) | Requisito 2 | Modelo nos três robôs; alcance 2,5 m (robot2); faltam detecção andando, calibração do robot1 e robot3 e ❓ cores (D10) |
 | [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Scripts do laboratório prontos, sem teste com robôs; ❓ tolerância (E7) |
-| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Não começada; fica para depois dos testes reais |
+| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Painel web pronto e conferido sem robô ([guia](../guias/painel.md)); falta conferir com os robôs (F10) |
 | [G. Diagrama dos agentes](#g-diagrama-dos-agentes-ferramentas-e-comunicação) | Entrega 2 | Existe o de 02/12, só da simulação; fica para depois dos testes reais |
 | [H. Demonstração, registro e relatório](#h-demonstração-registro-e-relatório) | Entregas 1, 3, 4 e 5 | Guia da rodada no laboratório em rascunho (H5) |
 | [I. Infraestrutura e repositório](#i-infraestrutura-e-repositório) | Tudo | Parcial |
@@ -41,7 +41,7 @@ Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7,
 2. Um robô fazendo a missão inteira.
 3. Três robôs (A6, A7, B4, C4, E3).
 4. Busca boa (C, D).
-5. F e G **depois dos primeiros testes reais** (decisão de 10/12): o desenho e a tela dependem de onde cada processo roda (B1).
+5. G **depois dos primeiros testes reais** (decisão de 10/12): o desenho depende de onde cada processo roda (B1). O F foi adiantado no mesmo dia, a pedido do usuário, com reprodução de registros; falta só a conferência com os robôs (F10).
 6. Fechamento (H). Organizar pastas e escrever o relatório também ficam para o fim (10/12).
 
 ## Sem robô: o que dá para adiantar só no PC
@@ -53,13 +53,13 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 | Pontos, ronda e setores | A4 (regerar os pontos no mapa novo), C1, C2, C3, C5, C6, C7, C8 | O `lab-pontos.yaml` da `main` ainda é do mapa antigo |
 | Porta | C4 | Plano em [ronda e visão](../registros/2026-12-09-ronda-e-visao/README.md) |
 | LLM e coordenação | E2, E3, E4, E5, E6, E9, E10 | E4 e E5 usam a LLM no PC; E10 pede o Gazebo |
-| Visualização com mapa e chat | F1 a F9 | Desenvolver sobre o avaliador ou a simulação |
+| Visualização com mapa e chat | F5 (medir a justificativa), F7 (no PC do lab) | O resto do F foi feito em 10/12; F10 precisa dos robôs |
 | Diagrama | G1 a G6 | G2 fica "a definir" até o B1 |
 | Documentação | H5 (rascunho do guia), H6 (esqueleto do relatório), H7 (perguntas ao professor) | Os números finais dependem do H1 |
 | Infraestrutura | I2, I3, I5 | |
 | Visão sem robô | Parte do D3 e do D5 (decidir a abordagem com quadros já gravados) | Medir alcance e cores (D4, D6) precisa da câmera |
 
-**Só com robô:** A2, A3 (Victor), A6, A7, B1 a B4, D2 (trena e calibração), D4, D6, D7, E8 e H1 a H4.
+**Só com robô:** A2, A3 (Victor), A6, A7, B1 a B4, D2 (trena e calibração), D4, D6, D7, E8, F10 e H1 a H4.
 
 ---
 
@@ -292,20 +292,23 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
 
 ## F. Ferramenta de visualização da task (mapa e chat)
 
-Hoje a "visão única" é o RViz com marcadores, mais o `scripts/falar.sh` num terminal. A ideia é **uma tela só** com o mapa e um chat com o sistema.
+Feita em 10/12 na branch `dashboard`, a pedido do usuário, antes dos testes reais completos: **[guia do painel](../guias/painel.md)**. Uma página no navegador (http://127.0.0.1:8090) com mapa, conversa, decisões, tabelas e as três câmeras; `./scripts/painel.sh <robôs>` sobe tudo e deixa a rodada esperando o pedido no chat. Referência visual: `physical_ai/image.png` (fora do repo).
 
-1. [ ] **F1. Escolher a tecnologia** ❓ decidir.
-   - Página web própria com `rosbridge`: mais trabalho e mais controle.
-   - Foxglove: rápido, mas o chat é limitado.
-   - Painel no RViz.
-2. [ ] **F2. Mapa**: robôs com nome e posição, docas, setores com nomes, pontos visitados e não visitados (`/missao/marcadores` e `/missao/estado` já existem).
-3. [ ] **F3. Objetos**: estado de cada um (não encontrado, localizado, concluído), quem viu e quem confirmou.
-4. [ ] **F4. Painel**: tempo restante, objetos concluídos sobre o total, fase de cada robô.
-5. [ ] **F5. Decisões**: histórico das decisões da LLM e das regras, com o motivo.
-6. [ ] **F6. Chat**: o operador manda o pedido inicial e as ordens, e o sistema responde. São as mesmas ordens e perguntas do `falar.sh`.
-7. [ ] **F7. Rodar no PC do laboratório** sem pesar no Wi-Fi nem travar o VS Code (o RViz trava o VS Code; uma página no navegador pode resolver).
-8. [ ] **F8. Imagem de uma câmera na tela** ❓ decidir: custa ~0,7 MB/s por robô.
-9. [ ] **F9. Guia de uso**, e captura para o vídeo.
+1. [x] **F1. Escolher a tecnologia** (10/12, decisão do usuário): página web própria (`painel/`, só biblioteca padrão e `yaml`, sem rosbridge nem Foxglove). O Wi-Fi pesa igual nas opções; a página repassa o JPEG da câmera sem decodificar. LLM ou regras só na subida, sem troca ao vivo.
+2. [x] **F2. Mapa** (10/12): robôs com nome, fase, direção e alvo; docas; porta; setores com cobertura; pontos buscados, por buscar e fora da busca; objetos e avistados. Os limites dos setores vêm de `Config.limites_setores()`, a mesma função do `desenhar_setores.py`.
+3. [x] **F3. Objetos** (10/12): estado, quem achou, quem confirmou, "sem confirmação (um robô)" e os vistos fora do pedido.
+4. [x] **F4. Painel** (10/12): tempo restante, concluídos sobre o total, coordenador, modelo da LLM e faixa de fim (válida ou não).
+5. [x] **F5. Decisões** (10/12): gatilho, latência, **justificativa** (novo campo da LLM, commit `7102e1a`), ações e recusas, com filtro por robô e "só LLM".
+   - [ ] Medir o custo da justificativa na latência com o avaliador (mesmos comandos de [latência da LLM](../registros/2026-12-10-latencia-llm/README.md)). Estimado em ~2 s por decisão no PC do lab; aceito pelo usuário, que pretende trocar por um Qwen menor (2B ou 1,7B).
+6. [x] **F6. Chat** (10/12): o primeiro texto vira o pedido (rodada `--aguardar`); depois, as mesmas ordens e perguntas do `falar.sh`; botões Parar e Nova rodada.
+7. [x] **F7. Rodar no PC do laboratório** sem o RViz: medido no notebook (10/12), painel ~1% de um núcleo, mais ~20% do Chrome, contra ~15% de 3 × `ver_deteccoes` + RViz ([registro](../registros/2026-12-10-painel-carga/README.md)). A suspeita "RViz trava o VS Code" não foi confirmada; a lentidão com dois RViz segue sem causa conhecida.
+   - [ ] Repetir a medida no PC do laboratório, com Nav2 e LLM no ar.
+8. [x] **F8. Câmeras na tela** (10/12, decisão do usuário): as três sempre ligadas, ~0,7 MB/s por robô no Wi-Fi. Não rodar o `ver_deteccoes.py` junto (duplicaria o JPEG no Wi-Fi).
+9. [x] **F9. Guia de uso** (10/12): [painel.md](../guias/painel.md). Falta a captura para o vídeo (H2).
+10. [ ] **F10. Conferir com os robôs**:
+    - [ ] `./scripts/painel.sh robot2` (um robô), depois os três. Até aqui só revisão estática.
+    - [ ] Tópicos reais das câmeras (`ros2 topic list | grep -e passthrough -e visao`) e caixas sobre a imagem.
+    - [ ] Wi-Fi com as três câmeras ligadas (junto do B2).
 
 ## G. Diagrama dos agentes, ferramentas e comunicação
 
