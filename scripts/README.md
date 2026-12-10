@@ -34,8 +34,6 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 
 | Arquivo | O que faz |
 | --- | --- |
-| [`camera.sh`](camera.sh) | Câmera de um robô **físico** no notebook: `camera.sh fotos\|rviz robotN` |
-| [`fotos.py`](fotos.py) | Janela ao vivo e fotos rotuladas por tecla; chamado pelo `camera.sh`, dentro do container |
 | [`marcar_mapa.py`](marcar_mapa.py) | Janela com um mapa do Nav2 em que cada clique grava `x y` no referencial `map` (`logs/cliques-mapa.txt`): para limites, áreas a apagar e docas. Dentro do container |
 | [`pose_atual.py`](pose_atual.py) | Lê o `amcl_pose` uma vez e imprime `[x, y, yaw]` no formato de `doca` do `lab.yaml` ([docas no mapa](../docs/laboratorio/docas-no-mapa.md)). Dentro do container |
 | [`capturar_janela.py`](capturar_janela.py) | Salva uma janela X11 (por exemplo, o RViz) em PNG |

@@ -24,5 +24,4 @@ Estado em 09/12/2026. Método para a posição: [projeção no chão](visao.md#p
 - **Sugestão a testar:** exigir 3 quadros seguidos antes de avisar o coordenador (`QUADROS_SEGUIDOS`). Medir falsos positivos que passam e o atraso, com o robô parado e andando.
 - Cinza e prata não existem na tabela de cores: sem cor reconhecida, qualquer garrafa é aceita. Bege entrou em 09/12 e transparente tem tratamento próprio.
 - Profundidade pela câmera: `over-current` mesmo com estéreo em 400P (09/12); só com alimentação externa da USB.
-- `scripts/camera.sh` só funciona com o driver de fábrica (`implantar_visao.sh robotN original`); com o modelo carregado, usar `medir.py`.
 - Robô em movimento e funcionamento longo: não testados.

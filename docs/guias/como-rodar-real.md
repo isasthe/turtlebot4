@@ -113,9 +113,13 @@ Cada rodada grava `logs/missao-<data>.jsonl` (eventos), `logs/missao-rodada-<dat
 # Onde o robô buscou, desenhado sobre os setores: logs/missao-<data>.png
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work isac-tb4:humble \
   python3 missao/desenhar_setores.py missao/config/lab-docas.yaml --log logs/missao-<data>.jsonl
-# Fotos das observações, gravadas no robô
-scp 'ubuntu@192.168.68.60:isac_visao/fotos/*' logs/
+# Fotos das observações, gravadas no robô (um par de comandos por robô), numa pasta por rodada
+mkdir -p logs/fotos-<data>
+scp 'ubuntu@192.168.68.60:isac_visao/fotos/*' logs/fotos-<data>/
+ssh ubuntu@192.168.68.60 'rm -f ~/isac_visao/fotos/*'    # limpa no robô, para não misturar com a próxima rodada
 ```
+
+**Fotos.** Há um jeito só: o `no_camera.py` com `-p fotos:=...` (passo 4) grava `<objeto>-<HHMMSS>.jpg` toda vez que avisa o coordenador, com a caixa do YOLO, o nome, a confiança e a posição no mapa; no máximo uma por objeto a cada 5 s. O horário é o do robô, em UTC (3 h à frente do laboratório). O evento do mesmo objeto no `logs/missao-<data>.jsonl` vem logo depois da foto. Objeto visto em menos de 3 quadros seguidos, a mais de 2,5 m ou sem posição no mapa não gera aviso nem foto.
 
 Tempos reais (volta, acoplamento, porta) para ajustar o `lab.yaml`: [Rodada no laboratório](../laboratorio/rodada-no-laboratorio.md#depois-da-rodada-os-tempos-saem-do-registro).
 

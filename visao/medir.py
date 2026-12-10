@@ -1,8 +1,8 @@
 """Mede, por classe, o que a OAK-D detecta numa cena parada (D3: garrafa; D4: alcance).
 
 Na Raspberry, depois do carregar_modelo.sh: python3 visao/medir.py <rótulo> [segundos=20] [cor]
-Grava ~/isac_visao/medicoes/<robô>_<rótulo>.json (caixas quadro a quadro, com a fração de cada cor de CORES) e .png
-do último quadro; imprime por classe: quadros, confiança mediana e máxima, fração da cor pedida e distância no chão.
+Grava ~/isac_visao/medicoes/<robô>_<rótulo>.json (caixas quadro a quadro, com a fração de cada cor de CORES);
+imprime por classe: quadros, confiança mediana e máxima, fração da cor pedida e distância no chão.
 Existe porque o limiar por classe e o
 alcance vêm de medida, não de palpite; veio do limiar.py avulso de 07/12.
 """
@@ -35,13 +35,12 @@ pasta = Path.home() / 'isac_visao'
 nomes = json.load(open(pasta / f"{os.environ.get('MODELO', 'ep30')}.json"))['mappings']['labels']
 rclpy.init()
 no = rclpy.create_node('isac_medir')
-tf, quadros, ultimo = Buffer(), [], []
+tf, quadros = Buffer(), []
 ligar_tf(no, tf, robo)
 
 
 def chegou(deteccoes, quadro):
     imagem = np.frombuffer(quadro.data, np.uint8).reshape(quadro.height, quadro.width, 3)
-    ultimo[:] = [imagem if quadro.encoding == 'bgr8' else cv2.cvtColor(imagem, cv2.COLOR_RGB2BGR)]
     hsv = cv2.cvtColor(imagem, cv2.COLOR_BGR2HSV if quadro.encoding == 'bgr8' else cv2.COLOR_RGB2HSV)
     try:
         pose = tf.lookup_transform('base_footprint', quadro.header.frame_id, Time()).transform
@@ -76,7 +75,6 @@ while time.time() - inicio < segundos:
     rclpy.spin_once(no, timeout_sec=0.2)
 (pasta / 'medicoes').mkdir(exist_ok=True)
 json.dump(quadros, open(pasta / 'medicoes' / f'{robo}_{rotulo}.json', 'w'))
-cv2.imwrite(str(pasta / 'medicoes' / f'{robo}_{rotulo}.png'), ultimo[0])
 print(f'{robo} {rotulo}: {len(quadros)} quadros em {segundos:.0f} s')
 for classe in sorted({i['classe'] for q in quadros for i in q}):
     itens = [i for q in quadros for i in q if i['classe'] == classe]

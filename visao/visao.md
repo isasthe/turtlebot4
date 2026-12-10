@@ -98,7 +98,7 @@ Medido com `visao/medir.py` nos 3 robôs; os dados ficam em `treino_visao/dados/
 - **Distância e horizonte:** cada câmera tem inclinação própria. O robot2 está ~3,4° mais inclinado para cima do que o TF informa: com as distâncias reais (1,31, 1,82 e 2,14 m) o horizonte implícito saiu em 262, 258 e 259 px, contra 313. Parâmetro `horizonte` (padrão 313; robot2 = 266) em `no_camera.py`, `HORIZONTE=` em `medir.py` e tabela `horizontes` em `scripts/robos.sh`. Erro do robot2 antes: 0,43, 1,48 e 1,75 m; depois: −7, +11 e −6 cm (ajuste offline com os mesmos três pontos). O robot3 bate com 313.
 - **Ainda pendente (D4, alcance real):** confirmar o horizonte do robot2 com um ponto de trena independente; medir o alcance a 0,5, 1 e 2 m, parado e andando; medir robot1 e robot3 com trena. O robot1 não tem `base_footprint` no TF (a Create 3 não entrega `odom`, mesmo após `/api/reboot`); falta o reinício físico. D3 também espera mais cenas (fundo escuro, outra garrafa bege).
 - **Profundidade:** `RGBD` com rede, IR desligado e estéreo em 400P deu 9 eventos de `over-current` em ~40 s no robot3 e a câmera caiu; o limite é a energia da USB, não a resolução. Entrada 640×320 não foi testada e não é recomendada (o chão fica na metade de baixo).
-- **Ferramentas:** `medir.py <rótulo> [segundos] [cor]` grava `.json` e `.png`; o `carregar_modelo.sh` aceita parâmetros extras depois do modelo; o `scripts/camera.sh` só funciona com o driver de fábrica (`implantar_visao.sh robotN original` antes).
+- **Ferramentas:** `medir.py <rótulo> [segundos] [cor]` grava o `.json` da medição; o `carregar_modelo.sh` aceita parâmetros extras depois do modelo. Fotos: só pelo `no_camera.py` com `-p fotos:=...`, uma por aviso.
 
 ## Rodada completa no robô (07/12, `robot1`, `ep30`)
 

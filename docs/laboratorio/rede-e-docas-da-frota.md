@@ -35,14 +35,9 @@ O `turtlebot4_node` desligou a câmera cerca de 2 minutos após o boot (`OAKD st
 
 No `robot1`, o log começava com data de 12/10: o relógio da Raspberry só se acertou depois do boot. Conferir `date` antes de rodar, porque o TF depende do horário.
 
-### Ver a câmera no notebook
+### Ver a câmera e fotografar
 
-```bash
-./scripts/camera.sh fotos robot3   # janela ao vivo; salva em treino_visao/dados/oakd_robot3/
-./scripts/camera.sh rviz robot3    # o mesmo, mais o RViz
-```
-
-Usa a imagem `physical-ai:robo` (do projeto pai, `../infra`), com teto de 1 GB (medido: ~230 MiB). Testado no `robot3` em 07/12; `robot1` e `robot2` ainda não. Pelo Wi-Fi, o tópico comprimido em 640 px chegou a ~4 quadros/s, contra 30 na câmera.
+Ver a câmera com as caixas do YOLO: `visao/ver_deteccoes.py` com o `sim/localizacao-camera-lab.rviz` ([Como rodar no mundo real](../guias/como-rodar-real.md), passo 5). Fotos: o `no_camera.py` com `-p fotos:=...` grava uma por aviso ao coordenador ([passo 4](../guias/como-rodar-real.md)). O antigo `scripts/camera.sh` (janela ao vivo e fotos por tecla, só com o driver de fábrica) saiu em 10/12; está no histórico do Git. Pelo Wi-Fi, o tópico comprimido em 640 px chegou a ~4 quadros/s, contra 30 na câmera (07/12).
 
 ### Rede neural dentro da câmera: limite de energia da USB
 
