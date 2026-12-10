@@ -256,11 +256,12 @@ def test_llm_nao_tira_confirmacao_de_quem_ja_confirma():
     assert 'garrafa' not in str(O.esquema(m, list(AREAS), [], 0.0)['properties']['acoes']['items']['properties']['objeto']['enum'])
 
 
-def test_aquecer_manda_o_prefixo_fixo_igual_ao_da_decisao(monkeypatch):
+def test_aquecer_manda_o_mesmo_sistema_da_decisao(monkeypatch):
     m, c, *_ = montar(None)
     m.pedido = 'Encontrem a garrafa amarela.'
     enviado = {}
     monkeypatch.setattr(O.llm, 'aquecer', lambda sistema, prefixo, url: enviado.update(s=sistema, p=prefixo) or 7)
     assert O.aquecer(m, {a: a for a in AREAS}) == 7
-    decisao = O.mensagem(O.contexto(m, 0.0, {a: a for a in AREAS}, ['início da missão'], []))
-    assert enviado['s'] == O.SISTEMA and enviado['p'].endswith('\nESTADO ') and decisao.startswith(enviado['p'])
+    sistema, usuario = O.mensagens(O.contexto(m, 0.0, {a: a for a in AREAS}, ['início da missão'], []))
+    assert enviado['s'] == sistema and sistema.startswith(O.SISTEMA) and '\nMISSAO {' in sistema
+    assert enviado['p'] == 'ESTADO {}' and usuario.startswith('ESTADO {')

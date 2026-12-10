@@ -43,7 +43,9 @@ def tokens(config):
     print(f'{"MISSAO":<28}{contar(json.dumps(ctx["missao"], **compacto)):>6}')
     for campo, valor in ctx['estado'].items():
         print(f'{"ESTADO." + campo:<28}{contar(json.dumps({campo: valor}, **compacto)):>6}')
-    print(f'{"mensagem inteira":<28}{contar(O.mensagem(ctx)):>6}')
+    sistema, usuario = O.mensagens(ctx)
+    print(f'{"sistema + MISSAO":<28}{contar(sistema):>6}')
+    print(f'{"mensagem do usuário":<28}{contar(usuario):>6}')
 
 
 def percentil(valores, p):

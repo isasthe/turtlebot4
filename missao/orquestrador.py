@@ -27,8 +27,8 @@ Regras: cada objeto só é concluído quando um robô o localiza e OUTRO robô o
 só, nada é confirmado. Todos precisam estar acoplados nas docas antes do fim do prazo; isso é
 obrigatório.
 Você coordena a busca como um todo: cobertura do mapa, rota de cada robô e o trabalho conjunto.
-Recebe MISSAO (pedido, objetos, áreas) e ESTADO (tempo, robôs, objetos, plano sugerido e, no fim,
-os motivos da consulta). Responda com a lista de ações e, se houver comando do operador, uma
+Recebe MISSAO (pedido, objetos, áreas), no fim desta mensagem, e ESTADO (tempo, robôs, objetos,
+plano sugerido e, no fim, os motivos da consulta). Responda com a lista de ações e, se houver comando do operador, uma
 resposta curta a ele, em português. JSON numa linha só, sem espaços nem quebras de linha, e sem
 campos vazios ou no valor padrão. Exemplo: {"acoes":[{"tipo":"seguir_plano","robo":"todos"}],"resposta":""}
 
@@ -321,24 +321,27 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
     }
 
 
-def mensagem(ctx):
-    """Texto do usuário: a parte fixa primeiro, para o llama-server reaproveitar o prefixo em cache."""
+def mensagens(ctx):
+    """(sistema, usuário). A MISSAO, fixa durante a rodada, vai no fim da mensagem de sistema: com o
+    Qwen3.5 (híbrido, com camadas recorrentes) o llama-server só reaproveita o cache até o início da
+    mensagem do usuário (medido em 11/12: mudando só o fim, recalculou 516 de 522 tokens; com a
+    MISSAO no sistema, 25). Na mensagem do usuário fica só o ESTADO."""
     compacto = {'ensure_ascii': False, 'separators': (',', ':')}
-    return 'MISSAO ' + json.dumps(ctx['missao'], **compacto) + '\nESTADO ' + json.dumps(ctx['estado'], **compacto)
+    return (SISTEMA + '\nMISSAO ' + json.dumps(ctx['missao'], **compacto),
+            'ESTADO ' + json.dumps(ctx['estado'], **compacto))
 
 
 def aquecer(m, descricoes, url=llm.URL):
     """Põe SISTEMA e MISSAO no cache do llama-server antes do início (~1 100 tokens, medido em 10/12):
     no laboratório a 1ª decisão levou 25 s, contra 8 s das seguintes. Devolve os tokens lidos."""
-    ctx = contexto(m, 0.0, descricoes, [], [])
-    texto = mensagem(ctx)
-    return llm.aquecer(SISTEMA, texto[:texto.index('\nESTADO ') + len('\nESTADO ')], url)
+    sistema, _ = mensagens(contexto(m, 0.0, descricoes, [], []))
+    return llm.aquecer(sistema, 'ESTADO {}', url)
 
 
 def consultar(m, agora, descricoes, motivos, eventos_recentes, url=llm.URL):
     """Chama a LLM e devolve (ações, resposta). Levanta exceção se a resposta não vier."""
     ctx = contexto(m, agora, descricoes, motivos, eventos_recentes)
-    saida = llm._chamar(SISTEMA, mensagem(ctx),
+    saida = llm._chamar(*mensagens(ctx),
                         esquema(m, list(descricoes), motivos, agora),
                         url=url, tempo=60, max_tokens=400)
     acoes = []
