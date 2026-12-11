@@ -23,6 +23,10 @@ Roteiro: [teste definitivo](../../laboratorio/teste-definitivo/README.md). Este 
 
 | 13:00 | `no_camera.py` duplicado no robot2 e no robot3 | Um `ssh` que montei errado travou; o comando seguiu e eu subi outro. Matei os dois lotes e subi um só por robô; checar `pgrep` com 2 linhas |
 
+| 13:15 a 13:45 | Rodada nº 2 e nº 3 param no `preparar.sh`: `Sem /robotN/dock_status` | A base do robot2 e a do robot3 estavam fora do Discovery (34 tópicos vistos contra 80 do robot1). Robôs reiniciados; no robot2 foi preciso também `curl … /api/restart-app` na Create 3 |
+| 13:46 | Plano mudado: só robot1 e robot2, corredor, sem urso, painel com 2 câmeras | O robot3 reinicia enquanto isso |
+| 14:00 | Navegação não ativava (`planner_server` sem resposta) | Erro meu: ativei a navegação antes da pose inicial; sem pose o AMCL não cria o frame `map`. O `preparar.sh` na ordem certa ativou os dois Nav2 em ~1 min |
+
 **Regra aprendida:** depois de reiniciar um robô, espere uns 5 min (ou até aparecer o `stop_camera` no `journalctl -u turtlebot4` do robô) antes do `implantar_visao.sh`. Depois de cada acoplamento a câmera cai de novo.
 
 ## Resultado
