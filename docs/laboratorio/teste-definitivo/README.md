@@ -4,6 +4,8 @@
 > 1. **Etapa 1 (agora): robot1 e robot2, só o corredor** (`missao/config/lab-corredor.yaml`), com os quatro objetos no corredor e o painel mostrando as câmeras **dos dois**. O robot3 é reiniciado enquanto isso.
 > 2. **Etapa 2: os três robôs, mapa inteiro, 600 s**, como descrito abaixo, depois que a etapa 1 mostrar se a confirmação cruzada funciona.
 >
+> **Objetos da etapa 1: garrafa transparente, bola de vôlei e cubo mágico, todos no corredor. Sem o urso de pelúcia** (não há urso neste teste). Pedido: `Encontre a garrafa transparente, a bola de vôlei e o cubo mágico`.
+>
 > Comando da etapa 1, com o ambiente subido como na tabela de preparação (só com `robot1 robot2`): `./scripts/rodada.sh '<pedido>' --config missao/config/lab-corredor.yaml --robos 'robot1 robot2'`. O painel sobe com `painel.py --robos 'robot1 robot2' --cameras 'robot1 robot2' --sem-rodada` e mostra só a rodada que começar depois dele (registros antigos não aparecem).
 
 Criado em 11/12/2026. Roteiro e registro da primeira rodada completa do desafio no laboratório: **robot1, robot2 e robot3**, com visão e LLM, a estratégia e a divisão de rotas do desafio (`missao/config/lab.yaml`, `estrategia: llm`), o mapa inteiro e o limite de 600 s. O que o ensaio 1.5 fez com um robô, este faz com a frota.
