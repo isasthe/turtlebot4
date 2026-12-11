@@ -10,9 +10,9 @@ saida=$(mktemp -d)
 
 conferir() {
   local robo=$1 falhas=()
-  no_lab() { docker exec -w /work isac-lab /ros_entrypoint.sh timeout 30 "$@" 2>/dev/null; }
+  no_lab() { docker exec -w /work isac-lab /ros_entrypoint.sh timeout 40 "$@" 2>/dev/null; }
   no_lab ros2 topic echo "/$robo/odom" --once --field header.stamp --spin-time 10 | grep -q sec || falhas+=(odom)
-  no_lab ros2 topic echo "/$robo/dock_status" --once --field is_docked --spin-time 10 \
+  no_lab ros2 topic echo "/$robo/dock_status" --once --field is_docked --spin-time 15 \
     | grep -qE 'true|false' || falhas+=(dock_status)
   # tf2_echo não termina sozinho: SIGINT aos 15 s, com saída por linha para não perder o buffer.
   docker exec -w /work isac-lab /ros_entrypoint.sh timeout -s INT 15 stdbuf -oL \
