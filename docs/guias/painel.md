@@ -50,6 +50,8 @@ docker stop isac-lab                             # Nav2 e localização
 ./scripts/descer.sh --tudo                       # LLM, se quiser
 ```
 
+**Só algumas câmeras:** `--cameras 'robot1 robot2'` (padrão: todos os robôs de `--robos`). Cada câmera puxa um JPEG pelo Wi-Fi; os outros robôs seguem no mapa e na tabela, só sem a imagem. Com `--sem-rodada`, o painel ignora registros anteriores à sua abertura: não mostra a rodada de ontem.
+
 **Não rode o `visao/ver_deteccoes.py` junto:** ele assina o mesmo JPEG da câmera, que passaria duas vezes pelo Wi-Fi.
 
 ## Painel com a rodada subida pelo terminal
