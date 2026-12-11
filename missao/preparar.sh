@@ -28,7 +28,7 @@ for linha in "${robos[@]}"; do
   # Sem o tópico, o echo escreve um aviso na saída e termina com erro; o grep fica só com True/False
   # e o `|| true` evita que o pipefail encerre o script em silêncio (visto em 10/12, sem robôs).
   for _ in 1 2 3 4 5; do
-    acoplado=$(timeout 12 ros2 topic echo "/$robo/dock_status" --once --field is_docked \
+    acoplado=$(timeout 40 ros2 topic echo "/$robo/dock_status" --once --field is_docked --spin-time 15 \
       --qos-reliability best_effort 2>/dev/null | grep -m1 -ixE 'true|false' || true)
     [[ -n $acoplado ]] && break
     sleep 3
