@@ -8,6 +8,13 @@
 >
 > Comando da etapa 1, com o ambiente subido como na tabela de preparação (só com `robot1 robot2`): `./scripts/rodada.sh '<pedido>' --config missao/config/lab-corredor.yaml --robos 'robot1 robot2'`. O painel sobe com `painel.py --robos 'robot1 robot2' --cameras 'robot1 robot2' --sem-rodada` e mostra só a rodada que começar depois dele (registros antigos não aparecem).
 
+> **Etapa 3 (pronta para rodar, 11/12 fim da tarde): robot1, robot2 e robot3, mapa inteiro, todos os objetos no chão (urso, garrafa transparente, bola, cubo).** Estado deixado: container `isac-lab` aberto para os 3; Nav2 dos 3 no ar já como cliente comum (correção do Wi-Fi); LLM no ar; robot1 com TF do corpo conferido e base ok; robot2 com TF ok, **mas a base (odom) ainda não chegava ao PC** depois do `restart-app`; robot3 fora da doca (medição parada) e com a visão no ar. Sequência, na hora:
+> 1. Robot3 na doca; objetos no chão.
+> 2. robot2: conferir `odom` no PC (`docker exec -w /work isac-lab /ros_entrypoint.sh bash -c "timeout 30 ros2 topic hz /robot2/odom --spin-time 12"`). Sem dados: `ssh ubuntu@192.168.68.60 'curl -s -X POST http://192.168.186.2/api/restart-app'`, esperar ~1 min e conferir de novo. Se não voltar, rodar com robot1 e robot3.
+> 3. TF do corpo em cada robô (`tf2_echo base_link oakd_rgb_camera_optical_frame`, ver "Problemas comuns" do como-rodar-real); faltando, `sudo systemctl restart turtlebot4` no robô.
+> 4. Visão, um robô por vez: `./scripts/implantar_visao.sh robotN ep30` e o `no_camera.py` com `ssh -f` (horizontes 313, 270, 313); parar o nó antigo antes com `pkill -f '[v]isao/no_camera.py'`.
+> 5. `./scripts/rodada.sh 'Encontre o urso de pelúcia, a garrafa transparente, a bola de vôlei e o cubo mágico' --robos 'robot1 robot2 robot3'` (sem `--config`: mapa inteiro, 600 s).
+
 Criado em 11/12/2026. Roteiro e registro da primeira rodada completa do desafio no laboratório: **robot1, robot2 e robot3**, com visão e LLM, a estratégia e a divisão de rotas do desafio (`missao/config/lab.yaml`, `estrategia: llm`), o mapa inteiro e o limite de 600 s. O que o ensaio 1.5 fez com um robô, este faz com a frota.
 
 ## O que se quer ver
