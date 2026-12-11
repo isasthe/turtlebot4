@@ -32,10 +32,10 @@ fi
 nosso=$ns/isac_oakd_container
 descarregar() {  # tira o driver "oakd" do container $1, se ele estiver lá
   local id
-  id=$(timeout 40 ros2 component list "$1" --no-daemon --spin-time 8 2>/dev/null | awk -v n="$ns/oakd" '$2 == n {print $1}')
+  id=$(timeout 60 ros2 component list "$1" --no-daemon --spin-time 20 2>/dev/null | awk -v n="$ns/oakd" '$2 == n {print $1}')
   [[ -z $id ]] && return 0
   timeout 20 ros2 service call "$ns/oakd/stop_camera" std_srvs/srv/Trigger '{}' >/dev/null || true
-  timeout 40 ros2 component unload "$1" "$id" --no-daemon --spin-time 8
+  timeout 60 ros2 component unload "$1" "$id" --no-daemon --spin-time 20
 }
 # Nosso container é encerrado, não descarregado: no robot1, o unload do driver terminou em
 # falha de segmentação (07/12) e o carregamento seguinte não achava o container.
@@ -52,9 +52,9 @@ else
   descarregar "$ns/oakd_container" || exit 1
   setsid nohup ros2 run rclcpp_components component_container --ros-args \
     -r __node:=isac_oakd_container -r "__ns:=$ns" > "$pasta/container.log" 2>&1 < /dev/null &
-  sleep 4
+  sleep 8
 fi
 params+=("${@:2}")
 args=(); for p in "${params[@]}"; do args+=(-p "$p"); done
-timeout 60 ros2 component load "$destino" depthai_ros_driver depthai_ros_driver::Camera \
-  --node-name oakd --node-namespace "$ns" --no-daemon --spin-time 8 "${args[@]}"
+timeout 90 ros2 component load "$destino" depthai_ros_driver depthai_ros_driver::Camera \
+  --node-name oakd --node-namespace "$ns" --no-daemon --spin-time 20 "${args[@]}"
