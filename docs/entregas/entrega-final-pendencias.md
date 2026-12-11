@@ -31,7 +31,7 @@ Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7,
 | [C. Setores e busca](#c-setores-e-busca) | Requisito 4 | Setores, porta, pontos e espaçamento prontos; ❓ divisão do corredor (C5) e giro (C6) |
 | [D. Visão com os objetos reais](#d-visão-com-os-objetos-reais) | Requisito 2 | Modelo nos três robôs; alcance 2,5 m (robot2); **rodadas reais de 10/12 sem nenhuma confirmação**: falta medir a detecção parada (D11), calibrar o robot1 e o robot3 e ❓ cores (D10) |
 | [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Rodadas reais de 10/12 com 2 robôs: saem, buscam e acoplam, mas nenhum objeto foi confirmado (E13); ❓ tolerância (E7) |
-| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Painel web pronto e conferido sem robô ([guia](../guias/painel.md)); falta conferir com os robôs (F10) |
+| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Painel web pronto e conferido sem robô ([guia](../guias/painel.md)); fluxo novo de 11/12 (ambiente na página, conferência, rodada automática, N robôs, doca por robô) pronto e testado sem robô; falta conferir com os robôs (F10) |
 | [G. Diagrama dos agentes](#g-diagrama-dos-agentes-ferramentas-e-comunicação) | Entrega 2 | Existe o de 02/12, só da simulação; fica para depois dos testes reais |
 | [H. Demonstração, registro e relatório](#h-demonstração-registro-e-relatório) | Entregas 1, 3, 4 e 5 | Guia da rodada no laboratório em rascunho (H5) |
 | [I. Infraestrutura e repositório](#i-infraestrutura-e-repositório) | Tudo | Parcial |

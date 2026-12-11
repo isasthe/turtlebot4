@@ -55,7 +55,7 @@ IPs e `horizonte`: robot1 `192.168.68.59` (313), robot2 `.60` (270), robot3 `.57
 
 ## Painel como observador
 
-Não usamos o `scripts/painel.sh` (sobe tudo e nunca foi conferido com robôs, F10). Sobe-se a rodada pelo caminho já testado e o painel só acompanha:
+O `scripts/painel.sh` agora sobe o ambiente com a página já aberta, confere os robôs (`conferir_robos.sh`) e inicia a rodada só com os aprovados (ainda sem prova com robôs, F10): `./scripts/painel.sh robot1 robot2 robot3`. Para só observar uma rodada subida pelo terminal, o caminho antigo continua valendo:
 
 ```bash
 docker exec -d -w /work isac-lab /ros_entrypoint.sh bash -c "python3 painel/painel.py --robos 'robot1 robot2 robot3' --sem-rodada > logs/painel.log 2>&1"

@@ -15,20 +15,19 @@ Na raiz de Isac, no PC, com os robôs **acoplados** e ligados:
 
 ```bash
 ./scripts/painel.sh robot2                    # um robô
-./scripts/painel.sh robot1 robot2 robot3      # a frota
+./scripts/painel.sh robot1 robot2 robot3      # a frota (qualquer quantidade com IP em scripts/robos.sh)
 ```
 
-O script faz os passos do [como rodar no mundo real](como-rodar-real.md), na mesma ordem. Cada passo mostra ✅, ou ❌ com o primeiro sintoma, e o script para no primeiro erro.
+O navegador abre **logo depois do container**, e a lista de prontidão da conversa mostra cada passo andando (⏳ em andamento, ✅ pronto, ❌ falhou). O script faz os passos do [como rodar no mundo real](como-rodar-real.md), na mesma ordem, e anota cada um em `logs/ambiente-<data>.jsonl`, que o painel lê:
 
-1. Container `isac-lab` ligado aos robôs listados (`lab.sh`).
-2. LLM (`llm.sh`), se ainda não responde em `/health`.
-3. Localização e Nav2 no PC (`missao/subir_lab.sh`). O script espera ~1 min antes da pose inicial, a ordem que funcionou no B6. Se já estiverem no ar, pula o passo.
-4. Visão, em cada robô:
-   - `implantar_visao.sh` carrega o modelo na câmera. Sem os pesos neste PC, usa os que já estão no robô.
-   - Depois, (re)sobe o `no_camera.py` com `fotos`.
-5. O painel. Ele sobe a rodada (`missao/rodada.sh --aguardar`), que dá a pose inicial, sobe os vigias e deixa o coordenador **esperando o pedido**.
+1. Container `isac-lab` ligado aos robôs listados (`lab.sh`, sem limite de 3).
+2. Painel no ar, sem rodada ainda.
+3. LLM (`llm.sh`), se ainda não responde em `/health`.
+4. Localização e Nav2 no PC (`missao/subir_lab.sh`). Só reaproveita se já estão no ar **para os mesmos robôs**; senão reinicia (robô religado pede Nav2 novo, lição de 11/12).
+5. Visão em cada robô (`implantar_visao.sh` e `no_camera.py`). Falha de um robô marca só ele.
+6. `conferir_robos.sh`: `odom`, `dock_status`, TF do corpo e visão. **Só os robôs aprovados entram na rodada**; os reprovados ficam ❌ com o motivo. Nenhum aprovado: a rodada não sobe.
 
-O navegador abre sozinho. Até o pedido, a conversa mostra uma lista de prontidão: LLM, pose de cada robô, visão publicando e coordenador ouvindo. Quando tudo estiver ✅, escreva o pedido, por exemplo **"encontre a garrafa vermelha"**, e clique em **Enviar**.
+Com o ambiente pronto, o painel sobe sozinho a rodada (`missao/rodada.sh --aguardar`): pose inicial de cada robô **pela doca dele** (`robos[].doca` do YAML; robô sem entrada pega a próxima de `docas_extras`, medida com `scripts/pose_atual.py`), vigias e coordenador esperando o pedido. Quando tudo estiver ✅, escreva só os objetos, por exemplo **"encontre a garrafa vermelha"**, e clique em **Enviar**.
 
 | Opção | Para quê |
 | --- | --- |
@@ -51,6 +50,8 @@ docker stop isac-lab                             # Nav2 e localização
 ```
 
 **Só algumas câmeras:** `--cameras 'robot1 robot2'` (padrão: todos os robôs de `--robos`). Cada câmera puxa um JPEG pelo Wi-Fi; os outros robôs seguem no mapa e na tabela, só sem a imagem. Com `--sem-rodada`, o painel ignora registros anteriores à sua abertura: não mostra a rodada de ontem.
+
+**Robô em `falha`** (saída da doca sem prova, chegada falsa em série) aparece em vermelho na tabela, com o aviso de reiniciar o Nav2 dele.
 
 **Não rode o `visao/ver_deteccoes.py` junto:** ele assina o mesmo JPEG da câmera, que passaria duas vezes pelo Wi-Fi.
 
@@ -115,7 +116,7 @@ Arquivos em `painel/`:
 | Carga das 3 câmeras | Notebook, não o PC do lab | Painel ~1% de um núcleo, mais o Chrome ~20%; 3 × `ver_deteccoes` + RViz ~15%. Os dois são leves. [Registro](../registros/2026-12-10-painel-carga/README.md) |
 
 **Ainda não conferido:**
-- o `scripts/painel.sh` com robôs (só revisão estática);
+- o `scripts/painel.sh` com robôs, inclusive o fluxo novo de 11/12 (ambiente na página, conferência, rodada automática): só revisão estática e testes sem robô;
 - as câmeras e caixas reais;
 - a carga no PC do laboratório;
 - o custo da justificativa na latência da LLM.
