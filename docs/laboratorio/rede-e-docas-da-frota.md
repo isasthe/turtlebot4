@@ -207,6 +207,14 @@ bash missao/subir_lab.sh robot2                          # no container; confira
 
 Medições, capturas e logs do dia: `logs/rede-ensaio1*.csv`, `logs/ping-ensaio1*.txt`, `logs/rodada-ensaio1*.txt` e `logs/lab-robot2-*.log` (fora do git).
 
+## 7. Três robôs com o Nav2 no PC (11/12/2026)
+
+**Sintoma.** Com o `subir_lab.sh robot1 robot2 robot3`, cada robô passou a transmitir 31 a 44 Mbit/s, e o ping foi a 41 a 157 ms. O `preparar.sh` parava com `Sem /robotN/dock_status`. Com dois robôs o ping ficava em ~3 ms; sem o Nav2, ~1 Mbit/s.
+
+**Causa, medida.** Captura de 20 s no robot3 (`sudo tcpdump -i wlan0 -s 0 -w /tmp/cap.pcap udp`), decodificada por submensagem RTPS: ~92 % eram anúncios de descoberta (SEDP, publicações e assinaturas) do servidor do robô para o PC; os tópicos de dados não chegavam a 1 %. O `lab.sh` exporta `ROS_SUPER_CLIENT=True` (necessário ao `ros2` de inspeção), e os 33 processos do Nav2 herdavam o valor: um super cliente recebe todos os anúncios do sistema, um cliente comum só os dos tópicos que usa. Além disso, cada pacote ia duas vezes, ao IP do PC no Wi-Fi e a `172.18.0.1` (ponte do Docker).
+
+**Correção.** `missao/subir_lab.sh` sobe o Nav2 com `ROS_SUPER_CLIENT=False`. Resultado com os 3 Nav2: 2,3 a 3,1 Mbit/s por robô e ping de 2 a 5 ms. A cópia para `172.18.0.1` continua (pendência B2).
+
 ## Registro
 
 ```text
