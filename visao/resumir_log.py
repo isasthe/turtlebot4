@@ -9,7 +9,7 @@ import sys
 from collections import defaultdict
 from statistics import median
 
-LINHA = re.compile(r'\[(\d+)\.\d+\].*?\]: (\w+) \((\S+) ([\d.]+)\) caixa \[(\d+), (\d+), (\d+), (\d+)\] '
+LINHA = re.compile(r'\[(\d+)\.\d+\].*?\]: (\w+) \((.+?) ([\d.]+)\) caixa \[(\d+), (\d+), (\d+), (\d+)\] '
                    r'(?:([\d.]+) m|sem distância) mapa \(.*?\): (.*)$')
 PAUSA = 6
 
