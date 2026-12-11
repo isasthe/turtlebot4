@@ -364,7 +364,14 @@ $('nova-rodada').onclick = () => enviar('/nova_rodada', {});
 // ---------- ligação com o servidor ----------
 
 let robosCamera = null;
-new EventSource('/stream').onmessage = (ev) => {
+const fluxo = new EventSource('/stream');
+// Servidor encerrado (painel.sh --descer): a janela avisa em vez de parecer viva com dados velhos.
+fluxo.onerror = () => {
+  $('modo').textContent = 'painel encerrado: pode fechar esta janela';
+  $('modo').className = 'selo reproducao';
+};
+fluxo.onopen = () => { $('modo').className = 'selo'; };
+fluxo.onmessage = (ev) => {
   const pacote = JSON.parse(ev.data);
   if (pacote.estado) {
     estado = pacote.estado;
