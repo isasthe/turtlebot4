@@ -29,6 +29,17 @@ Roteiro: [teste definitivo](../../laboratorio/teste-definitivo/README.md). Este 
 
 **Regra aprendida:** depois de reiniciar um robô, espere uns 5 min (ou até aparecer o `stop_camera` no `journalctl -u turtlebot4` do robô) antes do `implantar_visao.sh`. Depois de cada acoplamento a câmera cai de novo.
 
+## Erros cometidos na preparação (para não repetir)
+
+1. **Não conferir os robôs antes de tentar a rodada.** Duas rodadas falharam no `preparar.sh` por um problema que 1 minuto de checagem teria achado: o PC não via a base (Create 3) do robot2 e do robot3. Conferir antes: ping, `dock_status` visível do PC, câmera a ~10 Hz, um só `no_camera.py` por robô.
+2. **Subir o `no_camera.py` por um comando montado à mão** (função com `ssh`), que travou e deixou o comando seguir; resultado: nós duplicados no robot2 e no robot3. Usar o comando do guia, um robô por vez, com `ssh -f`, e contar os processos.
+3. **Implantar a visão pouco depois de reiniciar o robô**: o `stop_camera` pós-reinício (2 a 4 min depois de ligar) derruba o container. Esperar ~5 min.
+4. **Dizer que a câmera voltaria sozinha no undock**, sem conferir. O `container.log` mostrava que não.
+5. **Interpretar "do zero" como recriar tudo.** O pedido era só descer e subir os processos. Recriar o container refaz a descoberta e o Nav2 inteiros. Se o conjunto de robôs não mudou, basta parar e reiniciar o que for necessário (o container só precisa ser recriado se mudar a lista de robôs, porque o Discovery Server vai no ambiente dele).
+6. **Ativar a navegação do Nav2 antes da pose inicial** (`retomar_nav2.py navegacao` à mão): o AMCL só cria o frame `map` depois da pose, então o `planner_server` não respondia. Usar o `preparar.sh`, que dá a pose primeiro.
+7. **Afirmar sem medir** que recriar o container explicava a lentidão. Era palpite.
+8. **Reunir uma sequência de comandos com `| grep`** no `implantar_visao.sh`, o que escondeu a falha do `scp`. Rodar um robô por vez e olhar a saída inteira.
+
 ## Resultado
 
 (preenchido depois da rodada)
