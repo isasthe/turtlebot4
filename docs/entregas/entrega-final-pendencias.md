@@ -24,7 +24,7 @@ Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7,
 
 ## Visão geral
 
-| Bloco | Para quê (enunciado) | Estado em 10/12 |
+| Bloco | Para quê (enunciado) | Estado em 11/12 |
 | --- | --- | --- |
 | [A. Mapa, docas e localização](#a-mapa-docas-e-localização) | Requisitos 1 e 6 | Mapa pronto; docas medidas e em uso, falta conferir com trena |
 | [B. Navegação com três robôs](#b-navegação-com-três-robôs) | Requisito 6 | **Bloqueia o resto:** falta testar o Nav2 no PC com a rede atual e conferir a rede do manual (B5) |
