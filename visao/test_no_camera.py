@@ -132,7 +132,7 @@ def test_urso_no_meio_da_imagem_vira_observacao_e_vai_ao_log(tmp_path, monkeypat
 def test_filtro_de_borda_desligado_por_padrao_mas_registra_a_borda(tmp_path, monkeypatch, ros):
     estado, publicadas, linhas = montar(tmp_path, monkeypatch)
     tf_fixo(estado['tf'])
-    rodar(estado, deteccao('rubiks_cube', 0.75, (485, 385, 639, 610)))    # o piso tátil de 10/12, no canto
+    rodar(estado, deteccao('teddy bear', 0.73, (601, 347, 640, 485)))     # urso cortado ao meio, medido em 11/12
     assert publicadas                                                       # sem filtro, passa
     assert any('na borda; filtro desligado' in t for t in linhas)
 
@@ -140,7 +140,7 @@ def test_filtro_de_borda_desligado_por_padrao_mas_registra_a_borda(tmp_path, mon
 def test_filtro_de_borda_ligado_descarta_a_caixa_no_canto(tmp_path, monkeypatch, ros):
     estado, publicadas, linhas = montar(tmp_path, monkeypatch, ['borda:=3'])
     tf_fixo(estado['tf'])
-    rodar(estado, deteccao('rubiks_cube', 0.75, (485, 385, 639, 610)))
+    rodar(estado, deteccao('teddy bear', 0.73, (601, 347, 640, 485)))
     assert not publicadas and any('filtro ligado' in t for t in linhas)
 
 
@@ -151,3 +151,19 @@ def test_confianca_baixa_e_sem_tf_aparecem_no_log(tmp_path, monkeypatch, ros):
     assert any('confiança abaixo' in t for t in linhas)
     assert any('sem posição no chão' in t for t in linhas)
     assert not publicadas
+
+
+def test_piso_tatil_largo_demais_nao_vira_cubo_mas_o_cubo_real_sim(tmp_path, monkeypatch, ros):
+    estado, publicadas, linhas = montar(tmp_path, monkeypatch)
+    tf_fixo(estado['tf'])
+    rodar(estado, deteccao('rubiks_cube', 0.75, (485, 385, 639, 610)))    # piso tátil de 10/12: ~0,12 m de largura
+    assert not publicadas and any('largura' in t and 'cubo' in t for t in linhas)
+    rodar(estado, deteccao('rubiks_cube', 0.48, (271, 471, 321, 527)))    # cubo real a ~1 m: ~0,05 m
+    assert publicadas and publicadas[0]['objeto'] == 'cubo'
+
+
+def test_largura_do_cubo_pode_ser_desligada(tmp_path, monkeypatch, ros):
+    estado, publicadas, _ = montar(tmp_path, monkeypatch, ['largura_cubo:=0.0'])
+    tf_fixo(estado['tf'])
+    rodar(estado, deteccao('rubiks_cube', 0.75, (485, 385, 639, 610)))
+    assert publicadas

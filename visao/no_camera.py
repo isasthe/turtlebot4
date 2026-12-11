@@ -51,6 +51,9 @@ NOMES = {'bottle': 'garrafa', 'skateboard': 'garrafa', 'sports ball': 'bola', 'r
 BORDA_PADRAO = 0     # px
 # Registro: uma linha por objeto e motivo a cada REGISTRO_S, no no_camera.log (trazido ao PC pelo rodada.sh).
 REGISTRO_S = 2.0
+# Largura física máxima (m) de cada objeto, estimada pela caixa e pela distância no chão. Mede-se: cubo 0,05 a 0,06 m (robot1 e
+# robot2, 11/12); o piso tátil amarelo e vermelho que o modelo chamou de cubo 0,75 deu 0,12 a 0,14 m. `-p largura_cubo:=0` desliga.
+LARGURA_CUBO = 0.10
 QUADROS_SEGUIDOS = 3  # antes de avisar o coordenador. Sugestão ainda não testada no robô
 
 
@@ -62,6 +65,7 @@ def main():
     cor_fixa = cor_do_objeto(no.declare_parameter('cor', '').value)
     alcance = no.declare_parameter('alcance', 2.5).value      # o mesmo de percepcao.alcance no lab.yaml
     borda = no.declare_parameter('borda', BORDA_PADRAO).value  # px; 0 desliga o filtro de borda (em análise)
+    largura_cubo = no.declare_parameter('largura_cubo', LARGURA_CUBO).value   # m; 0 desliga
     registrado = {}   # (objeto, motivo) -> instante da última linha no log
 
     def registrar(item, objeto, motivo):
@@ -71,8 +75,9 @@ def main():
             return
         registrado[(objeto, motivo)] = agora
         d = f"{hypot(item['x'], item['y']):.2f} m" if item.get('x') is not None else 'sem distância'
+        larg = f" larg {item['largura']:.2f} m" if item.get('largura') is not None else ''
         no.get_logger().info(f"{objeto} ({item['classe']} {item['confianca']:.2f}) caixa {item['caixa']} {d} "
-                             f"mapa ({item.get('x_mapa')}, {item.get('y_mapa')}): {motivo}")
+                             f"mapa ({item.get('x_mapa')}, {item.get('y_mapa')}){larg}: {motivo}")
     K = com_horizonte(no.declare_parameter('horizonte', HORIZONTE).value)   # inteiro, por robô: scripts/robos.sh
     # Pasta para uma foto de cada observação publicada (no máximo uma por objeto a cada 5 s); vazio, não grava.
     # Para ensaios de um robô só, em que nenhum outro robô confirma o objeto (10/12).
@@ -146,12 +151,16 @@ def main():
             margem = max(borda, 3)    # mede sempre (3 px), mesmo com o filtro desligado
             item['na_borda'] = (u0 <= margem or v0 <= margem or u1 >= quadro.width - margem
                                 or v1 >= quadro.height - margem)
+            if item['x'] is not None:
+                item['largura'] = round((u1 - u0) * hypot(item['x'], item['y']) / K[0][0], 3)
             if item['x'] is None:
                 motivo = 'sem posição no chão (sem TF da câmera ou caixa acima do horizonte)'
             elif item['x_mapa'] is None:
                 motivo = 'sem posição no mapa'
             elif hypot(item['x'], item['y']) > alcance:
                 motivo = f'além do alcance de {alcance} m'
+            elif objeto == 'cubo' and largura_cubo and item['largura'] > largura_cubo:
+                motivo = f"largura {item['largura']} m maior que a de um cubo ({largura_cubo} m)"
             elif not item.get('confere', True):
                 motivo = f"cor não confere ({item.get('cor')}, fração {item.get('fracao_cor')})"
             elif borda and item['na_borda']:

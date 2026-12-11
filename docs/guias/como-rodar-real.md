@@ -23,7 +23,7 @@ Todos os comandos rodam na raiz de Isac, no PC. **Terminal A** é o principal; o
 
 **Antes de cada rodada, refaça os passos 4 e 5**, mesmo que a câmera já esteja carregada: em 10/12 a câmera caiu em todo acoplamento (`Segmentation fault` no `~/isac_visao/container.log`; provável `power_saver: True` do TurtleBot 4, que desliga a câmera na doca). O `rodada.sh` recusa começar se a câmera de um robô não entrega quadros.
 
-**Filtro de borda em análise.** O `no_camera.py` pode descartar caixas que encostam na borda da imagem (`-p borda:=3`), mas o padrão é desligado até medirmos com os objetos reais. Não ligue antes dessa análise (veja o [registro de 10/12](../registros/2026-12-10-rodadas-reais/README.md)).
+**Filtros da visão.** O filtro de borda (`-p borda:=3`) fica desligado: em 11/12 ele teria descartado um urso cortado ao meio detectado certo. O que vale é o limite de largura do cubo (`-p largura_cubo:=0.10`, ligado), que descarta o piso tátil amarelo e vermelho do corredor, que o modelo chama de cubo. O cubo só é detectado até ~2 m. Detalhes no [registro de 10/12](../registros/2026-12-10-rodadas-reais/README.md).
 
 O `lab-sala.yaml` busca em `sala_leste` e `sala_oeste` (sem corredor); o `lab-corredor.yaml`, só em `juncao` e no corredor (para pular pontos, use `ensaio.pontos_fora`, como no `ensaio-1-5.yaml`; numeração do [`lab_final_editado-setores.png`](../../mapas/lab_final_editado-setores.png), que começa em 0).
 
