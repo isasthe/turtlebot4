@@ -127,14 +127,14 @@ if ((visao)); then
   done
 fi
 
-# 6. Conferência (só leitura) e lista dos aprovados. Com --sem-visao o item visão(...) não reprova.
+# 6. Conferência (só leitura) e lista dos aprovados. Com --sem-visao os itens no_camera(...) e camera não reprovam.
 passo conferir '' null 'conferindo odom, dock_status, TF e visão'
 conferencia=$(./scripts/conferir_robos.sh "${robos[@]}" || true); echo "$conferencia"
 aprovados=()
 for robo in "${robos[@]}"; do
   linha=$(grep -m1 "^$robo " <<< "$conferencia" || true)
   itens=$(sed -E 's/^[^ ]+ FALHOU: ?//; s/^[^ ]+ ok$//' <<< "$linha")
-  ((visao)) || itens=$(sed -E 's/visão\([^)]*\)//g; s/ +//g' <<< "$itens")
+  ((visao)) || itens=$(sed -E 's/no_camera\([^)]*\)//g; s/(^| )camera( |$)/ /g; s/ +//g' <<< "$itens")
   if [[ -n $linha && -z ${itens// /} ]]; then aprovados+=("$robo"); passo conferir "$robo" true ok
   else passo conferir "$robo" false "${itens:-sem resposta da conferência}"; ruim "$robo reprovado: ${itens:-sem resposta}"; fi
 done
