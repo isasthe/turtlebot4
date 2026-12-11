@@ -51,6 +51,13 @@ for linha in "${robos[@]}"; do
         > /dev/null 2>&1; then
       break
     fi
+    # A resposta do serviço pode se perder mesmo com a pose aplicada (11/12: o AMCL registrou
+    # "Setting pose" e "failed to send response"). Confere a pose publicada pelo AMCL (até 0,3 m).
+    if timeout 30 ros2 topic echo "/$robo/amcl_pose" --once --field pose.pose.position --spin-time 10 \
+        --qos-durability transient_local --qos-reliability reliable 2>/dev/null \
+        | awk -v x="$x" -v y="$y" '/^x:/{px=$2} /^y:/{py=$2} END{exit !(px!="" && (px-x)^2+(py-y)^2 < 0.09)}'; then
+      break
+    fi
     if [[ $tentativa == 3 ]]; then
       echo "Sem resposta à pose inicial de $robo após três tentativas." >&2
       exit 1
