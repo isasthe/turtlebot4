@@ -13,16 +13,18 @@ conferir() {
   no_lab() { docker exec -w /work isac-lab /ros_entrypoint.sh timeout 40 "$@" 2>/dev/null; }
   no_lab ros2 topic echo "/$robo/odom" --once --field header.stamp --spin-time 10 | grep -q sec || falhas+=(odom)
   no_lab ros2 topic echo "/$robo/dock_status" --once --field is_docked --spin-time 15 \
-    | grep -qE 'true|false' || falhas+=(dock_status)
+    | grep -qiE 'true|false' || falhas+=(dock_status)          # sai True/False
   # tf2_echo não termina sozinho: SIGINT aos 15 s, com saída por linha para não perder o buffer.
   docker exec -w /work isac-lab /ros_entrypoint.sh timeout -s INT 15 stdbuf -oL \
     ros2 run tf2_ros tf2_echo base_link oakd_rgb_camera_optical_frame \
     --ros-args -r tf:="/$robo/tf" -r tf_static:="/$robo/tf_static" 2>/dev/null | grep -q Translation || falhas+=(TF_do_corpo)
+  # Um no_camera.py aparece como 2 processos. O log e o visao/deteccoes só andam quando há aviso ou
+  # objeto à vista; a câmera publica sempre (~10 Hz).
   local visao
-  visao=$(ssh -o ConnectTimeout=8 "ubuntu@${ips[$robo]}" \
-    "echo \$(pgrep -fc '[v]isao/no_camera.py') \$(find ~/isac_visao/no_camera.log -newermt '-10 seconds' | wc -l)" 2>/dev/null)
-  # no_camera.py aparece como 2 processos (setsid + python3); o log tem de ter mudado nos últimos 10 s.
-  [[ $visao == '2 1' ]] || falhas+=("visão($visao)")
+  visao=$(ssh -o ConnectTimeout=8 "ubuntu@${ips[$robo]}" "pgrep -fc '[v]isao/no_camera.py'" 2>/dev/null)
+  [[ $visao == 2 ]] || falhas+=("no_camera($visao processos)")
+  no_lab ros2 topic echo "/$robo/oakd/nn/detections" --once --field header.stamp --spin-time 10 \
+    | grep -q sec || falhas+=(camera)
   if ((${#falhas[@]})); then echo "$robo FALHOU: ${falhas[*]}"; else echo "$robo ok"; fi > "$saida/$robo"
 }
 
