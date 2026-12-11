@@ -40,7 +40,9 @@ def main():
             confs = [c for c, _, _ in itens]
             dists = [d for _, d, _ in itens if d is not None]
             d = f'dist {min(dists):.2f}-{max(dists):.2f} m (mediana {median(dists):.2f})' if dists else 'sem distância'
-            print(f'  {objeto:7} {classe:12} conf {min(confs):.2f}-{max(confs):.2f}  {d}  x{len(itens)}  {motivo}')
+            borda = sum(1 for _, _, (u0, v0, u1, v1) in itens if min(u0, v0) <= 3 or max(u1, v1) >= 637)
+            nota = f'  [{borda} com a caixa na borda da imagem]' if borda else ''
+            print(f'  {objeto:7} {classe:12} conf {min(confs):.2f}-{max(confs):.2f}  {d}  x{len(itens)}  {motivo}{nota}')
             print(f'          caixa de exemplo {itens[0][2]}')
 
 
