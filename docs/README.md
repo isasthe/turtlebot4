@@ -69,6 +69,7 @@ Revisões datadas, em ordem cronológica. Leia para entender **por que** algo fo
 | [01/12: spec de visão e ordem](registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md) | Especificação (Brainstorm, Define, Design, Ordem), relatório de implementação e evidências das rodadas |
 | [02/12: revisão de visão, ordens e docas](registros/2026-12-02-revisao-visao-ordens-docas.md) | Acoplamento, alcance da visão, lentidão da LLM e a situação de cada item |
 | [07/12: setores do mapa](registros/2026-12-07-setores-do-mapa/README.md) | Como dividir o mapa final e repartir a busca entre os três robôs: docas, espaçamento, setores e estratégias comparados no avaliador |
+| [10/12: rodadas reais com dois robôs](registros/2026-12-10-rodadas-reais/README.md) | Nenhum objeto confirmado: tempos de saída e acoplamento, falhas, filtro de borda em análise e roteiro da medição parada |
 
 ## referencias
 

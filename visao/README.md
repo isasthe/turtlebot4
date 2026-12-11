@@ -11,6 +11,7 @@ Tudo aqui é para os **TurtleBot 4 físicos**: o YOLO11n próprio dentro da câm
 | [`medir.py`](medir.py) | Na Raspberry: mede por classe o que a câmera detecta numa cena parada (confiança, cor, distância no chão); grava `.json` e `.png`. `HORIZONTE=` ajusta o horizonte do robô |
 | [`ver_deteccoes.py`](ver_deteccoes.py) | No PC (`isac-lab`): desenha as caixas de `/robotN/visao/deteccoes` sobre a imagem da câmera, em `/missao/robotN/deteccoes_imagem`, para o RViz (`sim/localizacao-camera-lab.rviz`) |
 | [`no_camera.py`](no_camera.py) | Na Raspberry: nome, limiar, cor e posição de cada detecção, em `/robotN/visao/deteccoes`; avisa o coordenador em `/missao/observacao` |
+| [`resumir_log.py`](resumir_log.py) | No PC: resume o `no_camera.log` por trecho (objeto, confiança, distância e destino de cada detecção), para a medição parada |
 
 ## O que está em outro lugar
 
