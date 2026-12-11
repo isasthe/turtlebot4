@@ -118,6 +118,8 @@ Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada nã
 3. Um `no_camera.py` por robô (`pgrep` com 2 linhas) e `/robotN/visao/deteccoes` a ~8 a 10 Hz.
 4. Nenhum `ver_deteccoes.py` nem RViz abertos junto com o painel.
 5. Quem implantou a visão **depois do último acoplamento ou do último reinício** do robô (veja as linhas do Problemas comuns).
+6. **Logo antes de largar**, `./scripts/conferir_robos.sh robot1 robot2 robot3` (~1 min, só leitura): odom e `dock_status` chegando ao PC, TF do corpo e um `no_camera.py` com o log andando. Rode só com os robôs da linha `Prontos:`. A base que para de entregar dados (B6) e o TF ausente apareceram em 11/12 no meio das rodadas, não no boot.
+7. **Religou um robô? Reinicie o Nav2 dele no PC** antes da rodada. Com o Nav2 velho, o robot2 recebia "chegou" em 40 ms, longe do ponto (11/12 17:19). O coordenador agora não consome o ponto e, na 2ª série, tira o robô da rodada com o aviso `Nav2 dá chegada falsa`.
 
 ## 3. A rodada real
 

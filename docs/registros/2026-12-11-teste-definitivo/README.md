@@ -101,3 +101,21 @@ Duas tentativas (`logs/missao-rodada-20261211-*.log` das 17:1x e 17:40), ambas p
 **Conclusão do dia:** o que impede os 3 robôs é a **base Create 3 que deixa de entregar dados ao PC** (robot2 de manhã e à tarde, robot1 à noite; pendência B6), e não mais a rede, a visão ou o coordenador. Próximo passo: entender por que a Create 3 sai da descoberta (log da Create 3, `ss -ulpn` do servidor de descoberta no robô) e, até lá, rodar só com os robôs cuja base responde.
 
 Ao fim: rodada, Nav2, nós de visão e containers da câmera parados; `isac-lab` e `isac-llm` descidos. robot1 estava fora da rede (desligado).
+
+## Investigação depois da etapa 3 e correções (11/12, noite; sem robôs)
+
+Pelos logs do coordenador e do Nav2 do PC (revisão de logs, sem rodar nada):
+- **"Empurrando a doca" (robot1, 17:40):** o Undock não respondeu e o `dock_status` não chegava. Aos 40 s o prazo deu a saída por feita **sem prova**, e o coordenador mandou o Nav2 a (-23,02; -4,09), virando 180° com o robô ainda na doca (`logs/lab-robot1-nav2-20261211-173600.log:452`). Seguiram 215 s de `Failed to make progress`, spin e backup falhando, até `status 6`. A tarefa SAIR não tinha prazo, então o robot2 e o robot3 ficaram na fila. Na 17:19 foi igual (249 s).
+- **Chegada falsa em série (robot2, 17:19):** `Transform data too old map->odom` e `Goal succeeded` 40 ms depois, sempre da mesma pose. Depois de 3 reenvios, o coordenador aceitava o resultado: **16 pontos queimados em 20 s**, e esses pontos também sumiram para os outros robôs.
+- **Choques no corredor (15:41):** não há regra de distância entre robôs; só a porta, de um por vez, e a fila das docas. Os logs mostram os dois a ~1,5 m no mesmo trecho; o contato físico não aparece nos logs. Ficou sem correção.
+- **Base Create 3 sem dados e TF ausente:** causa não provada (B6 nas pendências). Voltou depois da correção do Wi-Fi.
+
+Correções (commit `a2b6c10`, 238 testes passando no container; **não rodadas com robôs**):
+1. Sem resposta do Undock e sem `dock_status`, a saída só vale se a pose estiver a mais de 0,3 m da doca. Senão o robô entra em FALHA e fica fora da rodada (evento `desacoplar_sem_prova`).
+2. Robô em FALHA não trava a fila de saída.
+3. A tarefa SAIR tem 30 s; depois a fila anda.
+4. Uma chegada falsa com os reenvios esgotados não consome o ponto. Na 2ª série, o robô entra em FALHA com o aviso para reiniciar o Nav2 dele.
+5. O Executor cancela o Undock/Dock ativo ao mandar outra ação.
+6. Novo `scripts/conferir_robos.sh`, para rodar logo antes de largar (passo 6 de "Antes de começar a rodada" em `docs/guias/como-rodar-real.md`).
+
+O usuário reiniciou o robot1 antes de eu retirar a visão. Conferido depois (up 4 min): 0 `no_camera.py` e 0 containers da câmera com o nosso modelo. O robot1 ficou livre para outro grupo.
