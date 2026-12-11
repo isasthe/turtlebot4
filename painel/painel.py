@@ -19,7 +19,7 @@ from pathlib import Path
 import yaml
 
 from cameras import Cameras
-from estado import Estado
+from estado import Estado, itens_ambiente
 
 RAIZ = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / 'web'
@@ -144,6 +144,21 @@ def acompanhar(painel, pasta=LOGS, desde=0.0):
             for e in eventos:
                 painel.evento(e)
         time.sleep(0.3)
+
+
+def acompanhar_ambiente(painel, arquivo, ao_pronto):
+    """--ambiente: segue o jsonl do script do host; itens vão para vivo['ambiente'], o desfecho para `ao_pronto`."""
+    posicao, linhas, entregue = 0, [], False
+    while not entregue:
+        if arquivo.exists():
+            novas, posicao = ler_linhas(arquivo, posicao)
+            linhas += novas
+            itens, desfecho = itens_ambiente(linhas)
+            painel.atualizar_vivo(ambiente=itens)
+            if desfecho:
+                entregue = True
+                ao_pronto(desfecho)
+        time.sleep(0.5)
 
 
 def reproduzir(painel, arquivo, velocidade):
@@ -280,6 +295,8 @@ def main():
     parser.add_argument('--sem-ros', action='store_true', help='Ao vivo, mas sem ligar ao ROS (só o registro)')
     parser.add_argument('--sem-rodada', action='store_true',
                         help='Não sobe a rodada: só acompanha a que foi subida pelo terminal')
+    parser.add_argument('--ambiente', type=Path, help='jsonl do scripts/painel.sh (passos de preparo do ambiente); '
+                        'ao vir {"pronto":true,"robos":[...]} sobe a rodada com esses robôs')
     parser.add_argument('--sem-llm', action='store_true', help='Repassado à rodada; tira a LLM da prontidão')
     parser.add_argument('--sem-visao', action='store_true', help='Repassado à rodada; tira a visão da prontidão')
     args = parser.parse_args()
@@ -316,7 +333,7 @@ def main():
         if not args.sem_ros:
             from ponte_ros import PonteRos
             from rodada import Rodada
-            if not args.sem_rodada:
+            if not args.sem_rodada and not args.ambiente:
                 opcoes = [o for o, ligada in (('--sem-llm', args.sem_llm), ('--sem-visao', args.sem_visao)) if ligada]
                 rodada = Rodada(str(Path(config).relative_to(RAIZ)) if Path(config).is_relative_to(RAIZ) else config,
                                 robos, opcoes, ao_mudar=painel.atualizar_vivo)
@@ -324,6 +341,17 @@ def main():
             painel.comandos = ponte.comandos
             if rodada:
                 rodada.iniciar()
+            if args.ambiente and not args.sem_rodada:
+                def ao_pronto(d):
+                    if not d.get('pronto'):
+                        return painel.atualizar_vivo(rodada='falhou', rodada_texto='Ambiente não ficou pronto: ' + str(d.get('detalhe', '')))
+                    aprovados = d.get('robos') or robos
+                    ponte.robos_aprovados = aprovados
+                    opcoes = [o for o, ligada in (('--sem-llm', args.sem_llm), ('--sem-visao', args.sem_visao)) if ligada]
+                    ponte.rodada = Rodada(str(Path(config).relative_to(RAIZ)) if Path(config).is_relative_to(RAIZ) else config,
+                                          aprovados, opcoes, ao_mudar=painel.atualizar_vivo)
+                    ponte.rodada.iniciar()
+                threading.Thread(target=acompanhar_ambiente, args=(painel, args.ambiente, ao_pronto), daemon=True).start()
     print(f'Painel ({painel.modo}) em http://127.0.0.1:{args.porta}', flush=True)
     try:
         servidor.serve_forever()
@@ -331,6 +359,7 @@ def main():
         pass
     finally:
         servidor.server_close()
+        rodada = ponte.rodada if ponte else rodada
         if rodada:
             rodada.fechar()
         if ponte:

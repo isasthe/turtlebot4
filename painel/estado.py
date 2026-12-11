@@ -9,6 +9,7 @@ NAO_ENCONTRADO, LOCALIZADO, EM_CONFIRMACAO, CONCLUIDO = 'nao_encontrado', 'local
 SEM_TAREFA = {'na_doca', 'acoplado', 'parado', 'falha', 'aguardando', 'livre'}
 VOLTANDO = {'retornando', 'acoplando'}
 DECISOES = {'decisao_llm', 'llm_indisponivel', 'prioridade_llm', 'acao_recusada', 'acao_obsoleta', 'acoes_ignoradas'}
+AVISO_NAV2 = {'desacoplar_sem_prova', 'chegada_falsa'}   # ciclo.py: o Nav2 do robô não responde de fato
 LIMITE_LISTA = 300   # itens guardados de cada lista (decisões, chat, histórico)
 
 
@@ -18,7 +19,8 @@ def _objeto():
 
 
 def _robo():
-    return {'fase': None, 'pose': None, 'yaw': None, 'area': None, 'rota': [], 'tarefa': None, 'alvo': None}
+    return {'fase': None, 'pose': None, 'yaw': None, 'area': None, 'rota': [], 'tarefa': None, 'alvo': None,
+            'falha': None, 'aviso': None}
 
 
 class Estado:
@@ -48,6 +50,9 @@ class Estado:
                 self.objetos.setdefault(a, _objeto())
         elif tipo == 'fase' and robo is not None:
             robo['fase'] = e['fase']
+            robo['falha'] = e.get('motivo') if e['fase'] == 'falha' else None
+            if e['fase'] != 'falha':
+                robo['aviso'] = None
             if e.get('pose'):
                 robo['pose'] = list(e['pose'][:2])
             for chave in ('area', 'rota'):
@@ -57,6 +62,8 @@ class Estado:
                 robo['tarefa'], robo['alvo'] = 'voltar à doca', None
             elif e['fase'] in SEM_TAREFA:
                 robo['tarefa'], robo['alvo'] = None, None
+        elif tipo in AVISO_NAV2 and robo is not None:
+            robo['aviso'] = 'reinicie o Nav2 dele'
         elif tipo == 'busca' and robo is not None:
             # O ciclo despacha a busca trocando a fase sem evento `fase` (ciclo._passo_agentes): deduz aqui.
             robo.update(fase='buscando', tarefa=f'buscar ponto {e["ponto"]}', alvo=[e['x'], e['y']],
@@ -179,3 +186,17 @@ def texto_evento(e):
         return f'{tipo}: {dados.get("objeto")} por {robo}'
     resto = ', '.join(f'{k}={v}' for k, v in dados.items() if v not in (None, [], ''))
     return f'{tipo}{" " + robo if robo else ""}{": " + resto if resto else ""}'
+
+
+def itens_ambiente(linhas):
+    """Linhas do --ambiente (passo, robo, ok, detalhe) em itens de prontidão; a última de cada (passo, robo) vale.
+    Devolve (itens, desfecho): desfecho é a linha {"pronto": ...} se já veio, senão None."""
+    ultimas, desfecho = {}, None
+    for d in linhas:
+        if 'pronto' in d:
+            desfecho = d
+        elif d.get('passo'):
+            ultimas[(d['passo'], d.get('robo'))] = d
+    itens = [{'item': f'{p}{": " + r if r else ""}', 'ok': d.get('ok'), 'detalhe': d.get('detalhe') or ''}
+             for (p, r), d in ultimas.items()]
+    return itens, desfecho

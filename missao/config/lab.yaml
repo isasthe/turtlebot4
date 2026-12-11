@@ -25,6 +25,10 @@ robos:
   - {nome: robot2, doca: [-22.03, -3.32, -1.2]}
   - {nome: robot3, doca: [-21.78, -2.51, 2.9]}
 
+# Docas para robôs além dos três acima (rodada com mais robôs): [x, y, yaw], medidas com
+# scripts/pose_atual.py com o robô acoplado. O robô sem entrada em `robos` pega a próxima livre.
+# docas_extras: []
+
 # Docas próximas no laboratório: acoplam uma de cada vez abaixo desta distância (m).
 acoplamento:
   docas_vizinhas: 3.0

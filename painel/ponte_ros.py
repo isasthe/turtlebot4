@@ -28,6 +28,7 @@ class PonteRos:
         self.no = rclpy.create_node('painel_missao')
         self.painel, self.robos, self.rodada, self.llm, self.visao = painel, robos, rodada, llm, visao
         self.ultima_pose = {}
+        self.robos_aprovados = None   # --ambiente: só estes entram na prontidão
         cameras = painel.cameras
         # Mesma QoS do coordenador: o AMCL publica a pose com transient_local.
         qos_pose = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
@@ -104,7 +105,8 @@ class PonteRos:
     def _prontidao(self):
         """Lista mostrada até o pedido: LLM, localização de cada robô, visão e a rodada esperando."""
         while not self.parar.is_set():
-            itens = []
+            itens = list(self.painel.vivo.get('ambiente') or [])
+            ativos = self.robos_aprovados or self.robos
             if self.llm:
                 try:
                     with urllib.request.urlopen(f'{self.llm}/health', timeout=2) as r:
@@ -112,14 +114,14 @@ class PonteRos:
                 except OSError:
                     ok = False
                 itens.append({'item': 'LLM', 'ok': ok, 'detalhe': '' if ok else 'sem resposta em /health'})
-            for r in self.robos:
+            for r in ativos:
                 visto = self.ultima_pose.get(r)
                 itens.append({'item': f'{r}: localização (amcl_pose)', 'ok': visto is not None,
                               'detalhe': '' if visto else 'nenhuma pose ainda'})
             if self.visao:
                 n = self.no.count_publishers('/missao/observacao')
-                itens.append({'item': 'visão dos robôs', 'ok': n >= len(self.robos),
-                              'detalhe': f'{n} de {len(self.robos)} publicando em /missao/observacao'})
+                itens.append({'item': 'visão dos robôs', 'ok': n >= len(ativos),
+                              'detalhe': f'{n} de {len(ativos)} publicando em /missao/observacao'})
             ouvindo = self.no.count_subscribers('/missao/comando') > 0
             itens.append({'item': 'coordenador esperando o pedido', 'ok': ouvindo,
                           'detalhe': '' if ouvindo else 'ainda subindo'})

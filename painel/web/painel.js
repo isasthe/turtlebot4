@@ -11,7 +11,9 @@ const NOMES_ESTADO = { nao_encontrado: 'não encontrado', localizado: 'localizad
 let estado = null;        // último instantâneo do servidor
 let mapa = null;          // /mapa.json
 let imagemMapa = null;    // canvas com o PGM já colorido
-const corRobo = {};
+const corRobo = new Proxy({}, {   // robôs além da paleta: cor por índice (matiz)
+  get: (t, nome) => t[nome] || (typeof nome === 'string' && estado && nome in estado.robos
+    ? (t[nome] = `hsl(${(Object.keys(estado.robos).indexOf(nome) * 67) % 360} 65% 40%)`) : undefined) });
 const ALTURA_MAXIMA = 520;   // px do mapa na tela
 
 function el(tag, atributos = {}, ...filhos) {
@@ -213,7 +215,9 @@ function desenharTabelas(e) {
   const robos = $('tabela-robos');
   robos.replaceChildren(...Object.entries(e.robos).map(([nome, r]) => el('tr', {},
     el('td', {}, el('span', { class: 'bolinha', style: `background:${corRobo[nome] || '#111'}` }), nome),
-    el('td', {}, r.fase || '—'), el('td', {}, r.tarefa || '—'), el('td', {}, r.area || '—'))));
+    el('td', {}, r.fase === 'falha' ? el('span', { class: 'pilula falha' }, 'falha') : (r.fase || '—'),
+      r.fase === 'falha' ? el('div', { class: 'motivo-falha' }, [r.falha, r.aviso].filter(Boolean).join(' — ')) : null),
+    el('td', {}, r.tarefa || '—'), el('td', {}, r.area || '—'))));
   const objetos = $('tabela-objetos');
   objetos.replaceChildren(...Object.entries(e.objetos).map(([nome, o]) => el('tr', {},
     el('td', {}, nome),
@@ -243,7 +247,7 @@ function desenharVivo(e) {
   lista.hidden = reproducao || iniciada || !vivo.prontidao;
   if (!lista.hidden) {
     lista.replaceChildren(...vivo.prontidao.map((p) =>
-      el('li', {}, `${p.ok ? '✅' : '⏳'} ${p.item}${p.detalhe ? ' — ' + p.detalhe : ''}`)));
+      el('li', {}, `${p.ok === false ? '❌' : p.ok ? '✅' : '⏳'} ${p.item}${p.detalhe ? ' — ' + p.detalhe : ''}`)));
   }
   for (const id of ['texto', 'parar']) $(id).disabled = reproducao;
   $('form-chat').querySelector('button[type=submit]').disabled = reproducao;

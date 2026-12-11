@@ -127,8 +127,15 @@ def carregar_config(caminho, aceitar_provisorio=False):
     # percepção leem a configuração por aqui, então todos ficam com os mesmos robôs.
     if os.environ.get('ISAC_ROBOS'):
         pedidos = os.environ['ISAC_ROBOS'].split()
-        if not set(pedidos) <= {r.nome for r in robos}:
-            raise ValueError(f'ISAC_ROBOS={pedidos}: robô fora de {caminho.name}')
+        # Robô sem doca própria no YAML pega a próxima de `docas_extras` (poses medidas, [x, y, yaw]).
+        extras = iter(dados.get('docas_extras') or [])
+        for nome in pedidos:
+            if nome not in {r.nome for r in robos}:
+                doca = next(extras, None)
+                if doca is None:
+                    raise ValueError(f'ISAC_ROBOS={pedidos}: {nome} sem doca em {caminho.name} '
+                                     '(meça com scripts/pose_atual.py e liste em docas_extras)')
+                robos.append(Robo(nome, tuple(float(v) for v in doca), 0.6))
         robos = [r for r in robos if r.nome in pedidos]
     return Config(
         origem=caminho,

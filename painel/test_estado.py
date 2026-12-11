@@ -107,3 +107,25 @@ def test_chat_restante_e_ao_vivo():
     assert estado.missao['restante'] == 480.0
     assert estado.robos['robot1']['fase'] == 'confirmando' and estado.robos['robot1']['pose'] == [2.35, 1.0]
     assert estado.objetos['garrafa']['estado'] == 'localizado'
+
+
+def test_falha_do_robo_com_motivo_e_aviso_nav2():
+    from estado import itens_ambiente  # noqa: F401
+    e = Estado(['robot1'])
+    e.aplicar({'t': 1, 'evento': 'desacoplar_sem_prova', 'robo': 'robot1'})
+    e.aplicar({'t': 2, 'evento': 'fase', 'robo': 'robot1', 'fase': 'falha', 'motivo': 'saída sem prova'})
+    r = e.instantaneo()['robos']['robot1']
+    assert (r['fase'], r['falha'], r['aviso']) == ('falha', 'saída sem prova', 'reinicie o Nav2 dele')
+    e.aplicar({'t': 3, 'evento': 'fase', 'robo': 'robot1', 'fase': 'buscando'})
+    assert e.robos['robot1']['falha'] is None and e.robos['robot1']['aviso'] is None
+
+
+def test_itens_ambiente_ultima_linha_vale_e_desfecho():
+    from estado import itens_ambiente
+    linhas = [{'passo': 'nav2', 'robo': 'robot2', 'ok': None, 'detalhe': 'subindo'},
+              {'passo': 'nav2', 'robo': 'robot2', 'ok': False, 'detalhe': 'sem /navigate'},
+              {'passo': 'llm', 'robo': None, 'ok': True, 'detalhe': ''}]
+    itens, fim = itens_ambiente(linhas)
+    assert itens == [{'item': 'nav2: robot2', 'ok': False, 'detalhe': 'sem /navigate'},
+                     {'item': 'llm', 'ok': True, 'detalhe': ''}] and fim is None
+    assert itens_ambiente(linhas + [{'pronto': True, 'robos': ['robot1']}])[1]['robos'] == ['robot1']

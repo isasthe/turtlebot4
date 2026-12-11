@@ -43,6 +43,19 @@ def test_isac_robos_deixa_so_parte_da_frota(monkeypatch):
         carregar_config(CONFIG / 'lab.yaml')
 
 
+def test_robo_sem_doca_pega_doca_extra_ou_recusa(monkeypatch):
+    monkeypatch.setenv('ISAC_ROBOS', 'robot1 robot4')
+    with pytest.raises(ValueError, match='robot4 sem doca'):
+        carregar_config(CONFIG / 'lab.yaml')
+    variante = CONFIG / 'teste-extras.yaml'     # junto do lab.yaml: os caminhos do mapa são relativos a ele
+    variante.write_text('base: lab.yaml\ndocas_extras: [[-20.0, -1.5, 5.0]]\n')
+    try:
+        robos = {r.nome: r.doca for r in carregar_config(variante).robos}
+    finally:
+        variante.unlink()
+    assert robos['robot4'] == (-20.0, -1.5, 5.0) and set(robos) == {'robot1', 'robot4'}
+
+
 def test_areas_busca_limita_as_areas_e_recusa_nome_desconhecido():
     from dataclasses import replace
     docas = carregar_config(CONFIG / 'lab-docas.yaml')
