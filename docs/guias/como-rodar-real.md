@@ -111,6 +111,14 @@ Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada nã
 
    O `localizacao-camera-lab.rviz` mostra a câmera do `robot2`. Para outro robô, troque `robot2` nos dois comandos e escolha o tópico `/missao/robotN/deteccoes_imagem` no painel **Deteccoes** do RViz. **Um RViz por vez:** em 10/12, com dois abertos, um travou e o PC ficou lento.
 
+### Antes de começar a rodada, confira (aprendido em 11/12)
+
+1. Os robôs **acoplados**, e cada um com ping de ~3 ms (`ping -c3 <IP>`).
+2. As câmeras entregam quadros: `docker exec -w /work isac-lab /ros_entrypoint.sh bash -c 'ros2 topic hz /robotN/oakd/nn/detections --spin-time 10'` dá ~10 Hz nos três.
+3. Um `no_camera.py` por robô (`pgrep` com 2 linhas) e `/robotN/visao/deteccoes` a ~8 a 10 Hz.
+4. Nenhum `ver_deteccoes.py` nem RViz abertos junto com o painel.
+5. Quem implantou a visão **depois do último acoplamento ou do último reinício** do robô (veja as linhas do Problemas comuns).
+
 ## 3. A rodada real
 
 Com os três robôs, a visão e a LLM no ar. No **terminal A**. A rodada dá a pose inicial na doca (`preparar.sh`), sobe um vigia por robô, roda o coordenador e termina com os robôs acoplados.
@@ -183,6 +191,12 @@ No fim, confira que cada robô está acoplado (`dock_status`). Em 10/12 o robot2
 | `Sem /robotN/dock_status: o PC não vê o robotN` | Robô desligado, fora do Wi-Fi ou o container sem o servidor dele | Ping no IP; `./scripts/lab.sh` com o robô na lista |
 | Localização parada no `preparar.sh` | Resposta do AMCL perdida dentro do PC (erro 2 de 10/12) | O `preparar.sh` reativa sozinho; se persistir, veja `logs/lab-<robô>-nav2-*.log` |
 | Robô bate ou não acha caminho | Mapa diferente do laboratório atual | Alguém ao lado; registrar e esperar o mapa novo (A1) |
+| `implantar_visao.sh` trava no `scp` ou diz `Unable to find container node` | Rede carregada (os Nav2 dos 3 robôs; ping do robô de 100 ms a 2 s) e descoberta lenta | Mate o processo (`kill`, só o seu), espere o ping voltar a ~3 ms e rode de novo, **um robô por vez, sem `| grep`** (esconde o erro). O `carregar_modelo.sh` já espera 20 s. Se insistir, faça a visão antes do Nav2 |
+| Câmera sem quadros logo depois do `implantar_visao.sh` | Depois de **reiniciar** um robô, o `turtlebot4_node` manda um `stop_camera` uns 2 a 4 min depois de ligar (11/12), e isso derruba o nosso container (`Segmentation fault`) | Depois de reiniciar um robô, espere ~5 min antes de implantar, ou confira no robô `sudo journalctl -u turtlebot4 \| grep stop_camera`. Depois de **cada acoplamento** acontece de novo: reimplante |
+| Ping do robô oscilando (80 ms a 2 s), Nav2 falha ao ativar `map_server` | Mesmo problema do B6 | Reiniciar o robô na mão (desligar e ligar), deixá-lo acoplado, esperar ~5 min e refazer a visão; reiniciar o Nav2 dos três |
+| Dois `no_camera.py` no mesmo robô (13 Hz em vez de ~10, `pgrep` com 4 linhas) | O `ssh … &` foi repetido, ou um `ssh` travou e eu subi outro | Um robô por comando, o comando **exato** do passo 4, `ssh -f`. Depois confira `pgrep -f '[v]isao/no_camera.py' \| wc -l` = 2 (o `bash` e o `python`) em cada robô. Se houver mais, `pkill -f '[v]isao/no_camera.py'` e suba um só |
+| `ssh ubuntu@<IP>` pede senha (robot3 em 11/12) | A chave deste PC não estava no robô | `ssh-copy-id ubuntu@<IP>`, uma vez |
+| `ros2 action send_goal … --no-daemon` dá `unrecognized arguments` | Só `topic`, `node` e `service` aceitam `--no-daemon` | Tire a opção. E o `ros2` só existe dentro do container: `docker exec -w /work isac-lab /ros_entrypoint.sh ros2 …` |
 | `sem posição no mapa` no log da visão | Localização ainda sem pose inicial | Normal antes do `preparar.sh`; some depois |
 | `Câmera do robotN sem quadros` no início da rodada | A câmera caiu (em 10/12, em todo acoplamento) ou o `implantar_visao.sh` travou | `./scripts/implantar_visao.sh robotN ep30` e o `ssh … no_camera.py` de novo |
 | `desacoplar_sem_resposta` ou `acoplar_sem_resposta` no registro | A resposta da ação Undock/Dock da Create 3 se perdeu no Wi-Fi (4 vezes em 10/12) | Nada: o coordenador segue pelo `dock_status`. Com `por: prazo`, nem o `dock_status` chegou: confira a rede do robô |

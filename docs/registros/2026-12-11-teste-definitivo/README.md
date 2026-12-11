@@ -21,6 +21,8 @@ Roteiro: [teste definitivo](../../laboratorio/teste-definitivo/README.md). Este 
 | 12:51 | `implantar_visao.sh` do robot1: `Unable to find container node` | A descoberta do Fast DDS demorava mais de 8 s com os três Nav2 no ar. `carregar_modelo.sh` passou a esperar 20 s (commit `fix(visao): carregar_modelo espera 20 s`) |
 | 12:56 | Três câmeras a ~10 Hz | robot1 9,98, robot2 9,95 e robot3 9,98 quadros/s |
 
+| 13:00 | `no_camera.py` duplicado no robot2 e no robot3 | Um `ssh` que montei errado travou; o comando seguiu e eu subi outro. Matei os dois lotes e subi um só por robô; checar `pgrep` com 2 linhas |
+
 **Regra aprendida:** depois de reiniciar um robô, espere uns 5 min (ou até aparecer o `stop_camera` no `journalctl -u turtlebot4` do robô) antes do `implantar_visao.sh`. Depois de cada acoplamento a câmera cai de novo.
 
 ## Resultado
