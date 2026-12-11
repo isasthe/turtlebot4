@@ -310,7 +310,7 @@ def main():
     if args.reproduzir:
         threading.Thread(target=reproduzir, args=(painel, args.reproduzir, args.velocidade), daemon=True).start()
     else:
-        desde = 0.0 if args.sem_ros or args.sem_rodada else time.time()
+        desde = 0.0 if args.sem_ros else time.time()   # sem rodada antiga na tela; rodada em andamento segue sendo escrita e aparece
         threading.Thread(target=acompanhar, args=(painel, LOGS, desde), daemon=True).start()
         threading.Thread(target=consultar_modelo, args=(painel,), daemon=True).start()
         if not args.sem_ros:
