@@ -43,3 +43,24 @@ Roteiro: [teste definitivo](../../laboratorio/teste-definitivo/README.md). Este 
 ## Resultado
 
 (preenchido depois da rodada)
+
+## Resultado da etapa 1 (robot1 + robot2, corredor, sem urso; rodada 14:05, `logs/missao-20261211-140757.jsonl`)
+
+Interrompida por mim aos ~765 s; **não houve objeto confirmado**.
+
+| Fato | Evidência |
+| --- | --- |
+| robot1 localizou a **garrafa** aos 66 s (x=-27,75; y=-8,01), único achado registrado | `LOCALIZADO` no log da rodada |
+| robot1 saiu da doca em 2,4 s (`por=dock_status`); robot2 levou 40 s (`por=prazo`) | `DESACOPLAR_SEM_RESPOSTA` |
+| robot2 **não saiu do lugar**: pose idêntica (-24,83; -6,53) de 152 s a 574 s, `Failed to make progress` 33x, spin/backup estourando tempo | registro e `lab-robot2-nav2-*.log` |
+| `/robot2/odom` **não publica** para o PC depois da rodada (o `scan` sim, 7,4 Hz) | `ros2 topic hz` |
+| Painel parou de atualizar o robot2 (a pose vem do AMCL, que precisa de odometria) | observação do usuário |
+| A câmera do robot2 seguiu funcionando parada (o caminho dela é pelo Pi, não pela base) | observação do usuário |
+| Ordens manuais do operador devolveram a confirmação da garrafa (`CONFIRMACAO_DEVOLVIDA`), então a confirmação cruzada não foi testada de verdade | log |
+| Visão: robot1 publicou 22 observações da garrafa a 1,3 a 1,9 m (conf até 0,91); cubo do robot1 descartado por largura 0,65 m e por distância 12 m; robot2 teve o cubo a 0,64 m (conf 0,74) só como candidata | `resumir_log.py` |
+
+**Causa provável (não provada):** a base (Create 3) do robot2 saiu do Discovery Server de novo durante a rodada. O `restart-app` a trouxe de volta antes, mas não durou.
+
+### Erros nesta rodada
+- O `Ctrl+C` no `rodada.sh` não para o `coordenador.py` dentro do container, que segue depois dos 600 s. Parar com `docker exec isac-lab kill -INT <pid do coordenador.py>`; depois o vigia ainda tenta acoplar um robô já acoplado (até 10 min): encerrar o `vigia.py` pelo pid.
+- Eu não conferi `/robotN/odom` antes de largar a rodada. Entra no conferidor.
