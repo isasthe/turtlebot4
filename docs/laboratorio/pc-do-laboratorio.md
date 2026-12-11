@@ -16,6 +16,21 @@ O PC que comanda os robôs físicos e roda a simulação no laboratório. Esta p
 | Rede | Wi-Fi Intel (CNVi) e Ethernet Intel I226-V (2,5 GbE), cabo desconectado |
 | Tela | Um monitor HDMI, 1600 × 900 |
 
+## Acesso pelo notebook
+
+Com o notebook no Wi-Fi `Robotica_Deco`, use o nome da máquina em vez do IP. O roteador troca o IP: o PC estava em `192.168.68.55` e, em 11/12, apareceu em `.58`. O `.55` passou a ser de outro aparelho, que responde ao ping e recusa a porta 22.
+
+```bash
+ssh robotica@NUC14RVK-B.local                       # entrar
+getent hosts NUC14RVK-B.local                       # ver o IP atual
+scp arquivo robotica@NUC14RVK-B.local:~/physical_ai/isac/turtlebot4/   # copiar para o clone do PC
+sudo date -s "$(ssh robotica@NUC14RVK-B.local 'date -u +%FT%TZ')"     # acertar o relógio do notebook pelo PC
+```
+
+- Na primeira conexão por um nome ou IP novo, o SSH pergunta se você confia na chave. Responda `yes`.
+- `Connection refused` com ping respondendo: o IP é de outro aparelho ou o SSH do PC está parado. Confira o IP com `getent`. Se for mesmo o PC, rode nele `sudo systemctl enable --now ssh`.
+- Não use `sudo ssh`: ele usa as chaves e o `known_hosts` do root do notebook.
+
 ## Software
 
 | Item | Valor |
