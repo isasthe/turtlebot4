@@ -36,7 +36,9 @@ CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o
 # saído ou acoplado e o coordenador seguia esperando: 40 s na saída, 143 s no acoplamento). O
 # /robotN/dock_status decide antes; os prazos abaixo só valem se nem ele chegar.
 PRAZO_DESACOPLAR = 40.0       # s sem resposta do undock nem dock_status: segue como fora da doca
-PRAZO_ACOPLAR = 90.0          # s acoplando sem resposta nem dock_status: conta como falha e tenta de novo
+SAIDA_PROVADA = 0.3           # m da doca pela pose: sem dock_status, só isso prova a saída no prazo
+PRAZO_SAIR = 30.0             # s para se afastar das docas (15:41 de 11/12: ~10 s); depois a fila anda
+PRAZO_ACOPLAR = 90.0         # s acoplando sem resposta nem dock_status: conta como falha e tenta de novo
 SAIDA = 1.2                   # m: com docas coladas, o robô se afasta isso da doca antes de buscar
 # Porta de um robô por vez (corredor.porta no YAML): quem vai atravessar pede a vez a PORTA_PERTO
 # da porta; quem passou a libera ao se afastar PORTA_LIVRE. No laboratório a porta tem ~0,70 m.
@@ -75,6 +77,7 @@ class Ciclo:
         self.esperando = {}                 # robo -> instante em que ficou sem tarefa
         self.varredura = {}                 # robo -> passos da varredura já feitos no ponto de verificação
         self.desde = {}                     # robo -> instante em que entrou na fase atual
+        self.incoerente = {}                # robo -> séries de chegadas falsas esgotadas seguidas
         self.sem_ponto = set()              # parados por falta de ponto: voltam à busca quando houver (nova volta)
         self.quase = set()                  # áreas já anunciadas como quase concluídas
         self.voltar_ordenado = set()
@@ -848,7 +851,21 @@ class Ciclo:
                     else:
                         self.fase(nome, L.FALHA, motivo='desacoplamento')
             elif r.fase == L.BUSCANDO:
+                if ok and r.tarefa and hypot(r.pose[0] - r.tarefa.x, r.pose[1] - r.tarefa.y) > CHEGADA_MAXIMA:
+                    # Reenvios esgotados e o Nav2 segue dando "chegou" longe (TF velho: robô religado
+                    # sem reiniciar o Nav2, 11/12 17:19, 16 pontos queimados em 20 s). Não consome o ponto.
+                    self.m.liberar_ponto(r.tarefa, False)
+                    self.incoerente[nome] = self.incoerente.get(nome, 0) + 1
+                    r.tarefa = None
+                    if self.incoerente[nome] >= 2:
+                        ex.cancelar()
+                        self.fase(nome, L.FALHA, motivo='Nav2 incoerente')
+                        self.avisar(f'{nome}: Nav2 dá chegada falsa; reinicie o Nav2 dele')
+                    else:
+                        r.fase = L.LIVRE
+                    continue
                 if ok:
+                    self.incoerente.pop(nome, None)
                     self.m.liberar_ponto(r.tarefa, True)
                 else:
                     # Falha de busca não conta nas tentativas de desacoplar ou acoplar.
@@ -918,11 +935,23 @@ class Ciclo:
         """Resultado de Undock ou Dock que a ação não entregou, tirado do dock_status ou do prazo."""
         acoplado = getattr(ex, 'acoplado', None)          # None: executor sem dock_status (testes, Gazebo antigo)
         tempo = agora - self.desde.get(nome, agora)
-        if r.fase == L.SAINDO and not (r.tarefa and r.tarefa.tipo == 'SAIR'):
-            if acoplado is False or tempo > PRAZO_DESACOPLAR:
+        if r.fase == L.SAINDO and r.tarefa and r.tarefa.tipo == 'SAIR':
+            if agora - r.tarefa.inicio > PRAZO_SAIR:
+                ex.cancelar()                               # não conseguiu se afastar: a fila anda
+                return (None, 'navegar', False, 'prazo')
+        elif r.fase == L.SAINDO:
+            afastado = hypot(r.pose[0] - r.doca[0], r.pose[1] - r.doca[1])
+            if acoplado is False or (tempo > PRAZO_DESACOPLAR and acoplado is None and afastado > SAIDA_PROVADA):
                 self.evento('desacoplar_sem_resposta', robo=nome, segundos=round(tempo, 1),
-                            por='dock_status' if acoplado is False else 'prazo')
+                            por='dock_status' if acoplado is False else 'pose')
                 return (None, 'desacoplar', True, 'sem resposta')
+            if tempo > PRAZO_DESACOPLAR:
+                # Sem prova de que saiu: navegar daqui empurra a doca (robot1, 11/12 17:40). Fica fora.
+                ex.cancelar()
+                self.evento('desacoplar_sem_prova', robo=nome, segundos=round(tempo, 1),
+                            distancia=round(afastado, 2), acoplado=acoplado)
+                self.fase(nome, L.FALHA, motivo='saída sem prova (Undock e dock_status mudos)')
+                self.avisar(f'{nome} não saiu da doca: fica fora da rodada')
         elif r.fase == L.ACOPLANDO:
             if acoplado is True:
                 # Sem cancelar: o Dock pode ainda estar assentando nos contatos. Uma resposta atrasada
@@ -1017,7 +1046,7 @@ class Ciclo:
             self.fase(nome, L.ACOPLADO, motivo='ordem do operador antes de sair')
             return
         for o in self.m.robos.values():
-            if o.nome == nome or o.fase in (L.NA_DOCA, L.ACOPLADO):
+            if o.nome == nome or o.fase in (L.NA_DOCA, L.ACOPLADO, L.FALHA):   # FALHA: parado, fora da rodada
                 continue
             if o.fase == L.SAINDO or hypot(o.pose[0] - r.doca[0], o.pose[1] - r.doca[1]) < 1.0:
                 return

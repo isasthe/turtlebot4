@@ -187,6 +187,23 @@ def test_busca_dada_como_cumprida_longe_do_ponto_e_reenviada_sem_marcar_visitado
     assert 'chegada_falsa' in [e['evento'] for e in m.eventos]
 
 
+def test_chegadas_falsas_esgotadas_nao_consomem_pontos_e_param_o_robo():
+    from missao.ciclo import CHEGADAS_FALSAS
+    from missao.test_ordem import buscando, montar as montar_missao
+    m, c, ex, _, _ = montar_missao()
+    r = buscando(m, c)
+    for serie in range(2):
+        if serie:
+            r.tarefa, r.fase = m.proxima_na_area('robot1', 0.0), L.BUSCANDO
+        ponto = r.tarefa.ponto
+        r.pose = (30.0, 30.0, 0.0)                    # Nav2 com TF velho: "chegou" sempre daqui
+        for _ in range(CHEGADAS_FALSAS + 1):
+            ex['robot1'].resultado = (1, 'navegar', True, 4)
+            c._resultados(0.0)
+        assert not m.pontos[ponto].visitado
+    assert r.fase == L.FALHA
+
+
 # ---------- docas coladas (laboratório: ~0,5 m) ----------
 
 def montar_na_doca(docas):
@@ -219,6 +236,33 @@ def test_docas_coladas_desacoplam_uma_por_vez():
     c.passo()
     assert r1.fase in (L.LIVRE, L.BUSCANDO)           # saiu da fase de saída
     assert m.robos['robot2'].fase == L.SAINDO and m.robos['robot3'].fase == L.NA_DOCA
+
+
+def test_undock_mudo_com_o_robo_na_doca_fica_fora_e_a_fila_anda():
+    from missao.ciclo import PRAZO_DESACOPLAR
+    m, c, ex, relogio = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0)])
+    c.iniciar()                                       # robot1 saindo; pose segue na doca (11/12 17:40)
+    relogio['t'] = PRAZO_DESACOPLAR + 1
+    c.passo()
+    assert m.robos['robot1'].fase == L.FALHA
+    assert 'navegar' not in ex['robot1'].ordens and 'cancelar' in ex['robot1'].ordens
+    assert any(e['evento'] == 'desacoplar_sem_prova' for e in m.eventos)
+    c.passo()
+    assert m.robos['robot2'].fase == L.SAINDO         # o vizinho em FALHA não trava a fila
+
+
+def test_saida_que_nao_se_afasta_expira_e_libera_a_fila():
+    from missao.ciclo import PRAZO_SAIR
+    m, c, ex, relogio = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0)])
+    c.iniciar()
+    ex['robot1'].resultado = (1, 'desacoplar', True, 4)
+    c.passo()
+    assert m.robos['robot1'].tarefa.tipo == 'SAIR'
+    m.robos['robot1'].pose = (-0.4, 2.0, 0.0)         # parou longe da doca do robot2 (> 1 m)
+    relogio['t'] = PRAZO_SAIR + 1
+    c.passo()
+    assert m.robos['robot1'].fase not in (L.SAINDO, L.FALHA) and 'cancelar' in ex['robot1'].ordens
+    assert m.robos['robot2'].fase == L.SAINDO
 
 
 def test_desacoplar_recusado_por_ja_estar_fora_segue_para_a_saida():

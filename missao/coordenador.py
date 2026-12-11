@@ -114,6 +114,10 @@ class Executor:
     def _enviar(self, cliente, meta, tipo):
         # Meta nova no mesmo servidor substitui a anterior (preempção do Nav2): não cancele,
         # pois o cancelamento chegaria depois e abortaria a meta nova (status 6).
+        # Ação ativa em outro servidor (Undock/Dock da Create 3) é cancelada: senão disputa a base
+        # com o Nav2 (11/12 17:40).
+        if self.ativa is not None and self.ativa[0] is not cliente:
+            self.ativa[0].cancelar(self.ativa[1])
         if self.cancelar_pendente is not None and self.cancelar_pendente[0] is not cliente:
             self.cancelar_pendente[0].cancelar(self.cancelar_pendente[1])
         self.cancelar_pendente = None
