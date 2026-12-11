@@ -4,7 +4,26 @@ Passo a passo da missão com os TurtleBot 4 do laboratório: os robôs saem das 
 
 Os comandos rodam na raiz de Isac, no PC do laboratório. Os exemplos usam o `robot2` (`192.168.68.60`); troque pelos robôs da rodada (`robot1 robot2 robot3` na rodada completa). Os IPs e o `horizonte` da câmera de cada robô estão em `scripts/robos.sh`.
 
-**Caminho curto:** `./scripts/painel.sh robot1 robot2 robot3` faz os passos 1 a 4 abaixo (container, Nav2, LLM e visão) e abre o [painel](painel.md), onde se dá o pedido pelo chat. Ainda não foi conferido com os robôs (pendência F10); os passos manuais abaixo continuam valendo.
+**Caminho curto:** `./scripts/painel.sh robot1 robot2 robot3` (qualquer quantidade de robôs com IP em `scripts/robos.sh`) faz os passos 1 a 4 abaixo (container, Nav2, LLM e visão), confere os robôs, sobe a rodada só com os aprovados e abre o [painel](painel.md), onde se dá o pedido pelo chat. Ainda não foi conferido com os robôs (pendência F10); os passos manuais abaixo continuam valendo.
+
+| Opção do `painel.sh` | Para quê |
+| --- | --- |
+| `--sem-llm`, `--sem-visao` | Pula a LLM ou a visão (e as tira da prontidão) |
+| `--visao-pronta` | Não recarrega o modelo na câmera, só reinicia o nó |
+| `--modelo final` | Outro modelo da OAK-D (padrão `ep30`) |
+| `--config missao/config/lab-corredor.yaml` | Outra config (mapa, pontos, tempo). Padrão: `lab.yaml` |
+
+Antes de largar: robôs ligados e **acoplados**, IPs de `scripts/robos.sh` conferidos (vêm de DHCP), objetos no chão. Robô religado: rode o `painel.sh` de novo, que reinicia o Nav2 quando os robôs mudam. Um robô além dos três precisa de doca medida (`scripts/pose_atual.py`) em `docas_extras` do `lab.yaml`.
+
+Durante a rodada, o chat aceita ordens e perguntas ("quanto tempo falta?", "robot2, vá até a sala leste", "voltem para as docas"); **Parar** manda "parem todos"; no fim, **Nova rodada**. Encerrar:
+
+```bash
+docker exec isac-lab pkill -f '[p]ainel/painel.py'   # cancela a rodada; robôs param onde estão
+docker stop isac-lab                                  # Nav2 e localização
+./scripts/descer.sh --tudo                            # LLM, se quiser
+```
+
+Logs em `logs/`: `ambiente-*.jsonl` (passos), `painel-*.log`, `painel-nav2-*.log`.
 
 ## Exemplo rápido: dois robôs (robot1 e robot2), sala inteira, com visão e LLM
 
