@@ -8,19 +8,20 @@
 # Os IPs vêm de DHCP (aparecem na tela do robô): ISAC_IP_robot2=<ip> ./scripts/lab.sh robot2.
 # Sem a GPU no RViz: ISAC_RENDER=software ./scripts/lab.sh ... (o mapa pode perder as cores).
 set -euo pipefail
-uso='Uso: ./scripts/lab.sh robot1|robot2|robot3 [mais robôs]'
+uso='Uso: ./scripts/lab.sh robotN [mais robôs]'
 (($# > 0)) || { echo "$uso" >&2; exit 1; }
 
 # O número do robô é o ID do Discovery Server dele, que é a posição na lista.
 source "$(dirname -- "${BASH_SOURCE[0]}")/robos.sh"   # tabela de IPs (ips)
-servidores=('' '' '' '')
+servidores=(); maior=0
 for robo in "$@"; do
   [[ -n ${ips[$robo]:-} ]] || { echo "$uso" >&2; exit 1; }
-  ip_var=ISAC_IP_$robo
-  servidores[${robo#robot}]="${!ip_var:-${ips[$robo]}}:11811"
+  ip_var=ISAC_IP_$robo; n=$((10#${robo#robot}))
+  servidores[n]="${!ip_var:-${ips[$robo]}}:11811"
+  ((n > maior)) && maior=$n
 done
-lista=$(IFS=';'; echo "${servidores[*]}")
-lista="${lista%%;}"; lista="${lista%%;}"; lista="${lista%%;}"   # sem posições vazias no fim
+for ((i = 0; i <= maior; i++)); do servidores[i]=${servidores[i]:-}; done   # posições vazias ficam ';;'
+lista=$(IFS=';'; echo "${servidores[*]}")   # vai até o maior robô: sem posições vazias no fim
 discovery="$lista;"
 
 if docker ps --format '{{.Names}}' | grep -Fxq isac-lab; then
