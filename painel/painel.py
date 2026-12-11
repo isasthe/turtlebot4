@@ -55,9 +55,9 @@ def descrever_mapa(caminho_config):
 class Painel:
     """Estado da missão, câmeras e mapa; as fontes (registro, ROS) escrevem aqui, o servidor lê."""
 
-    def __init__(self, robos, config, modo):
+    def __init__(self, robos, config, modo, cameras=None):
         self.robos, self.modo = robos, modo
-        self.cameras = Cameras(robos)
+        self.cameras = Cameras(cameras or robos)   # só estes têm câmera assinada e desenhada
         self.trava = threading.Lock()
         self.estado = Estado(robos)
         self.registro = None          # nome do .jsonl em uso
@@ -273,6 +273,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--config', help='YAML da missão (padrão: o do evento inicio, ou missao/config/lab.yaml)')
     parser.add_argument('--robos', default='robot1 robot2 robot3')
+    parser.add_argument('--cameras', help='Robôs cuja câmera aparece (padrão: todos). Cada câmera puxa um JPEG pelo Wi-Fi; 11/12: uma só para poupar o PC')
     parser.add_argument('--porta', type=int, default=8090)
     parser.add_argument('--reproduzir', type=Path, help='Registro .jsonl a reproduzir, sem ROS')
     parser.add_argument('--velocidade', type=float, default=1.0, help='Na reprodução: vezes o tempo real')
@@ -290,10 +291,10 @@ def main():
         config = primeiro.get('config') and str(RAIZ / primeiro['config'])
     config = config or str(RAIZ / 'missao/config/lab.yaml')
     try:
-        painel = Painel(robos, config, 'reprodução' if args.reproduzir else 'ao vivo')
+        painel = Painel(robos, config, 'reprodução' if args.reproduzir else 'ao vivo', args.cameras.split() if args.cameras else None)
     except (OSError, KeyError) as erro:   # ex.: mapa do maze, que só existe dentro do container
         print(f'Mapa de {config} indisponível ({erro}); o painel segue sem mapa.', flush=True)
-        painel = Painel(robos, None, 'reprodução' if args.reproduzir else 'ao vivo')
+        painel = Painel(robos, None, 'reprodução' if args.reproduzir else 'ao vivo', args.cameras.split() if args.cameras else None)
     if args.reproduzir and painel.mapa:
         painel.robos = robos = [r for r in painel.mapa['robos'] if r in robos] or robos
 

@@ -35,6 +35,8 @@ class PonteRos:
         for r in robos:
             self.no.create_subscription(PoseWithCovarianceStamped, f'/{r}/amcl_pose',
                                         lambda msg, r=r: self._pose(r, msg), qos_pose)
+            if r not in cameras.robos:
+                continue          # sem câmera no painel: nenhum JPEG deste robô pelo Wi-Fi
             self.no.create_subscription(
                 CompressedImage, f'/{r}/oakd/nn/passthrough/image_raw/compressed',
                 lambda msg, r=r: cameras.quadro(r, msg.data), qos_profile_sensor_data)
