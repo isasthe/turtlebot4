@@ -64,3 +64,21 @@ Interrompida por mim aos ~765 s; **não houve objeto confirmado**.
 ### Erros nesta rodada
 - O `Ctrl+C` no `rodada.sh` não para o `coordenador.py` dentro do container, que segue depois dos 600 s. Parar com `docker exec isac-lab kill -INT <pid do coordenador.py>`; depois o vigia ainda tenta acoplar um robô já acoplado (até 10 min): encerrar o `vigia.py` pelo pid.
 - Eu não conferi `/robotN/odom` antes de largar a rodada. Entra no conferidor.
+
+## Etapa 2 (robot1 + robot2, corredor, sem urso; rodada 15:41, `logs/missao-20261211-154129.jsonl`)
+
+**Primeira confirmação cruzada real:** `FIM valido=True concluidos=['garrafa'] acoplados=['robot1', 'robot2'] cobertura=0.385 duracao=482.8`.
+
+| Fato | Evidência |
+| --- | --- |
+| Saída da doca rápida nos dois: robot1 1,7 s, robot2 2,2 s (`por=dock_status`) | `DESACOPLAR_SEM_RESPOSTA` |
+| robot1 localizou a garrafa aos 72 s (-28,21; -7,66); robot2 confirmou aos 107 s a 0,56 m (tolerância 0,58) | `LOCALIZADO`, `CONCLUIDO` |
+| Os dois percorreram o corredor inteiro; `NOVA_VOLTA` 2x; acoplaram por `dock_status` em 17 e 20 s | log da rodada |
+| **Bola**: nenhuma detecção acima de conf 0,13 | `resumir_log.py` dos dois robôs |
+| **Cubo**: robot2 viu "cubo" num ponto fixo, (-28,24; -8,82), a 0,33–0,47 m, conf até 0,49, **descartado pela largura** (0,17–0,20 m, limite 0,10). Não sei se era o cubo (a largura pode estar inflada de perto) ou o piso tátil | `logs/visao-robot2-20261211-123841.log` |
+
+### O que destravou a etapa (para não repetir a demora)
+1. **Nav2 de três robôs lota o Wi-Fi**: com ele no ar, cada robô transmitiu 20–40 Mbit/s e o ping subiu a 100–500 ms; sem ele, ~1 Mbit/s; com dois, ping de ~3 ms. O `preparar.sh` então não via o `dock_status`. Hipótese a testar: `use_composition: True` (o `nav2.launch.py` do TurtleBot 4 fixa `False`; são 35 processos, cada um participante DDS).
+2. **Base do robot2 sem dados para o PC** (tópicos existem, `odom`/`dock_status`/bateria sem mensagem; o `scan`, que vem do Pi, chega). Curou com `curl -X POST http://192.168.186.2/api/restart-app` dentro do robô. **Depois disso a câmera cai** (evento de doca + `power_saver`): reimplantar a visão do robô.
+3. **Ativação do Nav2 falha às vezes** (`bt_navigator ficou em inactive`, "wait action server not available"): repetir a rodada resolveu.
+4. **Não recriar o container para trocar 3→2 robôs**: o `isac-lab` aberto para três serve para rodar com dois (`--robos 'robot1 robot2'`); só o Nav2 muda.
