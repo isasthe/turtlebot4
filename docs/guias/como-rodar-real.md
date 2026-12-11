@@ -18,10 +18,10 @@ Antes de largar: robôs ligados e **acoplados**, IPs de `scripts/robos.sh` confe
 Durante a rodada, o chat aceita ordens e perguntas ("quanto tempo falta?", "robot2, vá até a sala leste", "voltem para as docas"); **Parar** manda "parem todos"; no fim, **Nova rodada**. Encerrar:
 
 ```bash
-docker exec isac-lab pkill -f '[p]ainel/painel.py'   # cancela a rodada; robôs param onde estão
-docker stop isac-lab                                  # Nav2 e localização
-./scripts/descer.sh --tudo                            # LLM, se quiser
+./scripts/painel.sh --descer                      # tudo: rodada, visão dos robôs, Nav2 e LLM
 ```
+
+O `--descer` cancela a rodada como o Ctrl+C: **os robôs param onde estão**. Peça "voltem para as docas" no chat antes. Aceita robôs (`--descer robot1 robot2`); sem lista, para a visão de todos de `scripts/robos.sh`.
 
 Logs em `logs/`: `ambiente-*.jsonl` (passos), `painel-*.log`, `painel-nav2-*.log`.
 

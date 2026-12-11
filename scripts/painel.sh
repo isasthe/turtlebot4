@@ -7,6 +7,8 @@
 #   --config missao/config/<yaml>   padrão: missao/config/lab.yaml
 #   --modelo ep30|final             modelo da OAK-D (padrão ep30)
 #   --sem-llm / --sem-visao         como no rodada.sh; pulam a LLM / a visão
+#   --descer [robotN ...]           desce tudo: painel e rodada (robôs param onde estão), nó de visão dos robôs
+#                                   listados (padrão: todos de robos.sh), container isac-lab (Nav2) e LLM
 #   --visao-pronta                  não recarrega o modelo na câmera (já carregado nesta ligação do robô)
 # Ordem: container, painel já no ar (abre o navegador), depois LLM, Nav2, visão e conferir_robos.sh. Cada passo
 # anexa uma linha JSON a logs/ambiente-<marca>.jsonl ({passo, robo, ok, detalhe}), que o painel mostra. Falha de um
@@ -18,7 +20,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source scripts/robos.sh   # ips, horizontes
 
-robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1
+robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; descer=0
 while (($#)); do
   case $1 in
     --config) config=${2:?Informe o YAML}; shift ;;
@@ -26,12 +28,23 @@ while (($#)); do
     --sem-llm) llm=0 ;;
     --sem-visao) visao=0 ;;
     --visao-pronta) carregar=0 ;;
+    --descer) descer=1 ;;
     *) [[ $1 =~ ^robot[0-9]+$ && -n ${ips[$1]:-} ]] \
          || { echo "Robô ou opção desconhecida: $1 (ips em scripts/robos.sh; opções no começo deste script)" >&2; exit 1; }
        robos+=("$1") ;;
   esac
   shift
 done
+if ((descer)); then   # peça "voltem para as docas" no chat antes, se os robôs estiverem fora delas
+  ((${#robos[@]})) || robos=("${!ips[@]}")
+  docker exec isac-lab pkill -INT -f '[p]ainel/painel.py' >/dev/null 2>&1 && sleep 5 || true
+  for robo in "${robos[@]}"; do
+    ssh -o ConnectTimeout=5 "ubuntu@${ips[$robo]}" 'pkill -f "[v]isao/no_camera.py"' >/dev/null 2>&1 || true
+  done
+  ./scripts/descer.sh --tudo
+  docker stop -t 20 isac-lab >/dev/null 2>&1 && echo 'laboratório (Nav2) encerrado' || echo 'laboratório já estava parado'
+  exit 0
+fi
 ((${#robos[@]})) || { echo 'Uso: ./scripts/painel.sh robot1 [robot2 ...] [--sem-llm] [--sem-visao]' >&2; exit 1; }
 marca=$(date +%Y%m%d-%H%M%S)
 mkdir -p logs; amb=logs/ambiente-$marca.jsonl; : > "$amb"

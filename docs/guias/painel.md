@@ -41,13 +41,7 @@ Com o ambiente pronto, o painel sobe sozinho a rodada (`missao/rodada.sh --aguar
 - **Parar** manda "parem todos".
 - No fim, ou se a rodada falhar, aparece **Nova rodada**. Ela sobe outro coordenador esperando pedido, com Nav2, LLM e visão ainda no ar.
 
-**Encerrar:**
-
-```bash
-docker exec isac-lab pkill -f painel/painel.py   # cancela a rodada como o Ctrl+C: robôs param onde estão
-docker stop isac-lab                             # Nav2 e localização
-./scripts/descer.sh --tudo                       # LLM, se quiser
-```
+**Encerrar:** `./scripts/painel.sh --descer` (painel e rodada, visão dos robôs, Nav2 e LLM). Os robôs param onde estão; peça "voltem para as docas" antes.
 
 **Só algumas câmeras:** `--cameras 'robot1 robot2'` (padrão: todos os robôs de `--robos`). Cada câmera puxa um JPEG pelo Wi-Fi; os outros robôs seguem no mapa e na tabela, só sem a imagem. Com `--sem-rodada`, o painel ignora registros anteriores à sua abertura: não mostra a rodada de ontem.
 
