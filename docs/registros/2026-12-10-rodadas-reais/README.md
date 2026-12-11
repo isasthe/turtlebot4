@@ -93,3 +93,20 @@ Não dá para provar, só pelos registros, se a resposta se perdeu ou se o robô
 - A varredura de ±35° no ponto de confirmação (`cc06283`): nenhuma confirmação chegou a acontecer.
 - O `horizonte` do robot1 continua sem calibrar (313 é o padrão), e a posição que ele dá pode estar errada a mais de 1 m.
 - O `power_saver` como causa da queda da câmera.
+
+## Medição parada do robot1, 11/12 (fora da doca, sem localização, `horizonte` 313, filtro de borda desligado)
+
+Objetos a distâncias marcadas no chão, 10 s cada, lidos com `visao/resumir_log.py`. Nenhuma rodada, nenhum movimento do robô.
+
+| Objeto | Marca | Reportado | Observação |
+|---|---|---|---|
+| Urso | 1,0 / 1,5 / 2,0 / 2,5 m | 0,91 / 1,41 / 1,87 / 2,39 m (medianas) | Confiança 0,5 a 0,9 |
+| Garrafa (`bottle`) | 1,0 / 1,5 / 2,0 / 2,5 m | 0,93 / 1,38 / 1,91 / 2,39 m | Confiança 0,5 a 0,9 |
+| Cubo | 1,0 / 1,5 e 2,0 / 2,5 m | 0,93 m (0,29 a 0,48) / 1,40 a 1,89 m (até 0,82) / **não detectado** | Alcance prático do cubo: ~2,0 m. As marcas de 1,5 e 2,0 m caíram no mesmo trecho (faltou a pausa) |
+
+- **Horizonte do robot1: conferido.** Erro constante de ~0,1 m (reporta mais perto), dentro de ±0,3 m. O 313 serve; não precisa recalibrar.
+- **Perto da borda lateral** (45 cm do centro a 1,5 m, objeto inteiro): urso 0,39 a 0,92 e garrafa até 0,94, distância certa.
+- **Cortado pela borda** (55 cm do centro, urso pela metade): ainda `teddy bear` 0,27 a 0,73, com 1,45 a 1,48 m (real 1,5). As 7 detecções tocavam a borda e **o filtro de borda as teria descartado**.
+- O campo de visão acaba a ~0,6 m do centro a 1,5 m (a primeira tentativa, a 0,9 m, ficou fora da imagem).
+- **Falso persistente à esquerda:** `skateboard` (0,31 a 0,77) com a caixa colada na borda esquerda, a ~2,1 m (70 quadros). Só vira observação se a cor pedida conferir; sem cor ou com `transparente`, não passa.
+- **Os falsos do cubo (piso tátil amarelo e vermelho; móvel branco)** estão no corredor e não foram reproduzidos com o robot1. Pela foto do robot2 (21:27) e pela geometria: o piso tátil sai como `cubo` 0,75 com a caixa de 154 × 225 px, ~0,69 m de distância e **~0,12 m de largura**, contra ~0,05 m do cubo real (conferido nos dados acima). Um limite de largura física por objeto (cubo ≤ ~0,09 m) o descartaria sem custar detecções de borda. Hipótese, não aplicada.
