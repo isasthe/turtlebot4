@@ -1,0 +1,53 @@
+# Teste definitivo: três robôs, mapa inteiro, 600 s
+
+Criado em 11/12/2026. Roteiro e registro da primeira rodada completa do desafio no laboratório: **robot1, robot2 e robot3**, com visão e LLM, a estratégia e a divisão de rotas do desafio (`missao/config/lab.yaml`, `estrategia: llm`), o mapa inteiro e o limite de 600 s. O que o ensaio 1.5 fez com um robô, este faz com a frota.
+
+## O que se quer ver
+
+1. Os três robôs saem das docas (um por vez, pela fila de saída), passam pela porta (um por vez) e buscam.
+2. **Cada objeto pedido é localizado por um robô e confirmado por outro** (`concluido` sem `sem_confirmacao`). É o que nenhuma rodada de 10/12 conseguiu.
+3. Os robôs acoplam de novo, cada um na sua doca, até 600 s.
+4. A visão deixa rastro: o log de cada robô diz o que viu e por que descartou.
+
+Objetos pedidos: urso de pelúcia, garrafa transparente, bola de vôlei e cubo mágico, em posições escolhidas pelo operador. O cubo só é detectado até ~2 m.
+
+## O que mudou desde as rodadas de 10/12
+
+| Mudança | Onde |
+|---|---|
+| `dock_status` conclui saída e acoplamento quando a resposta de Undock/Dock se perde (prazos 40 s e 90 s de reserva) | `missao/ciclo.py`, `missao/coordenador.py` |
+| Cubo largo demais (> 0,10 m) não vira observação: descarta o piso tátil do corredor | `visao/no_camera.py` (`-p largura_cubo`) |
+| Filtro de borda desligado (descartaria urso cortado ao meio, que sai certo) | `visao/no_camera.py` (`-p borda`) |
+| `no_camera.log` com uma linha por detecção e o destino; o `rodada.sh` traz para `logs/visao-robotN-<data>.log` | `visao/no_camera.py`, `scripts/rodada.sh` |
+| No máximo 3 falhas de confirmação por robô e objeto; nova volta sem pontos; `falar.sh` espera 30 s | `missao/logica.py`, `ciclo.py`, `falar.py` |
+| `horizonte` do robot1 conferido com trena (erro ~0,1 m) | [registro de 10/12](../../registros/2026-12-10-rodadas-reais/README.md) |
+
+## Preparação (robôs acoplados)
+
+Cada comando e o porquê:
+
+| # | Comando | Por quê |
+|---|---|---|
+| 1 | `ISAC_DESTACADO=1 ./scripts/lab.sh robot1 robot2 robot3` | Abre o container `isac-lab` ligado ao Discovery Server dos três robôs |
+| 2 | `ISAC_DESTACADO=1 ./scripts/llm.sh` e `curl -s 127.0.0.1:8080/health` | Sobe a LLM (Qwen3.5-4B) no PC; deve responder `{"status":"ok"}` |
+| 3 | `docker exec -d -w /work isac-lab /ros_entrypoint.sh bash -c 'bash missao/subir_lab.sh robot1 robot2 robot3 > logs/subir_lab-<data>.log 2>&1'` | Localização (AMCL) e Nav2 de cada robô, no PC. Leva ~1 min |
+| 4 | `./scripts/implantar_visao.sh robotN ep30` (um por vez) | Copia o modelo e o código da visão e recarrega a câmera. Travou com o Nav2 subindo ao mesmo tempo: faça com a rede calma |
+| 5 | `ssh ubuntu@<IP> 'cd ~/isac_visao && setsid nohup bash -c "… no_camera.py …" > no_camera.log 2>&1 < /dev/null &'` | O nó que junta classe, cor e posição no mapa e avisa o coordenador; comando completo no [guia](../../guias/como-rodar-real.md) |
+| 6 | Painel só observando (ver abaixo) | Três câmeras e mapa sem o RViz |
+| 7 | `./scripts/rodada.sh '<pedido>'` | A rodada: pose inicial, vigias, coordenador |
+
+IPs e `horizonte`: robot1 `192.168.68.59` (313), robot2 `.60` (270), robot3 `.57` (313, sem conferência com trena).
+
+## Painel como observador
+
+Não usamos o `scripts/painel.sh` (sobe tudo e nunca foi conferido com robôs, F10). Sobe-se a rodada pelo caminho já testado e o painel só acompanha:
+
+```bash
+docker exec -d -w /work isac-lab /ros_entrypoint.sh bash -c "python3 painel/painel.py --robos 'robot1 robot2 robot3' --sem-rodada > logs/painel.log 2>&1"
+```
+
+Abre em `http://127.0.0.1:8090`. **Pergunta a responder:** o PC aguenta as três câmeras e o mapa sem travar (o RViz travou com duas janelas em 10/12). Medir: o painel mostra as três câmeras? O PC fica fluido? Não rodar o `ver_deteccoes.py` junto.
+
+## Resultado
+
+Preenchido depois da rodada, em [`docs/registros/2026-12-11-teste-definitivo/`](../../registros/2026-12-11-teste-definitivo/).
