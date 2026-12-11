@@ -239,7 +239,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [x] Filtro de borda desligado por padrão (`-p borda:=3` liga).
     - [ ] **Medição parada, sem rodada:** `implantar_visao.sh` nos dois robôs e cada objeto a 0,5, 1, 1,5, 2 e 2,5 m, no centro e no canto; piso tátil e móvel branco (falsos do cubo do robot2). Ler `no_camera.log`. Roteiro no registro.
     - [ ] Decidir o filtro de borda (ligar, deixar desligado, ou limiar maior e conferência de cor para o cubo).
-    - [ ] Calibrar o `horizonte` do robot1 (313 é o padrão, sem medida): `visao/medir.py` com trena (D2/D4). Suspeita de que a posição do robot1 erre mais de 1 m e a confirmação fique fora da tolerância.
+    - [ ] Conferir o `horizonte` do robot1 com trena (313 é o padrão, calibrado com cubo de 5 cm em 1 e 2 m, mas o robot2 precisou de 270 e o robot1 nunca foi conferido como ele). Se a distância do log bater com a trena (±0,3 m), está resolvido; senão, `visao/medir.py`.
     - [ ] Câmera cai em todo acoplamento (`Segmentation fault` no `container.log`); suspeita de `power_saver: True` do TurtleBot 4. Contorno: `implantar_visao.sh` antes de cada rodada. Confirmar a causa e decidir desligar o `power_saver`.
 10. [ ] **D10. Qualquer objeto pode ter qualquer cor** ❓ decidir (análise do trio, 10/12). Exemplo: o cubo mágico não tem uma cor só.
     - **Antes:** só a garrafa tinha cor (`cor_garrafa`); bola, cubo e urso eram aceitos pela classe, de qualquer cor.

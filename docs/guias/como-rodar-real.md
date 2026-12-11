@@ -96,7 +96,7 @@ Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada nã
 
    | Robô | IP | `__ns` | `horizonte` |
    | --- | --- | --- | --- |
-   | robot1 | `192.168.68.59` | `/robot1` | `313` (padrão; ainda não calibrado) |
+   | robot1 | `192.168.68.59` | `/robot1` | `313` (o padrão, calibrado com cubo de 5 cm em 1 e 2 m; sem conferência com trena como a do robot2) |
    | robot2 | `192.168.68.60` | `/robot2` | `270` |
    | robot3 | `192.168.68.57` | `/robot3` | `313` (padrão; ainda não calibrado) |
 
