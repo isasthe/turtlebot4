@@ -29,8 +29,8 @@ Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7,
 | [A. Mapa, docas e localização](#a-mapa-docas-e-localização) | Requisitos 1 e 6 | Mapa pronto; docas medidas e em uso, falta conferir com trena |
 | [B. Navegação com três robôs](#b-navegação-com-três-robôs) | Requisito 6 | **Bloqueia o resto:** falta testar o Nav2 no PC com a rede atual e conferir a rede do manual (B5) |
 | [C. Setores e busca](#c-setores-e-busca) | Requisito 4 | Setores, porta, pontos e espaçamento prontos; ❓ divisão do corredor (C5) e giro (C6) |
-| [D. Visão com os objetos reais](#d-visão-com-os-objetos-reais) | Requisito 2 | Modelo nos três robôs; alcance 2,5 m (robot2); faltam detecção andando, calibração do robot1 e robot3 e ❓ cores (D10) |
-| [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Scripts do laboratório prontos, sem teste com robôs; ❓ tolerância (E7) |
+| [D. Visão com os objetos reais](#d-visão-com-os-objetos-reais) | Requisito 2 | Modelo nos três robôs; alcance 2,5 m (robot2); **rodadas reais de 10/12 sem nenhuma confirmação**: falta medir a detecção parada (D11), calibrar o robot1 e o robot3 e ❓ cores (D10) |
+| [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Rodadas reais de 10/12 com 2 robôs: saem, buscam e acoplam, mas nenhum objeto foi confirmado (E13); ❓ tolerância (E7) |
 | [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Painel web pronto e conferido sem robô ([guia](../guias/painel.md)); falta conferir com os robôs (F10) |
 | [G. Diagrama dos agentes](#g-diagrama-dos-agentes-ferramentas-e-comunicação) | Entrega 2 | Existe o de 02/12, só da simulação; fica para depois dos testes reais |
 | [H. Demonstração, registro e relatório](#h-demonstração-registro-e-relatório) | Entregas 1, 3, 4 e 5 | Guia da rodada no laboratório em rascunho (H5) |
@@ -59,7 +59,7 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 | Infraestrutura | I2, I3, I5 | |
 | Visão sem robô | Parte do D3 e do D5 (decidir a abordagem com quadros já gravados) | Medir alcance e cores (D4, D6) precisa da câmera |
 
-**Só com robô:** A2, A3 (Victor), A6, A7, B1 a B4, D2 (trena e calibração), D4, D6, D7, E8, F10 e H1 a H4.
+**Só com robô:** D11 (medição parada), E13 (rodada de teste), A2, A3 (Victor), A6, A7, B1 a B4, D2 (trena e calibração), D4, D6, D7, E8, F10 e H1 a H4.
 
 ---
 
@@ -234,6 +234,13 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [x] Tabela de IPs numa fonte só, `scripts/robos.sh`, lida por `lab.sh` e `implantar_visao.sh` (09/12): robot1 `.59`, robot2 `.60`, robot3 `.57`, confirmados pelo `ROBOT_NAMESPACE` de cada um.
    - [x] **`scripts/camera.sh` só funcionava com o driver de fábrica (09/12).** Resolvido em 10/12 removendo o `camera.sh` e o `fotos.py`: há um jeito só de fotografar, o `no_camera.py` com `-p fotos:=...` (uma foto por aviso, com a caixa, a confiança e a posição no mapa, com o modelo carregado), e a câmera se vê no RViz com o `visao/ver_deteccoes.py`.
    - [x] Relógio do **notebook do Roberto** corrigido por ele (09/12); era 3 min atrasado. Conferido contra o cabeçalho `Date` de um servidor web.
+11. [ ] **D11. Por que a visão não confirmou nada em 10/12** (prioridade 1; [registro](../registros/2026-12-10-rodadas-reais/README.md)). Cinco rodadas com robot1 e robot2: o robot2 localizou os objetos, o robot1 nunca viu os mesmos. A última (22:31, com o filtro de borda ligado) não teve nenhum achado, e o log não dizia por quê.
+    - [x] `no_camera.py` registra o destino de cada detecção (confiança, sem posição, alcance, cor, borda, candidata, observação); o `rodada.sh` traz o log para `logs/visao-robotN-<data>.log` (10/12, `1b48d37`, `4003a0c`; testado só na bancada, `visao/test_no_camera.py`).
+    - [x] Filtro de borda desligado por padrão (`-p borda:=3` liga).
+    - [ ] **Medição parada, sem rodada:** `implantar_visao.sh` nos dois robôs e cada objeto a 0,5, 1, 1,5, 2 e 2,5 m, no centro e no canto; piso tátil e móvel branco (falsos do cubo do robot2). Ler `no_camera.log`. Roteiro no registro.
+    - [ ] Decidir o filtro de borda (ligar, deixar desligado, ou limiar maior e conferência de cor para o cubo).
+    - [ ] Calibrar o `horizonte` do robot1 (313 é o padrão, sem medida): `visao/medir.py` com trena (D2/D4). Suspeita de que a posição do robot1 erre mais de 1 m e a confirmação fique fora da tolerância.
+    - [ ] Câmera cai em todo acoplamento (`Segmentation fault` no `container.log`); suspeita de `power_saver: True` do TurtleBot 4. Contorno: `implantar_visao.sh` antes de cada rodada. Confirmar a causa e decidir desligar o `power_saver`.
 10. [ ] **D10. Qualquer objeto pode ter qualquer cor** ❓ decidir (análise do trio, 10/12). Exemplo: o cubo mágico não tem uma cor só.
     - **Antes:** só a garrafa tinha cor (`cor_garrafa`); bola, cubo e urso eram aceitos pela classe, de qualquer cor.
     - [x] **Decidido (Roberto, 10/12):** garrafa, bola e urso, com filtro rígido; cubo sem cor. Qualquer objeto também pode ser pedido sem cor.
@@ -291,6 +298,12 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [x] Decidido e feito (10/12): `falar.sh`, `rodada.sh` e `estado.sh` usam o container que estiver no ar, o `isac-lab` primeiro.
     - [ ] Testar com o coordenador no laboratório (precisa de uma rodada real; depende de B1 e A6).
 
+13. [ ] **E13. Rodadas reais com 2 robôs, 10/12** ([registro](../registros/2026-12-10-rodadas-reais/README.md)): nenhuma terminou com objeto concluído. Corrigido na `main`: nova volta sem pontos, `falar.sh` espera 30 s, no máximo 3 falhas de confirmação por robô e objeto, `rodada.sh` confere os quadros da câmera, saída e acoplamento pelo `dock_status`, esquema da LLM sem `enum` vazio, espera de 45 s pelas ações.
+    - [x] Saída e acoplamento lentos (até 153 s e 143 s; normal 11 s e 24 s): o `dock_status` conclui sem a resposta da ação; prazos de reserva 40 s e 90 s (`2e986c2`, só testes de unidade).
+    - [ ] Ver em rodada real os eventos `desacoplar_sem_resposta` e `acoplar_sem_resposta` com `por: dock_status`.
+    - [ ] Varredura de ±35° no ponto de confirmação (`cc06283`): nunca exercitada.
+    - [ ] Fila de saída: com docas vizinhas, só um robô desacopla por vez; medir se isso atrasa o 2º robô além do necessário.
+    - [ ] Repetir a rodada de 2 robôs, sala e corredor, só depois do D11. Critério: ao menos um objeto concluído por confirmação cruzada.
 12. [ ] **E12. Ensaio 1.5: um robô acha dois objetos e volta sozinho** (decidido em 10/12; [roteiro](../laboratorio/ensaio-1-5/README.md)). `robot1`, com visão e LLM, só na `sala_leste` e sem os pontos 3 e 5 (objeto novo do laboratório ali). Pedido: cubo mágico e bola de vôlei; garrafa e urso ficam na sala e não podem contar como achados. Configuração própria, `missao/config/ensaio-1-5.yaml`, com a seção `ensaio`, que só existe nela:
     - `sem_confirmacao`: o achado do único robô já conclui o objeto, e a LLM recebe o aviso `SOZINHO` de que está com um robô só. Com os dois concluídos, o robô volta à doca pela regra que já existia.
     - `pontos_fora`: tira pontos de uma área da busca.
