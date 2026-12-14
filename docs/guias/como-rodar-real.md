@@ -29,6 +29,7 @@ O mesmo fluxo da simulação, num terminal só, sem `ssh` à mão ([ADR-003](../
 | `--visao-pronta` | Com `--visao robo`: não recarrega o modelo na câmera |
 | `--modelo final` | Outro modelo da OAK-D (padrão `ep30`) |
 | `--config missao/config/lab-corredor.yaml` | Outra config (mapa, pontos, tempo). Padrão: `lab.yaml` |
+| `ISAC_DESCOBERTA=pc` antes do comando (variável) | Experimental (14/12): servidor de descoberta no PC, para o Nav2 não depender do Wi-Fi para os nós do PC se acharem. Ainda sem teste com robô; ver o B6 nas pendências |
 
 Antes: robôs ligados e **acoplados**, IPs de `scripts/robos.sh` conferidos (vêm de DHCP), objetos no chão. Um robô além dos três precisa de doca medida (`scripts/pose_atual.py`) em `docas_extras` do `lab.yaml`.
 

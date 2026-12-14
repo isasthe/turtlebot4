@@ -58,6 +58,34 @@ else
   passo container '' false "$saida" $((SECONDS - t0)); fim 0; exit 1
 fi
 
+# 1b. ISAC_DESCOBERTA=pc (opcional, a testar com robôs): Discovery Server do PC (ID 0) ligado aos dos robôs.
+if [[ $(docker exec isac-lab printenv ISAC_DESCOBERTA 2>/dev/null) == pc ]]; then
+  t0=$SECONDS xml=logs/descoberta-pc.xml
+  if ! no_lab pgrep -f '[f]ast-discovery-server -i 0' >/dev/null 2>&1; then
+    # Prefixo GUID do servidor de ID n, o mesmo que o ROS_DISCOVERY_SERVER usa: 44.53.<n>.5f.45.50.52.4f.53.49.4d.41.
+    { echo '<?xml version="1.0" encoding="UTF-8"?>'
+      echo '<dds xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles"><profiles>'
+      echo ' <participant profile_name="servidor_pc" is_default_profile="true"><rtps>'
+      echo '  <prefix>44.53.00.5f.45.50.52.4f.53.49.4d.41</prefix>'
+      echo '  <builtin><discovery_config><discoveryProtocol>SERVER</discoveryProtocol><discoveryServersList>'
+      for par in $(docker exec isac-lab printenv ISAC_FROTA); do
+        robo=${par%%=*} ip=${par#*=}
+        printf '   <RemoteServer prefix="44.53.%02x.5f.45.50.52.4f.53.49.4d.41"><metatrafficUnicastLocatorList>' "$((10#${robo#robot}))"
+        echo "<locator><udpv4><address>$ip</address><port>11811</port></udpv4></locator></metatrafficUnicastLocatorList></RemoteServer>"
+      done
+      echo '  </discoveryServersList></discovery_config>'
+      echo '  <metatrafficUnicastLocatorList><locator><udpv4><address>0.0.0.0</address><port>11811</port></udpv4></locator></metatrafficUnicastLocatorList>'
+      echo '  </builtin></rtps></participant></profiles></dds>'; } > "$xml"
+    docker exec -d -w /work isac-lab /ros_entrypoint.sh bash -c "fastdds discovery -i 0 -x $xml > logs/descoberta-pc.log 2>&1"
+    sleep 3
+  fi
+  if no_lab pgrep -f '[f]ast-discovery-server -i 0' >/dev/null 2>&1; then
+    passo descoberta '' true "servidor do PC (ID 0) ligado a $(docker exec isac-lab printenv ISAC_FROTA)" $((SECONDS - t0))
+  else
+    passo descoberta '' false "servidor do PC não subiu (logs/descoberta-pc.log)" $((SECONDS - t0)); fim 0; exit 1
+  fi
+fi
+
 # 2. LLM: só sobe se /health não responde.
 if ((llm)); then
   t0=$SECONDS
@@ -147,6 +175,13 @@ for robo in "${robos[@]}"; do
   else passo conferir "$robo" false "${itens:-sem resposta da conferência}" $((SECONDS - t0)); fi
 done
 
+# Robô reprovado não entra na rodada: o Nav2 dele no PC só carregaria a descoberta (14/12: o do robot3 seguiu
+# rodando durante a rodada do robot1). Rodar de novo o subir.sh --lab sobe outra vez.
+for robo in "${robos[@]}"; do
+  [[ " ${aprovados[*]} " == *" $robo "* ]] && continue
+  no_lab pkill -f "[n]av2_lab.launch.py namespace:=/$robo |[_]_ns:=/$robo( |$)" >/dev/null 2>&1 \
+    && echo "Nav2 do $robo encerrado no PC (fora da rodada)."
+done
 if ((${#aprovados[@]})); then fim 1 "${aprovados[@]}"; else fim 0; fi
 echo "Registro: $amb"
 if ((falhou)); then

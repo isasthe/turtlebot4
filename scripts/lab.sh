@@ -23,11 +23,17 @@ done
 for ((i = 0; i <= maior; i++)); do servidores[i]=${servidores[i]:-}; done   # posições vazias ficam ';;'
 lista=$(IFS=';'; echo "${servidores[*]}")   # vai até o maior robô: sem posições vazias no fim
 discovery="$lista;"
+# ISAC_DESCOBERTA=pc (14/12, a testar com robôs): os processos do container usam um Discovery Server no próprio PC
+# (ID 0, 127.0.0.1), que o ambiente_lab.sh liga aos servidores dos robôs. Os nós do PC (Nav2, coordenador) se
+# descobrem sem passar pelo Wi-Fi, e cada robô vê um servidor do PC, não cada processo (B6). A frota vai em
+# ISAC_FROTA, para conferir os robôs e gerar o XML: robot=ip, na ordem.
+frota=''; for robo in "$@"; do ip_var=ISAC_IP_$robo; frota+="$robo=${!ip_var:-${ips[$robo]}} "; done; frota=${frota% }
+[[ ${ISAC_DESCOBERTA:-robo} == pc ]] && discovery='127.0.0.1:11811;'
 
 if docker ps --format '{{.Names}}' | grep -Fxq isac-lab; then
-  atual=$(docker exec isac-lab printenv ROS_DISCOVERY_SERVER)
-  if [[ $atual != "$discovery" ]]; then
-    echo "O isac-lab já está aberto para outros robôs ($atual). Feche antes com: docker stop isac-lab" >&2
+  atual="$(docker exec isac-lab printenv ROS_DISCOVERY_SERVER) $(docker exec isac-lab printenv ISAC_FROTA)"
+  if [[ $atual != "$discovery $frota" ]]; then
+    echo "O isac-lab já está aberto para outros robôs ou outra descoberta ($atual). Feche antes com: docker stop isac-lab" >&2
     exit 1
   fi
   [[ ${ISAC_DESTACADO:-0} == 1 ]] && { echo 'O isac-lab já está aberto.'; exit 0; }
@@ -35,7 +41,7 @@ if docker ps --format '{{.Names}}' | grep -Fxq isac-lab; then
 fi
 
 export ROS_DOMAIN_ID=0 TB4_NS="/$1" RMW_IMPLEMENTATION=rmw_fastrtps_cpp ROS_SUPER_CLIENT=True
-export ROS_DISCOVERY_SERVER="$discovery"
+export ROS_DISCOVERY_SERVER="$discovery" ISAC_FROTA="$frota" ISAC_DESCOBERTA=${ISAC_DESCOBERTA:-robo}
 echo "Container isac-lab para $* (ROS_DISCOVERY_SERVER=$discovery). Outros terminais: ./scripts/lab.sh $*"
 # ISAC_DESTACADO=1: container em segundo plano, para scripts usarem com docker exec. Sem um comando
 # que fique rodando, o bash sem terminal terminaria na hora e o container fecharia junto.

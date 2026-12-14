@@ -34,7 +34,7 @@ if [[ ${1:-} == --lab ]]; then
   container=isac-lab
   network=(--network host)
   ros_env=(-e ISAC_LAB=1 -e "ROS_DOMAIN_ID=$ROS_DOMAIN_ID" -e "TB4_NS=$TB4_NS" -e ROS_LOCALHOST_ONLY=0
-    -e RMW_IMPLEMENTATION -e ROS_DISCOVERY_SERVER -e ROS_SUPER_CLIENT)
+    -e RMW_IMPLEMENTATION -e ROS_DISCOVERY_SERVER -e ROS_SUPER_CLIENT -e ISAC_FROTA -e ISAC_DESCOBERTA)
   sim_options=()
 fi
 docker image inspect "$image" >/dev/null || {
