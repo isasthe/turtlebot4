@@ -150,7 +150,12 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 - `visao/comum.py` (classe `Visao`) com as regras do `no_camera.py`; o `no_camera.py` passou a usá-la (os 6 testes de bancada seguem passando).
 - `visao/no_pc.py`: K da prévia de 640 px escalado para a largura recebida (250 px), YOLO a `imgsz` 640 (~37 ms por quadro na CPU do PC), 5 Hz por robô, último quadro só.
 - `rodada.sh --visao pc|robo` (padrão `robo`, ou `ISAC_VISAO`); com `pc`, recusa se houver `no_camera.py` publicando e não reprova robô sem quadro na doca (power_saver). `painel.sh --visao pc` pula a implantação. **Erro corrigido no passo 3:** o item `camera` da conferência é o tópico `oakd/nn/detections` (a rede na OAK-D), não o TF. Com `--visao pc` ele não existe, e o `987f040` reprovaria todo robô; o `ambiente_lab.sh` o tira junto com o `no_camera`, e o TF fica no item `TF_do_corpo`.
-- Não feito: seletor na página (PA8), `start_camera` ao sair da doca (esperar a medida VP4 antes), M1 e M2.
+- Seletor na página (PA8), feito em 14/12, sem robô:
+  - um "Visão: PC | Robô" antes do pedido e na "Nova rodada";
+  - trocar a visão antes do pedido sobe de novo a rodada que esperava;
+  - "Robô" fica desabilitado sem o passo `visao: robotN` ✅ de cada robô;
+  - `painel/test_rodada.py`.
+- Não feito: `start_camera` ao sair da doca (esperar a medida VP4 antes), M1 e M2.
 
 **Medidas M1 (detecção parada) e M2 (banda) antes de mudar o padrão (VP5).** A prévia de fábrica tem 250 px: se M1 reprovar, `--visao robo` segue como padrão e o passo 4 fica como opção.
 

@@ -99,8 +99,25 @@ class PonteRos:
         if acao == 'nova_rodada':
             if self.rodada is None:
                 return {'ok': False, 'erro': 'Painel aberto com --sem-rodada: suba a rodada pelo terminal.'}
-            return self.rodada.iniciar()
+            visao = corpo.get('visao')
+            if visao not in (None, 'pc', 'robo'):
+                return {'ok': False, 'erro': f'Visão desconhecida: {visao}'}
+            if visao == 'robo' and not self.visao_no_robo_pronta():
+                return {'ok': False, 'erro': 'Visão no robô indisponível: o passo visao não está ✅ em todos os robôs.'}
+            if self.rodada.rodando():
+                # PA8: só antes do pedido. Com a missão em andamento, a troca esperaria a próxima rodada.
+                if self.painel.estado.missao['iniciada'] and self.painel.estado.missao['fim'] is None:
+                    return {'ok': False, 'erro': 'Rodada em andamento: a visão muda na próxima.'}
+                if visao is None or visao == self.rodada.visao:
+                    return {'ok': True}
+                self.rodada.fechar()      # a rodada só esperava o pedido: sobe de novo com a outra visão
+            return self.rodada.iniciar(visao)
         return {'ok': False, 'erro': f'Ação desconhecida: {acao}'}
+
+    def visao_no_robo_pronta(self):
+        """PA8: `robo` só com o passo `visao` ✅ em todos os robôs ativos (o ambiente_lab.sh grava um por robô)."""
+        itens = {i['item']: i.get('ok') for i in self.painel.vivo.get('ambiente') or []}
+        return all(itens.get(f'visao: {r}') is True for r in (self.robos_aprovados or self.robos))
 
     def _prontidao(self):
         """Lista mostrada até o pedido: LLM, localização de cada robô, visão e a rodada esperando."""

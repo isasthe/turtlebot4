@@ -260,6 +260,11 @@ function desenharVivo(e) {
   $('texto').placeholder = iniciada ? 'Ordem ou pergunta, ex.: robot2, vá até a sala leste'
     : 'Diga o que procurar, ex.: encontre a garrafa vermelha';
   $('nova-rodada').hidden = reproducao || !(e.missao.fim || vivo.rodada === 'terminada' || vivo.rodada === 'falhou');
+  // PA8: escolha da visão antes do pedido e na nova rodada; Robô só com o passo `visao` ✅ de cada robô.
+  $('escolha-visao').hidden = reproducao || !vivo.visao || (iniciada && $('nova-rodada').hidden);
+  const visaoRobo = (vivo.ambiente || []).filter((i) => i.item.startsWith('visao: '));
+  $('visao').querySelector('option[value=robo]').disabled = !visaoRobo.length || visaoRobo.some((i) => i.ok !== true);
+  if (vivo.visao && document.activeElement !== $('visao')) $('visao').value = vivo.visao;
   $('aviso-chat').textContent = reproducao ? 'Reprodução de um registro: a conversa é só leitura.'
     : vivo.rodada_texto || '';
   const sugestoes = iniciada
@@ -365,7 +370,8 @@ $('form-chat').onsubmit = async (ev) => {
   await enviar('/comando', { texto });
 };
 $('parar').onclick = () => enviar('/comando', { texto: 'parem todos' });
-$('nova-rodada').onclick = () => enviar('/nova_rodada', {});
+$('nova-rodada').onclick = () => enviar('/nova_rodada', { visao: $('visao').value });
+$('visao').onchange = () => { if ($('nova-rodada').hidden) enviar('/nova_rodada', { visao: $('visao').value }); };
 
 // ---------- ligação com o servidor ----------
 

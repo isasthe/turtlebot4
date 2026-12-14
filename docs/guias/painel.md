@@ -23,6 +23,8 @@ Na raiz de Isac, no PC, com os robôs **acoplados** e ligados:
 ./scripts/painel.sh robot1 robot2 robot3 --visao pc   # visão no PC: nada implantado nos robôs (ADR-001; ainda sem teste com robô)
 ```
 
+**Visão PC | Robô (PA8, 14/12, sem robô):** antes do pedido e na "Nova rodada", a conversa mostra o seletor da visão. Trocar antes do pedido sobe de novo a rodada que esperava. "Robô" só fica disponível quando o passo `visao` de cada robô está ✅; com `--visao pc` ele nem é implantado. Os passos 3 a 6 abaixo são o mesmo `./scripts/subir.sh --lab` do terminal (`scripts/ambiente_lab.sh`): rodar de novo só refaz o que está ❌.
+
 O navegador abre **logo depois do container**, e a lista de prontidão da conversa mostra cada passo andando (⏳ em andamento, ✅ pronto, ❌ falhou). O script faz os passos do [como rodar no mundo real](como-rodar-real.md), na mesma ordem, e anota cada um em `logs/ambiente-<data>.jsonl`, que o painel lê:
 
 1. Container `isac-lab` ligado aos robôs listados (`lab.sh`, sem limite de 3).
