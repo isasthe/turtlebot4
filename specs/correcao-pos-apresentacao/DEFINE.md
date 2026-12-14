@@ -27,7 +27,7 @@ Os números com † são propostas, a confirmar no portão ou pelas medidas M1 a
 | Ambiente pronto | Linha `{"pronto": true}` no `logs/ambiente-*.jsonl` da última execução do `subir.sh --lab` |
 | Iniciar a rodada | Executar `./scripts/rodada.sh '<pedido>'` com o ambiente pronto |
 | Pedido aceito | Evento `inicio` no `.jsonl` da rodada |
-| Fase em movimento | Fases `saindo`, `livre`, `buscando`, `confirmando`, `retornando` e `em_ordem` em `/missao/estado` |
+| Fase em movimento | Fases `saindo`, `buscando`, `confirmando`, `retornando` e `em_ordem` em `/missao/estado`. `livre` fica de fora: o robô pode estar parado sem tarefa (ajuste do passo 1) |
 | Idade da pose | Segundos, no relógio do painel, desde a última `amcl_pose` recebida do robô |
 | Cartão de câmeras | A seção `#cameras` da página do painel |
 | Catálogo | Chaves de `catalogo` no YAML da missão e as palavras listadas em cada uma (sinônimos) |
@@ -45,7 +45,7 @@ Os números com † são propostas, a confirmar no portão ou pelas medidas M1 a
 - **PA2** ONDE `--sem-cameras` estiver ativo, a página NÃO DEVE mostrar o cartão de câmeras.
 - **PA3** O `painel.sh` DEVE passar `--sem-cameras` ao painel quando `--cameras` não for informado.
 - **PA4** O painel DEVE enviar à página, para cada robô listado, a pose no mapa e a idade da pose.
-- **PA5** QUANDO a idade da pose de um robô passar de 3† s, ENQUANTO ele estiver numa fase em movimento, ENTÃO o painel DEVE enviar `pose_antiga: true` para esse robô, e a página DEVE desenhá-lo com a classe `robo-sem-pose`.
+- **PA5** QUANDO a idade da pose de um robô passar de 3† s, ENQUANTO ele estiver numa fase em movimento, ENTÃO o painel DEVE enviar `pose_antiga: true` para esse robô, a linha dele na tabela DEVE ter a classe `robo-sem-pose`, e o mapa DEVE desenhá-lo cinza e tracejado.
 - **PA6** QUANDO o ambiente ficar pronto com o painel aberto pelo `painel.sh` ENTÃO o coordenador DEVE estar assinando `/missao/comando` em até 30† s, sem outro comando do operador.
 - **PA8** ENQUANTO nenhuma rodada estiver em andamento, o painel DEVE oferecer a escolha da visão (`pc` ou `robo`), e a rodada seguinte DEVE subir com a visão escolhida. A opção `robo` só fica disponível se o passo `visao` do robô estiver ✅.
 - **PA7** QUANDO o `logs/ambiente-*.jsonl` receber `{"pronto": false}` ENTÃO o painel DEVE listar todos os passos ❌, cada um com o robô e o caminho do log.

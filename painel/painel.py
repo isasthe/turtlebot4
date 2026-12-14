@@ -1,4 +1,4 @@
-"""Painel da missão no navegador: mapa, chat, decisões, estado dos robôs e objetos, e as câmeras.
+"""Painel da missão no navegador: mapa, chat, decisões, estado dos robôs e objetos, e as câmeras (opcionais).
 
 Só a biblioteca padrão e yaml; o ROS entra só no modo ao vivo. Abra http://127.0.0.1:8090.
   Ao vivo, no isac-lab:  python3 painel/painel.py --config missao/config/lab.yaml --robos 'robot1 robot2 robot3'
@@ -57,7 +57,8 @@ class Painel:
 
     def __init__(self, robos, config, modo, cameras=None):
         self.robos, self.modo = robos, modo
-        self.cameras = Cameras(cameras or robos)   # só estes têm câmera assinada e desenhada
+        # Só estes têm câmera assinada e desenhada. None: todos; []: nenhuma (--sem-cameras, sem JPEG no Wi-Fi).
+        self.cameras = Cameras(robos if cameras is None else cameras)
         self.trava = threading.Lock()
         self.estado = Estado(robos)
         self.registro = None          # nome do .jsonl em uso
@@ -83,11 +84,12 @@ class Painel:
             for robo, r in antigo.robos.items():   # robô parado não republica a pose: guarda a última
                 if robo in self.estado.robos:
                     self.estado.robos[robo].update(pose=r['pose'], yaw=r['yaw'])
+            self.estado.pose_t.update(antigo.pose_t)
             self.versao += 1
 
-    def pose(self, robo, x, y, yaw):
+    def pose(self, robo, x, y, yaw, agora=None):
         with self.trava:
-            self.estado.aplicar_pose(robo, x, y, yaw)
+            self.estado.aplicar_pose(robo, x, y, yaw, agora)
             self.versao += 1
 
     def resumo(self, dados):
@@ -109,7 +111,7 @@ class Painel:
     def instantaneo(self):
         with self.trava:
             return {'versao': self.versao, 'modo': self.modo, 'registro': self.registro,
-                    'vivo': dict(self.vivo), **self.estado.instantaneo()}
+                    'vivo': dict(self.vivo), **self.estado.instantaneo(time.time())}
 
 
 # ---------- fontes de eventos ----------
@@ -210,7 +212,7 @@ def criar_handler(painel):
             if caminho == '/stream':
                 return self._stream()
             achou = re.fullmatch(r'/camera/(\w+)', caminho)
-            if achou and achou[1] in painel.robos:
+            if achou and achou[1] in painel.cameras.robos:
                 return self._mjpeg(achou[1])
             self.send_error(404)
 
@@ -240,18 +242,21 @@ def criar_handler(painel):
             self._resposta(json.dumps(obj, ensure_ascii=False).encode(), 'application/json; charset=utf-8', codigo)
 
         def _stream(self):
-            """Server-Sent Events, duas vezes por segundo: câmeras sempre; o estado só quando mudou."""
+            """Server-Sent Events, duas vezes por segundo: câmeras (se houver) sempre; o estado quando mudou,
+            e a cada 2 s mesmo sem mudança, para a idade das poses andar na página."""
             self.send_response(200)
             self.send_header('Content-Type', 'text/event-stream')
             self.send_header('Cache-Control', 'no-cache')
             self.end_headers()
-            enviada = None
+            enviada, ultimo = None, 0.0
             try:
                 while True:
-                    pacote = {'cameras': painel.cameras.resumo(), 'modelo': painel.modelo}
-                    if painel.versao != enviada:
+                    pacote = {'modelo': painel.modelo}
+                    if painel.cameras.robos:
+                        pacote['cameras'] = painel.cameras.resumo()
+                    if painel.versao != enviada or time.monotonic() - ultimo >= 2:
                         pacote['estado'] = painel.instantaneo()
-                        enviada = pacote['estado']['versao']
+                        enviada, ultimo = pacote['estado']['versao'], time.monotonic()
                     self.wfile.write(f'data: {json.dumps(pacote, ensure_ascii=False)}\n\n'.encode())
                     self.wfile.flush()
                     time.sleep(0.5)
@@ -289,6 +294,8 @@ def main():
     parser.add_argument('--config', help='YAML da missão (padrão: o do evento inicio, ou missao/config/lab.yaml)')
     parser.add_argument('--robos', default='robot1 robot2 robot3')
     parser.add_argument('--cameras', help='Robôs cuja câmera aparece (padrão: todos). Cada câmera puxa um JPEG pelo Wi-Fi; 11/12: uma só para poupar o PC')
+    parser.add_argument('--sem-cameras', action='store_true',
+                        help='Nenhuma câmera: só mapa, poses e conversa (padrão do scripts/painel.sh desde 14/12)')
     parser.add_argument('--porta', type=int, default=8090)
     parser.add_argument('--reproduzir', type=Path, help='Registro .jsonl a reproduzir, sem ROS')
     parser.add_argument('--velocidade', type=float, default=1.0, help='Na reprodução: vezes o tempo real')
@@ -296,7 +303,7 @@ def main():
     parser.add_argument('--sem-rodada', action='store_true',
                         help='Não sobe a rodada: só acompanha a que foi subida pelo terminal')
     parser.add_argument('--ambiente', type=Path, help='jsonl do scripts/painel.sh (passos de preparo do ambiente); '
-                        'ao vir {"pronto":true,"robos":[...]} sobe a rodada com esses robôs')
+                        'ao vir {"pronto":true,"robos":[...]} sobe a rodada com esses robôs (vale mesmo com --sem-rodada)')
     parser.add_argument('--sem-llm', action='store_true', help='Repassado à rodada; tira a LLM da prontidão')
     parser.add_argument('--sem-visao', action='store_true', help='Repassado à rodada; tira a visão da prontidão')
     args = parser.parse_args()
@@ -307,11 +314,13 @@ def main():
         primeiro = next((e for e in ler_linhas(args.reproduzir, 0)[0] if e.get('evento') == 'inicio'), {})
         config = primeiro.get('config') and str(RAIZ / primeiro['config'])
     config = config or str(RAIZ / 'missao/config/lab.yaml')
+    cameras = [] if args.sem_cameras else (args.cameras.split() if args.cameras else None)
+    modo = 'reprodução' if args.reproduzir else 'ao vivo'
     try:
-        painel = Painel(robos, config, 'reprodução' if args.reproduzir else 'ao vivo', args.cameras.split() if args.cameras else None)
+        painel = Painel(robos, config, modo, cameras)
     except (OSError, KeyError) as erro:   # ex.: mapa do maze, que só existe dentro do container
         print(f'Mapa de {config} indisponível ({erro}); o painel segue sem mapa.', flush=True)
-        painel = Painel(robos, None, 'reprodução' if args.reproduzir else 'ao vivo', args.cameras.split() if args.cameras else None)
+        painel = Painel(robos, None, modo, cameras)
     if args.reproduzir and painel.mapa:
         painel.robos = robos = [r for r in painel.mapa['robos'] if r in robos] or robos
 
@@ -341,7 +350,7 @@ def main():
             painel.comandos = ponte.comandos
             if rodada:
                 rodada.iniciar()
-            if args.ambiente and not args.sem_rodada:
+            if args.ambiente:   # F11 (11/12): com --sem-rodada junto, a rodada nunca subia
                 def ao_pronto(d):
                     if not d.get('pronto'):
                         return painel.atualizar_vivo(rodada='falhou', rodada_texto='Ambiente não ficou pronto: ' + str(d.get('detalhe', '')))

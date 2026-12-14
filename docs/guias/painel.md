@@ -5,9 +5,11 @@ Uma página no navegador para acompanhar e comandar a rodada (requisito 8, bloco
 - a conversa com o coordenador, onde se dá o pedido inicial e as ordens;
 - as decisões da LLM, com a justificativa e as ações recusadas;
 - as tabelas de robôs e objetos;
-- as três câmeras com as caixas do YOLO.
+- as câmeras com as caixas do YOLO, só com `--cameras` (desde 14/12 o `painel.sh` sobe **sem câmeras**: mapa, poses e conversa).
 
-> **Aviso (14/12): o `painel.sh` com robôs não chega a subir a rodada.** Ele passa `--sem-rodada --ambiente`, e o `painel.py` só lê a prontidão sem `--sem-rodada` (tarefa F11 das [pendências](../entregas/entrega-final-pendencias.md)). Na apresentação de 11/12 o painel não funcionou ([registro](../registros/2026-12-11-apresentacao-victor/README.md)). Até a correção, suba a rodada pelo terminal e abra o painel só para acompanhar ([seção abaixo](#painel-com-a-rodada-subida-pelo-terminal)).
+Cada robô mostra a idade da última pose do AMCL. Em movimento (saindo, buscando, confirmando, retornando ou em ordem) e sem pose há mais de 3 s, ele fica cinza e tracejado no mapa e em itálico na tabela: a posição na tela é velha.
+
+> **14/12: corrigido o bug que impedia o `painel.sh` de subir a rodada** (F11; na apresentação de 11/12 o painel não funcionou, [registro](../registros/2026-12-11-apresentacao-victor/README.md)). Conferido só sem robô (reprodução). Os passos de visão do `painel.sh` seguem sem timeout até o passo 3 da [spec](../../specs/correcao-pos-apresentacao/DESIGN.md); na dúvida, suba a rodada pelo terminal e abra o painel só para acompanhar ([seção abaixo](#painel-com-a-rodada-subida-pelo-terminal)).
 
 Endereço: **http://127.0.0.1:8090** (a 8080 é da LLM). O código está em [`painel/`](../../painel/).
 
@@ -45,7 +47,7 @@ Com o ambiente pronto, o painel sobe sozinho a rodada (`missao/rodada.sh --aguar
 
 **Encerrar:** `./scripts/painel.sh --descer` (painel e rodada, visão dos robôs, Nav2 e LLM). Os robôs param onde estão; peça "voltem para as docas" antes.
 
-**Só algumas câmeras:** `--cameras 'robot1 robot2'` (padrão: todos os robôs de `--robos`). Cada câmera puxa um JPEG pelo Wi-Fi; os outros robôs seguem no mapa e na tabela, só sem a imagem. Com `--sem-rodada`, o painel ignora registros anteriores à sua abertura: não mostra a rodada de ontem.
+**Câmeras:** o `painel.sh` sobe sem nenhuma. `--cameras 'robot1 robot2'` liga as desses robôs. No `painel.py` direto, o padrão segue sendo todas, e `--sem-cameras` desliga. Cada câmera puxa um JPEG pelo Wi-Fi; os outros robôs seguem no mapa e na tabela, só sem a imagem. Com `--sem-rodada`, o painel ignora registros anteriores à sua abertura: não mostra a rodada de ontem.
 
 **Robô em `falha`** (saída da doca sem prova, chegada falsa em série) aparece em vermelho na tabela, com o aviso de reiniciar o Nav2 dele.
 

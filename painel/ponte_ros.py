@@ -59,8 +59,8 @@ class PonteRos:
     def _pose(self, robo, msg):
         p, q = msg.pose.pose.position, msg.pose.pose.orientation
         yaw = degrees(atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z)))
-        self.ultima_pose[robo] = time.time()
-        self.painel.pose(robo, p.x, p.y, yaw)
+        self.ultima_pose[robo] = agora = time.time()
+        self.painel.pose(robo, p.x, p.y, yaw, agora)
 
     def _resumo(self, msg):
         try:

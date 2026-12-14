@@ -129,3 +129,25 @@ def test_itens_ambiente_ultima_linha_vale_e_desfecho():
     assert itens == [{'item': 'nav2: robot2', 'ok': False, 'detalhe': 'sem /navigate'},
                      {'item': 'llm', 'ok': True, 'detalhe': ''}] and fim is None
     assert itens_ambiente(linhas + [{'pronto': True, 'robos': ['robot1']}])[1]['robos'] == ['robot1']
+
+
+def test_pose_antiga_so_em_fase_de_movimento():
+    """PA5 (specs/correcao-pos-apresentacao): mais de 3 s sem amcl_pose só vira aviso com o robô em movimento."""
+    e = Estado(['robot1', 'robot2'])
+    e.aplicar_pose('robot1', 1.0, 2.0, 0.0, agora=100.0)
+    e.aplicar_pose('robot2', 3.0, 4.0, 0.0, agora=100.0)
+    e.robos['robot1']['fase'] = 'buscando'
+    e.robos['robot2']['fase'] = 'acoplado'      # na doca o AMCL não publica: não é aviso
+    r = e.instantaneo(agora=104.5)['robos']
+    assert (r['robot1']['idade'], r['robot1']['pose_antiga']) == (4.5, True)
+    assert (r['robot2']['idade'], r['robot2']['pose_antiga']) == (4.5, False)
+    assert e.instantaneo(agora=102.0)['robos']['robot1']['pose_antiga'] is False
+
+
+def test_sem_pose_ao_vivo_nao_tem_idade():
+    """Reprodução (pose dos eventos `fase`, sem relógio da amcl_pose): sem idade e sem aviso."""
+    e = Estado(['robot1'])
+    e.aplicar({'t': 1, 'evento': 'fase', 'robo': 'robot1', 'fase': 'buscando', 'pose': [1, 2]})
+    r = e.instantaneo(agora=999.0)['robos']['robot1']
+    assert r['idade'] is None and r['pose_antiga'] is False and r['pose'] == [1, 2]
+    json.dumps(e.instantaneo())

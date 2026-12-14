@@ -165,13 +165,17 @@ function desenharMapa() {
       ctx.beginPath(); ctx.moveTo(u, v); ctx.lineTo(a, b); ctx.stroke(); ctx.setLineDash([]);
       xis(ctx, a, b, 4);
     }
-    ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(u, v, 8, 0, 2 * Math.PI); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    // Pose antiga (PA5): robô em movimento sem amcl_pose há mais de 3 s, desenhado cinza e tracejado.
+    ctx.fillStyle = r.pose_antiga ? '#9ca3af' : cor; ctx.beginPath(); ctx.arc(u, v, 8, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = r.pose_antiga ? cor : '#fff'; ctx.lineWidth = 2;
+    if (r.pose_antiga) ctx.setLineDash([3, 3]);
+    ctx.stroke(); ctx.setLineDash([]);
     if (r.yaw !== null && r.yaw !== undefined) {
       const ang = (r.yaw * Math.PI) / 180;
       ctx.beginPath(); ctx.moveTo(u, v); ctx.lineTo(u + 14 * Math.cos(ang), v - 14 * Math.sin(ang)); ctx.stroke();
     }
-    rotulo(ctx, r.fase ? `${nome} · ${r.fase}` : nome, u + 11, v - 9, cor, 12, true);
+    const sufixo = r.pose_antiga ? ` · sem pose há ${Math.round(r.idade)} s` : '';
+    rotulo(ctx, (r.fase ? `${nome} · ${r.fase}` : nome) + sufixo, u + 11, v - 9, cor, 12, true);
   }
 }
 
@@ -213,8 +217,10 @@ function desenharCabecalho(e, modelo) {
 
 function desenharTabelas(e) {
   const robos = $('tabela-robos');
-  robos.replaceChildren(...Object.entries(e.robos).map(([nome, r]) => el('tr', {},
-    el('td', {}, el('span', { class: 'bolinha', style: `background:${corRobo[nome] || '#111'}` }), nome),
+  robos.replaceChildren(...Object.entries(e.robos).map(([nome, r]) => el('tr', r.pose_antiga ? { class: 'robo-sem-pose' } : {},
+    el('td', {}, el('span', { class: 'bolinha', style: `background:${corRobo[nome] || '#111'}` }), nome,
+      r.idade !== null && r.idade !== undefined
+        ? el('div', { class: 'sutil' }, r.pose_antiga ? `sem pose há ${Math.round(r.idade)} s` : `pose há ${Math.round(r.idade)} s`) : null),
     el('td', {}, r.fase === 'falha' ? el('span', { class: 'pilula falha' }, 'falha') : (r.fase || '—'),
       r.fase === 'falha' ? el('div', { class: 'motivo-falha' }, [r.falha, r.aviso].filter(Boolean).join(' — ')) : null),
     el('td', {}, r.tarefa || '—'), el('td', {}, r.area || '—'))));
@@ -382,6 +388,9 @@ fluxo.onmessage = (ev) => {
     desenharDecisoes(estado);
     desenharMapa();
   }
+  // Sem a chave `cameras` (painel com --sem-cameras): o cartão some e nenhuma imagem é pedida.
+  $('cartao-cameras').hidden = !pacote.cameras;
+  if (!pacote.cameras) return;
   const robos = Object.keys(pacote.cameras);
   if (robos.join() !== robosCamera) { robosCamera = robos.join(); montarCameras(robos); }
   desenharCameras(pacote.cameras);

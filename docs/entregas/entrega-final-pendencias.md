@@ -355,8 +355,8 @@ Feita em 10/12 na branch `dashboard`, a pedido do usuário, antes dos testes rea
     - [ ] `./scripts/painel.sh robot2` (um robô), depois os três. Até aqui só revisão estática.
     - [ ] Tópicos reais das câmeras (`ros2 topic list | grep -e passthrough -e visao`) e caixas sobre a imagem.
     - [ ] Wi-Fi com as três câmeras ligadas (junto do B2).
-11. [ ] **F11. `painel.sh` nunca sobe a rodada** (achado em 14/12): o script passa `--sem-rodada --ambiente`, e o `painel.py:344` só lê a prontidão com `ambiente and not sem_rodada`. Nas 4 tentativas de 11/12, nenhuma chegou a `pronto` (`ssh` da visão sem timeout, "Nav2 caiu").
-12. [ ] **F12. Painel só com o mapa e as poses, sem câmeras** (pedido de 14/12). Hoje `--cameras ''` liga todas (`painel.py:60`). Mostrar a idade da pose de cada robô.
+11. [ ] **F11. `painel.sh` nunca sobe a rodada** (achado em 14/12; **corrigido em 14/12, conferido só sem robô**, falta com robô): o script passa `--sem-rodada --ambiente`, e o `painel.py:344` só lê a prontidão com `ambiente and not sem_rodada`. Nas 4 tentativas de 11/12, nenhuma chegou a `pronto` (`ssh` da visão sem timeout, "Nav2 caiu").
+12. [ ] **F12. Painel só com o mapa e as poses, sem câmeras** (pedido de 14/12). **Feito em 14/12, sem robô:** `painel.sh` sobe com `--sem-cameras` (sem assinatura de imagem, sem cartão), e cada robô mostra a idade da pose, com aviso em movimento acima de 3 s. Falta: conferir com robô.
 
 ## G. Diagrama dos agentes, ferramentas e comunicação
 

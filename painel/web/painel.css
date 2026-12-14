@@ -121,3 +121,6 @@ td { border-bottom: 1px solid #f0f1f3; padding: 6px 4px; vertical-align: top; }
   main { grid-template-columns: 1fr; }
   .tabelas { grid-template-columns: 1fr; }
 }
+
+/* PA5: robô em movimento sem amcl_pose recente */
+tr.robo-sem-pose td { color: #6b7280; font-style: italic; }

@@ -10,6 +10,7 @@
 #   --descer [robotN ...]           desce tudo: painel e rodada (robôs param onde estão), nó de visão dos robôs
 #                                   listados (padrão: todos de robos.sh), container isac-lab (Nav2) e LLM
 #   --visao-pronta                  não recarrega o modelo na câmera (já carregado nesta ligação do robô)
+#   --cameras 'robot1 robot2'       câmeras na página (padrão desde 14/12: nenhuma; só mapa, poses e conversa)
 # Ordem: container, painel já no ar (abre o navegador), depois LLM, Nav2, visão e conferir_robos.sh. Cada passo
 # anexa uma linha JSON a logs/ambiente-<marca>.jsonl ({passo, robo, ok, detalhe}), que o painel mostra. Falha de um
 # robô marca só ele; no fim grava {"pronto":true,"robos":[aprovados]} e o painel sobe a rodada com eles.
@@ -20,7 +21,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source scripts/robos.sh   # ips, horizontes
 
-robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; descer=0
+robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; descer=0; cameras=''
 while (($#)); do
   case $1 in
     --config) config=${2:?Informe o YAML}; shift ;;
@@ -28,6 +29,7 @@ while (($#)); do
     --sem-llm) llm=0 ;;
     --sem-visao) visao=0 ;;
     --visao-pronta) carregar=0 ;;
+    --cameras) cameras=${2?Informe os robôs, ex.: 'robot1 robot2'}; shift ;;
     --descer) descer=1 ;;
     *) [[ $1 =~ ^robot[0-9]+$ && -n ${ips[$1]:-} ]] \
          || { echo "Robô ou opção desconhecida: $1 (ips em scripts/robos.sh; opções no começo deste script)" >&2; exit 1; }
@@ -70,8 +72,10 @@ passo container '' true "isac-lab para ${robos[*]}"; ok "Container isac-lab para
 # 2. Painel já no ar, sem rodada: ele mostra o ambiente e só sobe a rodada quando vier {"pronto":true}.
 curl -fsS -m 2 127.0.0.1:8090 >/dev/null 2>&1 && falha 'Já há um painel em 127.0.0.1:8090: feche-o antes (docker exec isac-lab pkill -f painel/painel.py).'
 opcoes=(); ((llm)) || opcoes+=(--sem-llm); ((visao)) || opcoes+=(--sem-visao)
+if [[ -n $cameras ]]; then cam="--cameras '$cameras'"; else cam=--sem-cameras; fi
+# Sem --sem-rodada: com ele, o painel nunca subia a rodada (F11, apresentação de 11/12).
 docker exec -d -w /work isac-lab /ros_entrypoint.sh bash -c \
-  "python3 painel/painel.py --config $config --robos '${robos[*]}' --sem-rodada --ambiente $amb ${opcoes[*]} > logs/painel-$marca.log 2>&1"
+  "python3 painel/painel.py --config $config --robos '${robos[*]}' --ambiente $amb $cam ${opcoes[*]} > logs/painel-$marca.log 2>&1"
 for _ in $(seq 20); do curl -fsS -m 2 127.0.0.1:8090 >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS -m 2 127.0.0.1:8090 >/dev/null 2>&1 || falha "Painel não respondeu: tail logs/painel-$marca.log"
 ok 'Painel em http://127.0.0.1:8090 (a rodada sobe quando o ambiente ficar pronto)'

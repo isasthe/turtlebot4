@@ -9,6 +9,9 @@ NAO_ENCONTRADO, LOCALIZADO, EM_CONFIRMACAO, CONCLUIDO = 'nao_encontrado', 'local
 SEM_TAREFA = {'na_doca', 'acoplado', 'parado', 'falha', 'aguardando', 'livre'}
 VOLTANDO = {'retornando', 'acoplando'}
 DECISOES = {'decisao_llm', 'llm_indisponivel', 'prioridade_llm', 'acao_recusada', 'acao_obsoleta', 'acoes_ignoradas'}
+# Fases em que o robô deveria estar andando: só nelas a pose velha vira aviso (parado na doca o AMCL não publica).
+MOVENDO = {'saindo', 'buscando', 'confirmando', 'retornando', 'em_ordem'}
+POSE_ANTIGA = 3.0   # s sem amcl_pose; ~3 atualizações perdidas a 0,26 m/s (specs/correcao-pos-apresentacao, PA5)
 AVISO_NAV2 = {'desacoplar_sem_prova', 'chegada_falsa'}   # ciclo.py: o Nav2 do robô não responde de fato
 LIMITE_LISTA = 300   # itens guardados de cada lista (decisões, chat, histórico)
 
@@ -34,6 +37,7 @@ class Estado:
         self.decisoes = []
         self.chat = []
         self.historico = []
+        self.pose_t = {}         # robo -> relógio (time.time) da última amcl_pose; só ao vivo
 
     # ---------- eventos do registro ----------
 
@@ -162,14 +166,27 @@ class Estado:
         if self.missao['iniciada'] and self.missao['fim'] is None and resumo.get('restante') is not None:
             self.missao['restante'] = resumo['restante']
 
-    def aplicar_pose(self, robo, x, y, yaw):
+    def aplicar_pose(self, robo, x, y, yaw, agora=None):
         r = self._robo(robo)
         r['pose'], r['yaw'] = [round(x, 2), round(y, 2)], round(yaw, 1)
+        if agora is not None:
+            self.pose_t[robo] = agora
 
-    def instantaneo(self):
+    def idade_das_poses(self, agora):
+        """Por robô: segundos desde a última amcl_pose e se isso é um aviso (só em fase de movimento)."""
+        saida = {}
+        for nome, r in self.robos.items():
+            t = self.pose_t.get(nome)
+            idade = None if t is None or agora is None else round(agora - t, 1)
+            saida[nome] = {'idade': idade,
+                           'pose_antiga': idade is not None and idade > POSE_ANTIGA and r['fase'] in MOVENDO}
+        return saida
+
+    def instantaneo(self, agora=None):
         concluidos = sum(o['estado'] == CONCLUIDO for o in self.objetos.values())
+        idades = self.idade_das_poses(agora)
         return {'missao': {**self.missao, 'concluidos': concluidos, 'total': len(self.objetos)},
-                'robos': self.robos, 'objetos': self.objetos, 'avistados': self.avistados,
+                'robos': {n: {**r, **idades[n]} for n, r in self.robos.items()}, 'objetos': self.objetos, 'avistados': self.avistados,
                 'buscados': self.buscados, 'decisoes': self.decisoes, 'chat': self.chat,
                 'historico': self.historico[-60:]}
 
