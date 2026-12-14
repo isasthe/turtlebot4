@@ -30,7 +30,7 @@ from tf2_ros import Buffer, TransformException
 from vision_msgs.msg import Detection2DArray
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from missao.detectores import CORES, TRANSPARENTE, cor_do_objeto, fracao_da_cor  # noqa: E402
+from missao.detectores import CORES, TRANSPARENTE, cor_do_objeto, cor_dominante, fracao_da_cor  # noqa: E402
 from missao.percepcao_camera import (HORIZONTE, com_horizonte, ligar_tf, ponto_no_chao,  # noqa: E402
                                      transformacao_no_mapa, transformar)
 
@@ -179,9 +179,17 @@ def main():
         for objeto, item in melhores.items():
             if contagem[objeto] >= QUADROS_SEGUIDOS:
                 registrar(item, objeto, f'OBSERVAÇÃO publicada ({contagem[objeto]} quadros seguidos)')
+                # Cor vista, para o operador saber qual achou mesmo sem ter dito a cor: a pedida, se conferiu;
+                # senão a dominante na caixa. O cubo mágico tem várias cores: fica sem.
+                vista = item.get('cor') if item.get('confere') else None
+                if vista is None and objeto != 'cubo':
+                    u0, v0, u1, v1 = item['caixa']
+                    caixa_hsv = hsv[v0:v1, u0:u1]
+                    vista = cor_dominante(caixa_hsv, np.ones(caixa_hsv.shape[:2], bool), FRACAO_MINIMA)
                 observacao.publish(String(data=json.dumps(
                     {'robo': robo, 'objeto': objeto, 'x': item['x_mapa'], 'y': item['y_mapa'],
-                     'confianca': item['confianca'], 'distancia': round(hypot(item['x'], item['y']), 2)})))
+                     'confianca': item['confianca'], 'distancia': round(hypot(item['x'], item['y']), 2),
+                     'cor': vista})))
                 agora = time.time()
                 if fotos and agora - ultima_foto.get(objeto, 0) > 5:
                     ultima_foto[objeto] = agora
