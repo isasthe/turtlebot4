@@ -6,6 +6,29 @@
 
 Criada em 09/12/2026. **Última atualização: 14/12/2026**: apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Anterior: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
 
+## As maiores pendências (14/12, primeira subida pelo painel com robôs na rede nova)
+
+Medido com o `./scripts/painel.sh robot1 robot3 --visao pc`, depois de reiniciar os dois robôs:
+
+1. **Subir ainda leva de 3 a 5 min** (meta SB1: 60 s). O terminal ficou pronto em ~3,5 min:
+   - o passo `nav2` deu ❌ nos dois aos 149 s, porque a localização não ficou `active` em 120 s. O robot1 ficou ativo depois, o que uma nova chamada mostrou;
+   - a conferência levou 62 s;
+   - a rodada (pose inicial, navegação, visão, vigias e coordenador) levou mais ~1 min até esperar o pedido.
+
+   Medir cada passo pelo `.jsonl` e atacar o maior: hoje são a localização e a conferência.
+2. **Algo que nós fazemos derruba partes do robô** (B6, detalhes abaixo): o robô continua ligado, mas o PC para de receber `odom`, `dock_status` e TF.
+   - Antes de reiniciar, foi o robot1, com `odom` e `scan`. Depois de reiniciar os dois, foi o **robot3**, com `odom`, `dock_status` e `TF_do_corpo`, e o robot1 voltou.
+   - A falha troca de robô depois do reinício. Por isso não parece defeito de um robô, e sim algo da nossa subida, da descoberta ou da rede.
+   - Hipóteses: os nós do Nav2 duplicados pelo `ambiente_lab.sh` (corrigido em 14/12), ou o servidor de descoberta do robô sobrecarregado pelos nós do PC.
+3. **Histórico da conversa no chat do painel:** as mensagens trocadas com a LLM e o coordenador não ficam visíveis como histórico.
+   - Uma mensagem mandada antes de o coordenador subir é recusada ("Coordenador fora do ar") e some: ela não fica registrada no histórico.
+   - O log do painel não registra as mensagens enviadas.
+4. **O painel não acompanha uma nova subida pelo terminal:** ele segue só o `.jsonl` com que abriu. Um `subir.sh --lab` rodado depois grava outro arquivo, e a página não muda. Por ora, a dica do `painel.sh` manda fechar e abrir o painel de novo.
+5. **Bugs achados e corrigidos em 14/12:**
+   - o `rodada.sh` passava `-p horizontes:=` vazio quando o robô não tem horizonte próprio, o `no_pc.py` morria na partida e a rodada seguia sem visão;
+   - a dica do `painel.sh` omitia o `--visao pc`, e a nova subida tentou implantar a visão nos robôs;
+   - a prontidão do painel exigia um publicador de visão por robô, mas com `--visao pc` há um só.
+
 ## Depois da apresentação de 11/12 (prioridade)
 
 A apresentação ao Victor teve duas rodadas e **nenhum objeto confirmado** ([registro](../registros/2026-12-11-apresentacao-victor/README.md)). As frentes, em ordem de prioridade:
@@ -150,6 +173,39 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] Comparar o PC com o que o manual pede para o modo Discovery Server (super cliente, daemon do `ros2` reiniciado).
    - [ ] Anotar diferenças e correções em [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md).
 6. [ ] **B6. robot1 não entrega a base (odometria) de forma estável.** Em 11/12 foi o **robot2**, três vezes: os tópicos da Create 3 aparecem para o PC, mas `odom`, `dock_status` e bateria não trazem mensagem (o `scan`, do Raspberry, chega). Numa rodada isso deixou o robot2 parado com `Failed to make progress`. Reiniciar o robô não resolveu de vez; `curl -X POST http://192.168.186.2/api/restart-app` (dentro do robô) resolveu por algumas dezenas de minutos e derruba a câmera (reimplantar). Texto original de 10/12 sobre o robot1: (10/12, notebook do Isac, robot1 na doca, robot2 e robot3 com os colegas). Comando de checagem no robô: `ros2 topic hz /robot1/odom`, com `source /etc/turtlebot4/setup.bash` e `ROS_SUPER_CLIENT=True`. **11/12 à noite:** também no robot1 (17:1x sem odom; 17:40 com odom e sem `dock_status`), já com o Wi-Fi limpo (2–3 Mbit/s): a tempestade de descoberta não explica tudo. Causa ainda aberta. Próximo passo: no instante da falha, salvar `curl -s http://192.168.186.2/logs-raw` (log da Create 3, dentro do robô) e `ss -ulpn` do servidor de descoberta. Contramedida: `scripts/conferir_robos.sh` antes de largar e o coordenador tira da rodada o robô que não prova a saída da doca (commit `a2b6c10`).
+   - **14/12, robot1, rede nova (`PixelLab-2.4GHz`).** Desta vez caiu também o `scan`, que vem do Raspberry, e não só a Create 3: o PC listava os tópicos do robot1, mas não recebia `odom` nem `scan`, mesmo sem o Nav2.
+     - **Observado:**
+       - no robô, `odom` a 20 Hz (`create3_repub`);
+       - visto do robô, o `odom` só tinha o publicador, sem o assinante do PC;
+       - `discovery.service` e `turtlebot4.service` `active`; carga 1,7; uptime ~2 h;
+       - sinal −38 dBm, igual ao do robot3;
+       - um UDP do robot1 chegou ao PC.
+     - **O robot3, na mesma hora e rede, entregou tudo:** `odom` 20 Hz, `scan` 8 Hz, câmera 35 quadros/s.
+     - **Hipóteses, a analisar:**
+       1. **Causado por nós:** antes da falha, o `ambiente_lab.sh` deixou nós do Nav2 órfãos e subiu outro conjunto com os mesmos nomes (3 `amcl` e 8 `lifecycle_manager` no PC). Os nós do PC se descobrem pelo servidor do robot1 (ID 1, o primeiro da lista), e participantes duplicados ou mortos podem ter deixado o servidor dele num estado ruim. O bug foi corrigido no mesmo dia: o `pkill` pega o `__ns:=/robotN`.
+       2. **Tempo ligado:** aqui eram só ~2 h. Em 11/12 o robot1 tinha ~18 h e funcionava, então não explica sozinho.
+       3. **A Create 3 que sai da descoberta (o B6 de antes):** não explica o `scan`, que não passa pela Create 3.
+     - **Próximo passo:** reiniciar os robôs (Roberto, 14/12) e ver se volta. Se cair de novo, coletar **no instante da falha, antes de reiniciar**:
+       - do lado do robô: `ros2 topic info -v /robotN/odom`;
+       - `journalctl -u discovery -b` e `ss -ulpn` no robô;
+       - `curl -s http://192.168.186.2/logs-raw`;
+       - no PC: `docker exec isac-lab pgrep -af '[a]mcl|[l]ifecycle_manager'`, para ver se há nós duplicados;
+       - o uptime.
+   - **14/12, depois de reiniciar os dois robôs:** o robot1 voltou a entregar tudo (conferência ✅). Agora foi o **robot3** que parou: `odom`, `dock_status` e `TF_do_corpo` não chegaram ao PC, e a localização dele não ficou `active` em 120 s. Antes de reiniciar, o robot3 entregava tudo. A falha muda de robô, o que reforça a hipótese de causa nossa.
+   - **Primeira evidência (14/12, coletada no robot3 caído, antes de reiniciar; arquivos em `logs/queda-robot3-20261214-185248/`, fora do Git, só no PC do laboratório; os números abaixo são o resumo):**
+     - **Grafo do robô quebrado:** dentro do próprio robot3, `ros2 topic hz /robot3/odom` e `ros2 topic info` não responderam. Não é só o caminho até o PC.
+     - **Erros do servidor:** o Discovery Server do robot3 (`journalctl -u discovery`) registrou **13.216 `[DISCOVERY_DATABASE Error] Matching unexisting participant`** em 18 min de boot, isto é, endpoints de participantes que o servidor não conhece ou que já morreram.
+     - **Origem por host** (bytes 3-4 do prefixo GUID): 7.414 do `28.e5`, com PIDs pequenos, ou seja, processos do container do PC; 3.291 do `ff.a7`; 1.633 do `40.4d`.
+     - **Picos por minuto** (21:41–42, 21:46–47 e 21:52–53, no relógio do robô): coincidem com a subida pelo painel, a segunda subida e as coletas.
+   - **Hipótese principal, a confirmar com uma medida:** os nossos processos do PC sobrecarregam o Discovery Server do robô.
+     - Todo processo do container se registra em **todos** os servidores da lista: o Nav2 do robot1 também entra no servidor do robot3.
+     - Cada `ros2 topic echo` ou `ros2 lifecycle get` dos scripts (`ambiente_lab.sh`, `conferir_robos.sh`, `preparar.sh`) cria um participante que vive segundos e morre, deixando lixo no banco do servidor.
+   - **O que testar, um de cada vez:**
+     1. o Nav2 de cada robô no PC falando só com o servidor do próprio robô (`ROS_DISCOVERY_SERVER` por robô no `subir_lab.sh`);
+     2. trocar os `ros2` de linha de comando das checagens por um só nó (o `missao/conferir.py` do passo 6) e por leitura de log;
+     3. um Discovery Server no PC, ligado aos dos robôs, para cada robô ver um participante só do PC.
+
+     A medida é a contagem de `DISCOVERY_DATABASE Error` por minuto no `journalctl -u discovery` e o `odom` chegando ao PC.
    - **Primeiro sintoma:** o Nav2 do robot1 "não subia". Causa: sem `odom` e `tf` da base, o Nav2 espera para sempre. Não era carga: a CPU do Raspberry ficou 87–93% ociosa por 4 min, e a da Create 3 em ~44% de média.
    - **Antes de mexer** (ligado havia 1h10): mesmo dentro do robô, só 6 tópicos na descoberta, nenhum da Create 3. O servidor de descoberta chegou a ter 174 KB parados na fila de entrada (`ss -ulpn`). Configuração coerente: domínio 0, Fast DDS, servidor ID 1 no Raspberry e na Create 3, namespace `/robot1/_do_not_use` na Create 3.
    - **Reinícios, nesta ordem:** `sudo systemctl restart discovery`, `sudo systemctl restart turtlebot4` e o programa da Create 3 (`curl -X POST http://192.168.186.2/api/restart-app`, de dentro do robô). Nenhum outro aparelho usava o servidor do robot1 (porta 11811 escutada por 15 s).

@@ -64,7 +64,7 @@ sudo date -s "$(ssh robotica@NUC14RVK-B.local 'date -u +%FT%TZ')"     # acertar 
 - **Sessão Wayland e VS Code pelo snap.** O VS Code roda pelo Xwayland (`--ozone-platform=x11`), o mesmo servidor de tela do RViz do container. Em 07/12 ele congelou três vezes ao abrir janelas do RViz ([mapa do laboratório](mapa-do-laboratorio.md#problemas-conhecidos)).
 - **Programas abertos pelo terminal do VS Code** herdam variáveis do snap; o visualizador de imagens (`eog`) fechou com erro por isso.
 - **RViz sem GPU** (`ISAC_RENDER=software`) não desenha o mapa com as cores certas (erro de shader do Mesa).
-- **Firewall:** o `ufw` está inativo.
+- **Firewall:** em 14/12 o `ufw` estava **ativo**, com entrada `DROP` por padrão e regras de 07/12 (`/etc/ufw/user.rules`, legível só com `sudo`). Mesmo assim, um UDP enviado do `robot1` (192.168.7.6) chegou ao PC. Até 07/12 este guia dizia "inativo".
 - **Rotas:** o perfil `Robotica_Deco` tem rotas para `192.168.185.0/24` e `192.168.186.0/24` pelo `robot3` (`.53`). O `robot2` funcionou sem elas.
 
 ## A medir neste PC antes de decidir

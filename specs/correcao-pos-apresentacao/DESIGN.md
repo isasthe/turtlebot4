@@ -123,7 +123,13 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
   - Na simulação (`subir.sh --sem-llm --sem-janela`, `rodada.sh '…' --sem-llm`): SIGINT no `rodada.sh` aos 90 s deixou o `coordenador.py` e os 3 `vigia.py` no container e imprimiu os comandos (CM7). `--acompanhar` voltou ao log.
   - `descer.sh --rodada` gravou `interrompido` e não deixou processo em 3 s (CM8). As poses iniciais saíram ao mesmo tempo (SB5).
   - Observação: a simulação de 3 robôs com câmeras andou a ~0,17× o tempo real (`/clock`: 2 s em 12 s; `gz sim` a 130 % de CPU). Não depende do passo 3.
-- Não verificado: CM5 e CM6 (precisam do Nav2 `active`, isto é, dos robôs), SB1, e o painel ao vivo chamando o `ambiente_lab.sh`.
+- **Com robôs, 14/12 (PixelLab-2.4GHz; `robot1` e `robot3`; o `robot2` sem rede).** Três erros meus, corrigidos:
+  1. O passo `nav2` esperava o `bt_navigator` `active`. A navegação só ativa depois da pose inicial: sem ela o AMCL não publica o frame `map`, e o costmap fica em `StaticLayer: "map" ... does not exist`. Agora o pronto é a localização ativa (`lifecycle_manager_localization: Managed nodes are active` no log, ou `amcl` `active`), com o `retomar_nav2.py ... localizacao` como contorno. A navegação continua ativando no `preparar.sh`, depois da pose.
+  2. Recriar o launch de um robô matava só o `ros2 launch`, e os nós dele ficavam órfãos. A subida seguinte duplicava os nós (3 `amcl` e 8 `lifecycle_manager` vistos). Agora o `pkill` pega também o `__ns:=/robotN`.
+  3. O limite de 90 s da conferência cortava o `conferir_robos.sh` com 2 robôs. Passou para 180 s.
+- **CM5 ✅ com o `robot3`:** a 2ª execução deu ✅ em tudo em 36 s, com saída 0, e os PIDs do container, do `llama-server`, do launch e do `amcl` ficaram iguais. Na 1ª subida, a localização ativou em ~3 s.
+- **`robot1`, aberto:** o PC lista os tópicos dele, mas não recebe `odom` nem `scan`, mesmo sem o Nav2. No robô, o `odom` sai a 20 Hz. Visto do robô, o `odom` só tem o publicador, e o assinante do PC não aparece. O Discovery Server dele (`-i 1`) está `active`, e um UDP de teste do robô chegou ao PC. O sinal é igual ao do `robot3` (−38 dBm).
+- Não verificado: CM6, SB1 e o painel ao vivo chamando o `ambiente_lab.sh`.
 - Ficou para depois: `missao/conferir.py` (QD2 a QD4, com o passo 6). O `conferir_robos.sh` segue em uso, agora dentro de `timeout 90`.
 - O guia ainda tem o passo a passo manual com `ssh`, marcado como depuração. O caminho principal não tem `ssh` (CM2 só no caminho principal).
 
@@ -156,6 +162,7 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
   - "Robô" fica desabilitado sem o passo `visao: robotN` ✅ de cada robô;
   - `painel/test_rodada.py`.
 - Não feito: `start_camera` ao sair da doca (esperar a medida VP4 antes), M1 e M2.
+- **M2, primeira medida (14/12, `robot3`, PixelLab-2.4GHz, robô na doca, câmera ligada por `start_camera`):** o preview comprimido chega ao PC a 34–37 quadros/s, com 23,6 KB por quadro, ~0,6–0,9 MB/s (5 a 7 Mbit/s) por robô. O robô publica a ~35 Hz mesmo que o `no_pc.py` use 5. Com 3 robôs seriam ~20 Mbit/s num enlace de 72 Mbit/s compartilhado. Falta medir com 2 ou 3 robôs e o Nav2 rodando (B2).
 
 **Medidas M1 (detecção parada) e M2 (banda) antes de mudar o padrão (VP5).** A prévia de fábrica tem 250 px: se M1 reprovar, `--visao robo` segue como padrão e o passo 4 fica como opção.
 
@@ -229,7 +236,7 @@ Situação em 14/12: ✅ verificado · 🟡 feito, falta a verificação com rob
 | PA6, CM9 | `painel.sh` com o ambiente de pé | Sim (1 robô basta) | 🟡 o `painel.sh` chama o `ambiente_lab.sh` |
 | CM1, CM2 | Ler o guia `como-rodar-real.md` | Não | ✅ 4 comandos, sem `ssh` no caminho principal |
 | CM3, CM4 | `subir.sh --lab` com um robô fora da rede | Não | ✅ ❌ por passo com a duração, saída 1 |
-| CM5, CM6 | `subir.sh --lab` duas vezes, com os PIDs comparados; derrubar o Nav2 de um robô e rodar de novo | Sim | 🟡 |
+| CM5, CM6 | `subir.sh --lab` duas vezes, com os PIDs comparados; derrubar o Nav2 de um robô e rodar de novo | Sim | CM5 ✅ (`robot3`, 14/12); CM6 🟡 |
 | CM7, CM8 | `rodada.sh` + `Ctrl+C` + `pgrep`; `descer.sh --rodada` | Não (simulação) ou Sim | ✅ na simulação: processos vivos depois do `Ctrl+C`; parada em 3 s |
 | SB2 a SB4 | Leitura dos scripts; robô fora da rede | Não | ✅ `timeout 30` + `ConnectTimeout=5`; Nav2 ❌ em 122 s; `.jsonl` com `segundos` |
 | SB1, SB5 | 3 execuções cronometradas pelo `.jsonl` | Sim (3 robôs) | 🟡 poses em paralelo já na simulação |
