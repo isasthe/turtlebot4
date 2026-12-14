@@ -4,7 +4,7 @@ Use este procedimento para testar **um robô físico com ROS 2 Humble**. A image
 
 ## 1. Confirmar a configuração e abrir o container
 
-No terminal gráfico do PC, entre na raiz de Isac e rode `./scripts/check.sh`. Se a imagem estiver ausente ou o UID não corresponder ao do PC, rode `./scripts/build.sh` e confira novamente. [Configuração do Docker e da tela](../guias/1-ambiente-docker.md)
+No terminal gráfico do PC, entre na raiz de equipe_t7 e rode `./scripts/check.sh`. Se a imagem estiver ausente ou o UID não corresponder ao do PC, rode `./scripts/build.sh` e confira novamente. [Configuração do Docker e da tela](../guias/1-ambiente-docker.md)
 
 Use o domínio ROS, o namespace e o middleware **do robô que será testado**. Se estiverem em dúvida, consulte a configuração atual do laboratório antes de mexer nos robôs. O namespace enviado ao launcher precisa começar com `/`, como `/robot1`.
 
@@ -23,7 +23,7 @@ Escolha o bloco que corresponde à configuração do laboratório:
 ./scripts/sim.sh --lab
 ```
 
-O shell deve abrir em `/work`, no container `isac-lab`. O launcher monta a pasta Isac inteira nesse caminho, incluindo `mapas/` e `config/`. O modo `--lab` habilita a comunicação ROS na rede do PC, conserva a configuração de vídeo e mantém a mesma imagem. Abra outros shells com `docker exec -it isac-lab /ros_entrypoint.sh bash`. Eles recebem as variáveis que o launcher passou na abertura do container. A rede do host permite acessar o servidor local da LLM em `127.0.0.1:8080`.
+O shell deve abrir em `/work`, no container `isac-lab`. O launcher monta a pasta equipe_t7 inteira nesse caminho, incluindo `mapas/` e `config/`. O modo `--lab` habilita a comunicação ROS na rede do PC, conserva a configuração de vídeo e mantém a mesma imagem. Abra outros shells com `docker exec -it isac-lab /ros_entrypoint.sh bash`. Eles recebem as variáveis que o launcher passou na abertura do container. A rede do host permite acessar o servidor local da LLM em `127.0.0.1:8080`.
 
 No notebook, o teste local confirmou o usuário `isac`, a montagem do mapa, as variáveis nos shells e o acesso à LLM. Também confirmou que o modo `--lab` exige `--fisico` para a patrulha enviar metas. A comunicação com o TurtleBot do laboratório é a primeira checagem com hardware real.
 

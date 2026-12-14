@@ -15,7 +15,7 @@ Endereço: **http://127.0.0.1:8090** (a 8080 é da LLM). O código está em [`pa
 
 ## No laboratório: um comando sobe tudo
 
-Na raiz de Isac, no PC, com os robôs **acoplados** e ligados:
+Na raiz de equipe_t7, no PC, com os robôs **acoplados** e ligados:
 
 ```bash
 ./scripts/painel.sh robot2                    # um robô

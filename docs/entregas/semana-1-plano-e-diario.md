@@ -6,7 +6,7 @@ A base de um robô já tem [loop contínuo, cancelamento e uma volta iniciada pe
 
 | Dia | Fazer | Critério para avançar |
 | --- | --- | --- |
-| 1 | Usar a imagem já ensaiada. Rodar o launch de Isac com `robos:=1`, namespace `/robot1` e pose conhecida. | Há `/robot1/scan`, TF `map → base_link`, AMCL ativo e uma meta concluída. Guardar o comando, o ID da imagem e o log. |
+| 1 | Usar a imagem já ensaiada. Rodar o launch de equipe_t7 com `robos:=1`, namespace `/robot1` e pose conhecida. | Há `/robot1/scan`, TF `map → base_link`, AMCL ativo e uma meta concluída. Guardar o comando, o ID da imagem e o log. |
 | 2 | Subir dois robôs no mesmo `maze`. Definir poses iniciais e destinos em regiões separadas. Em outro ensaio, verificar detecção no laser e no costmap. | As duas poses aparecem no mapa. Uma meta para `robot2` move somente `robot2`. Registrar separadamente a identificação visual e a detecção de um robô como obstáculo pelo outro. |
 | 3 | Subir três robôs. Enviar metas independentes com rotas disjuntas. Controlar os três pelo mesmo RViz e registrar os resultados por ação. | As três ações são aceitas, têm um intervalo comum em andamento e terminam. Confirmar que cada ação usa o namespace esperado. |
 | 4 | Exercitar coordenação com rotas conhecidas. Atribuir uma região por robô. Fazer um teste de passagem compartilhada e simular uma observação. | O robô que encontrou o alvo indica a posição, outro é encaminhado para conferir e o terceiro continua a rota. Se a passagem for estreita, apenas um cruza por vez. |
@@ -104,7 +104,7 @@ A rota técnica se mantém: mapa conhecido, launches oficiais, um domínio com t
 | --- | --- | --- |
 | Três robôs físicos vistos de um PC ao mesmo tempo | Ninguém do grupo fez. Roberto registrou que dois robôs no mesmo Wi-Fi disputam as rotas do PC para a sub-rede interna da Create 3, igual em todos. Os robôs estavam em redes Wi-Fi diferentes. Houve perda de 20–35% dos pacotes e Create 3 a 100% de CPU. [Vários robôs em Roberto](../../../roberto/docs/tarefas/2026-11-25-varios-robos.md) | Ensaio de rede no laboratório já nesta semana, com decisão até 02/12. [Roteiro](../laboratorio/rede-e-docas-da-frota.md) |
 | Percepção por descrição, sem fotos dos alvos | Nada implementado. A simulação roda com as câmeras desligadas para caber no notebook. | Testar com imagens da OAK-D real, gravadas em rosbag, e medir latência no PC. |
-| Volta às docas em até 10 min, obrigatória | Nenhum acoplamento validado em Isac. O manual avisa que nem toda função multirrobô é suportada na simulação. | Medir undock, retorno e dock de cada robô no laboratório durante o ensaio de rede. |
+| Volta às docas em até 10 min, obrigatória | Nenhum acoplamento validado em equipe_t7. O manual avisa que nem toda função multirrobô é suportada na simulação. | Medir undock, retorno e dock de cada robô no laboratório durante o ensaio de rede. |
 
 A simulação fica como bancada de lógica do coordenador. Ela já acumula correções em pacotes oficiais, câmeras desligadas e subida intermitente. Evite novos contornos nela, a menos que bloqueiem um teste do coordenador. O `coordenar.py` atual encena uma história com papéis fixos. A próxima versão segue o contrato da análise geral: tarefa, evento e observação, regiões com alocação gulosa, estados de cada objeto e um watchdog de prazo que independe da LLM. A LLM é consultada por eventos e devolve JSON validado, com alternativa determinística se falhar.
 

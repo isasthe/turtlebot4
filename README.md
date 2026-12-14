@@ -1,4 +1,4 @@
-# Isac · Busca colaborativa com TurtleBot 4
+# equipe_t7 · Busca colaborativa com TurtleBot 4
 
 Três TurtleBots 4 buscam objetos descritos em linguagem natural. Eles operam no mesmo mapa e aparecem numa só tela. Um robô localiza o objeto, outro confirma a observação e os três voltam às docas em até dez minutos. O [enunciado](contexto/enunciado-desafio.png), a [análise geral](contexto/01_Analise_geral_Physical_AI.docx) e as [referências](contexto/02_Referencias_papers_repositorios.docx) ficam em `contexto/`.
 

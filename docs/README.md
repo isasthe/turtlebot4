@@ -1,4 +1,4 @@
-# Documentação de Isac
+# Documentação de equipe_t7
 
 Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Para estudar o projeto, siga o [guia de leitura](guia-de-leitura.md). Na dúvida, comece pela entrega atual ou pela missão completa.
 

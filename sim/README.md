@@ -1,6 +1,6 @@
 # sim/
 
-Peças da simulação que rodam **dentro do container** (`scripts/sim.sh`). Os launches de navegação, localização e simulação vêm dos pacotes oficiais do TurtleBot 4; aqui fica só o que Isac acrescenta.
+Peças da simulação que rodam **dentro do container** (`scripts/sim.sh`). Os launches de navegação, localização e simulação vêm dos pacotes oficiais do TurtleBot 4; aqui fica só o que equipe_t7 acrescenta.
 
 | Arquivo | O que faz |
 | --- | --- |

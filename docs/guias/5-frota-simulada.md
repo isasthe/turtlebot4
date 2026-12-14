@@ -1,6 +1,6 @@
 # Teste da frota em simulação
 
-Use o ambiente que passou no [ensaio com um robô](3-navegacao-um-robo.md). O objetivo é ver três poses no mesmo mapa e comprovar metas independentes. A base é a aba Humble do [manual de múltiplos robôs](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/multiple_robots.html), que usa um mundo Gazebo e um namespace por robô. O launch de Isac reúne os launches oficiais e acrescenta o RViz comum.
+Use o ambiente que passou no [ensaio com um robô](3-navegacao-um-robo.md). O objetivo é ver três poses no mesmo mapa e comprovar metas independentes. A base é a aba Humble do [manual de múltiplos robôs](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/multiple_robots.html), que usa um mundo Gazebo e um namespace por robô. O launch de equipe_t7 reúne os launches oficiais e acrescenta o RViz comum.
 
 Cada spawn oficial roda em um processo de launch próprio. Isso mantém o `namespace` disponível quando o Create 3 inicia o controlador de rodas após o controlador de juntas. O argumento de spawn usa `robot1`, sem barra inicial, para o Gazebo formar `robot1/turtlebot4`. Os tópicos ROS ficam em `/robot1/...`.
 
@@ -8,9 +8,9 @@ O segundo e o terceiro spawn aguardam o AMCL e o controlador de rodas do anterio
 
 ## Subir
 
-Faça este ensaio no notebook, na raiz de Isac. Encerre o teste anterior, depois rode `./scripts/sim.sh` no terminal do Linux. Use o shell `/work$` para iniciar o launch. Abra um segundo terminal Linux com `docker exec -it isac-sim /ros_entrypoint.sh bash` para as checagens. O primeiro terminal fica ocupado pelo launch.
+Faça este ensaio no notebook, na raiz de equipe_t7. Encerre o teste anterior, depois rode `./scripts/sim.sh` no terminal do Linux. Use o shell `/work$` para iniciar o launch. Abra um segundo terminal Linux com `docker exec -it isac-sim /ros_entrypoint.sh bash` para as checagens. O primeiro terminal fica ocupado pelo launch.
 
-1. Com o ensaio de um robô encerrado, rode o launch de Isac com `robos:=1` para testar `robot1`. Depois, repita com `robos:=2` e `robos:=3`. Encerre cada execução com Ctrl+C antes da próxima. Comece com `maze` para evitar o download inicial do `warehouse`. O argumento `world` escolhe também o YAML oficial de mesmo nome, salvo se você fornecer `map`.
+1. Com o ensaio de um robô encerrado, rode o launch de equipe_t7 com `robos:=1` para testar `robot1`. Depois, repita com `robos:=2` e `robos:=3`. Encerre cada execução com Ctrl+C antes da próxima. Comece com `maze` para evitar o download inicial do `warehouse`. O argumento `world` escolhe também o YAML oficial de mesmo nome, salvo se você fornecer `map`.
 
    ```bash
    ros2 launch ./sim/sim.launch.py --show-args
@@ -110,7 +110,7 @@ Teste também se um robô percebe outro como obstáculo. No ensaio de dois ou tr
 
 ## Investigar o efeito do Docker
 
-Compare o mesmo comando oficial com um robô no Jammy nativo e no container. Use o mesmo commit de Isac, versões registradas, mundo, mapa, pose e meta. Uma comparação no mesmo PC isola melhor o efeito da embalagem. Entre PCs diferentes, anote CPU/GPU e interprete a diferença como efeito conjunto de ambiente e máquina.
+Compare o mesmo comando oficial com um robô no Jammy nativo e no container. Use o mesmo commit de equipe_t7, versões registradas, mundo, mapa, pose e meta. Uma comparação no mesmo PC isola melhor o efeito da embalagem. Entre PCs diferentes, anote CPU/GPU e interprete a diferença como efeito conjunto de ambiente e máquina.
 
 1. Se o build falhar, registre a etapa e o pacote. Se passar, faça a checagem sem janelas.
 2. Se só a abertura de janelas falhar, registre `DISPLAY`, backend gráfico e erro de X11/OpenGL. Se faltarem modelos, examine as mensagens do Fuel.

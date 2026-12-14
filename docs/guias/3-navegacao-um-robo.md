@@ -6,7 +6,7 @@ Use o ambiente que passou no [teste do Gazebo](2-gazebo-e-video.md). O ensaio us
 
 Nos comandos abaixo, o primeiro terminal é o do host. Para cada etapa seguinte, abra outro terminal do host e entre no mesmo container com `docker exec -it isac-sim /ros_entrypoint.sh bash`. Na instalação nativa, carregue `/opt/ros/humble/setup.bash` e exporte `ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=1` nos terminais do ensaio.
 
-1. No host, na raiz de Isac, abra o simulador:
+1. No host, na raiz de equipe_t7, abra o simulador:
 
    ```bash
    ./scripts/sim.sh ros2 launch turtlebot4_ignition_bringup turtlebot4_ignition.launch.py \

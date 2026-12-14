@@ -22,7 +22,7 @@
   </defs>
   <rect width="1500" height="980" fill="#ffffff"/>
 
-  <text x="40" y="44" font-size="26" font-weight="bold" fill="#0f172a">Isac no laboratório: três TurtleBots 4 reais</text>
+  <text x="40" y="44" font-size="26" font-weight="bold" fill="#0f172a">equipe_t7 no laboratório: três TurtleBots 4 reais</text>
   <text x="40" y="70" class="ts">Arquitetura em 10/12/2026 · a LLM decide o plano; o código garante regras e ordens; Nav2 no PC; a visão roda dentro da câmera de cada robô</text>
 
   <!-- Operador -->

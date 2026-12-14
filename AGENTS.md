@@ -1,4 +1,4 @@
-# Trabalho em Isac
+# Trabalho em equipe_t7
 
 - Faça as alterações, rode os scripts e registre commits a partir de `physical_ai/isac`. Use `../roberto` e `../vidal` como referências. Só execute testes dessas pastas quando precisar reproduzir um exemplo existente. Preserve o código, os mapas e o histórico Git de ambas.
 - Use o [README](README.md) como visão geral e o guia da etapa que estiver testando. Consulte o [manual TurtleBot 4](https://turtlebot.github.io/turtlebot4-user-manual/software/overview.html), o índice [Resources](https://turtlebot.github.io/turtlebot4-user-manual/overview/resources.html) e os [tutoriais do ramo Humble](https://github.com/turtlebot/turtlebot4_tutorials/tree/humble).

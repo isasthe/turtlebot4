@@ -3,7 +3,7 @@
 Visão da arquitetura em 02/12/2026. Este é o diagrama da entrega 2; a fonte editável é [`arquitetura.svg`](arquitetura.svg). Para regerar o PNG:
 `google-chrome --headless=new --hide-scrollbars --window-size=1500,980 --screenshot=docs/sistema/arquitetura.png file://$PWD/docs/sistema/arquitetura.svg`
 
-![Arquitetura de Isac](arquitetura.png)
+![Arquitetura de equipe_t7](arquitetura.png)
 
 ## Papéis
 
@@ -128,7 +128,7 @@ No `maze`, sem nomes de lugares, a LLM aprova o planejador na maior parte das ve
 
 ### Tamanho do código
 
-Vidal fez a patrulha com ~840 linhas. Isac tem ~3.800 linhas em `missao/`, fora os testes, porque faz a missão inteira: docas, busca, confirmação, LLM, ordens, visão e avaliador. O maior arquivo é `ciclo.py` (~1.000 linhas). Dá para enxugar sem perder função, **depois da entrega**, para não mexer em código que funciona na véspera:
+Vidal fez a patrulha com ~840 linhas. equipe_t7 tem ~3.800 linhas em `missao/`, fora os testes, porque faz a missão inteira: docas, busca, confirmação, LLM, ordens, visão e avaliador. O maior arquivo é `ciclo.py` (~1.000 linhas). Dá para enxugar sem perder função, **depois da entrega**, para não mexer em código que funciona na véspera:
 - tirar as estratégias de comparação `proxima`, `gulosa` e `particao` de `logica.py`, mantendo `llm` e `plano`, que é a linha de base sem LLM;
 - arquivar o ensaio do dia 4 (`sim/coordenar.py`, `docs/coordenacao.md`) e a patrulha (`scripts/patrulha.py`), que a missão já cobre;
 - separar de `ciclo.py` as ordens do operador e o pedido novo, que somam ~350 linhas, para `ordem.py`, onde já está a interpretação;

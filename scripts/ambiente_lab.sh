@@ -72,23 +72,39 @@ fi
 
 # 3. Nav2 de cada robô, em paralelo. No ar e `active`: nada muda (CM5). Launch sem `active`: só ele recomeça (CM6).
 #    [x] nos padrões: o pgrep/pkill não casa com a própria linha (memória: pkill sem se matar).
-ativo() { no_lab timeout 15 ros2 lifecycle get "/$1/bt_navigator" 2>/dev/null | grep -q '^active'; }
+# Pronto = localização ativa (map_server e amcl). A navegação (bt_navigator, costmaps) só ativa depois da pose
+# inicial, que o preparar.sh dá na rodada: sem ela o AMCL não publica o frame map (14/12, robot3).
+ativo() {
+  local f; f=$(ls -t logs/lab-"$1"-nav2-*.log 2>/dev/null | head -1)
+  [[ -n $f ]] && grep -q 'lifecycle_manager_localization\]: Managed nodes are active' "$f" && return 0
+  no_lab timeout 20 ros2 lifecycle get "/$1/amcl" 2>/dev/null | grep -q '^active'
+}
 nav2_robo() {
   local robo=$1 t0=$SECONDS log=logs/ambiente-nav2-$1-$marca.log
-  if no_lab pgrep -f "[n]av2_lab.launch.py namespace:=/$robo " >/dev/null 2>&1 && ativo "$robo"; then
-    passo nav2 "$robo" true 'já no ar e ativo' 0; return 0
+  if no_lab pgrep -f "[n]av2_lab.launch.py namespace:=/$robo " >/dev/null 2>&1; then
+    ativo "$robo" && { passo nav2 "$robo" true 'já no ar e ativo' 0; return 0; }
+    # Launch no ar, mas inactive: a resposta do lifecycle se perdeu (erro 2 de 10/12). Retomar antes de recriar.
+    retomar "$robo" && ativo "$robo" && { passo nav2 "$robo" true 'retomado (estava inactive)' $((SECONDS - t0)); return 0; }
+    # O launch e os nós dele: matar só o launch deixava os nós órfãos, e a nova subida duplicava amcl,
+    # map_server e lifecycle_manager com os mesmos nomes (14/12: 3 amcl, 8 lifecycle_manager).
+    no_lab pkill -f "[n]av2_lab.launch.py namespace:=/$robo |[_]_ns:=/$robo( |$)" >/dev/null 2>&1
+    sleep 3
+    no_lab pkill -9 -f "[n]av2_lab.launch.py namespace:=/$robo |[_]_ns:=/$robo( |$)" >/dev/null 2>&1
   fi
-  no_lab pkill -f "[n]av2_lab.launch.py namespace:=/$robo " >/dev/null 2>&1
-  sleep 2
   docker exec -d -w /work -e "ISAC_MISSAO_CONFIG=$config" isac-lab /ros_entrypoint.sh \
     bash -c "bash missao/subir_lab.sh $robo > $log 2>&1"
   passo nav2 "$robo" null "subindo ($log)"
+  local proximo=40
   while ((SECONDS - t0 < 120)); do      # SB3: 120 s, o dobro da ativação de 11/12
     sleep 5
-    ativo "$robo" && { passo nav2 "$robo" true 'ativo' $((SECONDS - t0)); return 0; }
+    ativo "$robo" && { passo nav2 "$robo" true 'localização ativa (a navegação ativa com a pose, na rodada)' $((SECONDS - t0)); return 0; }
+    # "Failed to bring up all requested nodes. Aborting bringup" (14/12, PixelLab): o mesmo contorno do preparar.sh.
+    if ((SECONDS - t0 >= proximo)); then retomar "$robo"; proximo=$((SECONDS - t0 + 30)); fi
   done
-  passo nav2 "$robo" false "não ficou active em 120 s ($log)" $((SECONDS - t0)); return 1
+  passo nav2 "$robo" false "localização não ficou active em 120 s ($log)" $((SECONDS - t0)); return 1
 }
+# Ativa a localização que ficou inactive (sim/retomar_nav2.py, o mesmo do preparar.sh).
+retomar() { no_lab timeout 60 python3 sim/retomar_nav2.py "$1" localizacao >/dev/null 2>&1; }
 
 # 4. Visão no robô (--visao robo): modelo na câmera e no_camera.py, cada robô em paralelo.
 visao_robo() {
@@ -120,7 +136,7 @@ for pid in "${pids[@]}"; do wait "$pid" || falhou=1; done
 #    O TF do corpo (TF_do_corpo) vale sempre: a visão no PC também precisa dele.
 t0=$SECONDS
 passo conferir '' null 'odom, dock_status, TF e visão'
-conferencia=$(timeout 90 ./scripts/conferir_robos.sh "${robos[@]}" 2>/dev/null || true)
+conferencia=$(timeout 180 ./scripts/conferir_robos.sh "${robos[@]}" 2>/dev/null || true)
 aprovados=()
 for robo in "${robos[@]}"; do
   linha=$(grep -m1 "^$robo " <<< "$conferencia" || true)

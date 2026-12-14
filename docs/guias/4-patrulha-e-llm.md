@@ -1,6 +1,6 @@
 # Patrulha contínua e LLM local
 
-O [tutorial Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/turtlebot4_navigator.html#patrol-loop) e a [patrulha de Vidal](../../../vidal/patrol/patrol_robo.py) percorrem pontos do mapa e repetem a rota. O script de Isac usa a ação `NavigateToPose` do Nav2 para enviar um ponto por vez e conferir o resultado antes de continuar. As rotas ficam em [um JSON](../../config/rotas-maze.json), no formato `[x, y, yaw em graus]` em `map`.
+O [tutorial Humble](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/turtlebot4_navigator.html#patrol-loop) e a [patrulha de Vidal](../../../vidal/patrol/patrol_robo.py) percorrem pontos do mapa e repetem a rota. O script de equipe_t7 usa a ação `NavigateToPose` do Nav2 para enviar um ponto por vez e conferir o resultado antes de continuar. As rotas ficam em [um JSON](../../config/rotas-maze.json), no formato `[x, y, yaw em graus]` em `map`.
 
 ## Testar sem modelo
 
@@ -26,7 +26,7 @@ Espere dois registros `Volta … concluída`. Quando passar, rode o mesmo comand
 
 No terminal Linux do host, inicie o servidor oficial em primeiro plano. O modelo Qwen é baixado no primeiro uso e fica no volume `isac-llama-cache`. A requisição acontece localmente, sem API paga nem chave de um provedor. O servidor escuta na porta 8080 do host, apenas em loopback. [Docker do llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md) · [Modelo Qwen](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
 
-`llama.cpp` executa o modelo e o `llama-server` atende os pedidos. Isac usa Qwen2.5-1.5B-Instruct Q4_K_M. Roberto usava a variante geral de 1,5B pelo Ollama. Vidal usa o mesmo tipo de servidor de Isac com os pesos Qwen2.5-**Coder**, voltados a código. Os três executam o modelo localmente. Isac pede um nome de rota em JSON. [Modelo em Roberto](../../../roberto/docs/guias/llm-linguagem-natural.md) · [Servidor e modelo em Vidal](../../../vidal/scripts/llm.sh)
+`llama.cpp` executa o modelo e o `llama-server` atende os pedidos. equipe_t7 usa Qwen2.5-1.5B-Instruct Q4_K_M. Roberto usava a variante geral de 1,5B pelo Ollama. Vidal usa o mesmo tipo de servidor de equipe_t7 com os pesos Qwen2.5-**Coder**, voltados a código. Os três executam o modelo localmente. equipe_t7 pede um nome de rota em JSON. [Modelo em Roberto](../../../roberto/docs/guias/llm-linguagem-natural.md) · [Servidor e modelo em Vidal](../../../vidal/scripts/llm.sh)
 
 ```bash
 ./scripts/llm.sh

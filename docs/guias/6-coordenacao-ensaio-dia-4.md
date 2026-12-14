@@ -4,7 +4,7 @@ Este ensaio usa o `maze` oficial com três TurtleBots Lite. `robot1` atravessa a
 
 ## Abrir a frota e preparar as poses
 
-No Linux, na raiz de Isac, encerre uma sessão antiga de `isac-sim` pelo terminal em que foi aberta. Confira a imagem. No notebook preparado, a versão usada no ensaio começa com `sha256:a24d4495754b`. Em outro computador, siga o [guia de ambiente](1-ambiente-docker.md).
+No Linux, na raiz de equipe_t7, encerre uma sessão antiga de `isac-sim` pelo terminal em que foi aberta. Confira a imagem. No notebook preparado, a versão usada no ensaio começa com `sha256:a24d4495754b`. Em outro computador, siga o [guia de ambiente](1-ambiente-docker.md).
 
 ```bash
 docker image inspect isac-tb4:humble --format '{{.Id}}'
@@ -62,7 +62,7 @@ No log, confirme esta ordem:
 2. `robot3 segue em varredura enquanto robot2 verifica` antes de `CONFIRMADO por robot2`.
 3. `ENSAIO CONCLUÍDO` após `robot3` terminar o trecho em curso.
 
-Se uma meta abortar, guarde o primeiro erro e a etapa. O coordenador tenta cancelar as metas restantes. Se o cancelamento ficar sem confirmação, pause o Gazebo e encerre o launch no terminal A. Digite `exit` ao voltar para `/work$`. Os logs ficam em `logs/` na raiz de Isac.
+Se uma meta abortar, guarde o primeiro erro e a etapa. O coordenador tenta cancelar as metas restantes. Se o cancelamento ficar sem confirmação, pause o Gazebo e encerre o launch no terminal A. Digite `exit` ao voltar para `/work$`. Os logs ficam em `logs/` na raiz de equipe_t7.
 
 ## Ensaio registrado em 29/11/2026
 

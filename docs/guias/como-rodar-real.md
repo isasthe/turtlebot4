@@ -2,7 +2,7 @@
 
 Passo a passo da missão com os TurtleBot 4 do laboratório: os robôs saem das docas, buscam os objetos pedidos, confirmam cada achado com outro robô e voltam a acoplar. É a mesma missão da [simulação](como-rodar-simulacao.md), com `missao/config/lab.yaml`. O que roda onde, as opções e os riscos ainda abertos estão em [Rodada no laboratório](../laboratorio/rodada-no-laboratorio.md); a rede e as docas, em [Rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md).
 
-Os comandos rodam na raiz de Isac, no PC do laboratório. Os exemplos usam o `robot2` (`192.168.68.60`); troque pelos robôs da rodada (`robot1 robot2 robot3` na rodada completa). Os IPs e o `horizonte` da câmera de cada robô estão em `scripts/robos.sh`.
+Os comandos rodam na raiz de equipe_t7, no PC do laboratório. Os exemplos usam o `robot2` (`192.168.68.60`); troque pelos robôs da rodada (`robot1 robot2 robot3` na rodada completa). Os IPs e o `horizonte` da câmera de cada robô estão em `scripts/robos.sh`.
 
 ## Um terminal, quatro comandos (desde 14/12; ainda não conferido com os robôs)
 
@@ -51,7 +51,7 @@ O `lab-sala.yaml` busca em `sala_leste` e `sala_oeste` (sem corredor); o `lab-co
 
 ### Falar com o sistema durante a rodada (`falar.sh`)
 
-O `falar.sh` manda uma frase em português ao coordenador (`/missao/comando`) e mostra a resposta (`/missao/resposta`). Ele usa o container `isac-lab`, o mesmo da rodada, então só funciona com a rodada rodando; sem ela, avisa `Coordenador fora do ar` depois de 30 s. Rode-o **em outro terminal** (C), no host, na raiz de Isac:
+O `falar.sh` manda uma frase em português ao coordenador (`/missao/comando`) e mostra a resposta (`/missao/resposta`). Ele usa o container `isac-lab`, o mesmo da rodada, então só funciona com a rodada rodando; sem ela, avisa `Coordenador fora do ar` depois de 30 s. Rode-o **em outro terminal** (C), no host, na raiz de equipe_t7:
 
 ```bash
 ./scripts/falar.sh 'quanto tempo falta?'          # estado, respondido pelo código
@@ -77,7 +77,7 @@ Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada, re
 
 ## 2. Subir o sistema
 
-**Dois terminais bastam**, ambos na raiz de Isac no PC:
+**Dois terminais bastam**, ambos na raiz de equipe_t7 no PC:
 - **Terminal A:** os passos 1, 3, 4 e 5 voltam ao prompt na hora, porque deixam tudo em segundo plano. Depois, a rodada (seção 3), que ocupa o terminal até o fim.
 - **Terminal B:** só o passo 2, que fica ocupado enquanto a localização e o Nav2 estiverem no ar.
 

@@ -2,7 +2,7 @@
 
 Passo a passo para rodar uma rodada na simulação: três robôs saem das docas, buscam os objetos pedidos, confirmam cada achado com outro robô e voltam a acoplar. Como o sistema decide (regras, docas coladas, vigia, orquestração) está em [Missão completa](../sistema/missao-completa.md). A rodada no tempo, etapa por etapa, está em [Vida de uma rodada](../sistema/vida-de-uma-rodada.md).
 
-Todos os comandos rodam na raiz de Isac. A simulação e a LLM ficam em segundo plano, numa rede Docker própria (`isac`), sem depender do Wi-Fi do notebook.
+Todos os comandos rodam na raiz de equipe_t7. A simulação e a LLM ficam em segundo plano, numa rede Docker própria (`isac`), sem depender do Wi-Fi do notebook.
 
 ## 1. Uma vez (e sempre que `docker/Dockerfile` mudar)
 

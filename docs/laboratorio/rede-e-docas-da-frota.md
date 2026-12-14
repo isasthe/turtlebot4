@@ -14,6 +14,12 @@ Base: [Discovery Server no manual](https://turtlebot.github.io/turtlebot4-user-m
 
 Todos usam ROS 2 Humble, Fast DDS, domínio 0 e Discovery Server no próprio robô. Os IPs vêm de DHCP e podem ter mudado.
 
+**14/12/2026:** o `Robotica_Deco` parou de funcionar.
+- O `robot1` (`192.168.7.6`) e o `robot3` (`192.168.7.7`) estavam no `PixelLab-2.4GHz` (canal 10, 2457 MHz). Cada um tem dois perfis no NetworkManager: `netplan-wlan0-Robotica_Deco`, gerado pelo `turtlebot4-setup`, com prioridade 0; e `PixelLab-2.4GHz`, salvo à parte, com prioridade −10.
+- A prioridade do `PixelLab-2.4GHz` passou para 10 nos dois: `sudo nmcli con modify PixelLab-2.4GHz connection.autoconnect-priority 10`. O netplan não foi alterado. Um `turtlebot4-setup` → *Apply settings* refaz só o perfil do Deco.
+- O `robot2` não estava na rede (nenhum Raspberry Pi além dos dois, pelo prefixo `d8:3a:dd` do MAC).
+- O `eth0` do Pi tem IP fixo `192.168.185.3/24` (visto no `robot1`). O perfil `robo-cabo` do PC usa `192.168.185.10/24`, para um cabo direto até o robô.
+
 O ponto de atenção é a Create 3. Ela fala com o Raspberry Pi pela sub-rede USB `192.168.186.0/24`, com o mesmo endereço `192.168.186.2` em todos os robôs. O DDS anuncia esse endereço, e o PC precisa de uma rota para ele através do IP do robô. Sem a rota, a descoberta não termina. Com dois robôs, o PC teria duas rotas para a mesma sub-rede. Roberto registrou exatamente esse conflito e trabalhou com um robô por vez. Os tópicos que vêm da Create 3, como `odom`, `dock_status` e as ações `dock` e `undock`, são os que provavelmente faltarão no segundo robô.
 
 Não altere a configuração de rede dos robôs sem autorização da equipe do INF. Leia e anote antes de propor mudanças.
@@ -74,9 +80,9 @@ dpkg -l | grep -E 'ros-humble-turtlebot4-(setup|robot|base)' | awk '{print $2, $
 
 Anote para os três: namespace, domínio, servidor, IP do `wlan0`, nome do Wi-Fi e versões. Os três precisam estar **no mesmo Wi-Fi que o PC**, com IDs de servidor diferentes. Em `turtlebot4-setup`, abra **ROS Setup** e anote as opções que aparecem, sem salvar. Procure uma opção de republicar os tópicos da Create 3 pelo Raspberry Pi. Se ela existir na versão instalada, o PC passa a receber esses tópicos pelo Pi e a rota para `192.168.186.0/24` deixa de ser necessária. Leve essa anotação para decidir o passo 4.
 
-## 2. Um robô a partir de Isac
+## 2. Um robô a partir de equipe_t7
 
-Este passo prova o modo `--lab` de Isac, que ainda não foi usado com hardware. Siga o [guia de um robô](um-robo-no-laboratorio.md) até o passo 2, com `robot3` ou o robô que já está no Wi-Fi do PC. Use a rota do manual para a Create 3 desse robô.
+Este passo prova o modo `--lab` de equipe_t7, que ainda não foi usado com hardware. Siga o [guia de um robô](um-robo-no-laboratorio.md) até o passo 2, com `robot3` ou o robô que já está no Wi-Fi do PC. Use a rota do manual para a Create 3 desse robô.
 
 ```bash
 ip route | grep -E '192.168.18[56]'
@@ -218,7 +224,7 @@ Medições, capturas e logs do dia: `logs/rede-ensaio1*.csv`, `logs/ping-ensaio1
 ## Registro
 
 ```text
-Data, PC, commit de Isac e ID da imagem:
+Data, PC, commit de equipe_t7 e ID da imagem:
 Inventário (robô, namespace, ID, IP, Wi-Fi, versões, opções do ROS Setup):
 Um robô: tópicos recebidos, perda e RTT:
 Dois robôs: tópicos recebidos por robô:
