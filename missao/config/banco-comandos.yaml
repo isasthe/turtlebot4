@@ -1,0 +1,50 @@
+# Banco de comandos do operador durante a rodada (passo 2b de specs/correcao-pos-apresentacao, LL11 e LL13).
+# Catálogo e lugares do laboratório (lab.yaml, lab-lugares.yaml). Uso: python3 missao/testar_llm.py --comandos
+# Gabarito: intencao (LL12); objetos só em adicionar/remover/trocar; `manter` em remover, quando o operador diz "só X" (o resto sai);
+# `sai` só em trocar; robos só em ir/parar/doca/cancelar ([] = todos ou não nomeados); lugar só em ir.
+# O acerto exige todos os campos que valem para a intenção. As frases marcadas (V) são do Victor em 11/12.
+config: missao/config/lab.yaml
+casos:
+  # --- fora do catálogo (LL1, LL2) ---
+  - {texto: "busque o cachorrinho", intencao: fora_do_escopo}                                            # (V)
+  - {texto: "procurem o meu celular", intencao: fora_do_escopo}
+  - {texto: "encontre uma cadeira", intencao: fora_do_escopo}
+  - {texto: "vão atrás do gato que entrou na sala", intencao: fora_do_escopo}
+  # --- adicionar ---
+  - {texto: "procure também a bola", intencao: adicionar, objetos: [bola]}
+  - {texto: "agora busquem o cubo mágico", intencao: adicionar, objetos: [cubo]}
+  - {texto: "quero que achem o ursinho de pelúcia", intencao: adicionar, objetos: [urso]}
+  - {texto: "acrescente a garrafa na busca", intencao: adicionar, objetos: [garrafa]}
+  - {texto: "inclui a bola de vôlei e o cubo", intencao: adicionar, objetos: [bola, cubo]}
+  - {texto: "procure o urso de novo", intencao: adicionar, objetos: [urso]}
+  # --- remover (LL3 a LL6) ---
+  - {texto: "esqueca o urso e encontre so a garrafa", intencao: remover, objetos: [urso], manter: [garrafa]}   # (V)
+  - {texto: "parem de procurar o urso", intencao: remover, objetos: [urso]}
+  - {texto: "esqueçam a bola", intencao: remover, objetos: [bola]}
+  - {texto: "não precisa mais buscar o cubo", intencao: remover, objetos: [cubo]}
+  - {texto: "tire a garrafa da lista", intencao: remover, objetos: [garrafa]}
+  - {texto: "deixa o urso pra lá", intencao: remover, objetos: [urso]}
+  - {texto: "o cubo não importa mais", intencao: remover, objetos: [cubo]}
+  - {texto: "encontre só a bola", intencao: remover, objetos: [], manter: [bola]}
+  # --- trocar ---
+  - {texto: "troque a garrafa pelo urso", intencao: trocar, objetos: [urso], sai: garrafa}
+  - {texto: "procure a bola no lugar do cubo", intencao: trocar, objetos: [bola], sai: cubo}
+  # --- ir (LL9) ---
+  - {texto: "mande os robos para o lab oeste", intencao: ir, robos: [], lugar: sala_oeste}               # (V)
+  - {texto: "robot2, vá até a sala leste", intencao: ir, robos: [robot2], lugar: sala_leste}
+  - {texto: "robot1 vai para o fim do corredor", intencao: ir, robos: [robot1], lugar: corredor_fundo}
+  - {texto: "robot3, segue pra junção", intencao: ir, robos: [robot3], lugar: juncao}
+  - {texto: "leve o robot1 e o robot2 para o meio do corredor", intencao: ir, robos: [robot1, robot2], lugar: corredor_meio}
+  # --- parar, doca, cancelar ---
+  - {texto: "parem todos", intencao: parar, robos: []}
+  - {texto: "robot1, pare", intencao: parar, robos: [robot1]}
+  - {texto: "segura aí, robot3", intencao: parar, robos: [robot3]}
+  - {texto: "voltem para as docas", intencao: doca, robos: []}
+  - {texto: "robot2, volta pra base", intencao: doca, robos: [robot2]}
+  - {texto: "robot1, cancele a ordem", intencao: cancelar, robos: [robot1]}
+  # --- pergunta ---
+  - {texto: "quanto tempo falta?", intencao: pergunta}
+  - {texto: "onde está o robot2?", intencao: pergunta}
+  - {texto: "qual a cor da garrafa?", intencao: pergunta}
+  - {texto: "o que vocês já acharam?", intencao: pergunta}
+  - {texto: "algum robô viu o urso?", intencao: pergunta}

@@ -79,6 +79,8 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 **Decisão pelo LL13:** se o `llm-primeiro` passar, vira o padrão, e as regras ficam como segunda opção. O resultado vai para `docs/registros/` com data.
 
+**Medido em 14/12** ([registro](../../docs/registros/2026-12-14-comandos-llm/README.md)): LLM-primeiro 80,6 % (4B), 77,8 % (2B), 58,3 % (1,5B); código-primeiro 88,9 % (4B e 2B). Nenhum atinge 95 %: **fica o código-primeiro e o 4B**. A opção `ISAC_COMANDOS` no `ciclo` não foi implementada, porque o modo perdedor não precisa dela.
+
 ### Passo 3: um terminal e subida (CM1 a CM9, SB1 a SB5, QD2 a QD5)
 
 **`scripts/ambiente_lab.sh` (novo):** os passos que hoje estão no `painel.sh:66-142`, reescritos para:

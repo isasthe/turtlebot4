@@ -176,3 +176,27 @@ def test_cor_dominante():
     cinza = np.zeros((10, 10, 3), np.uint8)
     cinza[...] = (0, 0, 120)                       # sem cor da tabela
     assert cor_dominante(cinza, np.ones((10, 10), bool)) is None
+
+
+# ---------- formato comum código × LLM (passo 2b) ----------
+
+def test_classificar_frases_do_victor():
+    from missao.ordem import classificar
+    lugares = carregar_lugares('missao/config/lab-lugares.yaml')
+    c = classificar('esqueca o urso e encontre so a garrafa', ROBOS, lugares, CATALOGO_LAB)
+    assert (c['intencao'], c['objetos'], c['manter']) == ('remover', ['urso'], ['garrafa'])
+    assert classificar('busque o cachorrinho', ROBOS, lugares, CATALOGO_LAB)['intencao'] == 'fora_do_escopo'
+    c = classificar('mande os robos para o lab oeste', ROBOS, lugares, CATALOGO_LAB)
+    assert (c['intencao'], c['lugar']) == ('ir', 'sala_oeste')
+    assert classificar('o cubo não importa mais', ROBOS, lugares, CATALOGO_LAB) is None   # vai à LLM
+
+
+def test_confere_so_os_campos_da_intencao():
+    from missao.testar_llm import confere
+    caso = {'texto': 'robot1, pare', 'intencao': 'parar', 'robos': ['robot1']}
+    assert confere(caso, {'intencao': 'parar', 'robos': ['robot1'], 'lugar': 'x', 'objetos': ['bola']})
+    assert not confere(caso, {'intencao': 'parar', 'robos': []})
+    assert not confere(caso, None)
+    caso = {'texto': '…', 'intencao': 'remover', 'objetos': [], 'manter': ['bola']}
+    assert confere(caso, {'intencao': 'remover', 'objetos': [], 'manter': ['bola']})
+    assert not confere(caso, {'intencao': 'remover', 'objetos': ['bola'], 'manter': []})

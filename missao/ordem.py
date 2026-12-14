@@ -254,3 +254,29 @@ def fora_do_catalogo(texto, catalogo, lugares=()):
             continue
         desconhecidos.append(palavras[0])
     return desconhecidos
+
+
+INTENCOES = ('adicionar', 'remover', 'trocar', 'ir', 'parar', 'doca', 'cancelar', 'pergunta', 'fora_do_escopo', 'outro')
+
+
+def classificar(texto, robos, lugares, catalogo):
+    """O comando no formato comum ao código e à LLM (passo 2b; LL12), ou None se as regras não entendem:
+    {intencao, objetos, manter, sai, robos, lugar, desconhecido}. Mesma ordem do Ciclo.comando durante a rodada."""
+    c = {'intencao': None, 'objetos': [], 'manter': [], 'sai': '', 'robos': [], 'lugar': '', 'desconhecido': ''}
+    fora = fora_do_catalogo(texto, catalogo, lugares)
+    rem = interpretar_remocao(texto, catalogo)
+    if rem:
+        return {**c, 'intencao': 'remover', 'objetos': list(rem.objetos), 'manter': list(rem.so)}
+    if fora and not _ids(texto, catalogo):
+        return {**c, 'intencao': 'fora_do_escopo', 'desconhecido': fora[0]}
+    ordem = interpretar(texto, robos, lugares, catalogo)
+    if ordem:
+        lugar = ordem.destino[1] if ordem.destino and ordem.destino[0] == 'lugar' else ''
+        return {**c, 'intencao': ordem.tipo, 'robos': list(ordem.robos), 'lugar': lugar}
+    if interpretar_pergunta(texto, robos):
+        return {**c, 'intencao': 'pergunta'}
+    pedido = interpretar_pedido(texto, robos, lugares, catalogo)
+    if pedido:
+        return {**c, 'intencao': 'trocar' if pedido.substituir else 'adicionar', 'objetos': list(pedido.objetos),
+                'sai': pedido.substituir or ''}
+    return None

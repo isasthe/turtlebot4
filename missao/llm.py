@@ -122,3 +122,54 @@ def priorizar_areas(pedido, areas, situacao, url=URL):
     if not ordem:
         raise ValueError('ordem vazia')
     return ordem, str(saida['motivo'])[:200]
+
+
+def classificar_comando(texto, catalogo, robos, lugares, url=URL, tempo=20):
+    """Comando do operador no formato de ordem.classificar (passo 2b): a LLM só classifica; o código verifica e age.
+    `lugares`: nome -> {'descricao', 'apelidos'}. Levanta erro se a saída não servir (quem chama cai nas regras)."""
+    from missao.ordem import INTENCOES
+    nomes_lugar = list(lugares)
+    sistema = (
+        'Você classifica um comando do operador de uma busca de objetos com robôs. Não execute nada.\n'
+        'Catálogo (id: nomes): ' + '; '.join(f'{k}: {v}' for k, v in catalogo.items()) + '.\n'
+        'Robôs: ' + ', '.join(robos) + '.\n'
+        'Lugares (id: descrição e apelidos): ' + '; '.join(
+            f"{n}: {d.get('descricao', n)}" + (f" ({', '.join(d.get('apelidos', ()))})" if d.get('apelidos') else '')
+            for n, d in lugares.items()) + '.\n'
+        'Intenções:\n'
+        '- adicionar: buscar objetos do catálogo (objetos).\n'
+        '- remover: deixar de buscar objetos (objetos). "Só X" ou "apenas X": X vai em manter, o resto sai.\n'
+        '- trocar: buscar um objeto no lugar de outro (objetos = o novo, sai = o antigo).\n'
+        '- ir: robôs vão a um lugar (robos, lugar). robos vazio = todos ou não nomeados.\n'
+        '- parar: robôs param onde estão. doca: voltam para a doca/base. cancelar: cancelam a ordem dada.\n'
+        '- pergunta: pergunta sobre estado, posição, tempo, cor ou o que foi achado.\n'
+        '- fora_do_escopo: pede para buscar algo que não está no catálogo (desconhecido = o nome).\n'
+        '- outro: nenhuma das anteriores.\n'
+        '"Parar de procurar X" é remover, não parar. Inclua só intencao e os campos dessa intenção; omita os outros.\n'
+        'Exemplos: "procure a bola" -> {"intencao":"adicionar","objetos":["bola"]}; '
+        '"robot1, vá para a sala leste" -> {"intencao":"ir","robos":["robot1"],"lugar":"sala_leste"}; '
+        '"busque o gato" -> {"intencao":"fora_do_escopo","desconhecido":"gato"}.')
+    esquema = {'type': 'object', 'additionalProperties': False,
+               'required': ['intencao'],      # o resto é opcional: menos tokens gerados (16 tokens/s no 2B, 14/12)
+               'properties': {
+                   'intencao': {'type': 'string', 'enum': list(INTENCOES)},
+                   'objetos': {'type': 'array', 'maxItems': 4, 'items': {'type': 'string', 'enum': list(catalogo)}},
+                   'manter': {'type': 'array', 'maxItems': 4, 'items': {'type': 'string', 'enum': list(catalogo)}},
+                   'sai': {'type': 'string', 'enum': ['', *catalogo]},
+                   'robos': {'type': 'array', 'maxItems': len(robos), 'items': {'type': 'string', 'enum': list(robos)}},
+                   'lugar': {'type': 'string', 'enum': ['', *nomes_lugar]},
+                   'desconhecido': {'type': 'string', 'maxLength': 30}}}
+    c = {'objetos': [], 'manter': [], 'sai': '', 'robos': [], 'lugar': '', 'desconhecido': '',
+         **_chamar(sistema, texto, esquema, url, tempo=tempo, max_tokens=120)}
+    if c.get('intencao') not in INTENCOES:
+        raise ValueError(f"intenção inválida: {c.get('intencao')}")
+    if set(c['robos']) >= set(robos):       # todos os robôs = nenhum nomeado (mesma convenção do ordem.classificar)
+        c['robos'] = []
+    # Verificação do código (ADR-002): objeto sem apoio no texto sai (modelo pequeno inventa); robô e lugar já vêm do enum.
+    for campo in ('objetos', 'manter'):
+        c[campo] = [o for o in dict.fromkeys(c.get(campo) or []) if apoiado(texto, o, catalogo[o])]
+    if c.get('sai') and not apoiado(texto, c['sai'], catalogo[c['sai']]):
+        c['sai'] = ''
+    if c['intencao'] == 'fora_do_escopo' and alvos_por_palavras(texto, catalogo) and not c.get('desconhecido'):
+        raise ValueError('fora_do_escopo com objeto do catálogo citado')
+    return c
