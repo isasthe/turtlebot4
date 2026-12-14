@@ -1,0 +1,189 @@
+# Design: correção pós-apresentação
+
+**Status:** Rascunho, aguardando o portão · **Data:** 2026-12-14 · **Define:** [DEFINE.md](DEFINE.md) · **ADRs:** [001](../../docs/decisoes/ADR-001-visao-no-pc.md), [002](../../docs/decisoes/ADR-002-comandos-codigo-antes-da-llm.md), [003](../../docs/decisoes/ADR-003-ambiente-antes-e-quatro-comandos.md)
+
+## Visão geral
+
+```
+Antes da avaliação                      Na avaliação
+./scripts/subir.sh --lab r1 r2 r3  ──►  ./scripts/rodada.sh '<pedido>'   (destacada; Ctrl+C só para de acompanhar)
+  container · LLM · Nav2 por robô        pose inicial em paralelo → vigias → coordenador → `inicio`
+  (visão no robô, se --visao robo)      ./scripts/falar.sh '…'  ·  ./scripts/estado.sh
+  conferência (1 nó, bateria, B6)       ./scripts/descer.sh --rodada | --lab [--tudo]
+  → logs/ambiente-*.jsonl {"pronto"}
+./scripts/painel.sh r1 r2 r3  =  subir.sh --lab + painel (sem câmeras por padrão)
+```
+
+## Passos de implementação
+
+Cada passo tem até ~400 linhas de diff e um commit, e pode ser verificado sem o passo seguinte. Os passos 1 e 2 não precisam de robô e vêm primeiro: são os que falharam diante do Victor.
+
+### Passo 1: painel (PA1 a PA7)
+
+**`painel/painel.py`:**
+- `--sem-cameras`: não cria `Cameras`, a rota `/camera/<r>` devolve 404 e `/stream` sai sem a chave `cameras`.
+- A condição da linha 344 passa a ser `if args.ambiente:`, e o `--sem-rodada` deixa de anular a prontidão.
+
+**`painel/ponte_ros.py`:**
+- Assina as imagens só quando há câmeras.
+- Já guarda `ultima_pose` (linha 62). Passa a enviar `idade` e calcula `pose_antiga` com a fase vinda de `/missao/estado`.
+- Tira o item "visão dos robôs" da prontidão quando a visão é `pc`.
+
+**`painel/web/`:**
+- Esconde `#cameras` sem a chave.
+- Classe `robo-sem-pose` (contorno tracejado cinza) e a idade na tabela.
+
+**`scripts/painel.sh`:** `--sem-cameras` por padrão. Os passos do ambiente saem no passo 3.
+
+**Testes:** `painel/test_estado.py`, mais um teste do cálculo de `pose_antiga`. O modo de reprodução com `logs/missao-20261211-210734.jsonl` serve para conferir a página.
+
+### Passo 2: comandos do operador (LL1 a LL10, LL12)
+
+**`missao/ordem.py`:**
+- Lista `REMOVER` e `interpretar_remocao(texto, catalogo)`. **Ela é chamada antes de `interpretar`**, para "parem de procurar o urso" não virar `parar`.
+- `objeto_fora_do_catalogo(texto, catalogo)`: verbo de `BUSCAR` seguido de um substantivo sem casamento no catálogo.
+- `interpretar_pedido` passa a devolver também os termos não reconhecidos (LL2).
+- Apelidos de lugar: `lugares` aceita `apelidos`, e o casamento é sem acento e sem maiúsculas.
+
+**`missao/ciclo.py` (`comando`, linhas 202-243):**
+- Ordem nova: remoção → fora do catálogo → ordem → pergunta → pedido → LLM.
+- `_remover(objeto)`: evento `alvo_removido`. Um objeto concluído é mantido (LL6). Quem estava confirmando volta à busca (LL5).
+- Evento `comando_interpretado` em toda saída (LL12).
+
+**`missao/ciclo.py`, nas linhas 614-626:**
+- Para comando do operador, a resposta passa a ser **montada pelo código** a partir das ações aceitas e recusadas (LL7, LL8).
+- A `resposta` da LLM só vale para perguntas abertas, como "qual a cor da garrafa?".
+
+**`missao/orquestrador.py`:**
+- A regra "obedeça" muda para "obedeça só com ações válidas; a resposta ao operador é do código".
+
+**`missao/config/lab-lugares.yaml`:** `apelidos: ["lab oeste", "laboratório oeste"]` em `sala_oeste`, e equivalentes nos outros lugares.
+
+**`missao/config.py`:** recusa apelido duplicado (LL10).
+
+**Testes** em `missao/test_ordem.py` e `missao/test_ciclo.py`, com as frases reais do Victor e as variações do Brainstorm.
+
+### Passo 3: um terminal e subida (CM1 a CM9, SB1 a SB5, QD2 a QD5)
+
+**`scripts/ambiente_lab.sh` (novo):** os passos que hoje estão no `painel.sh:66-142`, reescritos para:
+- **idempotência:** cada passo confere antes de agir. Container no ar com os mesmos robôs: ✅ sem recriar. LLM com `/health`: ✅. Nav2 no ar: ✅;
+- Nav2 **em paralelo** por robô, com `missao/subir_lab.sh <robô>` destacado e espera pelo lifecycle (SB3), no lugar do `sleep 10*N+50`;
+- `ssh`/`scp` dentro de `timeout 30` com `-o ConnectTimeout=5 -o BatchMode=yes` (SB2);
+- uma linha ✅/❌ por passo com a duração, `logs/ambiente-*.jsonl` com `inicio`/`fim`/`ok` por passo, e o código de saída (CM3, CM4, SB4).
+
+**Ligações com os outros scripts:**
+- `scripts/subir.sh`: `--lab <robôs>` chama `ambiente_lab.sh`. Sem `--lab`, segue igual (simulação).
+- `scripts/painel.sh`: chama `ambiente_lab.sh` (CM9) e fica só com a parte do painel.
+
+**`missao/conferir.py` (novo, substitui o `conferir_robos.sh`):**
+- Um nó `rclpy` que assina, por robô, `odom`, `dock_status`, `battery_state` e `tf_static` por até 20 s, e imprime a tabela (QD2, QD3).
+- No ❌ de `odom`/`dock_status`, chama a coleta do B6 por `ssh` com timeout (QD4).
+
+**`missao/preparar.sh`:** cada robô num subprocesso, e `wait` por todos (SB5).
+
+**`scripts/rodada.sh`:**
+- Sobe `missao/rodada.sh` com `docker exec -d`, com a saída em `logs/missao-rodada-*.log`.
+- O terminal faz `tail -f` desse log, e um `trap INT` imprime os comandos de CM7.
+- `--acompanhar` volta a seguir o log mais novo.
+
+**`scripts/descer.sh`:**
+- `--rodada`: `kill -INT` no PID do `coordenador.py`, depois nos `vigia.py`, com espera de até 10 s (CM8). Os padrões levam `[x]`, para o `pkill` não se matar.
+- `--lab`: Nav2 e painel.
+- `--tudo`: também a LLM e o container.
+
+**Guia:** `docs/guias/como-rodar-real.md` reescrito para um terminal e os comandos acima (CM1, CM2). O `ssh` do `no_camera.py` sai do guia e entra no `ambiente_lab.sh` (modo `--visao robo`).
+
+### Passo 4: visão no PC (VP1 a VP5, QD1)
+
+**Reaproveitar** o que já existe:
+- `missao/percepcao_camera.py` já roda o YOLO no PC (simulação);
+- `visao/no_camera.py` tem `NOMES`, `LIMIARES`, o filtro de cor e `ponto_no_chao` com `horizonte` por robô.
+
+**Nó novo `visao/no_pc.py`:**
+- Um processo para todos os robôs listados.
+- Assina `/robotN/oakd/rgb/preview/image_raw/compressed`, decodifica com `cv2.imdecode` e roda `ultralytics.YOLO('fase1_ep30.pt')` (já na imagem `isac-tb4:visao`, `docker/Dockerfile:69`).
+- Monta o equivalente às caixas da OAK-D e chama a mesma rotina de cor e de projeção.
+- Publica em `/missao/observacao`.
+- Para não duplicar, extrair do `no_camera.py` uma função pura `observacoes(caixas, imagem, tf, cfg)` em `visao/comum.py`, que os dois usam.
+
+**`rodada.sh` e `ambiente_lab.sh` com `--visao pc|robo`:**
+- Com `pc`, o passo `visao` sai da subida.
+- Ao sair da doca, chamar `/robotN/oakd/start_camera`, porque o `power_saver` desliga a câmera na doca (`docs/laboratorio/rede-e-docas-da-frota.md`).
+
+**Medidas M1 (detecção parada) e M2 (banda) antes de mudar o padrão (VP5).** A prévia de fábrica tem 250 px: se M1 reprovar, `--visao robo` segue como padrão e o passo 4 fica como opção.
+
+### Passo 5: LLM menor (LL11)
+
+**`missao/llm.py`:**
+- Nova `classificar_comando(texto, catalogo, robos, lugares)`.
+- O `json_schema` tem `intencao` (enum do LL12), `objetos` (enum do catálogo), `objeto_desconhecido` (string ou nulo), `robos` (enum) e `lugar` (enum ou "").
+- O prompt é curto e com poucos exemplos: remover, objeto desconhecido, negação e lugar.
+- Usada só quando o passo 2 não resolve. O código executa a intenção.
+
+**`missao/testar_llm.py`:**
+- O banco ampliado num YAML (`missao/config/banco-comandos.yaml`).
+- Mede o acerto pelo gabarito inteiro e a mediana em 3 repetições.
+
+**Rodar** com `ISAC_LLM_MODELO` para Qwen3.5-4B, Qwen3.5-2B e Qwen2.5-1.5B. Pelo LL11, troca o padrão no `scripts/llm.sh` e registra a medida em `docs/registros/`.
+
+**O planejador da missão continua** como hoje (`seguir_plano` determinístico). Medir se o modelo menor mantém as decisões do orquestrador é outro passo, fora desta spec.
+
+### Passo 6: quedas (QD1, B2)
+
+- **QD1:** com `--visao pc`, `ambiente_lab.sh` confere por `ssh` (com timeout) que não há processo nosso e oferece removê-los.
+- **B2 (pacotes em dobro para a ponte do Docker):** perfil Fast DDS do container com `interfaceWhiteList` só da interface Wi-Fi. É uma hipótese: medir com `tcpdump` no robô antes e depois, e só manter se o tráfego cair.
+- **Roteiro no guia** do que fazer quando a Create 3 sumir: conferência → coleta B6 automática → `--reiniciar-robo` explícito.
+
+## Os três pilares
+
+| Pilar | Como fica |
+|---|---|
+| Identidade | Cada `.jsonl` de rodada e de ambiente grava o commit (`git rev-parse --short HEAD`), o modelo da LLM, o modo de visão e a lista de robôs |
+| Observabilidade | `logs/ambiente-*.jsonl` com a duração de cada passo por robô (SB4); `comando_interpretado` com intenção, origem e resposta (LL12); a idade da pose no painel (PA4) |
+| Rastreabilidade | Os critérios do DEFINE viram testes com as frases reais do Victor; os ADRs 001 a 003 explicam o porquê; as medidas M1 a M5 vão para `docs/registros/` com data |
+
+**Débito consciente:** a coleta do B6 registra, mas não explica, a queda da Create 3. A causa continua aberta.
+
+## Não perder (comportamentos que já custaram depuração)
+
+- `ROS_SUPER_CLIENT=False` nos processos do Nav2 (`missao/subir_lab.sh:20-24`): o Wi-Fi com 3 Nav2.
+- Remap do `/parameter_events` (`missao/nav2_lab.launch.py:3-5`).
+- Pose inicial antes de ativar a navegação, e conferida no `amcl_pose` quando a resposta se perde (`missao/preparar.sh`, commit `3aac289`).
+- Saída da doca só com prova, prazo da SAIR, chegada falsa que não consome ponto (commit `a2b6c10`).
+- Container recriado só se a lista de robôs mudar (memória "do zero = descer e subir").
+- `pkill` com `[x]` no padrão.
+- Um só `no_camera.py` por robô, conferido por `pgrep` (modo `--visao robo`).
+
+## Orçamento (/basico-bem-feito)
+
+**Referência:** os scripts da simulação (`subir.sh` 89, `rodada.sh` 37, `descer.sh` 7 linhas) mostram o tamanho de um fluxo de 4 comandos.
+
+| Passo | Estimativa de diff | Observação |
+|---|---|---|
+| 1 Painel | ~120 | Mais remove do que adiciona (câmeras opcionais) |
+| 2 Comandos | ~300 | ~60% testes |
+| 3 Um terminal | ~350 | `ambiente_lab.sh` substitui ~75 linhas do `painel.sh`, `conferir.py` substitui o `conferir_robos.sh` |
+| 4 Visão no PC | ~250 | A função comum reduz o `no_camera.py` |
+| 5 LLM | ~200 | Mais o banco em YAML |
+| 6 Quedas | ~80 | Perfil DDS e roteiro |
+
+**Fica para depois**, com a condição que o traria de volta:
+- vigia na Raspberry (E8), se o PC cair numa rodada;
+- `use_composition` do Nav2, se o M3 mostrar o Nav2 como o passo mais lento;
+- câmeras no painel, se o M2 mostrar banda folgada com 3 robôs.
+
+## Verificação por critério
+
+| Critérios | Como verificar | Robô? |
+|---|---|---|
+| PA1 a PA5, PA7 | Testes; reprodução da rodada de 11/12; `ros2 node info` do painel sem assinatura de imagem | Não |
+| PA6, CM9 | `painel.sh` com o ambiente de pé | Sim (1 robô basta) |
+| CM3 a CM6 | `subir.sh --lab` duas vezes, com os PIDs comparados; derrubar o Nav2 de um robô e rodar de novo | Sim |
+| CM7, CM8 | `rodada.sh` + `Ctrl+C` + `pgrep`; `descer.sh --rodada` | Não (`--sem-visao` no `isac-lab`, só com OK) ou Sim |
+| SB1, SB5 | 3 execuções cronometradas pelo `.jsonl` | Sim (3 robôs) |
+| VP1 a VP5, QD1 | M1 e M2 | Sim |
+| LL1 a LL10, LL12 | Testes de unidade com as frases do Victor | Não |
+| LL11 | `testar_llm.py` no PC do laboratório | Não |
+| QD2 a QD5 | Conferência com um robô e a bateria lida | Sim |
+
+Toda ação no robô físico é autorizada na hora pelo operador. Aprovar esta spec não autoriza mover nem configurar robô.
