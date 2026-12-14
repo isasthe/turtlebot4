@@ -20,9 +20,22 @@ Medido com o `./scripts/painel.sh robot1 robot3 --visao pc`, depois de reiniciar
    - Antes de reiniciar, foi o robot1, com `odom` e `scan`. Depois de reiniciar os dois, foi o **robot3**, com `odom`, `dock_status` e `TF_do_corpo`, e o robot1 voltou.
    - A falha troca de robô depois do reinício. Por isso não parece defeito de um robô, e sim algo da nossa subida, da descoberta ou da rede.
    - Hipóteses: os nós do Nav2 duplicados pelo `ambiente_lab.sh` (corrigido em 14/12), ou o servidor de descoberta do robô sobrecarregado pelos nós do PC.
+   - **Rodada com só o robot1 (14/12, 21:56, depois do reinício):**
+     - O pedido foi aceito ("garrafa e urso"), mas o robô **não saiu do lugar**: ~20 cm em 6 min. As 5 metas de busca, o retorno e 2 acoplamentos terminaram em `status 6`, e o `fim` saiu inválido.
+     - Os dados do robô chegavam bem (`odom` 20 Hz, `scan` 7,7 Hz). O que travou foi o Nav2 **no próprio PC**:
+       - 663× `local_costmap: Can't update static costmap layer, no map received`;
+       - 39× `Timed out while waiting for action server to acknowledge goal request for compute_path_to_pose`;
+       - 55× timeout no serviço de limpar o costmap.
+     - Os nós do PC não se ligavam entre si: eles só se descobrem pelo servidor do robô, pelo Wi-Fi. O `PixelLab-2.4GHz` teve ping médio de 22 ms com picos de 138 ms (no Deco eram 3 a 5 ms). O tremor era a recuperação (`backup`, "Collision Ahead").
+     - O servidor do robot1 tinha 0 erros, mas o container também estava registrado no do robot3, doente, e o Nav2 reprovado do robot3 seguia rodando.
+   - **Correções de 14/12, sem teste com robô:**
+     - `ISAC_DESCOBERTA=pc`, opcional: um Discovery Server no PC (ID 0), ligado aos dos robôs servidor a servidor, e os processos do container como clientes só dele. Testado sem robô: o servidor sobe pelo XML gerado, dois processos do container se falam por ele, e o passo é idempotente. **Falta verificar com os robôs** se os tópicos deles aparecem pelo servidor do PC e se o Nav2 ativa e planeja.
+     - O `ambiente_lab.sh` encerra o Nav2 do robô reprovado.
+   - **Próximo teste com robôs:** `ISAC_DESCOBERTA=pc ./scripts/painel.sh robot1 robot3 --visao pc`. Medir o `odom` no PC, a ativação do Nav2, uma meta curta e os `DISCOVERY_DATABASE Error` por minuto nos robôs, contra o modo atual. Depois, o 5 GHz (`PixelLab-5GHz`, só no laboratório) como segunda variável.
 3. **Histórico da conversa no chat do painel:** as mensagens trocadas com a LLM e o coordenador não ficam visíveis como histórico.
    - Uma mensagem mandada antes de o coordenador subir é recusada ("Coordenador fora do ar") e some: ela não fica registrada no histórico.
    - O log do painel não registra as mensagens enviadas.
+   - "volte para a doca" no singular, com um robô só, ia para a LLM e voltava `outro`; o orquestrador acabou mandando voltar. Corrigido em 14/12: com um robô na missão, o singular vale (`missao/ordem.py`).
 4. **O painel não acompanha uma nova subida pelo terminal:** ele segue só o `.jsonl` com que abriu. Um `subir.sh --lab` rodado depois grava outro arquivo, e a página não muda. Por ora, a dica do `painel.sh` manda fechar e abrir o painel de novo.
 5. **Bugs achados e corrigidos em 14/12:**
    - o `rodada.sh` passava `-p horizontes:=` vazio quando o robô não tem horizonte próprio, o `no_pc.py` morria na partida e a rodada seguia sem visão;

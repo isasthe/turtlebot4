@@ -182,7 +182,14 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 **O planejador da missão continua** como hoje (`seguir_plano` determinístico). Medir se o modelo menor mantém as decisões do orquestrador é outro passo, fora desta spec.
 
-### Passo 6: quedas (QD1, B2) ⬜
+### Passo 6: quedas (QD1, B2) 🟡 servidor de descoberta no PC escrito (`ISAC_DESCOBERTA=pc`), sem teste com robô
+
+**14/12:** as quedas e o Nav2 parado vêm da descoberta (ver o B6 nas pendências).
+- Os nós do PC se descobrem pelo servidor do robô, pelo Wi-Fi.
+- Todo processo se registra em todos os robôs.
+
+A correção escrita: um servidor no PC (ID 0), ligado aos dos robôs servidor a servidor. Os processos do container ficam clientes só dele (`scripts/lab.sh`, `scripts/sim.sh`, passo `descoberta` do `ambiente_lab.sh`). Ela fica opcional até a medida com robôs. Se resolver, vira o padrão e o B2 (whitelist DDS) é medido de novo em cima dela.
+
 
 - **QD1:** com `--visao pc`, `ambiente_lab.sh` confere por `ssh` (com timeout) que não há processo nosso e oferece removê-los.
 - **B2 (pacotes em dobro para a ponte do Docker):** perfil Fast DDS do container com `interfaceWhiteList` só da interface Wi-Fi. É uma hipótese: medir com `tcpdump` no robô antes e depois, e só manter se o tráfego cair.
@@ -246,5 +253,6 @@ Situação em 14/12: ✅ verificado · 🟡 feito, falta a verificação com rob
 | LL14 | `testar_llm.py`, `avaliar.py` e carga do YOLO, 2B × 4B | Não | ✅ reprovado: fica o 4B |
 | PA8 | Seletor no painel e a rodada subindo com a visão escolhida | Sim | 🟡 testes de unidade |
 | QD2 a QD5 | Conferência com um robô e a bateria lida | Sim | ⬜ passo 6 (`missao/conferir.py`) |
+| QD1, B2 (descoberta) | `ISAC_DESCOBERTA=pc` com robôs: `odom` no PC, Nav2 ativo, meta curta, erros por minuto no servidor do robô | Sim | 🟡 escrito e testado sem robô |
 
 Toda ação no robô físico é autorizada na hora pelo operador. Aprovar esta spec não autoriza mover nem configurar robô.
