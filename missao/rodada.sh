@@ -79,18 +79,19 @@ if ((visao && lab)) && [[ $onde == pc ]]; then
   fi
   source scripts/robos.sh
   hor=''; for robo in $robos; do [[ -n ${horizontes[$robo]:-} ]] && hor+="$robo=${horizontes[$robo]} "; done
-  ROS_SUPER_CLIENT=False python3 visao/no_pc.py --ros-args -p robos:="$robos" -p horizontes:="$hor" \
-    > "logs/visao-pc-$marca.log" 2>&1 &
+  # Parâmetro vazio (-p horizontes:=) derruba o rclpy na partida (14/12, robot1 sem horizonte próprio).
+  args=(-p robos:="$robos"); [[ -n $hor ]] && args+=(-p horizontes:="${hor% }")
+  ROS_SUPER_CLIENT=False python3 visao/no_pc.py --ros-args "${args[@]}" > "logs/visao-pc-$marca.log" 2>&1 &
   percepcao=$!
-  # Na doca o power_saver do TurtleBot 4 desliga a câmera: sem quadro aqui não é erro, ela volta ao sair.
-  # O log diz quando cada robô manda o 1º quadro e avisa robô sem quadro.
-  for robo in $robos; do
-    if timeout 20 ros2 topic echo "/$robo/visao/deteccoes" std_msgs/msg/String --once --spin-time 10 >/dev/null 2>&1; then
-      echo "$robo: visão no PC recebendo quadros."
-    else
-      echo "$robo: ainda sem quadros (na doca a câmera fica desligada; confira logs/visao-pc-$marca.log ao sair)."
-    fi
+  # Espera o "visão no PC pronta" (YOLO carregado). Na doca o power_saver desliga a câmera: quadro não se espera
+  # aqui (antes eram 20 s por robô, um depois do outro); o log avisa robô sem quadro depois de sair.
+  for _ in $(seq 40); do
+    grep -q 'visão no PC pronta' "logs/visao-pc-$marca.log" 2>/dev/null && break
+    kill -0 "$percepcao" 2>/dev/null || { echo "A visão no PC parou na partida:" >&2; tail -3 "logs/visao-pc-$marca.log" >&2; exit 1; }
+    sleep 1
   done
+  grep -q 'visão no PC pronta' "logs/visao-pc-$marca.log" || { echo "Visão no PC sem resposta em 40 s (logs/visao-pc-$marca.log)." >&2; exit 1; }
+  echo "Visão no PC pronta para $robos (log: logs/visao-pc-$marca.log)." 
 elif ((visao && lab)); then
   # Cada robô roda o próprio visao/no_camera.py e publica em /missao/observacao: sem isso a rodada não vê nada.
   publicam=$(timeout 15 ros2 topic info /missao/observacao 2>/dev/null | sed -n 's/^Publisher count: //p' || true)
@@ -133,7 +134,7 @@ for robo in $robos; do
 done
 trap 'kill $percepcao "${vigias[@]}" 2>/dev/null || true' EXIT
 sleep 3
-[[ -n $percepcao ]] && { grep -E 'Gazebo:|Registro:|sorteados' "logs/missao-percepcao-$marca.log" || true; }
+[[ -n $percepcao && -f logs/missao-percepcao-$marca.log ]] && { grep -E 'Gazebo:|Registro:|sorteados' "logs/missao-percepcao-$marca.log" || true; }
 
 set -o pipefail
 if python3 missao/coordenador.py "$config" "${inicial[@]}" "$@" "${relogio[@]}" \

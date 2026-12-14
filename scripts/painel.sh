@@ -91,5 +91,5 @@ amb_opcoes=(--config "$config" --modelo "$modelo" --ambiente "$amb" --visao "$on
 if ./scripts/ambiente_lab.sh "${robos[@]}" "${amb_opcoes[@]}"; then
   ok 'Ambiente pronto: o painel sobe a rodada e espera o pedido no chat'
 else
-  ruim "Ambiente com ❌ (acima). O painel sobe a rodada com os aprovados, se houver; para refazer só o que falhou: ./scripts/subir.sh --lab ${robos[*]}"
+  ruim "Ambiente com ❌ (acima). O painel sobe a rodada com os aprovados, se houver; para refazer só o que falhou: ./scripts/subir.sh --lab ${robos[*]} ${amb_opcoes[*]:0:4} ${amb_opcoes[*]:6} (o painel não acompanha essa nova subida: feche-o com ./scripts/painel.sh --descer e abra de novo)"
 fi

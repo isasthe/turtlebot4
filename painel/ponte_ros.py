@@ -137,8 +137,11 @@ class PonteRos:
                               'detalhe': '' if visto else 'nenhuma pose ainda'})
             if self.visao:
                 n = self.no.count_publishers('/missao/observacao')
-                itens.append({'item': 'visão dos robôs', 'ok': n >= len(ativos),
-                              'detalhe': f'{n} de {len(ativos)} publicando em /missao/observacao'})
+                # --visao pc: um só no_pc.py publica por todos os robôs; --visao robo: um no_camera.py por robô.
+                pc = self.rodada is not None and self.rodada.visao == 'pc'
+                precisa = 1 if pc else len(ativos)
+                itens.append({'item': 'visão no PC' if pc else 'visão dos robôs', 'ok': n >= precisa,
+                              'detalhe': f'{n} de {precisa} publicando em /missao/observacao'})
             ouvindo = self.no.count_subscribers('/missao/comando') > 0
             itens.append({'item': 'coordenador esperando o pedido', 'ok': ouvindo,
                           'detalhe': '' if ouvindo else 'ainda subindo'})

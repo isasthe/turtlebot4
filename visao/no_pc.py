@@ -72,6 +72,7 @@ def main():
     no.create_subscription(String, '/missao/estado',
                            lambda m: pedido.update(cores=json.loads(m.data).get('cores') or {}), 10)
     estado = {}
+    log.info(f'visão no PC pronta: {" ".join(robos)}, {hz} Hz, imgsz {imgsz}')
     for robo in robos:
         tf = Buffer()
         ligar_tf(no, tf, robo)
