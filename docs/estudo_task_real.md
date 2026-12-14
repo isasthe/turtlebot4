@@ -1,6 +1,6 @@
 # Pipeline do processo no mundo real (TurtleBot 4 físicos)
 
-Versão para os TurtleBots 4 físicos do [estudo_isac_humano.md](estudo_isac_humano.md), que descreve o mesmo sistema na simulação. Estado em 09/12/2026. As seções seguem a mesma ordem de lá. Onde o comportamento não mudou, a seção abre com a remissão e mesmo assim explica o assunto por inteiro. A seção que mais muda é a 5 (visão).
+Versão para os TurtleBots 4 físicos do [estudo_equipe_t7_humano.md](estudo_equipe_t7_humano.md), que descreve o mesmo sistema na simulação. Estado em 09/12/2026. As seções seguem a mesma ordem de lá. Onde o comportamento não mudou, a seção abre com a remissão e mesmo assim explica o assunto por inteiro. A seção que mais muda é a 5 (visão).
 
 Marcas de origem, no fim de cada fato específico:
 - [medido dd/12]: visto no robô ou no laboratório, naquela data.
@@ -37,7 +37,7 @@ Efeito prático: o que era chamada de função ou tópico dentro de um container
 
 ## 1. Pedido em português
 
-Já explicado em estudo_isac_humano.md (seção 1); no mundo real o mecanismo não mudou, só o catálogo e a cor.
+Já explicado em estudo_equipe_t7_humano.md (seção 1); no mundo real o mecanismo não mudou, só o catálogo e a cor.
 
 O operador escreve uma frase ("Encontre a garrafa amarela e o cubo mágico"). A função `llm.interpretar_pedido` manda a frase à LLM local, com o catálogo do YAML, e recebe de volta uma lista de até 4 ids do catálogo. Ela escolhe entre ids existentes, não inventa nomes, porque o resto do sistema só sabe tratar objetos cadastrados. Se o servidor da LLM não responde, `alvos_por_palavras` casa palavras da frase com os nomes do catálogo, e o log registra `regra` como origem. O resultado vai direto para `criar_missao`, sem passar pelo `Ciclo` [código].
 
@@ -52,7 +52,7 @@ Por quê: o enunciado dá objetos reais e conhecidos de antemão, então um cat�
 
 ## 2. Coordenador (nó ROS 2) `missao/coordenador.py`
 
-Já explicado em estudo_isac_humano.md (seção 2); no mundo real as três camadas não mudaram, e o que muda entra pela configuração `missao/config/lab.yaml`.
+Já explicado em estudo_equipe_t7_humano.md (seção 2); no mundo real as três camadas não mudaram, e o que muda entra pela configuração `missao/config/lab.yaml`.
 
 O coordenador é dividido em três camadas, e a divisão existe para que a decisão possa ser testada sem ROS:
 - `logica.py` guarda a memória da missão e as regras puras, sem ROS.
@@ -70,7 +70,7 @@ O que o `lab.yaml` troca em relação ao `maze.yaml` da simulação:
 
 ### 2.1 logica.py
 
-Já explicado em estudo_isac_humano.md (seção 2.1); no mundo real as regras não mudaram.
+Já explicado em estudo_equipe_t7_humano.md (seção 2.1); no mundo real as regras não mudaram.
 
 A `logica.py` guarda o estado da missão (fase de cada robô, tempo restante, estado de cada objeto) e faz as contas (`cabe`, `escolher_verificador`, `proxima_busca`). Não executa nada no robô e não gera texto de resposta. As regras principais:
 - Confirmação cruzada, em `observar`: a primeira observação de um objeto pedido o põe em `localizado` e guarda o relato (robô, x, y, t). Uma nova observação do mesmo robô é ignorada. Uma observação de outro robô a até `confirmacao.tolerancia` (0,5 m) do relato o põe em `concluido`; a mais que isso, vira `divergente`. Objeto do catálogo que não foi pedido vira `avistado` e a posição é guardada.
@@ -83,7 +83,7 @@ O que o mundo real pressiona nessas regras:
 
 ### 2.2 ciclo.py
 
-Já explicado em estudo_isac_humano.md (seção 2.2); no mundo real as fases são as mesmas, com três mudanças.
+Já explicado em estudo_equipe_t7_humano.md (seção 2.2); no mundo real as fases são as mesmas, com três mudanças.
 
 O `ciclo.py` é a máquina de fases de cada robô (saindo, livre, buscando, confirmando, retornando, acoplando, acoplado), conduzida por um único código a cada 0,2 s. Também trata as ordens do operador, abre a consulta à LLM numa thread, aplica a regra de reserva se ela demorar mais de 20 s, organiza as filas das docas e grava o registro `.jsonl`.
 
@@ -94,7 +94,7 @@ Mudanças no real:
 
 ### 2.3 coordenador.py
 
-Já explicado em estudo_isac_humano.md (seção 2.3); no mundo real o papel é o mesmo, e a diferença é a rede no meio.
+Já explicado em estudo_equipe_t7_humano.md (seção 2.3); no mundo real o papel é o mesmo, e a diferença é a rede no meio.
 
 O `coordenador.py` entrega as mensagens do ROS ao `Ciclo` e executa o que o ciclo manda. No real, ele fala com os três robôs pelo Wi-Fi: `/robotN/navigate_to_pose`, `/robotN/undock`, `/robotN/dock` e `/robotN/amcl_pose`. Ele não assina o feedback das ações de navegação, o que poupa cerca de 300 mensagens por segundo pela rede [código]. Se o namespace de um robô no YAML não coincidir com o do robô físico, ele falha na partida com "Ações de robotN indisponíveis" depois de 15 s de espera (seção 6).
 
@@ -104,7 +104,7 @@ Resumo da seção: a lógica não muda; o que muda é a configuração, as docas
 
 ## 3. Como uma ordem direta é decidida
 
-Já explicado em estudo_isac_humano.md (seção 3); no mundo real o mecanismo não mudou, e há três pontos novos.
+Já explicado em estudo_equipe_t7_humano.md (seção 3); no mundo real o mecanismo não mudou, e há três pontos novos.
 
 Uma ordem direta ("robot2, volte para a doca") não passa pela LLM. O `falar` publica o texto em `/missao/comando`, o callback do `coordenador.py` chama `Ciclo.comando(texto)`, e o `ordem.py` reconhece a frase por padrões fixos depois de normalizá-la (minúsculas, sem acento): doca, parar, ir a um lugar, cancelar e perguntas de estado. Isso é código simples porque uma ordem de movimento não pode esperar de 3 a 30 s por uma LLM de 4 bilhões de parâmetros, nem depender de ela acertar. O custo é que só frases nesses padrões são reconhecidas; o resto segue para a LLM como comando livre [código].
 
@@ -127,7 +127,7 @@ Resumo: o que precisa ser rápido e previsível (ordem, estado) é código deter
 
 ## 4. LLM orquestradora
 
-Já explicado em estudo_isac_humano.md (seção 4); no mundo real o desenho não mudou, e o que se altera é a máquina, a latência e a qualidade das áreas.
+Já explicado em estudo_equipe_t7_humano.md (seção 4); no mundo real o desenho não mudou, e o que se altera é a máquina, a latência e a qualidade das áreas.
 
 ### 4.1 O papel da LLM orquestradora
 
@@ -307,7 +307,7 @@ Os números de calibração são medidos; os da cena são ilustrativos. Pedido: 
 
 ### 6.1 Por que existem
 
-Já explicado em estudo_isac_humano.md (seção 6); no mundo real não mudou.
+Já explicado em estudo_equipe_t7_humano.md (seção 6); no mundo real não mudou.
 
 Um namespace do ROS 2 é um prefixo em todos os nomes de um robô: tópicos, serviços, ações e nós. O TurtleBot 4 publica sempre os mesmos nomes (`/scan`, `/odom`, `/dock_status`...), pensados para um robô só. Com três robôs no mesmo domínio DDS (o barramento de mensagens do ROS 2), todos publicariam em `/scan` e ninguém saberia de quem é cada mensagem. O namespace empurra cada robô para o seu espaço de nomes: `/robot1/scan`, `/robot2/scan`, `/robot3/scan`.
 
@@ -469,7 +469,7 @@ Resposta direta: a raiz do projeto separa o que roda (`missao/`, `visao/`, `sim/
 - `config/`: arquivos de configuração do ambiente, fora da missão: `cyclonedds-sim.xml` (rede DDS da simulação), `rotas-maze.json` (rotas da patrulha do `maze`) e `slam-lab.yaml` (cópia do `slam.yaml` do TurtleBot 4 com `minimum_travel_distance` e `minimum_travel_heading` em 0,2, porque com 0,0 o SLAM acumulou fila e o mapa parou de crescer em 07/12).
 - `contexto/`: o enunciado do desafio (`enunciado-desafio.png`), a análise geral e as referências em `.md` e `.docx`. É o ponto de partida; não muda.
 - `docker/`: a receita do ambiente (Dockerfile, ROS 2 Humble e Gazebo Fortress) e dois patches da simulação (`create3-sensors.patch`, `simulacao-frota.patch`). A imagem se constrói com `scripts/build.sh` e se chama `isac-tb4:humble`.
-- `docs/`: toda a documentação em Markdown. Arquivos soltos: `README.md` (sumário), `guia-de-leitura.md`, `roberto_sugestoes.md` e os estudos `estudo_isac_humano.md` (simulação) e este, `estudo_task_real.md`. Subpastas:
+- `docs/`: toda a documentação em Markdown. Arquivos soltos: `README.md` (sumário), `guia-de-leitura.md`, `roberto_sugestoes.md` e os estudos `estudo_equipe_t7_humano.md` (simulação) e este, `estudo_task_real.md`. Subpastas:
   - `docs/entregas/`: o que entregar e o que falta: `entrega-1-relatorio.md`, `semana-1-plano-e-diario.md` e `entrega-final-pendencias.md`, a lista viva com os ids A a I.
   - `docs/guias/`: passo a passo na ordem de uso: `1-ambiente-docker.md`, `2-gazebo-e-video.md`, `3-navegacao-um-robo.md`, `4-patrulha-e-llm.md`, `5-frota-simulada.md`, `6-coordenacao-ensaio-dia-4.md`, `como-rodar-simulacao.md` e `como-rodar-real.md` (a missão completa na simulação e no laboratório).
   - `docs/laboratorio/`: robôs físicos: `um-robo-no-laboratorio.md`, `rede-e-docas-da-frota.md` (rede, câmera, energia da USB), `mapa-do-laboratorio.md`, `docas-no-mapa.md` e `pc-do-laboratorio.md` (ASUS NUC 14 Pro, Intel Core Ultra 7 155H, 15 GiB de RAM, GPU Intel Arc, sem NVIDIA).
