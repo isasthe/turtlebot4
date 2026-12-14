@@ -9,6 +9,8 @@ Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Para estudar o
 | [`guias/`](#guias) | Passo a passo do ambiente e dos primeiros ensaios, na ordem em que foram feitos | Só quando um passo muda |
 | [`laboratorio/`](#laboratorio) | Robôs físicos: um robô, a rede da frota e as docas | Sim, quando formos ao laboratório |
 | [`registros/`](#registros) | Revisões, balanços e especificações **datados**: o que se sabia naquele dia | Não: são fotografias do dia. O estado atual está em `entregas/` e `sistema/` |
+| [`decisoes/`](decisoes/README.md) | ADRs: decisões difíceis de reverter, uma por arquivo | Sim, quando uma decisão muda |
+| [`../specs/`](../specs/README.md) | Especificações (SDD) de mudanças grandes, uma pasta por spec | Sim, até a spec ser cumprida |
 | [`referencias/`](#referencias) | Fontes externas, o que aprendemos com Roberto e Vidal, uso do Codex | Raramente |
 
 ## entregas
@@ -70,6 +72,8 @@ Revisões datadas, em ordem cronológica. Leia para entender **por que** algo fo
 | [02/12: revisão de visão, ordens e docas](registros/2026-12-02-revisao-visao-ordens-docas.md) | Acoplamento, alcance da visão, lentidão da LLM e a situação de cada item |
 | [07/12: setores do mapa](registros/2026-12-07-setores-do-mapa/README.md) | Como dividir o mapa final e repartir a busca entre os três robôs: docas, espaçamento, setores e estratégias comparados no avaliador |
 | [10/12: rodadas reais com dois robôs](registros/2026-12-10-rodadas-reais/README.md) | Nenhum objeto confirmado: tempos de saída e acoplamento, falhas, filtro de borda em análise e roteiro da medição parada |
+| [11/12: teste definitivo](registros/2026-12-11-teste-definitivo/README.md) | Três robôs no laboratório: primeira confirmação cruzada (garrafa), Wi-Fi com 3 Nav2 corrigido, base Create 3 que sai da descoberta |
+| [11/12: apresentação ao Victor](registros/2026-12-11-apresentacao-victor/README.md) | Duas rodadas sem confirmação: painel parado (bug), ~8 min de subida, robot2 fora, LLM aceitou o "cachorrinho" e não removeu o urso |
 
 ## referencias
 

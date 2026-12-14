@@ -4,7 +4,16 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
+Criada em 09/12/2026. **Última atualização: 14/12/2026**: apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Anterior: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
+
+## Depois da apresentação de 11/12 (prioridade)
+
+A apresentação ao Victor teve duas rodadas e **nenhum objeto confirmado** ([registro](../registros/2026-12-11-apresentacao-victor/README.md)). As frentes, em ordem de prioridade:
+1. **Painel e subida:** o painel não funcionou; pelo terminal foram ~8 min até o pedido; o robot2 não subiu na 2ª rodada. Tarefas F11, F12, B7 e B8.
+2. **LLM:** aceitou o "cachorrinho" e não tirou o urso da busca. Tarefas E14 a E17.
+3. **Visão no PC como opção** (D12) e **o que nós fazemos que derruba os robôs** (B6).
+
+A correção está na [spec pós-apresentação](../../specs/2026-12-14-correcao-pos-apresentacao/BRAINSTORM.md) e nos [ADRs](../decisoes/README.md).
 
 ## Como usar
 
@@ -27,11 +36,11 @@ Criada em 09/12/2026. **Última atualização: 10/12/2026** (C3, C5, C6, C7, E7,
 | Bloco | Para quê (enunciado) | Estado em 11/12 |
 | --- | --- | --- |
 | [A. Mapa, docas e localização](#a-mapa-docas-e-localização) | Requisitos 1 e 6 | Mapa pronto; docas medidas e em uso, falta conferir com trena |
-| [B. Navegação com três robôs](#b-navegação-com-três-robôs) | Requisito 6 | **Bloqueia o resto:** falta testar o Nav2 no PC com a rede atual e conferir a rede do manual (B5) |
+| [B. Navegação com três robôs](#b-navegação-com-três-robôs) | Requisito 6 | Nav2 no PC com os 3 (11/12); **bloqueia o resto:** a base Create 3 que sai da descoberta (B6), a subida lenta (B7) e os comandos espalhados em 3 terminais (B8) |
 | [C. Setores e busca](#c-setores-e-busca) | Requisito 4 | Setores, porta, pontos e espaçamento prontos; ❓ divisão do corredor (C5) e giro (C6) |
 | [D. Visão com os objetos reais](#d-visão-com-os-objetos-reais) | Requisito 2 | Modelo nos três robôs; alcance 2,5 m (robot2); **rodadas reais de 10/12 sem nenhuma confirmação**: falta medir a detecção parada (D11), calibrar o robot1 e o robot3 e ❓ cores (D10) |
-| [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Rodadas reais de 10/12 com 2 robôs: saem, buscam e acoplam, mas nenhum objeto foi confirmado (E13); ❓ tolerância (E7) |
-| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Painel web pronto e conferido sem robô ([guia](../guias/painel.md)); fluxo novo de 11/12 (ambiente na página, conferência, rodada automática, N robôs, doca por robô) pronto e testado sem robô; falta conferir com os robôs (F10) |
+| [E. Agentes, LLM e coordenação](#e-agentes-llm-e-coordenação) | Requisitos 3, 4, 5 e 7 | Rodadas reais de 10/12 com 2 robôs: saem, buscam e acoplam, mas nenhum objeto foi confirmado (E13); ❓ tolerância (E7). **11/12, apresentação:** a LLM aceitou um objeto fora do catálogo e não removeu um objeto (E14 a E17) |
+| [F. Ferramenta de visualização (mapa e chat)](#f-ferramenta-de-visualização-da-task-mapa-e-chat) | Requisito 8 | Painel web pronto e conferido sem robô ([guia](../guias/painel.md)); fluxo novo de 11/12 (ambiente na página, conferência, rodada automática, N robôs, doca por robô) pronto e testado sem robô; falta conferir com os robôs (F10). **11/12, apresentação: não funcionou** (bug F11); requisito novo: só o mapa com as poses, sem câmeras (F12) |
 | [G. Diagrama dos agentes](#g-diagrama-dos-agentes-ferramentas-e-comunicação) | Entrega 2 | Existe o de 02/12, só da simulação; fica para depois dos testes reais |
 | [H. Demonstração, registro e relatório](#h-demonstração-registro-e-relatório) | Entregas 1, 3, 4 e 5 | Guia da rodada no laboratório em rascunho (H5) |
 | [I. Infraestrutura e repositório](#i-infraestrutura-e-repositório) | Tudo | Parcial |
@@ -152,6 +161,9 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] **Pose da doca do robot1:** com a pose do `lab.yaml`, o laser ficou um pouco torto em relação às paredes. De volta à doca, o AMCL deu (-22.05, -4.08, 5,1°), contra (-21.84, -4.29, -9,6°) no `lab.yaml`, ou seja, ~0,3 m e ~15° de diferença, mas com desvio de 17° no ângulo. Decidido em 10/12: no futuro a pose vem da medição automática na doca (A8), e não de pose estimate à mão; até lá, refinar no RViz se precisar. Este caso é um exemplo do que A8 resolve.
    - [ ] Comparar com o que os colegas acharem no robot3.
 
+7. [ ] **B7. Subida rápida** (apresentação de 11/12: ~8 min do Nav2 ao pedido; o Victor conta esse tempo). Meta proposta: com o ambiente pronto antes, "iniciar rodada" aceita o pedido em ≤ 60 s com 3 robôs. Espera do Nav2 pelo lifecycle, e não pelo `sleep` fixo; `ssh`/`scp` com timeout; `preparar.sh` em paralelo. Ver a [spec](../../specs/2026-12-14-correcao-pos-apresentacao/DEFINE.md).
+8. [ ] **B8. Um terminal e os mesmos comandos da simulação** (pedido de 14/12). Hoje são 3 terminais e ~10 comandos, alguns com `ssh` montado à mão ([como rodar no mundo real](../guias/como-rodar-real.md)). Proposta: `subir.sh --lab`, `rodada.sh`, `falar.sh` e `descer.sh --lab`; o `painel.sh` usa o mesmo `subir.sh --lab`.
+
 ## C. Setores e busca
 
 1. [x] **C1. `gerar_pontos.py` aceita setores com nome** (09/12): `geracao.setores` no YAML, retângulos `x: [mín, máx]`, `y: [mín, máx]` (null = sem limite); cada ponto vai para o primeiro que o contém. Sem setores, segue o k-means. Retângulo bastou: a sala e o corredor são quase alinhados aos eixos. Teste em `test_config.py`.
@@ -250,6 +262,8 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [x] **Pares objeto-cor sem separador (10/12, testes):** `detectores.cores_no_pedido` dá a cada objeto a primeira cor depois dele e antes do próximo objeto citado (o cubo conta como fronteira), com ou sem vírgula: "bola azul urso vermelho". Só `. ; ! ?` cortam a frase. Limites: cor antes do objeto não é lida; objeto fora do catálogo ("mochila") não é fronteira. Frase livre mais complexa fica para a LLM.
     - [ ] Medir bola e urso reais por cor na OAK-D (ligado ao D6); branco só pega V ≥ 230, cinza e prata seguem sem faixa.
 
+12. [ ] **D12. Visão no PC como opção** (`--visao pc|robo`, [ADR-001](../decisoes/ADR-001-visao-no-pc.md)): o PC assina a imagem comprimida do driver de fábrica e roda o YOLO11n + HSV. Tira da subida o `implantar_visao.sh` e o container da câmera que cai a cada acoplamento. Falta medir a banda com 3 robôs e comparar a detecção parada com o D11.
+
 ## E. Agentes, LLM e coordenação
 
 1. [x] **E1. Catálogo da prova no `lab.yaml`** (garrafa, bola, cubo, urso; commit `7dec108`).
@@ -317,6 +331,11 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [ ] Conferir com o operador a posição da bola: (-20,22; -5,91) cai fora da sala no mapa.
     - [ ] `sim/localizacao-camera-lab.rviz` tem o tópico da câmera do robot2 fixo. Para outro robô, hoje é preciso uma cópia com o tópico trocado.
 
+14. [ ] **E14. Remover um objeto da busca** (apresentação de 11/12): "esqueca o urso e encontre so a garrafa" virou pedido de **adicionar**. "Parem de procurar o urso" hoje para **todos** os robôs (conferido no interpretador em 14/12).
+15. [ ] **E15. Recusar objeto fora do catálogo** (11/12): "busque o cachorrinho" foi aceito pela LLM ("o robô 3 busca o cachorrinho"). A recusa deve vir do código, citando o catálogo.
+16. [ ] **E16. Resposta ao operador fiel ao que foi feito** (11/12): "mande os robos para o lab oeste" teve as 3 ações recusadas, e a resposta disse que iam. "Lab oeste" virou corredor fundo, e não sala oeste.
+17. [ ] **E17. LLM menor** ❓ decidir com medida ([ADR-002](../decisoes/ADR-002-comandos-codigo-antes-da-llm.md)): o grupo adversário usou um modelo de ~1,5B e foi melhor. Ampliar o banco do `testar_llm.py` com as frases do Victor e medir o 4B, o Qwen3.5-2B e o Qwen2.5-1.5B.
+
 ## F. Ferramenta de visualização da task (mapa e chat)
 
 Feita em 10/12 na branch `dashboard`, a pedido do usuário, antes dos testes reais completos: **[guia do painel](../guias/painel.md)**. Uma página no navegador (http://127.0.0.1:8090) com mapa, conversa, decisões, tabelas e as três câmeras; `./scripts/painel.sh <robôs>` sobe tudo e deixa a rodada esperando o pedido no chat. Referência visual: `physical_ai/image.png` (fora do repo).
@@ -336,6 +355,8 @@ Feita em 10/12 na branch `dashboard`, a pedido do usuário, antes dos testes rea
     - [ ] `./scripts/painel.sh robot2` (um robô), depois os três. Até aqui só revisão estática.
     - [ ] Tópicos reais das câmeras (`ros2 topic list | grep -e passthrough -e visao`) e caixas sobre a imagem.
     - [ ] Wi-Fi com as três câmeras ligadas (junto do B2).
+11. [ ] **F11. `painel.sh` nunca sobe a rodada** (achado em 14/12): o script passa `--sem-rodada --ambiente`, e o `painel.py:344` só lê a prontidão com `ambiente and not sem_rodada`. Nas 4 tentativas de 11/12, nenhuma chegou a `pronto` (`ssh` da visão sem timeout, "Nav2 caiu").
+12. [ ] **F12. Painel só com o mapa e as poses, sem câmeras** (pedido de 14/12). Hoje `--cameras ''` liga todas (`painel.py:60`). Mostrar a idade da pose de cada robô.
 
 ## G. Diagrama dos agentes, ferramentas e comunicação
 

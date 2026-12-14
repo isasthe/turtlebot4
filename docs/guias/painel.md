@@ -7,6 +7,8 @@ Uma página no navegador para acompanhar e comandar a rodada (requisito 8, bloco
 - as tabelas de robôs e objetos;
 - as três câmeras com as caixas do YOLO.
 
+> **Aviso (14/12): o `painel.sh` com robôs não chega a subir a rodada.** Ele passa `--sem-rodada --ambiente`, e o `painel.py` só lê a prontidão sem `--sem-rodada` (tarefa F11 das [pendências](../entregas/entrega-final-pendencias.md)). Na apresentação de 11/12 o painel não funcionou ([registro](../registros/2026-12-11-apresentacao-victor/README.md)). Até a correção, suba a rodada pelo terminal e abra o painel só para acompanhar ([seção abaixo](#painel-com-a-rodada-subida-pelo-terminal)).
+
 Endereço: **http://127.0.0.1:8090** (a 8080 é da LLM). O código está em [`painel/`](../../painel/).
 
 ## No laboratório: um comando sobe tudo
