@@ -44,3 +44,35 @@ Corrigir essas regras **com este banco** seria ajustar ao próprio teste. Para m
 
 - **O tempo da LLM estava na saída, não no prompt.** Com os 7 campos obrigatórios, o 2B gerava 77 tokens por comando (~5 s a 16 tokens/s). Com só `intencao` obrigatória e o pedido para omitir o resto, ficou em ~1 s. Vale para o orquestrador: o esquema dele tem a mesma forma.
 - **Rede:** neste dia o PC estava em 192.168.7.16/24 e os robôs em 192.168.68.x. Nenhum robô respondia ao ping, e a visão no PC ficou sem teste com robô.
+
+
+## 2B no lugar do 4B: orquestrador e carga da visão (LL14, 14/12, 16:56–17:25)
+
+A pergunta: com o YOLO rodando no PC (ADR-001), a LLM divide a CPU. O Qwen3.5-2B poderia substituir o 4B? Critério no `DEFINE.md` (LL14). Mesmo commit (`a8eea15` + o trabalho do passo 3, sem mudança em `missao/`), llama.cpp Vulkan (`sha256:d95adef96c40`), um modelo por vez, sem simulação ao mesmo tempo. Roteiro, por modelo:
+
+```bash
+ISAC_LLM_MODELO=unsloth/Qwen3.5-2B-GGUF:Q4_K_M ISAC_DESTACADO=1 ./scripts/llm.sh
+python3 missao/testar_llm.py missao/config/lab.yaml --saida logs/llm/pedidos-2b.json
+# no isac-tb4:humble, com --network host:
+python3 missao/avaliar.py missao/config/lab.yaml --cenarios 8 --estrategias plano llm --atraso-llm 12 --semente 1 --json logs/llm/avaliar-2b.json
+# carga: YOLO fase1_ep30, imagem de 250 px, imgsz 640, a 15 quadros/s (3 robôs × 5 Hz, como o no_pc.py), em outro container
+python3 missao/testar_llm.py missao/config/banco-comandos.yaml --comandos --modos llm-primeiro --repeticoes 1
+python3 missao/medir_llm.py resumo logs/llm/avaliar-4b.json logs/llm/avaliar-2b.json
+```
+
+| Medida | 4B | 2B | LL14 |
+| --- | --- | --- | --- |
+| Avaliador, 8 cenários: objetos concluídos | 4,00 | 4,00 | ✅ (c) |
+| Cobertura | 82 % | 63 % | — |
+| Ações recusadas por decisão | 0,8 | **3,4** | ❌ (c): limite 0,9 |
+| Decisão do orquestrador, mediana / p90 | 7,8 s / 12,8 s | 4,1 s / 6,5 s | ✅ (c) |
+| Comandos no código-primeiro (medida anterior) | 88,9 % | 88,9 % | ✅ (b) |
+| Com carga: YOLO | 15,0 quadros/s | 15,0 quadros/s | ✅ (d) |
+| Com carga: comandos LLM-primeiro, acerto / mediana | 80,6 % / 2,81 s (sem carga 2,21 s) | 77,8 % / 1,26 s (sem carga 0,97 s) | — |
+| Com carga: áreas da missão | 14,2 s (sem carga 12,5 s) | 7,9 s (sem carga 6,8 s) | — |
+
+**Decisão: fica o 4B** (LL14 reprovado no item c). O 2B conclui os mesmos objetos, mas pede ações que o código recusa 4× mais (3,4 por decisão) e cobre menos o mapa (63 %). A carga da visão não muda a escolha: o YOLO mantém os 15 quadros/s com qualquer um dos dois, e a LLM fica 13 a 27 % mais lenta.
+
+**Erro do roteiro:** os pedidos iniciais (`testar_llm.py`) rodaram com o `lab.yaml`, mas os pedidos do teste citam objetos do catálogo do maze (mochila, cone, caneca). Os dois modelos ficaram em 3/10, e esse número não mede o modelo: a LLM descartou certo o que não está no catálogo. O item (a) do LL14 vale com o `maze.yaml` (o 4B fez 10/10 antes). Não refiz: com o (c) reprovado, o resultado não muda a decisão.
+
+**Próximo ajuste, se a CPU apertar com os robôs:** o esquema do orquestrador tem a mesma forma do esquema de comandos antes do corte (muitos campos obrigatórios). Lá, deixar só `intencao` obrigatória levou o 2B de ~5 s a ~1 s. Com o 4B, o mesmo corte deve encurtar a decisão. As recusas do 2B ficariam para medir de novo.

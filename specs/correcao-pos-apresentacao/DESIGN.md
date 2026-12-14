@@ -18,7 +18,7 @@ Antes da avaliação                      Na avaliação
 
 Cada passo tem até ~400 linhas de diff e um commit, e pode ser verificado sem o passo seguinte. Os passos 1 e 2 não precisam de robô e vêm primeiro: são os que falharam diante do Victor.
 
-### Passo 1: painel (PA1 a PA7)
+### Passo 1: painel (PA1 a PA7) ✅
 
 **`painel/painel.py`:**
 - `--sem-cameras`: não cria `Cameras`, a rota `/camera/<r>` devolve 404 e `/stream` sai sem a chave `cameras`.
@@ -37,7 +37,7 @@ Cada passo tem até ~400 linhas de diff e um commit, e pode ser verificado sem o
 
 **Testes:** `painel/test_estado.py`, mais um teste do cálculo de `pose_antiga`. O modo de reprodução com `logs/missao-20261211-210734.jsonl` serve para conferir a página.
 
-### Passo 2: comandos do operador (LL1 a LL10, LL12), no modo `codigo-primeiro`
+### Passo 2: comandos do operador (LL1 a LL10, LL12), no modo `codigo-primeiro` ✅
 
 O código verificador (catálogo, remoção, resposta montada das ações, apelidos) serve aos dois modos do ADR-002. Por isso vem primeiro, e o experimento do passo 2b só troca quem classifica.
 
@@ -71,7 +71,7 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 - "Mande **os** robôs para…" passou a valer como todos (`_quantidade`): sem isso, o "lab oeste" casava, mas a ordem ia à LLM.
 - Falha antiga, fora deste passo: `missao/test_config.py::test_robo_sem_doca_pega_doca_extra_ou_recusa` grava `missao/config/teste-extras.yaml` e falha com o repositório montado só para leitura (`-v "$PWD:/repo:ro"`). Já falhava antes do passo 2 (conferido com `git stash`); deve usar `tmp_path`.
 
-### Passo 2b: experimento `llm-primeiro` × `codigo-primeiro` (LL11, LL13; antecipa parte do passo 5)
+### Passo 2b: experimento `llm-primeiro` × `codigo-primeiro` (LL11, LL13; antecipa parte do passo 5) ✅
 
 **`missao/llm.py`:** `classificar_comando`, com o esquema do passo 5. A opção `ISAC_COMANDOS=codigo-primeiro|llm-primeiro` vale no `ciclo.comando`. No `llm-primeiro`, toda frase vai à LLM; o código só verifica (catálogo, robôs, lugares) e entra como segunda opção quando a LLM falha, estoura o tempo ou devolve algo inválido.
 
@@ -81,7 +81,7 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 **Medido em 14/12** ([registro](../../docs/registros/2026-12-14-comandos-llm/README.md)): LLM-primeiro 80,6 % (4B), 77,8 % (2B), 58,3 % (1,5B); código-primeiro 88,9 % (4B e 2B). Nenhum atinge 95 %: **fica o código-primeiro e o 4B**. A opção `ISAC_COMANDOS` no `ciclo` não foi implementada, porque o modo perdedor não precisa dela.
 
-### Passo 3: um terminal e subida (CM1 a CM9, SB1 a SB5, QD2 a QD5)
+### Passo 3: um terminal e subida (CM1 a CM9, SB1 a SB5, QD2 a QD5) 🟡 feito sem robô; `conferir.py` adiado
 
 **`scripts/ambiente_lab.sh` (novo):** os passos que hoje estão no `painel.sh:66-142`, reescritos para:
 - **idempotência:** cada passo confere antes de agir. Container no ar com os mesmos robôs: ✅ sem recriar. LLM com `/health`: ✅. Nav2 no ar: ✅;
@@ -127,7 +127,7 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 - Ficou para depois: `missao/conferir.py` (QD2 a QD4, com o passo 6). O `conferir_robos.sh` segue em uso, agora dentro de `timeout 90`.
 - O guia ainda tem o passo a passo manual com `ssh`, marcado como depuração. O caminho principal não tem `ssh` (CM2 só no caminho principal).
 
-### Passo 4: visão no PC (VP1 a VP5, QD1)
+### Passo 4: visão no PC (VP1 a VP5, QD1) 🟡 feito sem robô; M1 e M2 com robô
 
 **Reaproveitar** o que já existe:
 - `missao/percepcao_camera.py` já roda o YOLO no PC (simulação);
@@ -159,7 +159,7 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 **Medidas M1 (detecção parada) e M2 (banda) antes de mudar o padrão (VP5).** A prévia de fábrica tem 250 px: se M1 reprovar, `--visao robo` segue como padrão e o passo 4 fica como opção.
 
-### Passo 5: LLM menor (LL11), o que sobrar depois do passo 2b
+### Passo 5: LLM menor (LL11), o que sobrar depois do passo 2b ✅ medido (LL14): fica o 4B
 
 **`missao/llm.py`:**
 - Nova `classificar_comando(texto, catalogo, robos, lugares)`.
@@ -175,7 +175,7 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 **O planejador da missão continua** como hoje (`seguir_plano` determinístico). Medir se o modelo menor mantém as decisões do orquestrador é outro passo, fora desta spec.
 
-### Passo 6: quedas (QD1, B2)
+### Passo 6: quedas (QD1, B2) ⬜
 
 - **QD1:** com `--visao pc`, `ambiente_lab.sh` confere por `ssh` (com timeout) que não há processo nosso e oferece removê-los.
 - **B2 (pacotes em dobro para a ponte do Docker):** perfil Fast DDS do container com `interfaceWhiteList` só da interface Wi-Fi. É uma hipótese: medir com `tcpdump` no robô antes e depois, e só manter se o tráfego cair.
@@ -221,17 +221,23 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 ## Verificação por critério
 
-| Critérios | Como verificar | Robô? |
-|---|---|---|
-| PA1 a PA5, PA7 | Testes; reprodução da rodada de 11/12; `ros2 node info` do painel sem assinatura de imagem | Não |
-| PA6, CM9 | `painel.sh` com o ambiente de pé | Sim (1 robô basta) |
-| CM3 a CM6 | `subir.sh --lab` duas vezes, com os PIDs comparados; derrubar o Nav2 de um robô e rodar de novo | Sim |
-| CM7, CM8 | `rodada.sh` + `Ctrl+C` + `pgrep`; `descer.sh --rodada` | Não (`--sem-visao` no `isac-lab`, só com OK) ou Sim |
-| SB1, SB5 | 3 execuções cronometradas pelo `.jsonl` | Sim (3 robôs) |
-| VP1 a VP5, QD1 | M1 e M2 | Sim |
-| LL1 a LL10, LL12 | Testes de unidade com as frases do Victor | Não |
-| LL11, LL13 | `testar_llm.py --comandos` nos dois modos, no PC do laboratório | Não |
-| PA8 | Seletor no painel e a rodada subindo com a visão escolhida | Sim |
-| QD2 a QD5 | Conferência com um robô e a bateria lida | Sim |
+Situação em 14/12: ✅ verificado · 🟡 feito, falta a verificação com robô · ⬜ não feito.
+
+| Critérios | Como verificar | Robô? | Situação |
+|---|---|---|---|
+| PA1 a PA5, PA7 | Testes; reprodução da rodada de 11/12; `ros2 node info` do painel sem assinatura de imagem | Não | ✅ `ad9a00e` |
+| PA6, CM9 | `painel.sh` com o ambiente de pé | Sim (1 robô basta) | 🟡 o `painel.sh` chama o `ambiente_lab.sh` |
+| CM1, CM2 | Ler o guia `como-rodar-real.md` | Não | ✅ 4 comandos, sem `ssh` no caminho principal |
+| CM3, CM4 | `subir.sh --lab` com um robô fora da rede | Não | ✅ ❌ por passo com a duração, saída 1 |
+| CM5, CM6 | `subir.sh --lab` duas vezes, com os PIDs comparados; derrubar o Nav2 de um robô e rodar de novo | Sim | 🟡 |
+| CM7, CM8 | `rodada.sh` + `Ctrl+C` + `pgrep`; `descer.sh --rodada` | Não (simulação) ou Sim | ✅ na simulação: processos vivos depois do `Ctrl+C`; parada em 3 s |
+| SB2 a SB4 | Leitura dos scripts; robô fora da rede | Não | ✅ `timeout 30` + `ConnectTimeout=5`; Nav2 ❌ em 122 s; `.jsonl` com `segundos` |
+| SB1, SB5 | 3 execuções cronometradas pelo `.jsonl` | Sim (3 robôs) | 🟡 poses em paralelo já na simulação |
+| VP1 a VP5, QD1 | M1 e M2 | Sim | 🟡 `987f040` |
+| LL1 a LL10, LL12 | Testes de unidade com as frases do Victor | Não | ✅ `22b4765`, `2d69d6c` |
+| LL11, LL13 | `testar_llm.py --comandos` nos dois modos, no PC do laboratório | Não | ✅ `a8eea15`: fica o `codigo-primeiro` |
+| LL14 | `testar_llm.py`, `avaliar.py` e carga do YOLO, 2B × 4B | Não | ✅ reprovado: fica o 4B |
+| PA8 | Seletor no painel e a rodada subindo com a visão escolhida | Sim | 🟡 testes de unidade |
+| QD2 a QD5 | Conferência com um robô e a bateria lida | Sim | ⬜ passo 6 (`missao/conferir.py`) |
 
 Toda ação no robô físico é autorizada na hora pelo operador. Aprovar esta spec não autoriza mover nem configurar robô.
