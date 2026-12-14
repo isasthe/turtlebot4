@@ -1,6 +1,6 @@
 # ADR-001: Visão no PC como opção (`--visao pc|robo`)
 
-**Status:** Proposto · **Data:** 2026-12-14 · **Spec:** [correção pós-apresentação](../../specs/2026-12-14-correcao-pos-apresentacao/DESIGN.md)
+**Status:** Aceito em 2026-12-14 · **Data:** 2026-12-14 · **Spec:** [correção pós-apresentação](../../specs/correcao-pos-apresentacao/DESIGN.md)
 
 ## Contexto
 
@@ -9,7 +9,7 @@ Implantar a visão nos robôs é o passo mais lento e frágil da subida: `scp`, 
 ## Decisão
 
 1. Novo `visao/no_pc.py`. O PC assina `oakd/rgb/preview/image_raw/compressed`, publicada pelo **driver de fábrica**, e roda o YOLO11n (`fase1_ep30.pt`) + HSV + projeção no chão, reaproveitando as funções do `no_camera.py`.
-2. A opção é `--visao pc|robo`. O padrão é decidido pela medida M1 (detecção parada).
+2. A opção é `--visao pc|robo`, também escolhida no painel antes da rodada. O padrão é decidido pela medida M1.
 3. O caminho no robô continua.
 
 ## Alternativas Consideradas

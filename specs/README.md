@@ -4,4 +4,4 @@ Uma pasta por mudança grande, com data no nome: `BRAINSTORM.md` (problema e hip
 
 | Spec | Status | Data |
 |---|---|---|
-| [Correção pós-apresentação](2026-12-14-correcao-pos-apresentacao/BRAINSTORM.md): painel sem câmeras, um terminal, subida rápida, visão no PC, comandos e LLM, quedas | Rascunho, aguardando o portão | 2026-12-14 |
+| [Correção pós-apresentação](correcao-pos-apresentacao/BRAINSTORM.md): painel sem câmeras, um terminal, subida rápida, visão no PC, comandos e LLM, quedas | Aprovada em 14/12; implementando os passos 1 e 2 | 2026-12-14 |

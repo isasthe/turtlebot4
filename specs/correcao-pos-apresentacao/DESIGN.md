@@ -1,6 +1,6 @@
 # Design: correção pós-apresentação
 
-**Status:** Rascunho, aguardando o portão · **Data:** 2026-12-14 · **Define:** [DEFINE.md](DEFINE.md) · **ADRs:** [001](../../docs/decisoes/ADR-001-visao-no-pc.md), [002](../../docs/decisoes/ADR-002-comandos-codigo-antes-da-llm.md), [003](../../docs/decisoes/ADR-003-ambiente-antes-e-quatro-comandos.md)
+**Status:** Aprovado em 2026-12-14, com os ajustes do portão · **Data:** 2026-12-14 · **Define:** [DEFINE.md](DEFINE.md) · **ADRs:** [001](../../docs/decisoes/ADR-001-visao-no-pc.md), [002](../../docs/decisoes/ADR-002-comandos-codigo-antes-da-llm.md), [003](../../docs/decisoes/ADR-003-ambiente-antes-e-quatro-comandos.md)
 
 ## Visão geral
 
@@ -37,7 +37,9 @@ Cada passo tem até ~400 linhas de diff e um commit, e pode ser verificado sem o
 
 **Testes:** `painel/test_estado.py`, mais um teste do cálculo de `pose_antiga`. O modo de reprodução com `logs/missao-20261211-210734.jsonl` serve para conferir a página.
 
-### Passo 2: comandos do operador (LL1 a LL10, LL12)
+### Passo 2: comandos do operador (LL1 a LL10, LL12), no modo `codigo-primeiro`
+
+O código verificador (catálogo, remoção, resposta montada das ações, apelidos) serve aos dois modos do ADR-002. Por isso vem primeiro, e o experimento do passo 2b só troca quem classifica.
 
 **`missao/ordem.py`:**
 - Lista `REMOVER` e `interpretar_remocao(texto, catalogo)`. **Ela é chamada antes de `interpretar`**, para "parem de procurar o urso" não virar `parar`.
@@ -62,6 +64,14 @@ Cada passo tem até ~400 linhas de diff e um commit, e pode ser verificado sem o
 **`missao/config.py`:** recusa apelido duplicado (LL10).
 
 **Testes** em `missao/test_ordem.py` e `missao/test_ciclo.py`, com as frases reais do Victor e as variações do Brainstorm.
+
+### Passo 2b: experimento `llm-primeiro` × `codigo-primeiro` (LL11, LL13; antecipa parte do passo 5)
+
+**`missao/llm.py`:** `classificar_comando`, com o esquema do passo 5. A opção `ISAC_COMANDOS=codigo-primeiro|llm-primeiro` vale no `ciclo.comando`. No `llm-primeiro`, toda frase vai à LLM; o código só verifica (catálogo, robôs, lugares) e entra como segunda opção quando a LLM falha, estoura o tempo ou devolve algo inválido.
+
+**Banco ampliado:** `missao/config/banco-comandos.yaml` (≥ 30 casos com gabarito) e `missao/testar_llm.py --comandos` medindo os dois modos e os 3 modelos. Roda no PC, sem robô.
+
+**Decisão pelo LL13:** se o `llm-primeiro` passar, vira o padrão, e as regras ficam como segunda opção. O resultado vai para `docs/registros/` com data.
 
 ### Passo 3: um terminal e subida (CM1 a CM9, SB1 a SB5, QD2 a QD5)
 
@@ -106,13 +116,15 @@ Cada passo tem até ~400 linhas de diff e um commit, e pode ser verificado sem o
 - Publica em `/missao/observacao`.
 - Para não duplicar, extrair do `no_camera.py` uma função pura `observacoes(caixas, imagem, tf, cfg)` em `visao/comum.py`, que os dois usam.
 
+**Painel (PA8):** um seletor "Visão: PC | Robô" na conversa, antes do pedido e na "Nova rodada". A escolha vai como `--visao` ao `rodada.sh --aguardar`. "Robô" fica desabilitado se o passo `visao` do robô não estiver ✅.
+
 **`rodada.sh` e `ambiente_lab.sh` com `--visao pc|robo`:**
 - Com `pc`, o passo `visao` sai da subida.
 - Ao sair da doca, chamar `/robotN/oakd/start_camera`, porque o `power_saver` desliga a câmera na doca (`docs/laboratorio/rede-e-docas-da-frota.md`).
 
 **Medidas M1 (detecção parada) e M2 (banda) antes de mudar o padrão (VP5).** A prévia de fábrica tem 250 px: se M1 reprovar, `--visao robo` segue como padrão e o passo 4 fica como opção.
 
-### Passo 5: LLM menor (LL11)
+### Passo 5: LLM menor (LL11), o que sobrar depois do passo 2b
 
 **`missao/llm.py`:**
 - Nova `classificar_comando(texto, catalogo, robos, lugares)`.
@@ -183,7 +195,8 @@ Cada passo tem até ~400 linhas de diff e um commit, e pode ser verificado sem o
 | SB1, SB5 | 3 execuções cronometradas pelo `.jsonl` | Sim (3 robôs) |
 | VP1 a VP5, QD1 | M1 e M2 | Sim |
 | LL1 a LL10, LL12 | Testes de unidade com as frases do Victor | Não |
-| LL11 | `testar_llm.py` no PC do laboratório | Não |
+| LL11, LL13 | `testar_llm.py --comandos` nos dois modos, no PC do laboratório | Não |
+| PA8 | Seletor no painel e a rodada subindo com a visão escolhida | Sim |
 | QD2 a QD5 | Conferência com um robô e a bateria lida | Sim |
 
 Toda ação no robô físico é autorizada na hora pelo operador. Aprovar esta spec não autoriza mover nem configurar robô.

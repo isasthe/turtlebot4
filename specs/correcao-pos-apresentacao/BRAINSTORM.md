@@ -1,6 +1,6 @@
 # Brainstorm: correção depois da apresentação de 11/12
 
-**Status:** Rascunho, aguardando o portão · **Data:** 2026-12-14 · **Origem:** [registro da apresentação](../../docs/registros/2026-12-11-apresentacao-victor/README.md)
+**Status:** Aprovado em 2026-12-14 (ver ajustes no DEFINE e nos ADRs) · **Data:** 2026-12-14 · **Origem:** [registro da apresentação](../../docs/registros/2026-12-11-apresentacao-victor/README.md)
 
 Esta fase mapeia o problema, as hipóteses e os riscos. A convergência fica no [DEFINE](DEFINE.md), e o desenho no [DESIGN](DESIGN.md). As decisões difíceis de reverter estão em [`docs/decisoes/`](../../docs/decisoes/README.md).
 

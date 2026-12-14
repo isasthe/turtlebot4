@@ -1,6 +1,6 @@
 # ADR-003: Ambiente preparado antes, rodada separada, os 4 comandos da simulação
 
-**Status:** Proposto · **Data:** 2026-12-14 · **Spec:** [correção pós-apresentação](../../specs/2026-12-14-correcao-pos-apresentacao/DESIGN.md)
+**Status:** Aceito em 2026-12-14 · **Data:** 2026-12-14 · **Spec:** [correção pós-apresentação](../../specs/correcao-pos-apresentacao/DESIGN.md)
 
 ## Contexto
 

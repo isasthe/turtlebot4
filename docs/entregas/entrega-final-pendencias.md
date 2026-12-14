@@ -13,7 +13,7 @@ A apresentação ao Victor teve duas rodadas e **nenhum objeto confirmado** ([re
 2. **LLM:** aceitou o "cachorrinho" e não tirou o urso da busca. Tarefas E14 a E17.
 3. **Visão no PC como opção** (D12) e **o que nós fazemos que derruba os robôs** (B6).
 
-A correção está na [spec pós-apresentação](../../specs/2026-12-14-correcao-pos-apresentacao/BRAINSTORM.md) e nos [ADRs](../decisoes/README.md).
+A correção está na [spec pós-apresentação](../../specs/correcao-pos-apresentacao/BRAINSTORM.md) e nos [ADRs](../decisoes/README.md).
 
 ## Como usar
 
@@ -161,7 +161,7 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] **Pose da doca do robot1:** com a pose do `lab.yaml`, o laser ficou um pouco torto em relação às paredes. De volta à doca, o AMCL deu (-22.05, -4.08, 5,1°), contra (-21.84, -4.29, -9,6°) no `lab.yaml`, ou seja, ~0,3 m e ~15° de diferença, mas com desvio de 17° no ângulo. Decidido em 10/12: no futuro a pose vem da medição automática na doca (A8), e não de pose estimate à mão; até lá, refinar no RViz se precisar. Este caso é um exemplo do que A8 resolve.
    - [ ] Comparar com o que os colegas acharem no robot3.
 
-7. [ ] **B7. Subida rápida** (apresentação de 11/12: ~8 min do Nav2 ao pedido; o Victor conta esse tempo). Meta proposta: com o ambiente pronto antes, "iniciar rodada" aceita o pedido em ≤ 60 s com 3 robôs. Espera do Nav2 pelo lifecycle, e não pelo `sleep` fixo; `ssh`/`scp` com timeout; `preparar.sh` em paralelo. Ver a [spec](../../specs/2026-12-14-correcao-pos-apresentacao/DEFINE.md).
+7. [ ] **B7. Subida rápida** (apresentação de 11/12: ~8 min do Nav2 ao pedido; o Victor conta esse tempo). Meta proposta: com o ambiente pronto antes, "iniciar rodada" aceita o pedido em ≤ 60 s com 3 robôs. Espera do Nav2 pelo lifecycle, e não pelo `sleep` fixo; `ssh`/`scp` com timeout; `preparar.sh` em paralelo. Ver a [spec](../../specs/correcao-pos-apresentacao/DEFINE.md).
 8. [ ] **B8. Um terminal e os mesmos comandos da simulação** (pedido de 14/12). Hoje são 3 terminais e ~10 comandos, alguns com `ssh` montado à mão ([como rodar no mundo real](../guias/como-rodar-real.md)). Proposta: `subir.sh --lab`, `rodada.sh`, `falar.sh` e `descer.sh --lab`; o `painel.sh` usa o mesmo `subir.sh --lab`.
 
 ## C. Setores e busca
