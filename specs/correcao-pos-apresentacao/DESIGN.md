@@ -111,6 +111,22 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 **Guia:** `docs/guias/como-rodar-real.md` reescrito para um terminal e os comandos acima (CM1, CM2). O `ssh` do `no_camera.py` sai do guia e entra no `ambiente_lab.sh` (modo `--visao robo`).
 
+**Feito em 14/12, sem robô:**
+- `scripts/ambiente_lab.sh`, chamado pelo `subir.sh --lab` e pelo `painel.sh` (CM9):
+  - Nav2 por robô em paralelo, com espera do `bt_navigator` `active` até 120 s;
+  - idempotente por `pgrep` do launch do robô e pelo lifecycle;
+  - `ssh` com `timeout 30`, `ConnectTimeout=5` e `BatchMode`;
+  - ✅/❌ com a duração em segundos; `segundos` no `.jsonl`.
+- `scripts/rodada.sh` destacado (`docker exec -d`, `logs/rodada-*.out`, `--acompanhar`, `Ctrl+C` só sai do acompanhamento); `scripts/descer.sh --rodada|--lab|--tudo`; `missao/preparar.sh` em paralelo.
+- **Verificado em 14/12, sem robô:**
+  - `subir.sh --lab robot1 --sem-llm --visao pc` com o robot1 fora da rede: ❌ `nav2` em 122 s (SB3), ❌ `conferir` em 24 s, saída 1, sem travar. Total 2 min 26 s.
+  - Na simulação (`subir.sh --sem-llm --sem-janela`, `rodada.sh '…' --sem-llm`): SIGINT no `rodada.sh` aos 90 s deixou o `coordenador.py` e os 3 `vigia.py` no container e imprimiu os comandos (CM7). `--acompanhar` voltou ao log.
+  - `descer.sh --rodada` gravou `interrompido` e não deixou processo em 3 s (CM8). As poses iniciais saíram ao mesmo tempo (SB5).
+  - Observação: a simulação de 3 robôs com câmeras andou a ~0,17× o tempo real (`/clock`: 2 s em 12 s; `gz sim` a 130 % de CPU). Não depende do passo 3.
+- Não verificado: CM5 e CM6 (precisam do Nav2 `active`, isto é, dos robôs), SB1, e o painel ao vivo chamando o `ambiente_lab.sh`.
+- Ficou para depois: `missao/conferir.py` (QD2 a QD4, com o passo 6). O `conferir_robos.sh` segue em uso, agora dentro de `timeout 90`.
+- O guia ainda tem o passo a passo manual com `ssh`, marcado como depuração. O caminho principal não tem `ssh` (CM2 só no caminho principal).
+
 ### Passo 4: visão no PC (VP1 a VP5, QD1)
 
 **Reaproveitar** o que já existe:
@@ -133,7 +149,7 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 **Feito em 14/12, sem robô:**
 - `visao/comum.py` (classe `Visao`) com as regras do `no_camera.py`; o `no_camera.py` passou a usá-la (os 6 testes de bancada seguem passando).
 - `visao/no_pc.py`: K da prévia de 640 px escalado para a largura recebida (250 px), YOLO a `imgsz` 640 (~37 ms por quadro na CPU do PC), 5 Hz por robô, último quadro só.
-- `rodada.sh --visao pc|robo` (padrão `robo`, ou `ISAC_VISAO`); com `pc`, recusa se houver `no_camera.py` publicando e não reprova robô sem quadro na doca (power_saver). `painel.sh --visao pc` pula a implantação; o item `camera` (TF) da conferência continua valendo.
+- `rodada.sh --visao pc|robo` (padrão `robo`, ou `ISAC_VISAO`); com `pc`, recusa se houver `no_camera.py` publicando e não reprova robô sem quadro na doca (power_saver). `painel.sh --visao pc` pula a implantação. **Erro corrigido no passo 3:** o item `camera` da conferência é o tópico `oakd/nn/detections` (a rede na OAK-D), não o TF. Com `--visao pc` ele não existe, e o `987f040` reprovaria todo robô; o `ambiente_lab.sh` o tira junto com o `no_camera`, e o TF fica no item `TF_do_corpo`.
 - Não feito: seletor na página (PA8), `start_camera` ao sair da doca (esperar a medida VP4 antes), M1 e M2.
 
 **Medidas M1 (detecção parada) e M2 (banda) antes de mudar o padrão (VP5).** A prévia de fábrica tem 250 px: se M1 reprovar, `--visao robo` segue como padrão e o passo 4 fica como opção.

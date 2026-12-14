@@ -19,8 +19,10 @@ for r in carregar_config(sys.argv[1]).robos:
 PY
 )
 
-for linha in "${robos[@]}"; do
-  read -r robo x y z w <<< "$linha"
+# Um robô por processo, todos ao mesmo tempo (SB5): em 11/12, um por vez, a pose levava até ~2,5 min.
+preparar_robo() {
+  local robo x y z w acoplado tentativa
+  read -r robo x y z w <<< "$1"
   if [[ -n ${IGN_PARTITION:-} ]]; then
     python3 sim/esperar_robo.py "$robo"
   fi
@@ -35,11 +37,11 @@ for linha in "${robos[@]}"; do
   done
   if [[ -z $acoplado ]]; then
     echo "Sem /$robo/dock_status: o PC não vê o $robo (robô desligado, rede ou Discovery Server)." >&2
-    exit 1
+    return 1
   fi
   if [[ ${acoplado,,} != true ]]; then
     echo "$robo não está acoplado. Leve-o à doca antes de iniciar a missão." >&2
-    exit 1
+    return 1
   fi
   # No laboratório, a resposta do AMCL ao lifecycle_manager às vezes se perde dentro do PC e a
   # localização fica parada (ensaio de 10/12). Ativa map_server e amcl se ainda não estiverem ativos.
@@ -60,12 +62,17 @@ for linha in "${robos[@]}"; do
     fi
     if [[ $tentativa == 3 ]]; then
       echo "Sem resposta à pose inicial de $robo após três tentativas." >&2
-      exit 1
+      return 1
     fi
     echo "Pose inicial de $robo sem resposta; nova tentativa."
   done
   echo "$robo acoplado, pose inicial em ($x, $y)."
-done
+}
+pids=(); falhas=0
+for linha in "${robos[@]}"; do preparar_robo "$linha" & pids+=($!); done
+for pid in "${pids[@]}"; do wait "$pid" || falhas=$((falhas + 1)); done
+((falhas == 0)) || { echo "$falhas robô(s) sem pose inicial: a rodada não começa." >&2; exit 1; }
+
 
 for linha in "${robos[@]}"; do
   read -r robo _ <<< "$linha"

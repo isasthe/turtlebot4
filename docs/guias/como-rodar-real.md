@@ -4,43 +4,46 @@ Passo a passo da missão com os TurtleBot 4 do laboratório: os robôs saem das 
 
 Os comandos rodam na raiz de Isac, no PC do laboratório. Os exemplos usam o `robot2` (`192.168.68.60`); troque pelos robôs da rodada (`robot1 robot2 robot3` na rodada completa). Os IPs e o `horizonte` da câmera de cada robô estão em `scripts/robos.sh`.
 
-**Caminho curto:** `./scripts/painel.sh robot1 robot2 robot3` (qualquer quantidade de robôs com IP em `scripts/robos.sh`) faz os passos 1 a 4 abaixo (container, Nav2, LLM e visão), confere os robôs, sobe a rodada só com os aprovados e abre o [painel](painel.md), onde se dá o pedido pelo chat. Ainda não foi conferido com os robôs (pendência F10); os passos manuais abaixo continuam valendo. `./scripts/painel.sh --descer`
+## Um terminal, quatro comandos (desde 14/12; ainda não conferido com os robôs)
 
-| Opção do `painel.sh` | Para quê |
+O mesmo fluxo da simulação, num terminal só, sem `ssh` à mão ([ADR-003](../decisoes/ADR-003-ambiente-antes-e-quatro-comandos.md)):
+
+```bash
+./scripts/subir.sh --lab robot1 robot2 robot3 --visao pc   # prepara tudo; ✅/❌ por passo e robô, com a duração
+./scripts/rodada.sh 'Encontre o urso de pelúcia, a garrafa, a bola de vôlei e o cubo mágico' --visao pc
+./scripts/falar.sh 'quanto tempo falta?'                   # durante a rodada (seção abaixo)
+./scripts/descer.sh --rodada                               # para a rodada; robôs param onde estão
+```
+
+- **`subir.sh --lab`** (opções em `scripts/ambiente_lab.sh`) sobe o container `isac-lab`, a LLM e o Nav2 de cada robô em paralelo. Espera o lifecycle `active` de cada um, até 120 s; com `--visao robo`, implanta a visão. Depois confere os robôs. **Rodar de novo só refaz o que está ❌.** Robô religado: rode o mesmo comando, que reinicia só o Nav2 dele. Sai com 0 só se tudo deu ✅; os passos vão a `logs/ambiente-*.jsonl`.
+- **`--visao pc`** roda o YOLO no PC e não implanta nada nos robôs ([ADR-001](../decisoes/ADR-001-visao-no-pc.md)). Sem a opção vale `robo`, o caminho antigo, até a medida M1 decidir.
+- **`rodada.sh`** roda destacada: o terminal só mostra o log (`logs/rodada-*.out`), e **Ctrl+C não para a rodada**. Para voltar a ver: `./scripts/rodada.sh --acompanhar`. A pose inicial é dada a todos os robôs ao mesmo tempo.
+- **Parar:** peça "voltem para as docas" pelo `falar.sh` e, se precisar, `./scripts/descer.sh --rodada` (em ~10 s). `./scripts/descer.sh --lab` encerra também o Nav2 e o painel; `--tudo` encerra também a LLM e a simulação.
+
+**Com o painel:** `./scripts/painel.sh robot1 robot2 robot3 --visao pc` faz o mesmo `subir.sh --lab` e abre o [painel](painel.md); o pedido vai pelo chat. `./scripts/painel.sh --descer` encerra tudo.
+
+| Opção (`subir.sh --lab` e `painel.sh`) | Para quê |
 | --- | --- |
-| `--sem-llm`, `--sem-visao` | Pula a LLM ou a visão (e as tira da prontidão) |
-| `--visao-pronta` | Não recarrega o modelo na câmera, só reinicia o nó |
+| `--visao pc` / `--visao robo` | Onde roda a visão (padrão `robo` até a medida M1) |
+| `--sem-llm`, `--sem-visao` | Pula a LLM ou a visão (e as tira da conferência) |
+| `--visao-pronta` | Com `--visao robo`: não recarrega o modelo na câmera |
 | `--modelo final` | Outro modelo da OAK-D (padrão `ep30`) |
 | `--config missao/config/lab-corredor.yaml` | Outra config (mapa, pontos, tempo). Padrão: `lab.yaml` |
 
-Antes de largar: robôs ligados e **acoplados**, IPs de `scripts/robos.sh` conferidos (vêm de DHCP), objetos no chão. Robô religado: rode o `painel.sh` de novo, que reinicia o Nav2 quando os robôs mudam. Um robô além dos três precisa de doca medida (`scripts/pose_atual.py`) em `docas_extras` do `lab.yaml`.
+Antes: robôs ligados e **acoplados**, IPs de `scripts/robos.sh` conferidos (vêm de DHCP), objetos no chão. Um robô além dos três precisa de doca medida (`scripts/pose_atual.py`) em `docas_extras` do `lab.yaml`.
 
-Durante a rodada, o chat aceita ordens e perguntas ("quanto tempo falta?", "robot2, vá até a sala leste", "voltem para as docas"); **Parar** manda "parem todos"; no fim, **Nova rodada**. Encerrar:
-
-```bash
-./scripts/painel.sh --descer                      # tudo: rodada, visão dos robôs, Nav2 e LLM
-```
-
-O `--descer` cancela a rodada como o Ctrl+C: **os robôs param onde estão**. Peça "voltem para as docas" no chat antes. Aceita robôs (`--descer robot1 robot2`); sem lista, para a visão de todos de `scripts/robos.sh`.
-
-Logs em `logs/`: `ambiente-*.jsonl` (passos), `painel-*.log`, `painel-nav2-*.log`.
-
-## Exemplo rápido: dois robôs (robot1 e robot2), sala inteira, com visão e LLM
-
-Todos os comandos rodam na raiz de Isac, no PC. **Terminal A** é o principal; o **B** fica preso ao Nav2 durante a rodada; o **C** é só para falar com o sistema. Detalhes de cada passo estão nas seções 1 a 3.
+## Passo a passo manual (antes de 14/12; serve para depurar um passo)
 
 | Ordem | Terminal | Comando |
 | --- | --- | --- |
 | 1 | A | `ISAC_DESTACADO=1 ./scripts/lab.sh robot1 robot2` |
 | 2 | B | `docker exec -it -w /work isac-lab /ros_entrypoint.sh bash missao/subir_lab.sh robot1 robot2` (deixe aberto; espere os dois Nav2 ativos) |
 | 3 | A | `ISAC_DESTACADO=1 ./scripts/llm.sh` e depois `curl -s 127.0.0.1:8080/health` (`{"status":"ok"}`) |
-| 4 | A | `./scripts/implantar_visao.sh robot1 ep30` e o `ssh … no_camera.py` do robot1 (`__ns:=/robot1`, `horizonte:=313`, IP `192.168.68.59`) |
-| 5 | A | `./scripts/implantar_visao.sh robot2 ep30` e o `ssh … no_camera.py` do robot2 (`__ns:=/robot2`, `horizonte:=270`, IP `192.168.68.60`) |
-| 6 | A | `./scripts/rodada.sh 'Encontre o urso de pelúcia, a garrafa transparente, a bola de vôlei e o cubo mágico' --config missao/config/lab-sala.yaml --robos 'robot1 robot2'` (ocupa o terminal até o fim) |
-| 7 | C | `./scripts/falar.sh '…'`, durante a rodada (ver abaixo) |
-| 8 | A | Parar tudo: seção 6 |
+| 4 | A | `./scripts/implantar_visao.sh robot1 ep30`; o `subir.sh --lab --visao robo` sobe o `no_camera.py` sem `ssh` à mão |
+| 5 | A | `./scripts/rodada.sh 'Encontre o urso de pelúcia, a garrafa transparente, a bola de vôlei e o cubo mágico' --config missao/config/lab-sala.yaml --robos 'robot1 robot2'` |
+| 6 | C | `./scripts/falar.sh '…'`, durante a rodada (ver abaixo) |
 
-**Antes de cada rodada, refaça o passo 4**, mesmo que a câmera já esteja carregada: em 10/12 a câmera caiu em todo acoplamento (`Segmentation fault` no `~/isac_visao/container.log`; provável `power_saver: True` do TurtleBot 4, que desliga a câmera na doca). O `rodada.sh` recusa começar se a câmera de um robô não entrega quadros.
+**Com `--visao robo`, antes de cada rodada rode de novo o `subir.sh --lab`** (ou o passo 4), mesmo que a câmera já esteja carregada: em 10/12 a câmera caiu em todo acoplamento (`Segmentation fault` no `~/isac_visao/container.log`; provável `power_saver: True` do TurtleBot 4, que desliga a câmera na doca). O `rodada.sh` recusa começar se a câmera de um robô não entrega quadros.
 
 **Filtros da visão.** O filtro de borda (`-p borda:=3`) fica desligado: em 11/12 ele teria descartado um urso cortado ao meio detectado certo. O que vale é o limite de largura do cubo (`-p largura_cubo:=0.10`, ligado), que descarta o piso tátil amarelo e vermelho do corredor, que o modelo chama de cubo. O cubo só é detectado até ~2 m. Detalhes no [registro de 10/12](../registros/2026-12-10-rodadas-reais/README.md).
 
@@ -64,7 +67,7 @@ O `falar.sh` manda uma frase em português ao coordenador (`/missao/comando`) e 
 
 Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada, remoção de objeto e objeto fora do catálogo ("busque o cachorrinho" é recusado na hora, citando o catálogo) não passam pela LLM; perguntas livres e pedidos novos, sim. Quando a LLM decide uma ordem, a resposta é montada pelo código com o que foi feito e o que não foi ("Não fiz: …" com o motivo). Os lugares valem pelo nome do arquivo ou por um `apelidos` dele ("sala leste", "lab leste", "fim do corredor"); frase fora disso ("lado leste da sala") não casa. Com `--aguardar` no lugar do pedido, a rodada espera o primeiro pedido por `./scripts/falar.sh 'encontre …'`.
 
-**Parar no meio:** `Ctrl+C` no terminal da rodada cancela as metas e os robôs param onde estão; os vigias também encerram, então ninguém volta sozinho para a doca.
+**Parar no meio:** `./scripts/descer.sh --rodada` cancela as metas, e os robôs param onde estão; os vigias também encerram, então ninguém volta sozinho para a doca. Desde 14/12, `Ctrl+C` no terminal da rodada só para de mostrar o log.
 
 ## 1. Antes de começar
 

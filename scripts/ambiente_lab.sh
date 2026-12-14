@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Prepara o laboratório para a rodada, num comando e sem ssh à mão (ADR-003; spec pós-apresentação, passo 3).
+# Uso, no host, na raiz de Isac (o ./scripts/subir.sh --lab e o ./scripts/painel.sh chamam este):
+#   ./scripts/ambiente_lab.sh robot1 robot2 robot3 [--visao pc|robo] [--sem-llm] [--sem-visao] [--visao-pronta]
+#                             [--modelo ep30|final] [--config missao/config/lab.yaml] [--ambiente logs/ambiente-X.jsonl]
+# Idempotente: cada passo confere antes de agir, e rodar de novo só refaz o que está ❌ (CM5, CM6).
+# Passos: container isac-lab, LLM, Nav2 de cada robô (em paralelo, até o lifecycle `active`), visão (com --visao robo)
+# e conferência. Uma linha ✅/❌ por passo com a duração; cada passo também vai ao .jsonl (SB4), que o painel mostra.
+# No fim grava {"pronto": true|false, "robos": [aprovados]}. Sai com 0 só se todos os passos derem ✅ (CM4).
+set -uo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+source scripts/robos.sh   # ips, horizontes
+
+robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; onde=${ISAC_VISAO:-robo}; amb=''
+while (($#)); do
+  case $1 in
+    --config) config=${2:?Informe o YAML}; shift ;;
+    --modelo) modelo=${2:?Informe ep30 ou final}; shift ;;
+    --sem-llm) llm=0 ;;
+    --sem-visao) visao=0 ;;
+    --visao-pronta) carregar=0 ;;
+    --visao) onde=${2:?Informe pc ou robo}; [[ $onde == pc || $onde == robo ]] || { echo '--visao pc|robo' >&2; exit 2; }; shift ;;
+    --ambiente) amb=${2:?Informe o .jsonl}; shift ;;
+    *) [[ $1 =~ ^robot[0-9]+$ && -n ${ips[$1]:-} ]] \
+         || { echo "Robô ou opção desconhecida: $1 (ips em scripts/robos.sh)" >&2; exit 2; }
+       robos+=("$1") ;;
+  esac
+  shift
+done
+((${#robos[@]})) || { echo 'Uso: ./scripts/ambiente_lab.sh robot1 [robot2 ...] [opções]' >&2; exit 2; }
+marca=$(date +%Y%m%d-%H%M%S)
+mkdir -p logs; amb=${amb:-logs/ambiente-$marca.jsonl}; touch "$amb"
+falhou=0
+SSH=(timeout 30 ssh -o ConnectTimeout=5 -o BatchMode=yes)   # SB2: nada de ssh preso por 17 min (11/12)
+no_lab() { docker exec -w /work isac-lab /ros_entrypoint.sh "$@"; }
+
+# passo <passo> <robo|""> <true|false|null> <detalhe> [segundos]: linha no .jsonl e, se terminou, ✅/❌ na tela.
+passo() {
+  python3 -c 'import json,sys,time; a=sys.argv
+print(json.dumps({"t": round(time.time(), 1), "passo": a[1], "robo": a[2] or None, "ok": json.loads(a[3]),
+                  "detalhe": a[4], "segundos": int(a[5]) if a[5] else None}, ensure_ascii=False))' \
+    "$1" "$2" "$3" "$4" "${5:-}" >> "$amb"
+  local rotulo="$1${2:+ $2}"
+  case $3 in
+    true) printf '✅ %-16s %4ss  %s\n' "$rotulo" "${5:-0}" "$4" ;;
+    false) printf '❌ %-16s %4ss  %s\n' "$rotulo" "${5:-0}" "$4" >&2; falhou=1 ;;
+  esac
+}
+fim() {   # fim <pronto> [robôs aprovados...]
+  python3 -c 'import json,sys; print(json.dumps({"pronto": sys.argv[1] == "1", "robos": sys.argv[2:]}))' "$@" >> "$amb"
+}
+
+# 1. Container do laboratório, ligado só aos robôs listados (o lab.sh já não recria se for o mesmo).
+t0=$SECONDS
+if saida=$(ISAC_DESTACADO=1 ./scripts/lab.sh "${robos[@]}" 2>&1); then
+  passo container '' true "isac-lab para ${robos[*]}" $((SECONDS - t0))
+else
+  passo container '' false "$saida" $((SECONDS - t0)); fim 0; exit 1
+fi
+
+# 2. LLM: só sobe se /health não responde.
+if ((llm)); then
+  t0=$SECONDS
+  if ! curl -fsS -m 3 127.0.0.1:8080/health >/dev/null 2>&1; then
+    passo llm '' null 'subindo (na 1ª vez baixa o modelo)'
+    docker ps -q -f name=^isac-llm$ | grep -q . || ISAC_DESTACADO=1 ./scripts/llm.sh >/dev/null
+    for _ in $(seq 300); do curl -fsS -m 2 127.0.0.1:8080/health >/dev/null 2>&1 && break; sleep 2; done
+  fi
+  if curl -fsS -m 3 127.0.0.1:8080/health >/dev/null 2>&1; then passo llm '' true 'no ar' $((SECONDS - t0))
+  else passo llm '' false 'sem /health em 127.0.0.1:8080 (docker logs isac-llm)' $((SECONDS - t0)); fim 0; exit 1; fi
+fi
+
+# 3. Nav2 de cada robô, em paralelo. No ar e `active`: nada muda (CM5). Launch sem `active`: só ele recomeça (CM6).
+#    [x] nos padrões: o pgrep/pkill não casa com a própria linha (memória: pkill sem se matar).
+ativo() { no_lab timeout 15 ros2 lifecycle get "/$1/bt_navigator" 2>/dev/null | grep -q '^active'; }
+nav2_robo() {
+  local robo=$1 t0=$SECONDS log=logs/ambiente-nav2-$1-$marca.log
+  if no_lab pgrep -f "[n]av2_lab.launch.py namespace:=/$robo " >/dev/null 2>&1 && ativo "$robo"; then
+    passo nav2 "$robo" true 'já no ar e ativo' 0; return 0
+  fi
+  no_lab pkill -f "[n]av2_lab.launch.py namespace:=/$robo " >/dev/null 2>&1
+  sleep 2
+  docker exec -d -w /work -e "ISAC_MISSAO_CONFIG=$config" isac-lab /ros_entrypoint.sh \
+    bash -c "bash missao/subir_lab.sh $robo > $log 2>&1"
+  passo nav2 "$robo" null "subindo ($log)"
+  while ((SECONDS - t0 < 120)); do      # SB3: 120 s, o dobro da ativação de 11/12
+    sleep 5
+    ativo "$robo" && { passo nav2 "$robo" true 'ativo' $((SECONDS - t0)); return 0; }
+  done
+  passo nav2 "$robo" false "não ficou active em 120 s ($log)" $((SECONDS - t0)); return 1
+}
+
+# 4. Visão no robô (--visao robo): modelo na câmera e no_camera.py, cada robô em paralelo.
+visao_robo() {
+  local robo=$1 ip=${ips[$1]} t0=$SECONDS erro=''
+  if "${SSH[@]}" "ubuntu@$ip" 'test "$(pgrep -fc "[v]isao/no_camera.py")" = 2' 2>/dev/null && ((!carregar)); then
+    passo visao "$robo" true 'no_camera.py já no ar' 0; return 0
+  fi
+  passo visao "$robo" null 'implantando'
+  if ((carregar)) && ! timeout 300 ./scripts/implantar_visao.sh "$robo" "$modelo" > "logs/ambiente-visao-$robo-$marca.log" 2>&1; then
+    erro="implantar_visao.sh falhou ou passou de 300 s (logs/ambiente-visao-$robo-$marca.log)"
+  elif ! "${SSH[@]}" "ubuntu@$ip" 'pkill -f "[v]isao/no_camera.py"; sleep 1; cd ~/isac_visao && setsid nohup bash -c "source /etc/turtlebot4/setup.bash && export ROS_SUPER_CLIENT=True && exec python3 visao/no_camera.py --ros-args -r __ns:=/'"$robo"' -p modelo:=\$HOME/isac_visao/'"$modelo"'.json -p horizonte:='"${horizontes[$robo]:-313}"' -p fotos:=\$HOME/isac_visao/fotos" > no_camera.log 2>&1 < /dev/null & sleep 3; pgrep -f "[v]isao/no_camera.py" >/dev/null'; then
+    erro="no_camera.py não ficou de pé (ssh ubuntu@$ip tail ~/isac_visao/no_camera.log)"
+  fi
+  if [[ -n $erro ]]; then passo visao "$robo" false "$erro" $((SECONDS - t0)); return 1; fi
+  passo visao "$robo" true 'nó no ar' $((SECONDS - t0))
+}
+
+pids=()
+for robo in "${robos[@]}"; do
+  ( nav2_robo "$robo" || exit 1
+    if ((visao)) && [[ $onde == robo ]]; then visao_robo "$robo" || exit 1; fi ) &
+  pids+=($!)
+done
+for pid in "${pids[@]}"; do wait "$pid" || falhou=1; done
+((visao)) && [[ $onde == pc ]] && passo visao '' true 'no PC: o visao/no_pc.py sobe com a rodada; nada nos robôs' 0
+
+# 5. Conferência (só leitura). Sem visão no robô, no_camera e camera (oakd/nn/detections, a rede na OAK-D) não
+#    reprovam: com --visao pc o driver de fábrica não publica esse tópico, e na doca a câmera fica desligada.
+#    O TF do corpo (TF_do_corpo) vale sempre: a visão no PC também precisa dele.
+t0=$SECONDS
+passo conferir '' null 'odom, dock_status, TF e visão'
+conferencia=$(timeout 90 ./scripts/conferir_robos.sh "${robos[@]}" 2>/dev/null || true)
+aprovados=()
+for robo in "${robos[@]}"; do
+  linha=$(grep -m1 "^$robo " <<< "$conferencia" || true)
+  itens=$(sed -E 's/^[^ ]+ FALHOU: ?//; s/^[^ ]+ ok$//' <<< "$linha")
+  if ((!visao)) || [[ $onde == pc ]]; then itens=$(sed -E 's/no_camera\([^)]*\)//g; s/(^| )camera( |$)/ /g; s/ +/ /g' <<< "$itens"); fi
+  itens=$(sed -E 's/^ +| +$//g' <<< "$itens")
+  if [[ -n $linha && -z ${itens// /} ]]; then aprovados+=("$robo"); passo conferir "$robo" true ok $((SECONDS - t0))
+  else passo conferir "$robo" false "${itens:-sem resposta da conferência}" $((SECONDS - t0)); fi
+done
+
+if ((${#aprovados[@]})); then fim 1 "${aprovados[@]}"; else fim 0; fi
+echo "Registro: $amb"
+if ((falhou)); then
+  echo "Aprovados: ${aprovados[*]:-nenhum}. Rode de novo o mesmo comando: só o que está ❌ é refeito." >&2
+  exit 1
+fi
+echo "Pronto com ${aprovados[*]}. Agora: ./scripts/rodada.sh '<pedido>'"

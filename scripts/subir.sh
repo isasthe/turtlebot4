@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sobe a frota simulada em segundo plano e espera os três robôs prontos.
+# Sobe a frota simulada em segundo plano e espera os três robôs prontos. Com --lab, prepara o laboratório real.
 # Uso: ./scripts/subir.sh [--config missao/config/lab-sim.yaml] [--tempo-real 2] [--lidar-hz 10] [--create3-hz 10] [--sem-visao] [--camera-hz 10] [--sem-janela] [--passo 0.006] [--sem-llm]
 #   --lidar-hz N  taxa do lidar simulado (oficial 62 Hz; o RPLIDAR A1 real gira a 5,5-10 Hz)
 #   --create3-hz N  taxa dos sensores de desnível e infravermelho da base (oficial 62 Hz)
@@ -15,6 +15,9 @@
 # Depois: ./scripts/rodada.sh 'pedido'  ·  ./scripts/estado.sh  ·  ./scripts/descer.sh
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+# Laboratório: ./scripts/subir.sh --lab robot1 robot2 robot3 [--visao pc|robo] ... prepara o ambiente real
+# (container, LLM, Nav2, visão e conferência), idempotente. Opções em scripts/ambiente_lab.sh.
+if [[ ${1:-} == --lab ]]; then shift; exec ./scripts/ambiente_lab.sh "$@"; fi
 
 config=missao/config/maze.yaml tempo_real=1.0 gui=true passo='' llm=1 lidar='' create3='' cameras=true camera_hz='' rviz_config=/work/sim/frota-visao.rviz
 while (($#)); do
