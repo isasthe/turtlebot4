@@ -200,3 +200,10 @@ def test_confere_so_os_campos_da_intencao():
     caso = {'texto': '…', 'intencao': 'remover', 'objetos': [], 'manter': ['bola']}
     assert confere(caso, {'intencao': 'remover', 'objetos': [], 'manter': ['bola']})
     assert not confere(caso, {'intencao': 'remover', 'objetos': ['bola'], 'manter': []})
+
+
+def test_volte_para_a_doca_no_singular_vale_com_um_robo_so():
+    """14/12: "volte para a doca" com só o robot1 foi para a LLM e voltou `outro`."""
+    assert interpretar('volte para a doca', ('robot1',), {}).tipo == 'doca'
+    assert interpretar('pare', ('robot1',), {}).tipo == 'parar'
+    assert interpretar('volte para a doca', ROBOS, {}) is None      # com vários robôs, segue ambíguo

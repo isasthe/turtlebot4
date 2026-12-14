@@ -132,21 +132,23 @@ def interpretar(texto, robos, lugares, catalogo=None):
     `robos`: nomes dos robôs da missão. `lugares`: nomes dos lugares cadastrados. `catalogo`
     (id → descrição): permite um objeto como destino ("robot1, vá até a mochila").
     "robot2, vá para a doca" e "voltem para as docas" viram `doca`; "robot1, pare" vira `parar`.
-    Sem robô citado, `doca` e `parar` só valem no plural ("voltem", "parem", "todos").
+    Sem robô citado, `doca` e `parar` só valem no plural ("voltem", "parem", "todos"), a não ser que a missão
+    tenha um robô só: aí "volte para a doca" não é ambíguo (14/12, rodada só com o robot1).
     """
     norma = normalizar(texto)
     citados = _robos(norma, robos)
     palavras = set(re.findall(r'[a-z]+', norma))
+    sozinho = len(robos) == 1
     if any(frase in norma for frase in CANCELAR):
         return Ordem('cancelar', citados)
     if re.search(r'\bdocas?\b', norma):
         if not (VERBOS_IR | VOLTAR) & palavras:
             return None
-        if citados or PLURAL & palavras:
+        if citados or PLURAL & palavras or sozinho:
             return Ordem('doca', citados)
         return None
     if PARAR & palavras and not VERBOS_IR & palavras:
-        if citados or PLURAL & palavras:
+        if citados or PLURAL & palavras or sozinho:
             return Ordem('parar', citados)
         return None
     if not VERBOS_IR & palavras:
