@@ -65,6 +65,12 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 **Testes** em `missao/test_ordem.py` e `missao/test_ciclo.py`, com as frases reais do Victor e as variações do Brainstorm.
 
+**Feito em 14/12 (sem robô), com três desvios do desenho:**
+- O nome ficou `fora_do_catalogo(texto, catalogo, lugares)`, e ele substitui a mudança no `interpretar_pedido`: o `comando` junta a recusa à resposta do pedido (LL2), e o `interpretar_pedido` ficou como estava.
+- Os testes ficaram num arquivo só, `missao/test_comandos.py`, para as frases do Victor não se espalharem.
+- "Mande **os** robôs para…" passou a valer como todos (`_quantidade`): sem isso, o "lab oeste" casava, mas a ordem ia à LLM.
+- Falha antiga, fora deste passo: `missao/test_config.py::test_robo_sem_doca_pega_doca_extra_ou_recusa` grava `missao/config/teste-extras.yaml` e falha com o repositório montado só para leitura (`-v "$PWD:/repo:ro"`). Já falhava antes do passo 2 (conferido com `git stash`); deve usar `tmp_path`.
+
 ### Passo 2b: experimento `llm-primeiro` × `codigo-primeiro` (LL11, LL13; antecipa parte do passo 5)
 
 **`missao/llm.py`:** `classificar_comando`, com o esquema do passo 5. A opção `ISAC_COMANDOS=codigo-primeiro|llm-primeiro` vale no `ciclo.comando`. No `llm-primeiro`, toda frase vai à LLM; o código só verifica (catálogo, robôs, lugares) e entra como segunda opção quando a LLM falha, estoura o tempo ou devolve algo inválido.

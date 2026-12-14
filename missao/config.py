@@ -81,7 +81,7 @@ def _resolver(base, caminho):
 
 
 def carregar_lugares(caminho):
-    """Lê o arquivo de lugares: `lugares: {nome: {descricao, pose: [x, y, yaw em graus]}}`."""
+    """Lê o arquivo de lugares: `lugares: {nome: {descricao, pose: [x, y, yaw em graus], apelidos: [...]}}`."""
     dados = yaml.safe_load(Path(caminho).read_text()) or {}
     lugares = {}
     for nome, item in (dados.get('lugares') or {}).items():
@@ -89,7 +89,16 @@ def carregar_lugares(caminho):
         if not isinstance(pose, (list, tuple)) or len(pose) != 3:
             raise ValueError(f'{Path(caminho).name}: o lugar {nome} precisa de pose [x, y, yaw]')
         lugares[str(nome)] = {'descricao': str(item.get('descricao', nome)),
-                              'pose': tuple(float(v) for v in pose)}
+                              'pose': tuple(float(v) for v in pose),
+                              'apelidos': tuple(str(a) for a in item.get('apelidos') or ())}
+    # Apelido repetido (LL10): a mesma palavra levaria a dois lugares; melhor não iniciar.
+    from missao.ordem import normalizar
+    donos = {}
+    for nome, item in lugares.items():
+        for apelido in (nome, nome.replace('_', ' '), *item['apelidos']):
+            chave = normalizar(apelido)
+            if donos.setdefault(chave, nome) != nome:
+                raise ValueError(f'{Path(caminho).name}: o apelido "{apelido}" é de {donos[chave]} e de {nome}')
     return lugares
 
 

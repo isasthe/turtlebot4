@@ -331,9 +331,9 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [ ] Conferir com o operador a posição da bola: (-20,22; -5,91) cai fora da sala no mapa.
     - [ ] `sim/localizacao-camera-lab.rviz` tem o tópico da câmera do robot2 fixo. Para outro robô, hoje é preciso uma cópia com o tópico trocado.
 
-14. [ ] **E14. Remover um objeto da busca** (apresentação de 11/12): "esqueca o urso e encontre so a garrafa" virou pedido de **adicionar**. "Parem de procurar o urso" hoje para **todos** os robôs (conferido no interpretador em 14/12).
-15. [ ] **E15. Recusar objeto fora do catálogo** (11/12): "busque o cachorrinho" foi aceito pela LLM ("o robô 3 busca o cachorrinho"). A recusa deve vir do código, citando o catálogo.
-16. [ ] **E16. Resposta ao operador fiel ao que foi feito** (11/12): "mande os robos para o lab oeste" teve as 3 ações recusadas, e a resposta disse que iam. "Lab oeste" virou corredor fundo, e não sala oeste.
+14. [ ] **E14. Remover um objeto da busca** (apresentação de 11/12; **feito em 14/12, conferido só nos testes**, falta numa rodada): "esqueca o urso e encontre so a garrafa" virou pedido de **adicionar**. "Parem de procurar o urso" hoje para **todos** os robôs (conferido no interpretador em 14/12).
+15. [ ] **E15. Recusar objeto fora do catálogo** (11/12; **feito em 14/12, conferido só nos testes**): "busque o cachorrinho" foi aceito pela LLM ("o robô 3 busca o cachorrinho"). A recusa deve vir do código, citando o catálogo.
+16. [ ] **E16. Resposta ao operador fiel ao que foi feito** (11/12; **feito em 14/12, conferido só nos testes**: resposta montada das ações, "Não fiz:" quando todas são recusadas, e apelidos de lugar como "lab oeste" em `lab-lugares.yaml`): "mande os robos para o lab oeste" teve as 3 ações recusadas, e a resposta disse que iam. "Lab oeste" virou corredor fundo, e não sala oeste.
 17. [ ] **E17. LLM menor** ❓ decidir com medida ([ADR-002](../decisoes/ADR-002-comandos-codigo-antes-da-llm.md)): o grupo adversário usou um modelo de ~1,5B e foi melhor. Ampliar o banco do `testar_llm.py` com as frases do Victor e medir o 4B, o Qwen3.5-2B e o Qwen2.5-1.5B.
 
 ## F. Ferramenta de visualização da task (mapa e chat)

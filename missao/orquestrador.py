@@ -58,7 +58,8 @@ Como decidir bem:
 - Para confirmar, escolha um robô de "pode_confirmar" do objeto (o primeiro é o mais próximo);
   quem localizou nunca confirma o próprio achado.
 - Não mude a tarefa de um robô que está confirmando, a menos que o operador mande.
-- Ordem do operador tem prioridade: obedeça. Robô com "ordem_do_operador" (um lugar ou "doca")
+- Ordem do operador tem prioridade: obedeça só com as ações acima. Objeto fora do catálogo ou lugar
+  que não existe é impossível: devolva a lista de ações vazia. Robô com "ordem_do_operador" (um lugar ou "doca")
   está cumprindo ordem: não lhe dê ações. Motivo "já executado por ordem do operador" significa
   que o código já cumpriu a ordem; só replaneje os outros robôs, se preciso.
 - Pergunta do operador (onde está, o que faz, quanto falta): responda com posição, fase, área,

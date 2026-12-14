@@ -92,7 +92,7 @@ Os números com † são propostas, a confirmar no portão ou pelas medidas M1 a
 - **LL10** SE dois lugares tiverem o mesmo apelido ENTÃO o coordenador NÃO DEVE iniciar, e a mensagem DEVE citar o apelido.
 - **LL11** (decisão) O banco ampliado DEVE ser medido nos dois modos, `codigo-primeiro` (regras, depois a LLM) e `llm-primeiro` (a LLM classifica tudo, e o código verifica e entra como segunda opção). O modelo padrão do `llm.sh` DEVE ser o de menor tamanho entre os que acertarem pelo menos 95† % dos casos (gabarito inteiro igual), com mediana de até 3† s por comando no PC do laboratório (3 repetições, cache quente). Se nenhum atender, fica o Qwen3.5-4B.
 - **LL13** (decisão, pedido do usuário) SE o modo `llm-primeiro` atender o LL11 com algum modelo ENTÃO ele DEVE virar o padrão. Caso contrário, fica o `codigo-primeiro`.
-- **LL12** QUANDO o operador mandar um comando ENTÃO o `.jsonl` da rodada DEVE ter o evento `comando_interpretado`, com `intencao` (adicionar, remover, trocar, ir, parar, doca, pergunta, fora_do_escopo ou falha), `objetos`, `origem` (`codigo`, `llm` ou `falha`) e o texto final da resposta.
+- **LL12** QUANDO o operador mandar um comando ENTÃO o `.jsonl` da rodada DEVE ter o evento `comando_interpretado`, com `intencao` (adicionar, remover, trocar, ir, parar, doca, cancelar, pergunta, fora_do_escopo, outro ou falha; `cancelar` e `outro` acrescentados no passo 2, em 14/12: "cancele a ordem" já existia, e `outro` é a ordem livre que vai ao orquestrador), `objetos`, `origem` (`codigo`, `llm` ou `falha`) e o texto final da resposta.
 
 ## Quedas dos robôs (QD)
 

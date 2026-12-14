@@ -57,9 +57,12 @@ O `falar.sh` manda uma frase em português ao coordenador (`/missao/comando`) e 
 ./scripts/falar.sh 'robot2, cancele a ordem'
 ./scripts/falar.sh 'robot1, pare'                  # ou 'parem todos'
 ./scripts/falar.sh 'voltem para as docas'
+./scripts/falar.sh 'esqueça o urso'                # tira o urso da busca, sem parar ninguém
+./scripts/falar.sh 'parem de procurar o urso'      # o mesmo; 'parem todos' é que para os robôs
+./scripts/falar.sh 'encontre só a garrafa'         # os outros objetos não concluídos saem
 ```
 
-Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada não passam pela LLM; perguntas livres e pedidos novos, sim. Os nomes dos lugares precisam estar como no arquivo ("sala leste" funciona; "lado leste da sala" não). Com `--aguardar` no lugar do pedido, a rodada espera o primeiro pedido por `./scripts/falar.sh 'encontre …'`.
+Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada, remoção de objeto e objeto fora do catálogo ("busque o cachorrinho" é recusado na hora, citando o catálogo) não passam pela LLM; perguntas livres e pedidos novos, sim. Quando a LLM decide uma ordem, a resposta é montada pelo código com o que foi feito e o que não foi ("Não fiz: …" com o motivo). Os lugares valem pelo nome do arquivo ou por um `apelidos` dele ("sala leste", "lab leste", "fim do corredor"); frase fora disso ("lado leste da sala") não casa. Com `--aguardar` no lugar do pedido, a rodada espera o primeiro pedido por `./scripts/falar.sh 'encontre …'`.
 
 **Parar no meio:** `Ctrl+C` no terminal da rodada cancela as metas e os robôs param onde estão; os vigias também encerram, então ninguém volta sozinho para a doca.
 

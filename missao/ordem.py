@@ -30,6 +30,14 @@ class Pedido:
 
 
 @dataclass
+class Remocao:
+    """Pedido para deixar de buscar objetos ("esqueça o urso", "encontre só a garrafa")."""
+    objetos: tuple = ()         # ids citados com um gatilho de REMOVER
+    so: tuple = ()              # "só/somente/apenas X": os outros objetos não concluídos saem
+    resto: str = ''             # trechos da frase que não são remoção ("e encontre a garrafa")
+
+
+@dataclass
 class Pergunta:
     """Pergunta de estado ("robot2, onde você está?", "quanto tempo falta?"), respondida pelo código."""
     robos: tuple = ()           # robôs citados; vazio = todos
@@ -45,6 +53,19 @@ ESTADO = re.compile(r'\b(onde|fazendo|falta|faltam|status|situacao|posicao|como 
                     r'quanto tempo|tempo restante|quais objetos|o que (?:ja )?(?:achou|acharam|encontr))')
 BUSCAR = {'busque', 'busquem', 'buscar', 'procure', 'procurem', 'procurar', 'encontre', 'encontrem',
           'ache', 'achem', 'localize', 'localizem'}
+
+# Deixar de buscar (apresentação de 11/12: "esqueca o urso" virou pedido de adicionar, e "parem de
+# procurar o urso" virava `parar` de todos). Conferidos antes de PARAR.
+REMOVER = re.compile(r'\b(esquec[ae]m?|(?:pare|parem|deixe|deixem|para) de (?:procurar|buscar)|'
+                     r'nao (?:precisa|precisam|precisa mais|precisam mais) (?:de )?(?:procurar|buscar|achar)?|'
+                     r'tire[m]?|retire[m]?|remova[m]?|desista[m]? d[aeo]s?|ignore[m]?|'
+                     r'cancele[m]? a busca)\b')
+SO = re.compile(r'\b(so|somente|apenas)\b')
+# Palavras que podem vir depois de "busque" sem ser objeto ("busquem de novo", "procurem melhor").
+ARTIGOS = {'o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'tambem', 'agora', 'mais', 'ainda', 'me', 'pra', 'para',
+           'de', 'do', 'da', 'novo', 'denovo', 'melhor', 'rapido', 'logo', 'la', 'aqui', 'ali', 'isso', 'isto', 'ele',
+           'ela', 'eles', 'elas', 'tudo', 'todos', 'todas', 'objeto', 'objetos', 'outro', 'outra', 'mesmo', 'mesma',
+           'sim', 'por', 'favor', 'so', 'somente', 'apenas', 'que', 'faltam', 'falta', 'restante', 'restantes'}
 
 VERBOS_IR = {'va', 'vai', 'ir', 'mande', 'mandar', 'leve', 'levar', 'siga', 'seguir', 'dirija',
              'dirigir', 'enviem', 'envie', 'vao', 'vamos'}
@@ -74,6 +95,8 @@ def _robos(norma, robos):
 def _quantidade(norma, solto=True):
     """'dois robôs', 'um robô', 'todos' (e '3 robôs') sem nomear robôs. None se não houver."""
     achado = re.search(r'\b(um|uma|dois|duas|tres|todos|todas|\d+)\s+(?:os\s+)?robos?\b', norma)
+    if not achado and re.search(r'\b(?:os|as) robos\b', norma):   # "mande os robôs para…" = todos
+        return TODOS
     if not achado and solto:                # 'todos' sozinho só vale em ordem de ir
         achado = re.search(r'\b(todos|todas)\b', norma)
     if not achado:
@@ -90,7 +113,8 @@ def _destino(norma, lugares, catalogo=None):
             return 'xy', *(float(v.replace(',', '.')) for v in achado.groups())
     achados = []
     for nome in lugares:
-        for variante in {normalizar(nome), normalizar(nome).replace('_', ' ')}:
+        apelidos = lugares[nome].get('apelidos', ()) if isinstance(lugares, dict) else ()
+        for variante in {normalizar(nome), normalizar(nome).replace('_', ' '), *map(normalizar, apelidos)}:
             if re.search(rf'(?<!\w){re.escape(variante)}(?!\w)', norma):
                 achados.append((len(variante), nome))
     if not achados:
@@ -173,3 +197,59 @@ def interpretar_pedido(texto, robos, lugares, catalogo):
     destino = _destino(norma, lugares)
     return Pedido(tuple(objetos), sai, _quantidade(norma, solto=False), _robos(norma, robos),
                   destino[1] if destino and destino[0] == 'lugar' else None)
+
+
+def _oracoes(norma):
+    """Divide a frase em orações por vírgula, ponto e vírgula, " e " e " mas ". Oração sem verbo próprio
+    ("esqueça o urso e a bola") herda o tipo da anterior: devolve [(tipo, texto)], tipo 'remover' ou 'outro'."""
+    saida, tipo = [], 'outro'
+    for parte in re.split(r'[,;.]|\s+e\s+|\s+mas\s+', norma):
+        parte = parte.strip()
+        if not parte:
+            continue
+        palavras = set(re.findall(r'[a-z]+', parte))
+        if REMOVER.search(parte):
+            tipo = 'remover'
+        elif (BUSCAR | VERBOS_IR | PARAR | VOLTAR) & palavras:
+            tipo = 'outro'
+        saida.append((tipo, parte))
+    return saida
+
+
+def interpretar_remocao(texto, catalogo):
+    """`Remocao` se a frase pede para deixar de buscar objetos do catálogo, senão None.
+    "parem de procurar o urso" remove o urso (não para os robôs); "encontre só a garrafa" mantém só a garrafa."""
+    norma = normalizar(texto)
+    if '?' in texto:
+        return None
+    remover, so, resto = [], [], []
+    for tipo, parte in _oracoes(norma):
+        ids = _ids(parte, catalogo)
+        if tipo == 'remover' and ids:
+            remover += [i for i in ids if i not in remover]
+        else:
+            if SO.search(parte) and BUSCAR & set(re.findall(r'[a-z]+', parte)) and ids:
+                so += [i for i in ids if i not in so]
+            resto.append(parte)
+    if not remover and not so:
+        return None
+    return Remocao(tuple(remover), tuple(so), ' e '.join(resto))
+
+
+def fora_do_catalogo(texto, catalogo, lugares=()):
+    """Termos pedidos para busca que não casam com o catálogo ("busque o cachorrinho" → ['cachorrinho']).
+    Só olha o que vem depois de um verbo de BUSCAR; lugares e robôs citados não contam."""
+    norma = normalizar(texto)
+    achado = re.search(r'\b(?:' + '|'.join(sorted(BUSCAR)) + r')\b(.*)', norma)
+    if not achado or '?' in texto:
+        return []
+    trecho = re.split(r'\b(?:no|na|nos|nas|perto|com|em|pelo|pela|ate)\b', achado.group(1))[0]
+    desconhecidos = []
+    for parte in re.split(r',|\s+e\s+', trecho):
+        palavras = [p for p in re.findall(r'[a-z]+', parte) if p not in ARTIGOS]
+        if not palavras or _ids(parte, catalogo) or palavras[0] in ('robot', 'robo', 'robos'):
+            continue
+        if _destino(parte, lugares) is not None:
+            continue
+        desconhecidos.append(palavras[0])
+    return desconhecidos

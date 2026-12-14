@@ -49,6 +49,28 @@ RETORNO_LONGE = 1.5           # m da pose de aproximação além dos quais o Doc
 REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 
 
+def _descrever(acao):
+    alvo = acao.area or acao.objeto
+    return {'buscar': f'{acao.robo} busca em {alvo}', 'planejar': f'{acao.robo} recebe nova rota',
+            'confirmar': f'{acao.robo} confirma {alvo}', 'voltar': f'{acao.robo} volta à doca',
+            'parar': f'{acao.robo} para'}.get(acao.tipo, f'{acao.tipo}({acao.robo})')
+
+
+def resposta_das_acoes(feitas, recusadas, plano=False):
+    """Resposta ao operador montada das ações validadas (LL7, LL8): o que foi feito, o que não foi e por quê."""
+    partes = []
+    if recusadas and not feitas:
+        partes.append('Não fiz: ' + '; '.join(f'{_descrever(a)} ({motivo})' for a, motivo in recusadas))
+    else:
+        if feitas:
+            partes.append('Feito: ' + '; '.join(_descrever(a) for a in feitas))
+        if recusadas:
+            partes.append('Não fiz: ' + '; '.join(f'{_descrever(a)} ({motivo})' for a, motivo in recusadas))
+    if not partes:
+        partes.append('Não mudei nada: os robôs seguem o plano' if plano else 'Não entendi a ordem; nada mudou')
+    return '. '.join(partes) + '.'
+
+
 class Ciclo:
     def __init__(self, missao, executores, relogio, registro=None, pedido='', consultor=None,
                  areas=None, imprimir=True, orquestrar=None, descricoes=None, sincrono=False,
@@ -207,40 +229,93 @@ class Ciclo:
         self.evento('comando', texto=texto)
         self._atualizar_cores(texto)
         robos = list(self.m.robos)
-        ordem = OD.interpretar(texto, robos, self.m.lugares, self.catalogo or self.m.catalogo)
+        catalogo = self.catalogo or self.m.catalogo
+        # Antes de tudo (11/12): deixar de buscar não é parar ("parem de procurar o urso"), e objeto fora do
+        # catálogo é recusado pelo código, sem passar pela LLM ("busque o cachorrinho").
+        fora = OD.fora_do_catalogo(texto, catalogo, self.m.lugares)
+        recusa = (f'Não consigo detectar {", ".join(fora)}: só busco {", ".join(catalogo)}.' if fora else '')
+        if self.m.inicio is not None:
+            remocao = OD.interpretar_remocao(texto, catalogo)
+            if remocao:
+                resposta = ' '.join(filter(None, [recusa, self._remover(remocao)]))
+                return self._responder_comando(texto, 'remover', list(remocao.objetos) + list(remocao.so), resposta)
+            if fora and not OD._ids(texto, catalogo):
+                return self._responder_comando(texto, 'fora_do_escopo', [], recusa)
+        ordem = OD.interpretar(texto, robos, self.m.lugares, catalogo)
         pergunta = OD.interpretar_pergunta(texto, robos)
         if ordem:
             # Sem LLM: a ordem não espera o modelo. A pergunta junto ("onde está? vá para a doca")
             # é respondida antes, com o estado de antes da ordem.
             antes = self.estado_texto(pergunta.robos) + ' ' if pergunta else ''
             resposta = self._ordem(ordem)
-            self.responder(antes + resposta, texto)
+            self._responder_comando(texto, ordem.tipo, [], antes + resposta)
             if self.m.inicio is not None:
                 # A LLM fica sabendo para replanejar os outros robôs, sem desfazer a ordem.
                 self.avisar(f'{OD.EXECUTADO}{texto} → {resposta}')
             return
-        if pergunta:
-            self.responder(self.estado_texto(pergunta.robos), texto)   # pergunta de estado: o código sabe
-            return
+        if pergunta:   # pergunta de estado: o código sabe
+            return self._responder_comando(texto, 'pergunta', [], self.estado_texto(pergunta.robos))
         if self.m.inicio is not None:
             pedido = OD.interpretar_pedido(texto, list(self.m.robos), self.m.lugares,
                                            self.catalogo or self.m.catalogo)
             if pedido:
-                self.responder(self._pedido_novo(pedido), texto)
-                return
+                resposta = ' '.join(filter(None, [recusa, self._pedido_novo(pedido)]))
+                return self._responder_comando(texto, 'trocar' if pedido.substituir else 'adicionar',
+                                               list(pedido.objetos), resposta)
         if self.m.inicio is None:
             alvos, origem = llm.interpretar_pedido(texto, self.catalogo) if self.catalogo else ([], '')
             if not alvos:
-                self.responder('Não reconheci objetos do catálogo no pedido. Diga, por exemplo: encontre a mochila.', texto)
-                return
+                exemplo = next(iter(self.catalogo or {'mochila': ''}))
+                return self._responder_comando(texto, 'fora_do_escopo' if fora else 'falha', [], recusa or
+                                               f'Não reconheci objetos do catálogo no pedido. Diga, por exemplo: encontre a {exemplo}.')
             self.m.objetos = {a: L.Objeto(a, self.catalogo[a]) for a in alvos}
             self.pedido = texto
             self.evento('interpretacao', origem=origem, alvos=alvos)
-            self.responder(f'Missão iniciada. Alvos: {", ".join(alvos)}.', texto)
+            self._responder_comando(texto, 'adicionar', alvos,
+                                    ' '.join(filter(None, [f'Missão iniciada. Alvos: {", ".join(alvos)}.', recusa])),
+                                    origem='llm' if origem == 'llm' else 'codigo')
             self.iniciar()
             return
         self.motivos.insert(0, f'comando do operador: {texto}')
         self._consultar()
+
+    def _responder_comando(self, texto, intencao, objetos, resposta, origem='codigo'):
+        """Responde e registra como o comando foi entendido (LL12 da spec pós-apresentação)."""
+        self.evento('comando_interpretado', texto=texto, intencao=intencao, objetos=objetos, origem=origem,
+                    resposta=resposta)
+        self.responder(resposta, texto)
+
+    def _remover(self, rem):
+        """Tira objetos da busca sem parar ninguém (E14). Concluído fica concluído; quem confirmava um objeto
+        removido volta a buscar os outros. "Só X": os outros objetos não concluídos saem. Devolve a resposta."""
+        m, agora = self.m, self.agora()
+        saem = list(rem.objetos) + [o for o in m.objetos if rem.so and o not in rem.so and o not in rem.objetos]
+        removidos, partes = [], []
+        for o in saem:
+            alvo = m.objetos.get(o)
+            if alvo is None:
+                partes.append(f'{o} não estava na busca')
+                continue
+            if alvo.estado == L.CONCLUIDO:
+                partes.append(f'{o} já foi encontrado e confirmado; continua concluído')
+                continue
+            for nome, r in m.robos.items():
+                if r.tarefa and r.tarefa.tipo == 'CONFIRMAR' and r.tarefa.objeto == o:
+                    self._largar_para_ordem(nome, agora)
+                    self.fase(nome, L.LIVRE, motivo=f'{o} saiu da busca')
+            del m.objetos[o]
+            self.evento('alvo_removido', objeto=o, estado=alvo.estado)
+            removidos.append(o)
+        if removidos:
+            partes.insert(0, f'Removido da busca: {", ".join(removidos)}')
+            self.avisar(f'operador removeu da busca: {", ".join(removidos)}')
+        novos = [o for o in rem.so if o not in m.objetos]
+        if novos:
+            partes.append(self._pedido_novo(OD.Pedido(tuple(novos))).rstrip('.'))
+        seguem = [o for o, a in m.objetos.items() if a.estado != L.CONCLUIDO]
+        partes.append(f'seguem na busca: {", ".join(seguem)}' if seguem else 'nenhum objeto por buscar')
+        self.log()
+        return '; '.join(partes) + '.'
 
     # ---------- pedido novo durante a missão ----------
 
@@ -610,7 +685,10 @@ class Ciclo:
                 expandidas += [a for a in plano if a.robo not in ajustados]
             else:
                 expandidas.append(acao)
+        proprias = [a for a in acoes if a.tipo != 'seguir_plano']   # o que a LLM decidiu além do plano
+        seguiu_plano = len(proprias) < len(acoes)
         acoes = expandidas
+        feitas, recusadas = [], []
         for acao in acoes:
             recusa = O.validar(self.m, acao, agora)
             if recusa:
@@ -619,10 +697,22 @@ class Ciclo:
                 obsoleta = recusa.endswith(L.CONCLUIDO) or 'sem pontos por visitar' in recusa
                 self.evento('acao_obsoleta' if obsoleta else 'acao_recusada', acao=acao.tipo, robo=acao.robo,
                             motivo=recusa)
+                if acao in proprias:
+                    recusadas.append((acao, recusa))
                 continue
             self._executar(acao, agora)
+            if acao in proprias:
+                feitas.append(acao)
         prefixo = 'comando do operador: '
         comandos = [mo[len(prefixo):] for mo in motivos if mo.startswith(prefixo)]
+        if comandos and not all(O.so_pergunta(c) for c in comandos):
+            # Ordem do operador: a resposta vem do que foi feito, não do texto livre da LLM (11/12: ela disse
+            # "robot1 e robot3 agora no corredor fundo" com as 3 ações recusadas).
+            resposta = resposta_das_acoes(feitas, recusadas, plano=seguiu_plano)
+        if comandos:
+            self.evento('comando_interpretado', texto=comandos[0],
+                        intencao='pergunta' if O.so_pergunta(comandos[0]) else 'outro', objetos=[],
+                        origem='llm', resposta=resposta)
         self.responder(resposta, comandos[0] if comandos else None)
 
     def _executar(self, acao, agora):
