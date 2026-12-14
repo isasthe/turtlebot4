@@ -143,6 +143,7 @@ class Missao:
     ponto_invalido: object = None  # função (x, y) -> motivo ou None; valida coordenadas do operador
     catalogo: dict = field(default_factory=dict)     # id -> descrição de todos os objetos possíveis
     avistamentos: dict = field(default_factory=dict) # id fora do pedido -> {robo, x, y, t, lugar}
+    cores_vistas: dict = field(default_factory=dict) # id -> radical da última cor vista pela câmera (detectores.CORES)
     doca_por_operador: set = field(default_factory=set)  # robôs que o operador mandou à doca
     docas_vizinhas: float = 3.0   # m: docas mais próximas que isso acoplam uma de cada vez
     docas_coladas: float = 1.0    # m: docas mais próximas que isso também desacoplam uma de cada vez

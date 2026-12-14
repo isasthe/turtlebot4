@@ -50,7 +50,8 @@ PARAR = {'pare', 'parem', 'parar', 'pause', 'pausem', 'pausar'}
 PLURAL = {'voltem', 'retornem', 'vao', 'parem', 'pausem', 'sigam', 'todos', 'todas', 'recolham'}
 # Perguntas sobre o estado: o código responde na hora, com a posição e a fase reais.
 ESTADO = re.compile(r'\b(onde|fazendo|falta|faltam|status|situacao|posicao|como (?:esta|estao)|'
-                    r'quanto tempo|tempo restante|quais objetos|o que (?:ja )?(?:achou|acharam|encontr))')
+                    r'quanto tempo|tempo restante|quais objetos|o que (?:ja )?(?:achou|acharam|encontr)|'
+                    r'qual (?:e )?a cor|que cor|cor d[aeo]s?)')
 BUSCAR = {'busque', 'busquem', 'buscar', 'procure', 'procurem', 'procurar', 'encontre', 'encontrem',
           'ache', 'achem', 'localize', 'localizem'}
 
@@ -164,7 +165,7 @@ def interpretar_pergunta(texto, robos):
     norma = normalizar(texto)
     if not ESTADO.search(norma):
         return None
-    if '?' not in texto and not re.match(r'\s*(robot?\s*\d+\W*)?(onde|o que|quanto|qual|quais|como|status)', norma):
+    if '?' not in texto and not re.match(r'\s*(robot?\s*\d+\W*)?(onde|o que|quanto|qual|quais|como|status|que cor)', norma):
         return None
     return Pergunta(_robos(norma, robos))
 

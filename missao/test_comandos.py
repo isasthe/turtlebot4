@@ -134,3 +134,45 @@ def test_ordem_ao_orquestrador_responde_pelo_codigo():
     c.passo()
     c.passo()
     assert respostas[-1].startswith('Não fiz:') and 'lab oeste' not in respostas[-1]
+
+
+# ---------- reincluir objeto removido; cor vista (pedidos de 14/12) ----------
+
+def test_reincluir_objeto_removido():
+    m, c, ex, _, respostas = missao_com('garrafa', 'bola', 'caneca', 'caixa')     # 4 = máximo de objetos
+    c.comando('tire a caixa da busca')
+    c.comando('procure a caixa de novo')
+    assert set(m.objetos) == {'garrafa', 'bola', 'caneca', 'caixa'} and 'caixa entrou na busca' in respostas[-1]
+
+
+def test_reincluir_objeto_ja_localizado_volta_localizado():
+    m, c, ex, _, respostas = missao_com('garrafa', 'caneca')
+    m.objetos['caneca'].estado = L.LOCALIZADO
+    m.objetos['caneca'].relato = {'robo': 'robot1', 'x': 10.0, 'y': 0.0, 't': 0.0}
+    c.comando('esqueça a caneca')
+    c.comando('busque a caneca')
+    assert m.objetos['caneca'].estado == L.LOCALIZADO and m.objetos['caneca'].relato['robo'] == 'robot1'
+    assert 'entrou como localizado' in respostas[-1] and 'ponto_leste' in respostas[-1]
+
+
+def test_cor_vista_sem_cor_pedida_aparece_na_resposta():
+    m, c, ex, _, respostas = missao_com('garrafa', 'bola')
+    c.observacao('robot1', 'garrafa', 4.0, 0.0, 1.0, 'vermelh')
+    assert eventos(m, 'localizado')[-1]['cor'] == 'vermelh'
+    c.comando('qual a cor da garrafa?')
+    assert 'garrafa localizado (cor vista: vermelho)' in respostas[-1] and 'bola nao encontrado' in respostas[-1]
+    c.comando('o que acharam?')
+    assert 'cor vista: vermelho' in respostas[-1]
+    ctx = O.contexto(m, 0.0, {'A1': 'área 1'}, [], [])     # a LLM também recebe a cor, para pergunta livre
+    assert 'vermelh' in str(ctx)
+
+
+def test_cor_dominante():
+    import numpy as np
+    from missao.detectores import cor_dominante
+    vermelho = np.zeros((10, 10, 3), np.uint8)
+    vermelho[...] = (2, 200, 150)                  # H, S, V do OpenCV
+    assert cor_dominante(vermelho, np.ones((10, 10), bool)) == 'vermelh'
+    cinza = np.zeros((10, 10, 3), np.uint8)
+    cinza[...] = (0, 0, 120)                       # sem cor da tabela
+    assert cor_dominante(cinza, np.ones((10, 10), bool)) is None

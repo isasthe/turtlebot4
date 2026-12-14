@@ -312,6 +312,8 @@ def contexto(m, agora, descricoes, motivos, eventos_recentes):
         if o.relato:
             item['localizado_por'] = o.relato['robo']
             item['pos'] = [round(o.relato['x'], 1), round(o.relato['y'], 1)]
+        if o.id in m.cores_vistas:
+            item['cor_vista'] = m.cores_vistas[o.id]
         if o.verificador:
             item['confirmador'] = o.verificador
         if o.falharam:

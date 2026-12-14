@@ -116,6 +116,19 @@ def mascara_da_cor(hsv, cor):
     return mascara
 
 
+# Nome da cor para o operador, por radical (o objeto não diz o gênero: vai no masculino, "garrafa: vermelho").
+NOME_COR = {'vermelh': 'vermelho', 'amarel': 'amarelo', 'branc': 'branco', 'rox': 'roxo', 'pret': 'preto',
+            'beg': 'bege', 'cian': 'ciano', TRANSPARENTE: 'transparente'}
+
+
+def cor_dominante(hsv, mascara_objeto, minimo=0.3):
+    """Radical da cor com maior fração dentro da máscara, se passar de `minimo` (o FRACAO_MINIMA da visão); senão None.
+    'lilas' fica de fora por repetir a faixa do roxo."""
+    fracoes = {cor: fracao_da_cor(hsv, mascara_objeto, cor) for cor in CORES if cor != 'lilas'}
+    cor = max(fracoes, key=fracoes.get)
+    return cor if fracoes[cor] >= minimo else None
+
+
 def fracao_da_cor(hsv, mascara_objeto, cor):
     """Fração dos pixels da máscara do objeto que caem na faixa da cor (0 sem pixels)."""
     dentro = np.asarray(mascara_objeto, bool)

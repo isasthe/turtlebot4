@@ -148,13 +148,17 @@ class Ciclo:
 
     # ---------- entradas ----------
 
-    def observacao(self, robo, objeto, x, y, distancia=None):
+    def observacao(self, robo, objeto, x, y, distancia=None, cor=None):
         if self.m.inicio is None or self.encerrado or robo not in self.m.robos:
             return
+        if cor:
+            self.m.cores_vistas[objeto] = cor
         evento = self.m.observar(robo, objeto, x, y, self.agora(), distancia)
+        if evento and cor and evento['evento'] in ('localizado', 'concluido', 'avistado'):
+            evento['cor'] = cor
         self.log(evento)
         if evento and evento['evento'] in ('localizado', 'concluido'):
-            self.avisar(f'{objeto} {evento["evento"]} por {robo}')
+            self.avisar(f'{objeto} {evento["evento"]} por {robo}{self._cor_vista(objeto)}')
         if evento and evento['evento'] == 'concluido':
             # O verificador designado, se ainda a caminho ou esperando, volta à busca.
             verificador = self.m.objetos[objeto].verificador
@@ -303,6 +307,10 @@ class Ciclo:
                 if r.tarefa and r.tarefa.tipo == 'CONFIRMAR' and r.tarefa.objeto == o:
                     self._largar_para_ordem(nome, agora)
                     self.fase(nome, L.LIVRE, motivo=f'{o} saiu da busca')
+            if alvo.relato:
+                x, y = alvo.relato['x'], alvo.relato['y']
+                m.avistamentos[o] = {'robo': alvo.relato['robo'], 'x': x, 'y': y, 't': alvo.relato['t'],
+                                     'lugar': m.lugar_proximo(x, y), 'distancia': alvo.relato.get('distancia')}
             del m.objetos[o]
             self.evento('alvo_removido', objeto=o, estado=alvo.estado)
             removidos.append(o)
@@ -526,9 +534,15 @@ class Ciclo:
         if m.inicio is None:
             partes.append('missão ainda não começou')
         elif not nomes:
-            objetos = ', '.join(f'{o.id} {o.estado.replace("_", " ")}' for o in m.objetos.values())
+            objetos = ', '.join(f'{o.id} {o.estado.replace("_", " ")}{self._cor_vista(o.id)}' for o in m.objetos.values())
             partes.append(f'faltam {round(m.restante(agora))} s; {objetos}')
         return '; '.join(partes) + '.'
+
+    def _cor_vista(self, objeto):
+        """' (cor vista: vermelho)' se a câmera mediu a cor do objeto; '' se não."""
+        from missao.detectores import NOME_COR
+        cor = self.m.cores_vistas.get(objeto)
+        return f' (cor vista: {NOME_COR.get(cor, cor)})' if cor else ''
 
     def _destino_da_ordem(self, destino):
         """(x, y, yaw, rótulo) ou, se não servir, o texto da recusa."""
