@@ -20,6 +20,7 @@ Na raiz de Isac, no PC, com os robôs **acoplados** e ligados:
 ```bash
 ./scripts/painel.sh robot2                    # um robô
 ./scripts/painel.sh robot1 robot2 robot3      # a frota (qualquer quantidade com IP em scripts/robos.sh)
+./scripts/painel.sh robot1 robot2 robot3 --visao pc   # visão no PC: nada implantado nos robôs (ADR-001; ainda sem teste com robô)
 ```
 
 O navegador abre **logo depois do container**, e a lista de prontidão da conversa mostra cada passo andando (⏳ em andamento, ✅ pronto, ❌ falhou). O script faz os passos do [como rodar no mundo real](como-rodar-real.md), na mesma ordem, e anota cada um em `logs/ambiente-<data>.jsonl`, que o painel lê:

@@ -128,6 +128,12 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 - Com `pc`, o passo `visao` sai da subida.
 - Ao sair da doca, chamar `/robotN/oakd/start_camera`, porque o `power_saver` desliga a câmera na doca (`docs/laboratorio/rede-e-docas-da-frota.md`).
 
+**Feito em 14/12, sem robô:**
+- `visao/comum.py` (classe `Visao`) com as regras do `no_camera.py`; o `no_camera.py` passou a usá-la (os 6 testes de bancada seguem passando).
+- `visao/no_pc.py`: K da prévia de 640 px escalado para a largura recebida (250 px), YOLO a `imgsz` 640 (~37 ms por quadro na CPU do PC), 5 Hz por robô, último quadro só.
+- `rodada.sh --visao pc|robo` (padrão `robo`, ou `ISAC_VISAO`); com `pc`, recusa se houver `no_camera.py` publicando e não reprova robô sem quadro na doca (power_saver). `painel.sh --visao pc` pula a implantação; o item `camera` (TF) da conferência continua valendo.
+- Não feito: seletor na página (PA8), `start_camera` ao sair da doca (esperar a medida VP4 antes), M1 e M2.
+
 **Medidas M1 (detecção parada) e M2 (banda) antes de mudar o padrão (VP5).** A prévia de fábrica tem 250 px: se M1 reprovar, `--visao robo` segue como padrão e o passo 4 fica como opção.
 
 ### Passo 5: LLM menor (LL11), o que sobrar depois do passo 2b

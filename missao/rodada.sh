@@ -17,7 +17,9 @@
 #
 # Laboratório (docs/laboratorio/rodada-no-laboratorio.md), com os robôs acoplados, AMCL e Nav2 no ar:
 #   bash missao/rodada.sh 'Encontre a garrafa vermelha, a bola de vôlei, o cubo mágico e o urso'
-#   A visão roda nos robôs (visao/no_camera.py em cada um): aqui só se confere que todos publicam.
+#   --visao robo (padrão): a visão roda nos robôs (visao/no_camera.py em cada um); aqui só se confere que todos publicam.
+#   --visao pc: o PC roda o YOLO sobre a prévia da câmera de fábrica (visao/no_pc.py, ADR-001); nada roda nos robôs.
+#     O padrão muda para pc só depois da medida M1 (specs/correcao-pos-apresentacao, VP5). ISAC_VISAO=pc também vale.
 #   --sem-visao: ensaio sem câmera, com os objetos de simulacao.alvos sorteados no mapa e "vistos"
 #   pela posição do AMCL; serve para testar navegação, porta, docas e tempos.
 #   --robos 'robot2': rodada com parte da frota (sem um 2º robô, nenhum objeto é confirmado).
@@ -28,10 +30,10 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 lab=${ISAC_LAB:-0}
 ((lab)) || : "${IGN_PARTITION:?Execute no container da simulação (./scripts/sim.sh) ou do laboratório (./scripts/lab.sh)}"
-visao=1; semente=$((RANDOM % 1000)); detector=''; config_arg=''; resto=()
+visao=1; onde=${ISAC_VISAO:-robo}; semente=$((RANDOM % 1000)); detector=''; config_arg=''; resto=()
 while (($#)); do
   case $1 in
-    --visao) visao=1 ;;                                        # padrão
+    --visao) visao=1; [[ ${2:-} == pc || ${2:-} == robo ]] && { onde=$2; shift; } ;;   # padrão; pc|robo no laboratório
     --sem-visao) visao=0 ;;
     --detector) detector=${2:?Informe hsv, yoloe ou yoloe_hsv}; shift ;;
     --semente) semente=${2:?Informe a semente}; shift ;;       # mesmas posições dos alvos
@@ -66,7 +68,30 @@ robos=$(python3 -c "import sys; sys.path.insert(0, '.'); from missao.config impo
 
 bash missao/preparar.sh "$config"
 percepcao=''
-if ((visao && lab)); then
+if ((visao && lab)) && [[ $onde == pc ]]; then
+  # Visão no PC: um processo para todos os robôs. Se um no_camera.py ainda roda num robô, as observações sairiam
+  # em dobro: avisa e para (o robô religado volta ao driver de fábrica e não roda nada nosso).
+  publicam=$(timeout 15 ros2 topic info /missao/observacao 2>/dev/null | sed -n 's/^Publisher count: //p' || true)
+  if ((${publicam:-0} > 0)); then
+    echo "Há ${publicam} publicador(es) em /missao/observacao (no_camera.py nos robôs?). Com --visao pc, pare-os" >&2
+    echo 'antes (religar o robô basta) ou use --visao robo.' >&2
+    exit 1
+  fi
+  source scripts/robos.sh
+  hor=''; for robo in $robos; do [[ -n ${horizontes[$robo]:-} ]] && hor+="$robo=${horizontes[$robo]} "; done
+  ROS_SUPER_CLIENT=False python3 visao/no_pc.py --ros-args -p robos:="$robos" -p horizontes:="$hor" \
+    > "logs/visao-pc-$marca.log" 2>&1 &
+  percepcao=$!
+  # Na doca o power_saver do TurtleBot 4 desliga a câmera: sem quadro aqui não é erro, ela volta ao sair.
+  # O log diz quando cada robô manda o 1º quadro e avisa robô sem quadro.
+  for robo in $robos; do
+    if timeout 20 ros2 topic echo "/$robo/visao/deteccoes" std_msgs/msg/String --once --spin-time 10 >/dev/null 2>&1; then
+      echo "$robo: visão no PC recebendo quadros."
+    else
+      echo "$robo: ainda sem quadros (na doca a câmera fica desligada; confira logs/visao-pc-$marca.log ao sair)."
+    fi
+  done
+elif ((visao && lab)); then
   # Cada robô roda o próprio visao/no_camera.py e publica em /missao/observacao: sem isso a rodada não vê nada.
   publicam=$(timeout 15 ros2 topic info /missao/observacao 2>/dev/null | sed -n 's/^Publisher count: //p' || true)
   if ((${publicam:-0} < $(wc -w <<<"$robos"))); then

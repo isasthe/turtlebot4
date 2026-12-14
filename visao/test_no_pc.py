@@ -1,0 +1,61 @@
+"""Teste de bancada do visao/no_pc.py e do visao/comum.py, sem câmera nem robô."""
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+pytest.importorskip('rclpy')
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from visao import no_pc  # noqa: E402
+from visao.comum import QUADROS_SEGUIDOS, Visao  # noqa: E402
+
+
+def transform(z=0.0, rot=(0.0, 0.0, 0.0, 1.0)):
+    return SimpleNamespace(translation=SimpleNamespace(x=0.0, y=0.0, z=z),
+                           rotation=SimpleNamespace(x=rot[0], y=rot[1], z=rot[2], w=rot[3]))
+
+
+CAMERA = transform(0.24, (-0.5, 0.5, -0.5, 0.5))   # óptico olhando para a frente, a 0,24 m do chão
+NA_ORIGEM = transform()
+
+
+def test_k_na_escala_da_previa_de_250():
+    K = no_pc.k_na_escala(313, 250)
+    assert K[0][0] == pytest.approx(894 * 250 / 640) and K[1][2] == pytest.approx(322 * 250 / 640)
+    assert no_pc.k_na_escala(270, 640)[1][2] == pytest.approx(322 - 43)
+
+
+def test_horizontes_do_texto():
+    assert no_pc.horizontes_do_texto('robot2=270  robot3=300') == {'robot2': 270, 'robot3': 300}
+    assert no_pc.horizontes_do_texto('') == {}
+
+
+def test_caixas_do_yolo():
+    r = SimpleNamespace(names={0: 'bottle', 1: 'teddy bear'},
+                        boxes=SimpleNamespace(cls=[1.0], conf=[0.8], xyxy=[[10.0, 20.0, 30.0, 40.0]]))
+    assert no_pc.caixas_do_yolo(r) == [('teddy bear', 0.8, (10.0, 20.0, 30.0, 40.0))]
+
+
+def test_urso_na_previa_de_250_vira_observacao_com_posicao():
+    linhas = []
+    v = Visao('robot1', no_pc.k_na_escala(313, 250), linhas.append)
+    hsv = np.zeros((250, 250, 3), np.uint8)
+    hsv[..., 2] = 120                        # cinza: nenhuma cor da tabela domina
+    caixa = [('teddy bear', 0.9, (110.0, 120.0, 140.0, 160.0))]       # base na linha 160: abaixo do horizonte (122)
+    for _ in range(QUADROS_SEGUIDOS):
+        lista, publicar = v.quadro(caixa, hsv, 250, 250, CAMERA, NA_ORIGEM, {})
+    assert len(publicar) == 1
+    msg = publicar[0][2]
+    assert msg['robo'] == 'robot1' and msg['objeto'] == 'urso' and 0.5 < msg['x'] < 2.5 and msg['cor'] is None
+    assert any('OBSERVAÇÃO publicada' in linha for linha in linhas)
+
+
+def test_quadro_sem_tf_nao_conta():
+    v = Visao('robot1', no_pc.k_na_escala(313, 250), lambda t: None)
+    hsv = np.zeros((250, 250, 3), np.uint8)
+    caixa = [('teddy bear', 0.9, (110.0, 120.0, 140.0, 160.0))]
+    for _ in range(QUADROS_SEGUIDOS + 1):
+        _, publicar = v.quadro(caixa, hsv, 250, 250, CAMERA, None, {})
+        assert publicar == []

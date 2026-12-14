@@ -306,6 +306,7 @@ def main():
                         'ao vir {"pronto":true,"robos":[...]} sobe a rodada com esses robôs (vale mesmo com --sem-rodada)')
     parser.add_argument('--sem-llm', action='store_true', help='Repassado à rodada; tira a LLM da prontidão')
     parser.add_argument('--sem-visao', action='store_true', help='Repassado à rodada; tira a visão da prontidão')
+    parser.add_argument('--visao', choices=('pc', 'robo'), help='Repassado à rodada: onde roda a visão (ADR-001)')
     args = parser.parse_args()
 
     robos = args.robos.split()
@@ -344,6 +345,7 @@ def main():
             from rodada import Rodada
             if not args.sem_rodada and not args.ambiente:
                 opcoes = [o for o, ligada in (('--sem-llm', args.sem_llm), ('--sem-visao', args.sem_visao)) if ligada]
+                opcoes += ['--visao', args.visao] if args.visao and not args.sem_visao else []
                 rodada = Rodada(str(Path(config).relative_to(RAIZ)) if Path(config).is_relative_to(RAIZ) else config,
                                 robos, opcoes, ao_mudar=painel.atualizar_vivo)
             ponte = PonteRos(robos, painel, rodada, llm=None if args.sem_llm else LLM, visao=not args.sem_visao)
@@ -357,6 +359,7 @@ def main():
                     aprovados = d.get('robos') or robos
                     ponte.robos_aprovados = aprovados
                     opcoes = [o for o, ligada in (('--sem-llm', args.sem_llm), ('--sem-visao', args.sem_visao)) if ligada]
+                    opcoes += ['--visao', args.visao] if args.visao and not args.sem_visao else []
                     ponte.rodada = Rodada(str(Path(config).relative_to(RAIZ)) if Path(config).is_relative_to(RAIZ) else config,
                                           aprovados, opcoes, ao_mudar=painel.atualizar_vivo)
                     ponte.rodada.iniciar()

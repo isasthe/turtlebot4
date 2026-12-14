@@ -159,6 +159,7 @@ Cada ensaio só depois do anterior funcionar. Em cada falha, anote o comando, o 
 
 | Ensaio | Comando | Sobe antes | O que confere |
 | --- | --- | --- | --- |
+| 0. Visão no PC (ADR-001, ainda sem teste com robô) | `./scripts/rodada.sh 'encontre o urso' --robos robot1 --visao pc` | Passos 1 e 2, sem implantar a visão | `logs/visao-pc-<data>.log` diz o 1º quadro de cada robô (na doca a câmera fica desligada) e cada observação |
 | 1. Um robô, só navegação (ensaio 1, 10/12) | `./scripts/rodada.sh 'encontre a bola' --robos robot2 --sem-visao --sem-llm --limite 300` | Passos 1 e 2 | Sai da doca, navega, volta e acopla. Objetos virtuais, "vistos" pela pose do AMCL |
 | 2. Um robô com visão e LLM, numa parte do mapa (ensaio 2, 10/12: achou a bola) | `./scripts/rodada.sh 'Encontre a bola de vôlei' --config missao/config/lab-docas.yaml --robos robot2 --limite 300` | Passos 1 a 4 | Detecção real, posição no mapa e foto. Busca só em `sala_leste`, o lado das docas |
 | 3. Três robôs, sem visão e sem LLM | `./scripts/rodada.sh 'encontre a bola' --sem-visao --sem-llm` | Passos 1 e 2 | Fila de saída, porta um por vez, fila das docas |

@@ -10,6 +10,8 @@
 #   --descer [robotN ...]           desce tudo: painel e rodada (robôs param onde estão), nó de visão dos robôs
 #                                   listados (padrão: todos de robos.sh), container isac-lab (Nav2) e LLM
 #   --visao-pronta                  não recarrega o modelo na câmera (já carregado nesta ligação do robô)
+#   --visao pc|robo                 pc: YOLO no PC sobre a câmera de fábrica, nada implantado nos robôs (ADR-001);
+#                                   robo (padrão até a medida M1): modelo na OAK-D e no_camera.py em cada robô
 #   --cameras 'robot1 robot2'       câmeras na página (padrão desde 14/12: nenhuma; só mapa, poses e conversa)
 # Ordem: container, painel já no ar (abre o navegador), depois LLM, Nav2, visão e conferir_robos.sh. Cada passo
 # anexa uma linha JSON a logs/ambiente-<marca>.jsonl ({passo, robo, ok, detalhe}), que o painel mostra. Falha de um
@@ -21,7 +23,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source scripts/robos.sh   # ips, horizontes
 
-robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; descer=0; cameras=''
+robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; descer=0; cameras=''; onde=${ISAC_VISAO:-robo}
 while (($#)); do
   case $1 in
     --config) config=${2:?Informe o YAML}; shift ;;
@@ -29,6 +31,7 @@ while (($#)); do
     --sem-llm) llm=0 ;;
     --sem-visao) visao=0 ;;
     --visao-pronta) carregar=0 ;;
+    --visao) onde=${2:?Informe pc ou robo}; [[ $onde == pc || $onde == robo ]] || { echo '--visao pc|robo' >&2; exit 1; }; shift ;;
     --cameras) cameras=${2?Informe os robôs, ex.: 'robot1 robot2'}; shift ;;
     --descer) descer=1 ;;
     *) [[ $1 =~ ^robot[0-9]+$ && -n ${ips[$1]:-} ]] \
@@ -71,7 +74,7 @@ passo container '' true "isac-lab para ${robos[*]}"; ok "Container isac-lab para
 
 # 2. Painel já no ar, sem rodada: ele mostra o ambiente e só sobe a rodada quando vier {"pronto":true}.
 curl -fsS -m 2 127.0.0.1:8090 >/dev/null 2>&1 && falha 'Já há um painel em 127.0.0.1:8090: feche-o antes (docker exec isac-lab pkill -f painel/painel.py).'
-opcoes=(); ((llm)) || opcoes+=(--sem-llm); ((visao)) || opcoes+=(--sem-visao)
+opcoes=(); ((llm)) || opcoes+=(--sem-llm); ((visao)) || opcoes+=(--sem-visao); ((visao)) && opcoes+=(--visao "$onde")
 if [[ -n $cameras ]]; then cam="--cameras '$cameras'"; else cam=--sem-cameras; fi
 # Sem --sem-rodada: com ele, o painel nunca subia a rodada (F11, apresentação de 11/12).
 docker exec -d -w /work isac-lab /ros_entrypoint.sh bash -c \
@@ -123,7 +126,9 @@ visao_robo() {
   sleep 3
   ssh "ubuntu@$ip" 'pgrep -f "[v]isao/no_camera.py" >/dev/null' || { erro="nó não ficou de pé (ssh ubuntu@$ip tail ~/isac_visao/no_camera.log)"; return 1; }
 }
-if ((visao)); then
+if ((visao)) && [[ $onde == pc ]]; then
+  passo visao '' true 'no PC (visao/no_pc.py sobe com a rodada); nada implantado nos robôs'; ok 'Visão no PC: nada a implantar'
+elif ((visao)); then
   for robo in "${robos[@]}"; do
     erro=''; passo visao "$robo" null 'implantando'
     if visao_robo "$robo"; then passo visao "$robo" true 'nó no ar'; ok "Visão do $robo"
@@ -138,7 +143,10 @@ aprovados=()
 for robo in "${robos[@]}"; do
   linha=$(grep -m1 "^$robo " <<< "$conferencia" || true)
   itens=$(sed -E 's/^[^ ]+ FALHOU: ?//; s/^[^ ]+ ok$//' <<< "$linha")
+  # Sem visão, nem no_camera.py nem o TF da câmera (item camera) reprovam. Com a visão no PC, só o no_camera.py
+  # (não roda no robô); o TF da câmera continua necessário para pôr o objeto no chão.
   ((visao)) || itens=$(sed -E 's/no_camera\([^)]*\)//g; s/(^| )camera( |$)/ /g; s/ +//g' <<< "$itens")
+  [[ $onde == pc ]] && itens=$(sed -E 's/no_camera\([^)]*\)//g; s/ +/ /g' <<< "$itens")
   if [[ -n $linha && -z ${itens// /} ]]; then aprovados+=("$robo"); passo conferir "$robo" true ok
   else passo conferir "$robo" false "${itens:-sem resposta da conferência}"; ruim "$robo reprovado: ${itens:-sem resposta}"; fi
 done

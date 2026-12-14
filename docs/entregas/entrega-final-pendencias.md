@@ -262,7 +262,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [x] **Pares objeto-cor sem separador (10/12, testes):** `detectores.cores_no_pedido` dá a cada objeto a primeira cor depois dele e antes do próximo objeto citado (o cubo conta como fronteira), com ou sem vírgula: "bola azul urso vermelho". Só `. ; ! ?` cortam a frase. Limites: cor antes do objeto não é lida; objeto fora do catálogo ("mochila") não é fronteira. Frase livre mais complexa fica para a LLM.
     - [ ] Medir bola e urso reais por cor na OAK-D (ligado ao D6); branco só pega V ≥ 230, cinza e prata seguem sem faixa.
 
-12. [ ] **D12. Visão no PC como opção** (`--visao pc|robo`, [ADR-001](../decisoes/ADR-001-visao-no-pc.md)): o PC assina a imagem comprimida do driver de fábrica e roda o YOLO11n + HSV. Tira da subida o `implantar_visao.sh` e o container da câmera que cai a cada acoplamento. Falta medir a banda com 3 robôs e comparar a detecção parada com o D11.
+12. [ ] **D12. Visão no PC como opção** (`--visao pc|robo`, [ADR-001](../decisoes/ADR-001-visao-no-pc.md)): o PC assina a imagem comprimida do driver de fábrica e roda o YOLO11n + HSV. Tira da subida o `implantar_visao.sh` e o container da câmera que cai a cada acoplamento. Falta medir a banda com 3 robôs e comparar a detecção parada com o D11. **14/12: código pronto, conferido só sem robô** (`visao/no_pc.py`, regras comuns em `visao/comum.py`; `rodada.sh`/`painel.sh --visao pc`; YOLO a 640 px em ~37 ms na CPU do PC). Sem teste com robô: o PC estava na rede 192.168.7.x e os robôs na 192.168.68.x. O padrão segue `robo` até a medida M1. Falta o seletor na página (PA8).
 
 ## E. Agentes, LLM e coordenação
 
