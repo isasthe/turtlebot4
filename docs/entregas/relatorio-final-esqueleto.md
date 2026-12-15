@@ -91,7 +91,8 @@
 [A PREENCHER. Fontes:]
 - a [apresentação de 11/12](../registros/2026-12-11-apresentacao-victor/README.md);
 - o B6 das [pendências](entrega-final-pendencias.md) (quedas na rede nova);
-- os [requisitos](../sistema/requisitos-do-enunciado.md), coluna do que falta.
+- os [requisitos](../sistema/requisitos-do-enunciado.md), coluna do que falta;
+- **limitação já conhecida (15/12, E20):** um robô cujo Nav2 morre na rodada fica parado, fora dela, e os outros seguem. Ele não volta à doca, e a rodada termina com `fim valido=false`, porque o enunciado pede os três acoplados.
 
 ## 9. Divisão do trabalho
 

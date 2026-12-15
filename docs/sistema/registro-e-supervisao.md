@@ -49,6 +49,7 @@ Para conferir uma rodada: `grep '"evento": "fim"'` dá a validade, os objetos co
 | Avistamentos | `avistado`, `objeto_substituido`, `pedido_acrescentado`, `pedido_recusado` | Objeto do catálogo fora do pedido; pedido novo do operador |
 | LLM | `decisao_llm` (com `segundos` e as ações), `llm_indisponivel`, `regra_reserva`, `acao_recusada`, `acao_obsoleta`, `acoes_ignoradas`, `prioridade_llm` | Uma linha por consulta; falhas e recusas com o motivo |
 | Operador | `comando`, `resposta`, `ordem_recebida`, `ordem_aceita`, `ordem_recusada`, `ordem_abandonada`, `ordem_*` | Frase do operador, resposta e destino da ordem |
+| Falhas do robô (15/12, E20) | `falha` de busca com `andou` (m) e `segundos`; `falha_do_robo` (`acao`, `status`, `andou`, `segundos`, `seguidas`) | Falha de navegação atribuída ao robô (recusa do Nav2 ou robô travado); na 2ª seguida, `fase` `falha` com o motivo `Nav2: …` |
 | Docas | `fila_saida`, `fila_doca`, `vez_de_acoplar`, `ja_fora_da_doca`, `chegada_falsa`, `doca_trocada`, `falha` | Filas das docas coladas, chegada falsa do Nav2, acoplamento que falhou |
 | Percepção | `observacao_invalida` | Mensagem fora do contrato |
 

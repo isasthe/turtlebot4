@@ -42,7 +42,7 @@ Medido com o `./scripts/painel.sh robot1 robot3 --visao pc`, depois de reiniciar
    - o `rodada.sh` passava `-p horizontes:=` vazio quando o robô não tem horizonte próprio, o `no_pc.py` morria na partida e a rodada seguia sem visão;
    - a dica do `painel.sh` omitia o `--visao pc`, e a nova subida tentou implantar a visão nos robôs;
    - a prontidão do painel exigia um publicador de visão por robô, mas com `--visao pc` há um só.
-7. **Um Nav2 fora do ar apagava a busca dos três robôs** (achado no ensaio na simulação de 15/12; E20 e E21). Cada meta rejeitada contava como falha do ponto, e o ponto saía da busca para todos: 36 de 37 pontos em 4 s. **Corrigido em 15/12, versão básica, sem robô:** a recusa não conta contra o ponto, e com 2 seguidas o robô sai da rodada, enquanto os outros seguem. A lista **para revisar juntos** está no E20.
+7. **Um Nav2 fora do ar apagava a busca dos três robôs** (achado no ensaio na simulação de 15/12; E20 e E21). Cada meta rejeitada contava como falha do ponto, e o ponto saía da busca para todos: 36 de 37 pontos em 4 s. **Corrigido em 15/12, sem robô:** a recusa, ou o robô travado (≥ 10 s sem andar 0,3 m), não conta contra o ponto. Com 2 seguidas, o robô sai da rodada, na busca, na confirmação ou numa ordem, e os outros seguem. O que falta conferir com robô está no E20.
 
 ## Depois da apresentação de 11/12 (prioridade)
 
@@ -443,12 +443,23 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
         - `missao/test_falhas_nav2.py`: 4 testes. Os 2 do bug falham no código antigo, e os 2 do comportamento normal passam nos dois;
         - suíte inteira: 268 passam (falha só a antiga do `test_config`);
         - avaliador sem Gazebo, `lab.yaml`, 30 cenários: resultado idêntico antes e depois, 30/30 válidas em `gulosa` e `plano`.
-    - [ ] **Para revisar juntos** (o que ficou de fora de propósito, e as perguntas):
-      - **Robô parado com metas abortadas** (`status 6`, como o robot1 em 14/12): continua contando contra o ponto. É menos destrutivo, porque cada tentativa leva tempo (em 14/12 seriam ~3 pontos, não 36), mas ainda risca pontos bons. Para pegar esse caso, falta o critério "o robô quase não se mexeu". Decidir com o registro de 14/12, que está no PC do laboratório, ou com o que o robot1 mostrar.
-      - **Recusa fora da busca:** a regra vale só para metas de **busca**. Uma recusa ao confirmar, cumprir ordem ou voltar à doca segue o caminho antigo de cada fase. Conferir se vale estender.
-      - **Robô em `falha` não volta à doca:** a rodada termina com `fim valido=false`, porque o enunciado pede os três acoplados. É o mesmo de antes para qualquer robô em `falha`; registrar no relatório como limitação.
-      - **O limite de 2 recusas:** nos dados, nenhum robô saudável teve recusa nenhuma. Rever se algum robô real mostrar recusas isoladas.
-      - **As 7 mensagens repetidas** "robot2 não tem mais pontos" do ensaio: com o robô em `falha`, ele sai do laço que as gerava. Conferir no próximo ensaio.
+    - [x] **Pendências da revisão, feitas em 15/12, sem robô** (pedido do Isac: cumprir as pendências do E20):
+      - **Robô travado** (o robot1 de 14/12, metas abortadas sem sair do lugar): uma meta abortada depois de ≥ 10 s (`ciclo.PARADO_SEGUNDOS`) com o robô a menos de 0,3 m (`PARADO_METROS`) de onde começou também aponta para o robô. A desistência rápida (planejador sem caminho, ~0,1 s) continua sendo do ponto: nos registros ela aparece em robôs saudáveis, sempre isolada. A falha depois de andar também continua sendo do ponto. A conversa diz "robotN saiu da rodada: ele não sai do lugar."
+      - **Fora da busca:** a mesma regra vale **ao confirmar** (o objeto volta a `localizado`, sem esse robô como verificador) e **ao cumprir uma ordem**. A volta à doca fica de fora de propósito: o `Dock` é da Create 3, outro serviço, que pode funcionar mesmo com o Nav2 morto.
+      - **Série seguida:** qualquer chegada ou falha do destino zera a contagem (`FALHAS_DO_ROBO_FORA` = 2, renomeado de `RECUSAS_FORA`).
+      - **Dados para ajustar depois:** cada evento `falha` de busca registra `andou` (m) e `segundos`, e cada falha atribuída ao robô gera `falha_do_robo`, com `acao`, `status` e `seguidas`.
+      - **Aviso repetido:** "robotN não tem mais pontos por visitar" sai uma vez, e de novo só depois de o robô receber um ponto. No ensaio, cada rota nova do orquestrador para o robô parado repetia o aviso, 7 vezes.
+      - **Robô em `falha` não volta à doca:** a rodada termina com `fim valido=false`. Registrado como limitação no [esqueleto do relatório](relatorio-final-esqueleto.md) e nos [requisitos](../sistema/requisitos-do-enunciado.md) (requisito 6).
+      - **Conferido:**
+        - `missao/test_falhas_nav2.py`: 11 testes. Contra a versão do E20 básico, 4 falham pelo comportamento que mudou (robô travado, confirmação, ordem, aviso único) e 2 de "comportamento mantido" falham só por lerem o contador novo;
+        - suíte inteira: 275 passam (falha só a antiga do `test_config`);
+        - avaliador `lab.yaml`, 30 cenários: idêntico.
+
+        O avaliador **não simula falhas de navegação**: ele mostra só que as rodadas normais não mudaram.
+    - [ ] **Ainda para revisar, com robô:**
+      - **Os limites 10 s e 0,3 m** vêm do caso de 14/12 e da duração das falhas saudáveis, sem medida de quanto os robôs saudáveis andam antes de desistir: os registros antigos não têm a pose na falha. Os campos `andou` e `segundos` passam a medir isso. Rever com as próximas rodadas, com `falhas_seguidas.py` ou lendo os eventos.
+      - **Pose congelada:** se o `amcl_pose` de um robô parar de chegar (o B6), ele parece parado e sai da rodada depois de 2 metas. Para nós é o certo, porque sem localização ele não serve, mas a mensagem diria "não sai do lugar".
+      - **Volta à doca com o Nav2 morto:** o robô tenta o `Dock` de onde estiver. Conferir no robô real o que acontece.
 21. [x] **E21. Meta repetida em laço com um só ponto restante** (mesmo ensaio; consequência do E20).
     - **O que aconteceu** (causa corrigida em 15/12; a 1ª versão falava em "a 1,7 m, dentro do alcance de visão", o que estava errado): o E20 deixou um só ponto, o 4, e o robot1 tinha acabado de chegar nele, ficando parado em cima (0,23 m). A partir de ~63 s, o robô recebia o ponto, chegava na hora, a `nova_volta` devolvia o ponto, e tudo recomeçava.
     - **Efeito:** 2.393 eventos `busca` para o mesmo ponto em 177 s de missão, quase uma meta nova do Nav2 a cada passo.
