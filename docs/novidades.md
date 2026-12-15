@@ -13,6 +13,19 @@ Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o 
 
 ---
 
+## ⚠️ Precisa de revisão ou de teste com robô (atualizado em 15/12)
+
+O que foi feito sem robô e ainda pode estar errado na vida real. Ao conferir um item, risque-o aqui e anote nas pendências.
+
+1. **E20, robô que sai da rodada** (`missao/ciclo.py`, commits `f9f4e7e` e `e2c6801`). Mudou como o coordenador reage a um Nav2 que morre: o robô sai, os pontos ficam para os outros.
+   - Os limites de "travado" (≥ 10 s, < 0,3 m) e de 2 falhas seguidas **não foram medidos em robô saudável real**.
+   - **Como revisar:** depois de cada rodada real, ler os eventos `falha` (campos `andou` e `segundos`) e `falha_do_robo` do `logs/missao-*.jsonl`. Um robô saudável que saiu da rodada indica limite errado.
+   - **Detalhe:** [pendências, E20](entregas/entrega-final-pendencias.md), "ainda para revisar, com robô".
+2. **Classificador da LLM** (E18): medido só no notebook, sem robô. Falta o tempo no PC do laboratório e uma rodada real com as frases do Victor.
+3. **Painel: conversa e nova subida** (F13, F14): conferidos ao vivo sem robô e numa rodada simulada. Falta com o `painel.sh` real.
+4. **E19, decisão em aberto:** fora da `estrategia: llm`, uma frase não entendida fica sem resposta. Não afeta o `lab.yaml`.
+5. **Não houve ensaio completo depois das correções E20 e E21.** O notebook não aguenta três robôs com a LLM no Gazebo. Um ensaio no PC do laboratório fecharia isso.
+
 ## 15/12/2026 (Isac, com Claude)
 
 | O que mudou | Conferido | Onde |
