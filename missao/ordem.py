@@ -45,7 +45,12 @@ class Pergunta:
 
 TODOS = 99
 EXECUTADO = 'já executado por ordem do operador: '   # motivo que avisa a LLM
-VOLTAR = {'volte', 'voltem', 'voltar', 'retorne', 'retornem', 'retornar', 'recolha', 'recolham'}
+VOLTAR = {'volte', 'voltem', 'voltar', 'volta', 'retorne', 'retornem', 'retornar', 'retorna', 'recolha', 'recolham'}
+# Onde o robô acopla: "doca", e como o operador também diz (15/12: "robot2 volta pra base", "robô três, volta pra casa").
+DOCA = re.compile(r'\b(docas?|base|casa)\b')
+RECOLHER = {'recolha', 'recolham', 'recolher'}     # "recolham os robôs": todos à doca, sem citar a doca
+NUMEROS = {'um': 1, 'dois': 2, 'tres': 3}         # "robô dois"
+
 PARAR = {'pare', 'parem', 'parar', 'pause', 'pausem', 'pausar'}
 PLURAL = {'voltem', 'retornem', 'vao', 'parem', 'pausem', 'sigam', 'todos', 'todas', 'recolham'}
 # Perguntas sobre o estado: o código responde na hora, com a posição e a fase reais.
@@ -86,8 +91,8 @@ def normalizar(texto):
 
 def _robos(norma, robos):
     citados = []
-    for n in re.findall(r'\brobot?\s*(\d+)\b', norma):
-        nome = f'robot{n}'
+    for n in re.findall(r'\brobot?\s*(\d+|um|dois|tres)\b', norma):
+        nome = f'robot{NUMEROS.get(n, n)}'
         if nome in robos and nome not in citados:
             citados.append(nome)
     return tuple(citados)
@@ -141,8 +146,11 @@ def interpretar(texto, robos, lugares, catalogo=None):
     sozinho = len(robos) == 1
     if any(frase in norma for frase in CANCELAR):
         return Ordem('cancelar', citados)
-    if re.search(r'\bdocas?\b', norma):
-        if not (VERBOS_IR | VOLTAR) & palavras:
+    if RECOLHER & palavras and not citados:
+        return Ordem('doca', ())
+    if DOCA.search(norma):
+        # "todos para a doca" não tem verbo: a preposição basta quando a frase diz a quem (nome ou plural).
+        if not (VERBOS_IR | VOLTAR) & palavras and not ({'para', 'pra', 'pro'} & palavras and (citados or PLURAL & palavras)):
             return None
         if citados or PLURAL & palavras or sozinho:
             return Ordem('doca', citados)
@@ -186,6 +194,8 @@ def interpretar_pedido(texto, robos, lugares, catalogo):
                       r'(?:por|pelo|pela|pelos|pelas)\s+(?:o|a|os|as)?\s*(\w+)', norma)
     no_lugar = re.search(r'\b(?:no lugar|em vez|ao inves)\s+d[aeo]s?\s+(\w+)', norma)
     if '?' in texto or not (troca or BUSCAR & palavras):
+        return None
+    if 'nao' in palavras:       # "não procurem mais o cubo" não é pedido de busca (15/12): fica com a LLM
         return None
     sai, objetos = None, _ids(texto, catalogo)
     if troca:
@@ -272,6 +282,8 @@ def classificar(texto, robos, lugares, catalogo):
     if fora and not _ids(texto, catalogo):
         return {**c, 'intencao': 'fora_do_escopo', 'desconhecido': fora[0]}
     ordem = interpretar(texto, robos, lugares, catalogo)
+    if ordem and ordem.tipo == 'ir' and ordem.destino is None:
+        return None             # a regra viu "ir", mas não o destino ("vá para o lab"): fica com a LLM (15/12)
     if ordem:
         lugar = ordem.destino[1] if ordem.destino and ordem.destino[0] == 'lugar' else ''
         return {**c, 'intencao': ordem.tipo, 'robos': list(ordem.robos), 'lugar': lugar}

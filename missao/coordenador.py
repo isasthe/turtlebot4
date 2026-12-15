@@ -308,12 +308,15 @@ def main():
     executor.add_node(node)
     executores = {r: Executor(node, r) for r in missao.robos}
     orquestrar = {'llm': O.consultar, 'plano': O.decidir_sem_llm}.get(estrategia)
+    # Comando que as regras não entendem: a LLM classifica e o código executa (ADR-002, ligado em 15/12).
+    classificar = ((lambda texto: llm.classificar_comando(texto, cfg.catalogo, list(missao.robos), cfg.lugares, tempo=10))
+                   if estrategia == 'llm' else None)
     with arquivo.open('w', encoding='utf-8') as registro:
         ciclo = Ciclo(missao, executores, lambda: node.get_clock().now().nanoseconds / 1e9,
                       registro, args.pedido or '',
                       None if args.sem_llm or orquestrar else llm.priorizar_areas, areas,
                       orquestrar=orquestrar, descricoes=cfg.descricoes(), catalogo=cfg.catalogo,
-                      config=args.config)
+                      config=args.config, classificar=classificar)
         ros = Ros(node, ciclo)
         try:
             for nome, ex in executores.items():

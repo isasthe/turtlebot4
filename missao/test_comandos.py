@@ -207,3 +207,121 @@ def test_volte_para_a_doca_no_singular_vale_com_um_robo_so():
     assert interpretar('volte para a doca', ('robot1',), {}).tipo == 'doca'
     assert interpretar('pare', ('robot1',), {}).tipo == 'parar'
     assert interpretar('volte para a doca', ROBOS, {}) is None      # com vários robôs, segue ambíguo
+
+
+# ---------- 15/12: classificador da LLM ligado ao ciclo (ADR-002); doca e destino ----------
+
+def test_regras_de_doca_com_base_casa_numero_por_extenso_e_sem_verbo():
+    lugares = carregar_lugares('missao/config/lab-lugares.yaml')
+    casos = {'robô 2 volta pra doca': ('robot2',), 'robô dois, volte para a doca': ('robot2',),
+             'robot2 volta pra base': ('robot2',), 'robô três, volta pra casa': ('robot3',),
+             'todos para a doca': (), 'recolham os robôs': ()}
+    for frase, robos in casos.items():
+        o = interpretar(frase, ROBOS + ['robot3'], lugares)
+        assert o and (o.tipo, o.robos) == ('doca', robos), frase
+    assert interpretar('procure a bola perto da base', ROBOS, lugares) is None
+
+
+def test_ir_sem_destino_reconhecido_fica_com_a_llm():
+    from missao.ordem import classificar
+    lugares = carregar_lugares('missao/config/lab-lugares.yaml')
+    assert classificar('robot1, vá para o lab', ROBOS, lugares, CATALOGO_LAB) is None
+    assert classificar('robot1, vá para a sala leste', ROBOS, lugares, CATALOGO_LAB)['lugar'] == 'sala_leste'
+
+
+def classificado(**campos):
+    return {'intencao': 'outro', 'objetos': [], 'manter': [], 'sai': '', 'robos': [], 'lugar': '', 'desconhecido': '',
+            **campos}
+
+
+def test_frase_sem_regra_e_executada_pelo_codigo_com_a_intencao_da_llm():
+    m, c, ex, _, respostas = missao_com('garrafa', 'bola', 'caneca')
+    chamadas = []
+    c.orquestrar = lambda *a: chamadas.append(a) or ([], '')
+    c.classificar = lambda texto: classificado(intencao='remover', objetos=['bola'])
+    c.comando('deixa a bola pra lá')
+    assert set(m.objetos) == {'garrafa', 'caneca'} and 'Removido da busca: bola' in respostas[-1]
+    assert chamadas == [] and eventos(m, 'comando_classificado')[-1]['intencao'] == 'remover'
+    assert eventos(m, 'comando_interpretado')[-1]['origem'] == 'llm'
+
+
+def test_destino_que_a_regra_nao_acha_vai_a_llm_e_lugar_vazio_e_recusado():
+    m, c, ex, _, respostas = missao_com('garrafa')
+    c.classificar = lambda texto: classificado(intencao='ir', robos=['robot1'])
+    c.comando('robot1, vá para o auditório')
+    assert 'Não reconheci o destino' in respostas[-1] and m.robos['robot1'].fase != L.EM_ORDEM
+    c.classificar = lambda texto: classificado(intencao='ir', robos=['robot1'], lugar='ponto_leste')
+    c.comando('robot1, vá para o lado leste')
+    assert m.robos['robot1'].fase == L.EM_ORDEM and 'robot1 vai para ponto_leste' in respostas[-1]
+
+
+def test_outro_ou_falha_da_llm_seguem_para_o_orquestrador():
+    m, c, ex, relogio, respostas = missao_com('garrafa')
+    chamadas = []
+    c.orquestrar = lambda m_, t, d, motivos, rec: chamadas.append(motivos) or ([], '')
+    c.classificar = lambda texto: classificado(intencao='outro')
+    c.comando('a garrafa deve estar perto da janela')
+    relogio['t'] += 1
+    c.passo()                                  # uma consulta por vez: a primeira é aplicada antes da segunda
+    c.classificar = lambda texto: (_ for _ in ()).throw(TimeoutError('sem resposta'))
+    c.comando('cubram melhor a sala')
+    assert [mo[0] for mo in chamadas] == ['comando do operador: a garrafa deve estar perto da janela',
+                                          'comando do operador: cubram melhor a sala']
+    assert eventos(m, 'comando_classificado')[-1]['erro'] == 'sem resposta'
+
+
+def test_classificacao_em_thread_so_executa_no_passo():
+    import threading
+    m, c, ex, relogio, respostas = missao_com('garrafa', 'bola')
+    c.sincrono, liberar = False, threading.Event()
+    c.classificar = lambda texto: liberar.wait(5) and classificado(intencao='remover', objetos=['bola'])
+    c.comando('deixa a bola pra lá')
+    c.passo()
+    assert 'bola' in m.objetos                     # a LLM ainda não respondeu: nada muda e o laço segue
+    liberar.set()
+    c.classificando[0]['thread'].join(5)
+    c.passo()
+    assert 'bola' not in m.objetos
+
+
+# ---------- conferência da saída da LLM (llm.classificar_comando) ----------
+
+def classificar_com(monkeypatch, saida, texto):
+    from missao import llm
+    lugares = carregar_lugares('missao/config/lab-lugares.yaml')
+    monkeypatch.setattr(llm, '_chamar', lambda *a, **k: dict(saida))
+    return llm.classificar_comando(texto, CATALOGO_LAB, ROBOS + ['robot3'], lugares)
+
+
+def test_lugar_sem_apoio_na_frase_sai(monkeypatch):
+    c = classificar_com(monkeypatch, {'intencao': 'ir', 'robos': ['robot1'], 'lugar': 'sala_oeste'}, 'robot1, vá para o auditório')
+    assert c['lugar'] == ''
+    c = classificar_com(monkeypatch, {'intencao': 'ir', 'robos': ['robot1'], 'lugar': 'sala_leste'}, 'robot1, vá para o lab')
+    assert c['lugar'] == 'sala_leste'
+
+
+def test_voltar_classificado_como_parar_vira_doca(monkeypatch):
+    for frase in ('robot2 volta pra base', 'robô três, volta pra casa', 'voltem para as docas'):
+        assert classificar_com(monkeypatch, {'intencao': 'parar'}, frase)['intencao'] == 'doca', frase
+    assert classificar_com(monkeypatch, {'intencao': 'parar'}, 'segura aí, robot3')['intencao'] == 'parar'
+
+
+def test_so_x_mantem_x_em_vez_de_tirar(monkeypatch):
+    c = classificar_com(monkeypatch, {'intencao': 'remover', 'objetos': ['garrafa']}, 'agora só a garrafa')
+    assert (c['intencao'], c['objetos'], c['manter']) == ('remover', [], ['garrafa'])
+    c = classificar_com(monkeypatch, {'intencao': 'adicionar', 'objetos': ['bola']}, 'procurem apenas a bola')
+    assert (c['intencao'], c['manter']) == ('remover', ['bola'])
+    c = classificar_com(monkeypatch, {'intencao': 'remover', 'objetos': ['cubo']}, 'tira o cubo da busca')
+    assert (c['objetos'], c['manter']) == (['cubo'], [])
+
+
+def test_manter_sem_so_na_frase_vira_remover(monkeypatch):
+    c = classificar_com(monkeypatch, {'intencao': 'remover', 'manter': ['cubo']}, 'pode esquecer o cubo')
+    assert (c['objetos'], c['manter']) == (['cubo'], [])
+
+
+def test_negacao_nao_e_pedido_de_busca():
+    from missao.ordem import interpretar_pedido
+    lugares = carregar_lugares('missao/config/lab-lugares.yaml')
+    assert interpretar_pedido('não procurem mais o cubo', ROBOS, lugares, CATALOGO_LAB) is None
+    assert interpretar_pedido('procurem o cubo', ROBOS, lugares, CATALOGO_LAB).objetos == ('cubo',)

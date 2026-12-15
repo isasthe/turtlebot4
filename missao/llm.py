@@ -124,6 +124,18 @@ def priorizar_areas(pedido, areas, situacao, url=URL):
     return ordem, str(saida['motivo'])[:200]
 
 
+GENERICAS = {'lado', 'logo', 'abaixo', 'mais', 'trecho', 'longe', 'perto', 'das', 'dos', 'que', 'para'}   # palavras de descrição que não nomeiam lugar
+
+
+def lugar_apoiado(texto, nome, dados):
+    """A frase cita o lugar: alguma palavra (3+ letras) do nome, da descrição ou dos apelidos, ou o começo dela
+    ("lab" → laboratório). "auditório" não apoia sala_oeste."""
+    vocab = ' '.join([nome.replace('_', ' '), dados.get('descricao', ''), *dados.get('apelidos', ())])
+    vocab = {p for p in re.findall(r'[a-z]+', _normalizar(vocab)) if len(p) >= 3 and p not in GENERICAS}
+    frase = {p for p in re.findall(r'[a-z]+', _normalizar(texto)) if len(p) >= 3}
+    return any(f == v or v.startswith(f) or f.startswith(v) for f in frase for v in vocab)
+
+
 def classificar_comando(texto, catalogo, robos, lugares, url=URL, tempo=20):
     """Comando do operador no formato de ordem.classificar (passo 2b): a LLM só classifica; o código verifica e age.
     `lugares`: nome -> {'descricao', 'apelidos'}. Levanta erro se a saída não servir (quem chama cai nas regras)."""
@@ -140,14 +152,22 @@ def classificar_comando(texto, catalogo, robos, lugares, url=URL, tempo=20):
         '- adicionar: buscar objetos do catálogo (objetos).\n'
         '- remover: deixar de buscar objetos (objetos). "Só X" ou "apenas X": X vai em manter, o resto sai.\n'
         '- trocar: buscar um objeto no lugar de outro (objetos = o novo, sai = o antigo).\n'
-        '- ir: robôs vão a um lugar (robos, lugar). robos vazio = todos ou não nomeados.\n'
-        '- parar: robôs param onde estão. doca: voltam para a doca/base. cancelar: cancelam a ordem dada.\n'
+        '- ir: robôs vão a um lugar da lista (robos, lugar). robos vazio = todos ou não nomeados. '
+        'Lugar que não está na lista: lugar vazio; nunca troque por outro lugar.\n'
+        '- parar: robôs param e ficam onde estão.\n'
+        '- doca: robôs voltam para a doca (também dito base, casa, "de volta"), para acoplar.\n'
+        '- cancelar: cancelam a ordem dada.\n'
         '- pergunta: pergunta sobre estado, posição, tempo, cor ou o que foi achado.\n'
         '- fora_do_escopo: pede para buscar algo que não está no catálogo (desconhecido = o nome).\n'
         '- outro: nenhuma das anteriores.\n'
-        '"Parar de procurar X" é remover, não parar. Inclua só intencao e os campos dessa intenção; omita os outros.\n'
+        '"Parar de procurar X" é remover, não parar. Voltar é doca, não parar. '
+        'Inclua só intencao e os campos dessa intenção; omita os outros.\n'
+        # Exemplos de 15/12 escritos fora dos bancos de teste (missao/medir_comandos.py), para não decorar as frases medidas.
         'Exemplos: "procure a bola" -> {"intencao":"adicionar","objetos":["bola"]}; '
         '"robot1, vá para a sala leste" -> {"intencao":"ir","robos":["robot1"],"lugar":"sala_leste"}; '
+        '"robot1, vá para o ginásio" -> {"intencao":"ir","robos":["robot1"],"lugar":""}; '
+        '"robot3, regresse à base" -> {"intencao":"doca","robos":["robot3"]}; '
+        '"o urso, só ele" -> {"intencao":"remover","manter":["urso"]}; '
         '"busque o gato" -> {"intencao":"fora_do_escopo","desconhecido":"gato"}.')
     esquema = {'type': 'object', 'additionalProperties': False,
                'required': ['intencao'],      # o resto é opcional: menos tokens gerados (16 tokens/s no 2B, 14/12)
@@ -170,6 +190,23 @@ def classificar_comando(texto, catalogo, robos, lugares, url=URL, tempo=20):
         c[campo] = [o for o in dict.fromkeys(c.get(campo) or []) if apoiado(texto, o, catalogo[o])]
     if c.get('sai') and not apoiado(texto, c['sai'], catalogo[c['sai']]):
         c['sai'] = ''
+    # Lugar sem apoio no texto sai (15/12: "auditório" virava sala_oeste); o código então recusa o destino.
+    if c.get('lugar') and not lugar_apoiado(texto, c['lugar'], lugares[c['lugar']]):
+        c['lugar'] = ''
+    norma = _normalizar(texto)
+    # Voltar não é parar (15/12: "robot2 volta pra base" virava parar e o robô ficava no corredor).
+    if c['intencao'] == 'parar' and re.search(r'\b(docas?|base|casa|volt\w*|retorn\w*|recolh\w*)\b', norma):
+        c['intencao'] = 'doca'
+    # "Só X": X fica e o resto sai (15/12: "agora só a garrafa" tirava a garrafa).
+    so = re.search(r'\b(?:so|somente|apenas)\b(.*)', norma)
+    if c['manter'] and not so:   # sem "só", manter não vale: o objeto citado sai ("pode esquecer o cubo", 15/12)
+        c['objetos'] = list(dict.fromkeys(c['objetos'] + c['manter']))
+        c['manter'] = []
+    if so and c['intencao'] in ('adicionar', 'remover') and not c['manter']:
+        manter = [o for o in alvos_por_palavras(so.group(1), catalogo) if o in c['objetos'] or c['intencao'] == 'adicionar']
+        if manter:
+            c['intencao'], c['manter'] = 'remover', manter
+            c['objetos'] = [o for o in c['objetos'] if o not in manter]
     if c['intencao'] == 'fora_do_escopo' and alvos_por_palavras(texto, catalogo) and not c.get('desconhecido'):
         raise ValueError('fora_do_escopo com objeto do catálogo citado')
     return c

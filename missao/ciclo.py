@@ -74,7 +74,7 @@ def resposta_das_acoes(feitas, recusadas, plano=False):
 class Ciclo:
     def __init__(self, missao, executores, relogio, registro=None, pedido='', consultor=None,
                  areas=None, imprimir=True, orquestrar=None, descricoes=None, sincrono=False,
-                 ao_responder=None, catalogo=None, atraso_simulado=0.0, config=None):
+                 ao_responder=None, catalogo=None, atraso_simulado=0.0, config=None, classificar=None):
         self.m = missao
         self.config = config            # caminho do YAML, só para o registro (o painel acha o mapa por ele)
         self.exec = executores
@@ -86,6 +86,10 @@ class Ciclo:
         self.imprimir = imprimir
         # Orquestração pela LLM (estratégia llm): função(m, agora, descricoes, motivos, eventos)
         self.orquestrar = orquestrar
+        # Comando que as regras não resolvem (ADR-002): função(texto) -> dict de ordem.classificar, feita pela LLM.
+        # None (sem LLM, testes antigos): a frase vai ao orquestrador, como antes de 15/12.
+        self.classificar = classificar
+        self.classificando = []             # comandos à espera da LLM, na ordem em que chegaram
         self.descricoes = descricoes or {a: a for a in self.areas}
         self.sincrono = sincrono            # avaliador: consulta sem thread, com o tempo parado
         self.atraso_simulado = atraso_simulado
@@ -246,6 +250,8 @@ class Ciclo:
             if fora and not OD._ids(texto, catalogo):
                 return self._responder_comando(texto, 'fora_do_escopo', [], recusa)
         ordem = OD.interpretar(texto, robos, self.m.lugares, catalogo)
+        if ordem and ordem.tipo == 'ir' and ordem.destino is None and self.classificar and self.m.inicio is not None:
+            ordem = None        # "robot1, vá para o lab": a regra viu "ir", não o destino; a LLM resolve (15/12)
         pergunta = OD.interpretar_pergunta(texto, robos)
         if ordem:
             # Sem LLM: a ordem não espera o modelo. A pergunta junto ("onde está? vá para a doca")
@@ -280,8 +286,67 @@ class Ciclo:
                                     origem='llm' if origem == 'llm' else 'codigo')
             self.iniciar()
             return
+        if self.classificar:
+            return self._classificar(texto)
         self.motivos.insert(0, f'comando do operador: {texto}')
         self._consultar()
+
+    # ---------- comando classificado pela LLM (ADR-002) ----------
+
+    def _classificar(self, texto):
+        """A LLM classifica numa thread (até ~3 s no PC do lab); o código executa no próximo passo."""
+        item = {'texto': texto, 'saida': None, 'inicio': monotonic(), 'thread': None}
+
+        def rodar():
+            try:
+                item['saida'] = self.classificar(texto)
+            except Exception as erro:  # a frase segue para o orquestrador
+                item['saida'] = erro
+
+        self.classificando.append(item)
+        if self.sincrono:
+            rodar()
+            self._aplicar_classificacoes()
+        else:
+            item['thread'] = threading.Thread(target=rodar, daemon=True)
+            item['thread'].start()
+
+    def _aplicar_classificacoes(self):
+        while self.classificando and not (self.classificando[0]['thread'] and self.classificando[0]['thread'].is_alive()):
+            item = self.classificando.pop(0)
+            self._executar_classificado(item['texto'], item['saida'], monotonic() - item['inicio'])
+
+    def _executar_classificado(self, texto, cmd, segundos):
+        """Executa a intenção com o código de sempre (remover, pedido, ordem, estado). Erro da LLM ou `outro`
+        (pista, pedido de estratégia): o orquestrador decide, como antes."""
+        if isinstance(cmd, Exception) or cmd.get('intencao') not in OD.INTENCOES or cmd['intencao'] == 'outro':
+            self.evento('comando_classificado', texto=texto, segundos=round(segundos, 2),
+                        intencao='outro' if isinstance(cmd, dict) else None,
+                        erro=str(cmd)[:120] if isinstance(cmd, Exception) else None)
+            self.motivos.insert(0, f'comando do operador: {texto}')
+            self._consultar()
+            return
+        self.evento('comando_classificado', texto=texto, segundos=round(segundos, 2), **cmd)
+        i, robos = cmd['intencao'], tuple(cmd['robos'])
+        if i == 'remover':
+            resposta = self._remover(OD.Remocao(tuple(cmd['objetos']), tuple(cmd['manter'])))
+        elif i in ('adicionar', 'trocar'):
+            resposta = (self._pedido_novo(OD.Pedido(tuple(cmd['objetos']), cmd['sai'] or None)) if cmd['objetos']
+                        else 'Não reconheci objetos do catálogo no comando.')
+        elif i == 'ir':
+            destino = ('lugar', cmd['lugar']) if cmd['lugar'] else None
+            quantidade = None if robos else (OD._quantidade(OD.normalizar(texto)) or TODOS)
+            resposta = self._ordem(OD.Ordem('ir', robos, destino, quantidade))
+        elif i in ('parar', 'doca', 'cancelar'):
+            resposta = self._ordem(OD.Ordem(i, robos))
+        elif i == 'pergunta':
+            resposta = self.estado_texto(robos)
+        else:   # fora_do_escopo
+            resposta = (f'Não consigo detectar {cmd["desconhecido"] or "isso"}: '
+                        f'só busco {", ".join(self.catalogo or self.m.catalogo)}.')
+        self._responder_comando(texto, i, list(cmd['objetos']) + list(cmd['manter']), resposta, origem='llm')
+        if i in ('ir', 'parar', 'doca', 'cancelar'):
+            self.avisar(f'{OD.EXECUTADO}{texto} → {resposta}')   # a LLM replaneja os outros, sem desfazer a ordem
 
     def _responder_comando(self, texto, intencao, objetos, resposta, origem='codigo'):
         """Responde e registra como o comando foi entendido (LL12 da spec pós-apresentação)."""
@@ -1199,6 +1264,7 @@ class Ciclo:
 
     def _passo(self):
         agora = self.agora()
+        self._aplicar_classificacoes()
         if self.por_llm:
             self._aplicar_orquestrador(agora)
         else:
