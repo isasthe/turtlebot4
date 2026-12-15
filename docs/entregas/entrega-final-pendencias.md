@@ -429,6 +429,13 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - **Efeito:** em 4 s, 36 dos 37 pontos ficaram desistidos, com cobertura 0. O chat repetiu 7 vezes "robot2 não tem mais pontos por visitar".
     - **Por que importa no laboratório:** é o cenário do B6, com partes do robô caindo e o Nav2 recusando metas, e do `status 6` de 14/12.
     - [ ] Proposta, a validar antes de mudar: uma meta `rejeitada`, ou uma série de falhas seguidas do mesmo robô, aponta para o robô e não para o ponto. O robô vai para `falha` com o aviso de reiniciar o Nav2, como na chegada falsa (11/12), e o ponto volta livre para os outros.
+    - **Medida de 15/12: o número de falhas seguidas não basta para separar robô doente de ponto ruim** ([`falhas_seguidas.py`](../registros/2026-12-15-ensaio-simulacao/falhas_seguidas.py), 36 rodadas na simulação e o ensaio 1.5 real).
+      - **Robôs saudáveis também falham em série:** no laboratório simulado de 09/12, houve 4, 5, 5 e 7 falhas seguidas (`status 6`, pontos apertados). Um limite de 2 ou de 3 tiraria esses robôs da busca. O ensaio 1.5 real não teve nenhuma sequência.
+      - **O que separa os dois casos é o tipo e a duração da falha:**
+        - doente: 72 de 72 `rejeitada`, em 0,1 s cada;
+        - saudáveis: 38 de 38 `status 6` (abortada depois de tentar), com mediana de 23,9 s, e só 4 abaixo de 2 s.
+      - O doente de 14/12 (robô parado, `status 6`) não está neste notebook; o registro ficou no PC do laboratório.
+      - **Regra a decidir:** uma falha aponta para o robô se for `rejeitada` ou se o robô quase não se mexeu durante a meta; com 2 seguidas desse tipo, o robô vai para `falha`. Uma falha depois de andar continua contando contra o ponto, como hoje.
 21. [ ] **E21. Meta repetida em laço com um só ponto restante** (mesmo ensaio; consequência do E20).
     - **O que aconteceu:** sobrou um ponto, e o robot1 estava parado a ~1,7 m dele, dentro do alcance de visão. O robô recebia o ponto, o ponto contava como visto, a `nova_volta` o devolvia, e tudo recomeçava.
     - **Efeito:** 2.393 eventos `busca` para o mesmo ponto em 177 s de missão, quase uma meta nova do Nav2 a cada passo.
