@@ -1,0 +1,48 @@
+{"t": 0.0, "evento": "comando", "texto": "Encontre o urso de pelúcia, a garrafa, a bola de vôlei e o cubo mágico"}
+{"t": 0.0, "evento": "interpretacao", "origem": "llm", "alvos": ["urso", "garrafa", "bola", "cubo"]}
+{"t": 0.0, "evento": "comando_interpretado", "texto": "Encontre o urso de pelúcia, a garrafa, a bola de vôlei e o cubo mágico", "intencao": "adicionar", "objetos": ["urso", "garrafa", "bola", "cubo"], "origem": "llm", "resposta": "Missão iniciada. Alvos: urso, garrafa, bola, cubo."}
+{"t": 0.0, "evento": "resposta", "texto": "Missão iniciada. Alvos: urso, garrafa, bola, cubo.", "para": "Encontre o urso de pelúcia, a garrafa, a bola de vôlei e o cubo mágico"}
+{"t": 0.0, "evento": "inicio", "pedido": "Encontre o urso de pelúcia, a garrafa, a bola de vôlei e o cubo mágico", "alvos": ["urso", "garrafa", "bola", "cubo"], "limite": 600, "estrategia": "corredor", "config": "missao/config/lab-sim.yaml"}
+{"t": 0.0, "evento": "fase", "robo": "robot1", "fase": "saindo", "pose": [-21.98, -3.96]}
+{"t": 0.0, "evento": "fila_saida", "robos": ["robot2", "robot3"]}
+{"t": 1.06, "evento": "desacoplar_sem_resposta", "robo": "robot1", "segundos": 1.1, "por": "dock_status"}
+{"t": 2.17, "evento": "prioridade_llm", "ordem": ["corredor_perto", "corredor_meio", "corredor_fundo", "sala_leste", "sala_oeste", "juncao"], "motivo": "Os corredores são prioritários porque estão mais próximos dos robôs e ainda possuem pontos de busca não visitados, enquanto as salas e a junção estão mais distantes e já foram completamente exploradas"}
+{"t": 6.05, "evento": "comando", "texto": "quanto tempo falta?"}
+{"t": 6.05, "evento": "comando_interpretado", "texto": "quanto tempo falta?", "intencao": "pergunta", "objetos": [], "origem": "codigo", "resposta": "robot1: saindo em (-22.2; -3.8), ~82 s até a doca; robot2: na doca em (-22.0; -3.2); robot3: na doca em (-22.1; -2.6); faltam 594 s; urso nao encontrado, garrafa nao encontrado, bola nao encontrado, cubo nao encontrado."}
+{"t": 6.05, "evento": "resposta", "texto": "robot1: saindo em (-22.2; -3.8), ~82 s até a doca; robot2: na doca em (-22.0; -3.2); robot3: na doca em (-22.1; -2.6); faltam 594 s; urso nao encontrado, garrafa nao encontrado, bola nao encontrado, cubo nao encontrado.", "para": "quanto tempo falta?"}
+{"t": 9.77, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [-22.72, -3.71], "motivo": "afastou-se das docas"}
+{"t": 9.77, "evento": "busca", "robo": "robot1", "ponto": 36, "area": "corredor_fundo", "x": -47.18, "y": -11.53}
+{"t": 10.05, "evento": "fase", "robo": "robot2", "fase": "saindo", "pose": [-22.0, -3.16], "motivo": "vez de desacoplar"}
+{"t": 10.31, "evento": "desacoplar_sem_resposta", "robo": "robot2", "segundos": 0.3, "por": "dock_status"}
+{"t": 10.99, "evento": "comando", "texto": "deixa o cubo pra lá"}
+{"t": 14.15, "evento": "localizado", "objeto": "urso", "robo": "robot1", "x": -22.3, "y": -6.62}
+{"t": 15.44, "evento": "comando", "texto": "busque um lêmure"}
+{"t": 15.44, "evento": "comando_interpretado", "texto": "busque um lêmure", "intencao": "fora_do_escopo", "objetos": [], "origem": "codigo", "resposta": "Não consigo detectar lemure: só busco garrafa, bola, cubo, urso."}
+{"t": 15.44, "evento": "resposta", "texto": "Não consigo detectar lemure: só busco garrafa, bola, cubo, urso.", "para": "busque um lêmure"}
+{"t": 18.58, "evento": "fase", "robo": "robot2", "fase": "livre", "pose": [-22.96, -3.24], "motivo": "afastou-se das docas"}
+{"t": 18.58, "evento": "fase", "robo": "robot3", "fase": "saindo", "pose": [-22.12, -2.6], "motivo": "vez de desacoplar"}
+{"t": 18.58, "evento": "verificacao", "objeto": "urso", "robo": "robot2", "x": -22.52, "y": -5.62}
+{"t": 18.58, "evento": "fase", "robo": "robot2", "fase": "confirmando", "pose": [-22.96, -3.24], "objeto": "urso"}
+{"t": 18.81, "evento": "desacoplar_sem_resposta", "robo": "robot3", "segundos": 0.2, "por": "dock_status"}
+{"t": 20.58, "evento": "comando", "texto": "robot2, vá para o auditório"}
+{"t": 20.58, "evento": "ordem_recebida", "robo": "robot2", "destino": null}
+{"t": 20.58, "evento": "ordem_recusada", "robo": "robot2", "destino": null, "motivo": "Não reconheci o destino. Lugares conhecidos: sala_leste, sala_oeste, juncao, corredor_perto, corredor_meio, corredor_fundo; ou diga x=<m> y=<m>."}
+{"t": 20.58, "evento": "comando_interpretado", "texto": "robot2, vá para o auditório", "intencao": "ir", "objetos": [], "origem": "codigo", "resposta": "Não reconheci o destino. Lugares conhecidos: sala_leste, sala_oeste, juncao, corredor_perto, corredor_meio, corredor_fundo; ou diga x=<m> y=<m>."}
+{"t": 20.58, "evento": "resposta", "texto": "Não reconheci o destino. Lugares conhecidos: sala_leste, sala_oeste, juncao, corredor_perto, corredor_meio, corredor_fundo; ou diga x=<m> y=<m>.", "para": "robot2, vá para o auditório"}
+{"t": 24.65, "evento": "concluido", "objeto": "urso", "robo": "robot2", "distancia": 0.12, "tolerancia": 0.63, "relato": "robot1"}
+{"t": 24.65, "evento": "fase", "robo": "robot2", "fase": "livre", "pose": [-22.93, -4.33], "motivo": "urso confirmado por robot2"}
+{"t": 24.68, "evento": "busca", "robo": "robot2", "ponto": 33, "area": "corredor_fundo", "x": -47.02, "y": -10.73}
+{"t": 25.27, "evento": "comando", "texto": "robô 1, dá uma passada no fim do corredor"}
+{"t": 25.91, "evento": "fase", "robo": "robot3", "fase": "livre", "pose": [-22.95, -2.66], "motivo": "afastou-se das docas"}
+{"t": 25.91, "evento": "busca", "robo": "robot3", "ponto": 34, "area": "corredor_fundo", "x": -45.42, "y": -10.53}
+{"t": 25.99, "evento": "prioridade_llm", "ordem": ["sala_leste", "sala_oeste", "juncao", "corredor_perto", "corredor_meio", "corredor_fundo"], "motivo": "A sala leste é a mais promissora porque está geograficamente próxima aos robôs e ainda possui pontos não visitados, enquanto as áreas com 5 ou 8 de 8 pontos já visitados são menos promissoras para o ê"}
+{"t": 29.6, "evento": "porta_vez", "robo": "robot1"}
+{"t": 32.35, "evento": "comando", "texto": "pensando melhor, procura o cubo de novo"}
+{"t": 37.54, "evento": "comando", "texto": "onde está o robot3?"}
+{"t": 37.54, "evento": "comando_interpretado", "texto": "onde está o robot3?", "intencao": "pergunta", "objetos": [], "origem": "codigo", "resposta": "robot3: buscando em (-22.8; -5.3), ~95 s até a doca."}
+{"t": 37.54, "evento": "resposta", "texto": "robot3: buscando em (-22.8; -5.3), ~95 s até a doca.", "para": "onde está o robot3?"}
+{"t": 40.55, "evento": "porta_livre", "robo": "robot1"}
+{"t": 41.12, "evento": "porta_vez", "robo": "robot2"}
+{"t": 51.87, "evento": "porta_livre", "robo": "robot2"}
+{"t": 51.92, "evento": "porta_vez", "robo": "robot3"}
+{"t": 63.11, "evento": "interrompido", "motivo": "Ctrl+C"}
