@@ -21,8 +21,8 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`logica.py`](logica.py) | Memória da missão: robôs e fases, pontos, objetos (não encontrado → localizado → concluído), confirmação por outro robô, estimativas de tempo e prazo de retorno |
 | [`ciclo.py`](ciclo.py) | Ciclo de decisão (5 Hz no coordenador): aplica as decisões da LLM, executa as ordens do operador, conduz cada robô (busca, confirmação, volta), filas de saída e de acoplamento, chegada falsa do Nav2, regra de reserva |
 | [`orquestrador.py`](orquestrador.py) | A LLM orquestradora: monta o contexto (`MISSAO` + `ESTADO`), restringe as ações possíveis, valida o que ela devolve. Inclui o planejador conjunto de rotas, que é a ferramenta da LLM |
-| [`ordem.py`](ordem.py) | Interpreta, sem LLM, as ordens diretas do operador: doca, parar, ir a um lugar, perguntas de estado, pedido novo e troca de objeto |
-| [`llm.py`](llm.py) | Chamada ao servidor `llama.cpp` (JSON com esquema) e interpretação do pedido inicial em ids do catálogo |
+| [`ordem.py`](ordem.py) | Interpreta, sem LLM, as ordens diretas do operador: doca, parar, ir a um lugar, perguntas de estado, pedido novo, troca e remoção de objeto. O que as regras não resolvem vai ao `llm.classificar_comando` (ADR-002) |
+| [`llm.py`](llm.py) | Chamada ao servidor `llama.cpp` (JSON com esquema), interpretação do pedido inicial em ids do catálogo e classificação dos comandos que as regras não entendem, com a saída conferida pelo código |
 | [`mapa.py`](mapa.py) | Mapa de ocupação: área livre com a folga do robô, alcançabilidade, distâncias pelo caminho, visada, validação de pontos e sorteio de posições |
 | [`detectores.py`](detectores.py) | Detectores de imagem, em três modos: `hsv` (ou `cor`, só cor, para as primitivas), `yoloe` (só a classe) e `yoloe_hsv` (classe pelo YOLOE e cor por HSV na máscara); e `nenhum` |
 | [`medir_detector.py`](medir_detector.py) | Mede os detectores sobre quadros gravados por `percepcao_camera.py --salvar-quadros`: o que acharam e a latência |
@@ -41,6 +41,7 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`editar_mapa.py`](editar_mapa.py) | Aplica `config/lab-edicoes.yaml` a uma cópia do mapa: apaga polígonos e desenha paredes virtuais. Grava o mapa editado e uma imagem de conferência |
 | [`testar_docas.sh`](testar_docas.sh) | Ciclos de undock → aproximação → dock, com tempos. Serve na simulação e no laboratório, um robô por vez |
 | [`testar_llm.py`](testar_llm.py) | Banco de perguntas para comparar modelos de LLM na interpretação de pedidos |
+| [`medir_comandos.py`](medir_comandos.py) | Comandos do operador fim a fim: cada frase no `Ciclo` real, com o mapa do lab, e o efeito conferido no estado ([registro de 15/12](../docs/registros/2026-12-15-comandos-fim-a-fim/README.md)) |
 
 ## Testes
 
