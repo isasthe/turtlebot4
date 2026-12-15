@@ -194,13 +194,15 @@ Ferramenta: `missao/medir_comandos.py`. A ordem (código primeiro) e o modelo (4
 
 **O planejador da missão continua** como hoje (`seguir_plano` determinístico). Medir se o modelo menor mantém as decisões do orquestrador é outro passo, fora desta spec.
 
-### Passo 6: quedas (QD1, B2) 🟡 servidor de descoberta no PC escrito (`ISAC_DESCOBERTA=pc`), sem teste com robô
+### Passo 6: quedas (QD1, B2) 🟡 servidor de descoberta no PC (`ISAC_DESCOBERTA=pc`): passou com 1 robô limpo em 15/12; falta 2 robôs
 
 **14/12:** as quedas e o Nav2 parado vêm da descoberta (ver o B6 nas pendências).
 - Os nós do PC se descobrem pelo servidor do robô, pelo Wi-Fi.
 - Todo processo se registra em todos os robôs.
 
 A correção escrita: um servidor no PC (ID 0), ligado aos dos robôs servidor a servidor. Os processos do container ficam clientes só dele (`scripts/lab.sh`, `scripts/sim.sh`, passo `descoberta` do `ambiente_lab.sh`). Ela fica opcional até a medida com robôs. Se resolver, vira o padrão e o B2 (whitelist DDS) é medido de novo em cima dela.
+
+**15/12, com o robot1 (única amostra, ver o B6 nas pendências):** com o robô limpo (container descido e Raspberry reiniciado, `erros=0`), a subida ficou pronta em 92 s e 3 ciclos de undock, meta de 1,2 m e dock deram 0 erros no servidor do robô e `odom` ~20 Hz. O modo atual caiu na 1ª navegação. Uma rodada anterior, com o robô **sujo** (6.340 erros de um container esquecido), falhou e **não vale** como reprovação. Falta com 2 robôs e o 5 GHz; o dock abortou 1 vez por alinhamento, não por descoberta.
 
 
 - **QD1:** com `--visao pc`, `ambiente_lab.sh` confere por `ssh` (com timeout) que não há processo nosso e oferece removê-los.
@@ -266,6 +268,6 @@ Situação em 14/12: ✅ verificado · 🟡 feito, falta a verificação com rob
 | LL1 a LL12 fim a fim | `medir_comandos.py`: efeito no `Ciclo` real, mapa do lab, 87 frases (22 de controle) | Não | ✅ 15/12, notebook: 96,6 %, máx. 3,2 s; falta o tempo no PC do laboratório |
 | PA8 | Seletor no painel e a rodada subindo com a visão escolhida | Sim | 🟡 testes de unidade |
 | QD2 a QD5 | Conferência com um robô e a bateria lida | Sim | ⬜ passo 6 (`missao/conferir.py`) |
-| QD1, B2 (descoberta) | `ISAC_DESCOBERTA=pc` com robôs: `odom` no PC, Nav2 ativo, meta curta, erros por minuto no servidor do robô | Sim | 🟡 escrito e testado sem robô |
+| QD1, B2 (descoberta) | `ISAC_DESCOBERTA=pc` com robôs: `odom` no PC, Nav2 ativo, meta curta, erros por minuto no servidor do robô | Sim | 🟡 passou com 1 robô limpo (15/12); falta 2 robôs |
 
 Toda ação no robô físico é autorizada na hora pelo operador. Aprovar esta spec não autoriza mover nem configurar robô.
