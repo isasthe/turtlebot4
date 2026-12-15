@@ -117,6 +117,22 @@ def test_tf_atrasado_ancora_no_odom():
     assert transformacao_no_mapa(Buffer(), 'camera', 0) == 'ancorada'
 
 
+def test_imagem_a_frente_do_tf_usa_o_mais_recente():
+    """15/12, robot1 real: o TF chega depois da imagem; as buscas no instante e ancorada no odom falham."""
+    from missao.percepcao_camera import transformacao_no_mapa
+
+    class Buffer:
+        def lookup_transform(self, alvo, quadro, instante):
+            if isinstance(instante, int):
+                raise RuntimeError('Lookup would require extrapolation into the future')
+            return 'mais_recente'
+
+        def lookup_transform_full(self, *args):
+            raise RuntimeError('Lookup would require extrapolation into the future')
+
+    assert transformacao_no_mapa(Buffer(), 'camera', 0) == 'mais_recente'
+
+
 def _camera_do_robot1():
     """TF base_footprint ← câmera óptica lido no robot1 (07/12): 24,6 cm de altura, 0,55° para baixo."""
     meio = radians(90 + 0.55) / 2

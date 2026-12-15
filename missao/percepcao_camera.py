@@ -139,13 +139,21 @@ def transformacao_no_mapa(buffer, quadro, instante):
     Tenta primeiro tudo no instante da imagem. Se falhar, ancora no `odom`: odom → câmera no instante
     da imagem (odometria, rápida e local) e map → odom o mais recente (correção do AMCL, que muda
     devagar). Em 03/12, com a CPU sobrecarregada, o map → odom chegava 1–7 s atrasado e 15 de 36
-    detecções foram descartadas, entre elas o cone visto de frente pelo robot1.
+    detecções foram descartadas, entre elas o cone visto de frente pelo robot1. Se ainda assim o TF
+    for mais novo que o último dado (imagem à frente do TF), usa o TF mais recente.
     """
     from rclpy.time import Time
     try:
         return buffer.lookup_transform('map', quadro, instante)
     except Exception:
+        pass
+    try:
         return buffer.lookup_transform_full('map', Time(), quadro, instante, 'odom')
+    except Exception:
+        # 15/12, robot1 real, visão no PC: o TF chega pelo Wi-Fi 10 a 100 ms depois da imagem, e as duas buscas
+        # acima pedem "extrapolação para o futuro". Foram 55 quadros sem posição, nenhuma sequência de 3 quadros
+        # seguidos e zero observações. A 0,2 m/s, 0,1 s de atraso são 2 cm: serve o TF mais recente.
+        return buffer.lookup_transform('map', quadro, Time())
 
 
 def ponto_no_mapa(caixa, profundidade_m, forma_rgb, K, translacao, quaternio, mascara=None):
