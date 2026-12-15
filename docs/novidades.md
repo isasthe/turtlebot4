@@ -1,0 +1,53 @@
+# O que mudou recentemente
+
+Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o que foi alterado recentemente".
+- **Ordem:** a mais nova primeiro. Cada entrada diz o que mudou, como foi conferido e onde está o detalhe.
+- **Fontes:** o estado das tarefas está nas [pendências](entregas/entrega-final-pendencias.md); o histórico completo, em `git log`.
+- **Ao terminar uma tarefa:** acrescente uma entrada aqui, no mesmo commit da documentação.
+
+**Legenda de conferência:**
+- **com robô:** visto nos robôs físicos;
+- **simulação:** visto no Gazebo;
+- **sem robô:** testes e execução sem hardware;
+- **estática:** só leitura do código.
+
+---
+
+## 15/12/2026 (Isac, com Claude)
+
+| O que mudou | Conferido | Onde |
+|---|---|---|
+| **Classificador da LLM ligado ao ciclo** (ADR-002). A frase do operador que as regras não reconhecem vai ao `llm.classificar_comando`, que devolve uma intenção de lista fechada; o código confere e executa. Antes, o classificador existia mas não estava ligado, e o caminho em uso acertava 59,8 % das frases no estilo do Victor. Agora acerta 96,6 %, até 3,2 s | sem robô (notebook, 87 frases, fim a fim) | [registro](registros/2026-12-15-comandos-fim-a-fim/README.md), commits `920d1f4`, `9ce70dc`, `b656f8e` |
+| **`missao/medir_comandos.py`**: mede os comandos do operador fim a fim (frase → ação no ciclo) | sem robô | [missao/README](../missao/README.md) |
+| **Painel: histórico da conversa** (F13). Não some entre rodadas; mostra a hora e quem entendeu (código ou LLM); a mensagem não entregue fica marcada, e o texto volta à caixa; tudo vai a `logs/painel-conversa-*.jsonl` | sem robô (testes e ao vivo com ROS e um coordenador falso) | [registro](registros/2026-12-15-painel-conversa-e-subida/README.md), [guia](guias/painel.md), commits `01c860b`, `a144b56` |
+| **Painel acompanha uma nova subida pelo terminal** (F14). Depois de um ❌, rodar de novo o `subir.sh --lab` sem fechar o painel; a página segue a subida nova e, se a missão não começou, sobe a rodada | sem robô | os mesmos |
+| **`scripts/tempos_subida.py`**: a duração de cada passo da subida, lida dos `logs/ambiente-*.jsonl`, contra a meta de 60 s. Serve para atacar a subida lenta pelo passo que mais pesa | sem robô (com um `.jsonl` montado) | [scripts/README](../scripts/README.md), [como rodar no real](guias/como-rodar-real.md), commit `cb8fb3c` |
+| **Ensaio na simulação do laboratório** com o código de hoje. As 8 frases do operador, ditas pelo chat do painel durante a rodada, tiveram a resposta certa, e a conversa ficou completa. O ensaio achou três problemas anteriores a hoje: **E20, grave** (um Nav2 fora do ar apaga a busca dos três robôs), E21 (meta em laço) e E19 (frase sem resposta fora da `estrategia: llm`). A rodada não terminou: o notebook não aguenta três robôs com a LLM | simulação | [registro](registros/2026-12-15-ensaio-simulacao/README.md), [pendências](entregas/entrega-final-pendencias.md) (topo, item 7) |
+| **Esqueleto do relatório final**: só a estrutura e os ponteiros; vai mudar muito | — | [esqueleto](entregas/relatorio-final-esqueleto.md) |
+| Guias atualizados para o classificador: [como rodar no real](guias/como-rodar-real.md) (falar.sh) e [missão completa](sistema/missao-completa.md) | estática | — |
+
+**Próximo, com robô:** o roteiro do dia (na raiz, temporário) cobre o painel na vida real, a medida da subida e o `ISAC_DESCOBERTA=pc`.
+
+## 14/12/2026 (Roberto)
+
+Correções depois da apresentação ao Victor, no laboratório, com os robôs na rede nova (`PixelLab-2.4GHz`; o robot2 está fora). Resumo dos commits `08a0c3a`…`1fe94f1`:
+
+| O que mudou | Onde |
+|---|---|
+| Spec da correção pós-apresentação e ADRs 001–003: visão no PC, comandos com o código antes da LLM, ambiente antes da rodada e quatro comandos | [specs](../specs/README.md), [decisões](decisoes/README.md) |
+| `subir.sh --lab`: um terminal e subida idempotente (ADR-003) | [como rodar no real](guias/como-rodar-real.md) |
+| Visão no PC como opção (`--visao pc\|robo`) e a escolha na conversa do painel | [ADR-001](decisoes/ADR-001-visao-no-pc.md), [painel](guias/painel.md) |
+| Remover objeto, recusar fora do catálogo, resposta pelo código (E14–E16); "volte para a doca" no singular com um robô | [pendências](entregas/entrega-final-pendencias.md) |
+| Banco de comandos e medida código × LLM em 3 modelos; o 2B foi reprovado e fica o 4B | [registro](registros/2026-12-14-comandos-llm/README.md) |
+| `painel.sh` sobe a rodada (F11) e não sobe as câmeras por padrão (F12) | [painel](guias/painel.md) |
+| Servidor de descoberta no PC, opcional (`ISAC_DESCOBERTA=pc`), ainda **sem teste com robô** | [pendências, B6](entregas/entrega-final-pendencias.md) |
+| Quedas de partes dos robôs na rede nova (B6), e a rodada do robot1 parada pelo Nav2 do PC | [pendências](entregas/entrega-final-pendencias.md) |
+| Renomeação de `isac` para `equipe_t7` nos textos | — |
+
+## 11/12/2026 (Roberto)
+
+Teste definitivo com três robôs e apresentação ao Victor. Painel que sobe tudo (`painel.sh`), conferência dos robôs antes da rodada (`conferir_robos.sh`) e saída da doca só com prova. Detalhe: [teste definitivo](registros/2026-12-11-teste-definitivo/README.md) e [apresentação](registros/2026-12-11-apresentacao-victor/README.md).
+
+## Antes de 11/12
+
+Veja o [sumário da documentação](README.md), a seção `registros`, e o [diário da semana 1](entregas/semana-1-plano-e-diario.md).

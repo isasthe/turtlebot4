@@ -4,6 +4,8 @@ Três TurtleBots 4 buscam objetos descritos em linguagem natural. Eles operam no
 
 ## Comece aqui
 
+**Voltando ao projeto?** Leia [o que mudou recentemente](docs/novidades.md), do mais novo ao mais antigo.
+
 **Para colegas que clonaram do GitHub.** Os guias citam `../roberto` e `../vidal`, duas referências locais que não fazem parte deste repositório. Para os links funcionarem, clone este repositório como `isac` dentro de uma pasta `physical_ai`, ao lado delas. Os originais: [Roberto207/physical_ai](https://github.com/Roberto207/physical_ai) e [vidal56/My_Turtle](https://github.com/vidal56/My_Turtle). Os `logs/` e o `.cache/` ficam fora do Git: cada máquina gera os seus.
 
 Abra **`physical_ai/isac`** no editor. Se o terminal estiver em `physical_ai`, rode `cd isac`. Os arquivos Markdown ficam em **`isac/docs/`**, organizados no [sumário](docs/README.md). As pastas `roberto` e `vidal`, ao lado de `isac`, são referências de consulta.

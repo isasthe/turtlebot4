@@ -1,5 +1,7 @@
 # Documentação de equipe_t7
 
+**O que mudou recentemente:** [novidades](novidades.md), da mais nova à mais antiga.
+
 Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Para estudar o projeto, siga o [guia de leitura](guia-de-leitura.md). Na dúvida, comece pela entrega atual ou pela missão completa.
 
 | Pasta | Para que serve | Atualizada? |
@@ -18,6 +20,8 @@ Sumário de tudo o que está em `docs/`. Cada pasta tem um papel. Para estudar o
 | Documento | Conteúdo |
 | --- | --- |
 | [Entrega 1: relatório](entregas/entrega-1-relatorio.md) | **Comece aqui.** Checklist das cinco entregas, como gravar a demonstração, resultados, intervenções, falhas, limitações e a lista única de **pontos a revisar e em aberto** |
+| [Entrega final: pendências](entregas/entrega-final-pendencias.md) | **A lista viva do que falta para a task 2**, com as maiores pendências no topo |
+| [Relatório final: ESQUELETO](entregas/relatorio-final-esqueleto.md) | Só a estrutura e os ponteiros (15/12); vai mudar muito até a entrega |
 | [Semana 1: plano e diário](entregas/semana-1-plano-e-diario.md) | Plano dos dias 1 a 5, divisão no trio e a seção "Onde paramos", com o que foi feito em cada dia |
 
 ## sistema
@@ -74,6 +78,7 @@ Revisões datadas, em ordem cronológica. Leia para entender **por que** algo fo
 | [10/12: rodadas reais com dois robôs](registros/2026-12-10-rodadas-reais/README.md) | Nenhum objeto confirmado: tempos de saída e acoplamento, falhas, filtro de borda em análise e roteiro da medição parada |
 | [11/12: teste definitivo](registros/2026-12-11-teste-definitivo/README.md) | Três robôs no laboratório: primeira confirmação cruzada (garrafa), Wi-Fi com 3 Nav2 corrigido, base Create 3 que sai da descoberta |
 | [14/12: comandos, código × LLM](registros/2026-12-14-comandos-llm/README.md) | 36 comandos, 3 modelos: LLM-primeiro no máximo 80,6 %; fica o código-primeiro com o 4B |
+| [15/12: ensaio na simulação](registros/2026-12-15-ensaio-simulacao/README.md) | Rodada no laboratório simulado com o código de hoje: as frases do operador funcionaram; achados E19 a E21 (um Nav2 fora do ar apaga a busca de todos) |
 | [15/12: painel, conversa e nova subida](registros/2026-12-15-painel-conversa-e-subida/README.md) | Histórico da conversa entre rodadas e o painel seguindo um novo `subir.sh --lab`; conferido ao vivo sem robô |
 | [15/12: comandos fim a fim](registros/2026-12-15-comandos-fim-a-fim/README.md) | O classificador do ADR-002 não estava ligado; ligado e ajustado: 59,8 % → 96,6 % (controle 21/22) |
 | [11/12: apresentação ao Victor](registros/2026-12-11-apresentacao-victor/README.md) | Duas rodadas sem confirmação: painel parado (bug), ~8 min de subida, robot2 fora, LLM aceitou o "cachorrinho" e não removeu o urso |
