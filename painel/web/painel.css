@@ -97,6 +97,11 @@ td { border-bottom: 1px solid #f0f1f3; padding: 6px 4px; vertical-align: top; }
 .msg.operador { align-self: flex-end; background: var(--escuro); color: #fff; }
 .msg.sistema { align-self: flex-start; background: #f3f4f6; }
 .msg small { display: block; color: var(--sutil); font-size: 11px; margin-bottom: 2px; }
+.msg.operador small { color: #d1d5db; }
+.msg.nao-entregue { background: #fff; color: var(--escuro); border: 1px dashed #b91c1c; }
+.msg.nao-entregue small { color: #b91c1c; }
+.msg.painel { align-self: center; background: none; color: var(--sutil); font-size: 12px; text-align: center; }
+.msg.separador { align-self: stretch; max-width: none; border-top: 1px solid #e5e7eb; padding-top: 6px; }
 .entrada { display: flex; gap: 6px; margin-top: 10px; }
 .entrada input { flex: 1; min-width: 0; border: 2px solid var(--escuro); border-radius: 6px; padding: 7px 10px; }
 .sugestoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

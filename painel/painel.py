@@ -19,7 +19,7 @@ from pathlib import Path
 import yaml
 
 from cameras import Cameras
-from estado import Estado, itens_ambiente
+from estado import Conversa, Estado, itens_ambiente
 
 RAIZ = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / 'web'
@@ -55,8 +55,10 @@ def descrever_mapa(caminho_config):
 class Painel:
     """Estado da missão, câmeras e mapa; as fontes (registro, ROS) escrevem aqui, o servidor lê."""
 
-    def __init__(self, robos, config, modo, cameras=None):
+    def __init__(self, robos, config, modo, cameras=None, conversa=None):
         self.robos, self.modo = robos, modo
+        # A conversa não recomeça a cada rodada, ao contrário do estado (15/12); ao vivo, também vai a um arquivo.
+        self.conversa = Conversa(conversa)
         # Só estes têm câmera assinada e desenhada. None: todos; []: nenhuma (--sem-cameras, sem JPEG no Wi-Fi).
         self.cameras = Cameras(robos if cameras is None else cameras)
         self.trava = threading.Lock()
@@ -78,8 +80,18 @@ class Painel:
                 self.vivo.update(dados)
                 self.versao += 1
 
+    def hora(self):
+        """Relógio da parede ao vivo; na reprodução, None (a página usa o `t` do evento)."""
+        return None if self.modo == 'reprodução' else time.strftime('%H:%M:%S')
+
+    def nao_entregue(self, texto, motivo):
+        with self.trava:
+            self.conversa.nao_entregue(texto, motivo, self.hora())
+            self.versao += 1
+
     def novo_registro(self, nome):
         with self.trava:
+            self.conversa.nova_rodada(nome, self.hora())
             antigo, self.estado, self.registro = self.estado, Estado(self.robos), nome
             for robo, r in antigo.robos.items():   # robô parado não republica a pose: guarda a última
                 if robo in self.estado.robos:
@@ -100,6 +112,7 @@ class Painel:
     def evento(self, e):
         with self.trava:
             self.estado.aplicar(e)
+            self.conversa.evento(e, self.hora())
             self.versao += 1
             config = e.get('config') if e.get('evento') == 'inicio' else None
         if config and (self.mapa is None or Path(self.mapa['config']).resolve() != (RAIZ / config).resolve()):
@@ -111,7 +124,7 @@ class Painel:
     def instantaneo(self):
         with self.trava:
             return {'versao': self.versao, 'modo': self.modo, 'registro': self.registro,
-                    'vivo': dict(self.vivo), **self.estado.instantaneo(time.time())}
+                    'vivo': dict(self.vivo), **self.estado.instantaneo(time.time()), 'chat': list(self.conversa.itens)}
 
 
 # ---------- fontes de eventos ----------
@@ -148,19 +161,48 @@ def acompanhar(painel, pasta=LOGS, desde=0.0):
         time.sleep(0.3)
 
 
-def acompanhar_ambiente(painel, arquivo, ao_pronto):
-    """--ambiente: segue o jsonl do script do host; itens vão para vivo['ambiente'], o desfecho para `ao_pronto`."""
+def mais_novo(pasta, atual, desde):
+    """O logs/ambiente-<marca>.jsonl mais novo, mexido depois de o painel abrir, se for mais novo que `atual`.
+    O nome tem a data e a hora: a ordem do nome é a ordem das subidas."""
+    novos = [p for p in pasta.glob('ambiente-*.jsonl')
+             if p.stat().st_mtime >= desde and (atual is None or p.name > atual.name)]
+    return max(novos, key=lambda p: p.name) if novos else None
+
+
+def acompanhar_ambiente(painel, arquivo, ao_pronto, pasta=LOGS, desde=0.0, parar=None, espera=0.5):
+    """Segue os passos do ambiente (scripts/ambiente_lab.sh): itens em vivo['ambiente'], o desfecho em `ao_pronto`.
+    Começa em `arquivo` (o --ambiente do painel.sh; pode ser None) e passa ao mais novo quando outro
+    `subir.sh --lab` roda depois (15/12: antes o painel ficava no primeiro e não mostrava a nova subida)."""
     posicao, linhas, entregue = 0, [], False
-    while not entregue:
-        if arquivo.exists():
+    while not (parar and parar.is_set()):
+        novo = mais_novo(pasta, arquivo, desde)
+        if novo is not None:
+            arquivo, posicao, linhas, entregue = novo, 0, [], False
+            painel.atualizar_vivo(ambiente=[], ambiente_arquivo=novo.name)
+        if arquivo is not None and arquivo.exists():
             novas, posicao = ler_linhas(arquivo, posicao)
             linhas += novas
             itens, desfecho = itens_ambiente(linhas)
             painel.atualizar_vivo(ambiente=itens)
-            if desfecho:
+            if desfecho and not entregue:
                 entregue = True
                 ao_pronto(desfecho)
-        time.sleep(0.5)
+        time.sleep(espera)
+
+
+def decidir_rodada(desfecho, rodando, robos_rodada, iniciada, encerrada):
+    """O que fazer com a rodada quando uma subida termina: (ação, robôs ou texto).
+    Ações: iniciar, reiniciar (a rodada só esperava o pedido e os robôs mudaram), manter, falhou.
+    Missão em andamento nunca é mexida: a nova subida vale para a próxima rodada."""
+    aprovados = list(desfecho.get('robos') or [])
+    if not desfecho.get('pronto') or not aprovados:
+        detalhe = 'Ambiente não ficou pronto' + (f': {desfecho["detalhe"]}' if desfecho.get('detalhe') else '')
+        return ('manter', f'{detalhe}. A rodada no ar segue.') if rodando else ('falhou', detalhe)
+    if iniciada and not encerrada:
+        return 'manter', f'Nova subida pronta ({", ".join(aprovados)}): vale para a próxima rodada.'
+    if rodando and set(robos_rodada) == set(aprovados):
+        return 'manter', None
+    return ('reiniciar' if rodando else 'iniciar'), aprovados
 
 
 def reproduzir(painel, arquivo, velocidade):
@@ -225,7 +267,11 @@ def criar_handler(painel):
             acao = {'/comando': 'comando', '/nova_rodada': 'nova_rodada'}.get(self.path)
             if acao is None:
                 return self.send_error(404)
-            return self._json(painel.comandos(acao, corpo))
+            resposta = painel.comandos(acao, corpo)
+            texto = str(corpo.get('texto', '')).strip()
+            if acao == 'comando' and texto and not resposta.get('ok') and painel.modo != 'reprodução':
+                painel.nao_entregue(texto, resposta.get('erro') or 'não foi possível enviar')   # não some (15/12)
+            return self._json(resposta)
 
         def _resposta(self, dados, tipo, codigo=200):
             self.send_response(codigo)
@@ -317,11 +363,15 @@ def main():
     config = config or str(RAIZ / 'missao/config/lab.yaml')
     cameras = [] if args.sem_cameras else (args.cameras.split() if args.cameras else None)
     modo = 'reprodução' if args.reproduzir else 'ao vivo'
+    conversa = None
+    if not args.reproduzir:   # a conversa inteira, também a não entregue, num arquivo ao lado do registro
+        LOGS.mkdir(exist_ok=True)
+        conversa = LOGS / f'painel-conversa-{time.strftime("%Y%m%d-%H%M%S")}.jsonl'
     try:
-        painel = Painel(robos, config, modo, cameras)
+        painel = Painel(robos, config, modo, cameras, conversa)
     except (OSError, KeyError) as erro:   # ex.: mapa do maze, que só existe dentro do container
         print(f'Mapa de {config} indisponível ({erro}); o painel segue sem mapa.', flush=True)
-        painel = Painel(robos, None, modo, cameras)
+        painel = Painel(robos, None, modo, cameras, conversa)
     if args.reproduzir and painel.mapa:
         painel.robos = robos = [r for r in painel.mapa['robos'] if r in robos] or robos
 
@@ -352,18 +402,28 @@ def main():
             painel.comandos = ponte.comandos
             if rodada:
                 rodada.iniciar()
-            if args.ambiente:   # F11 (11/12): com --sem-rodada junto, a rodada nunca subia
+            if args.ambiente or not args.sem_rodada:   # F11 (11/12): com --sem-rodada junto, a rodada nunca subia
                 def ao_pronto(d):
-                    if not d.get('pronto'):
-                        return painel.atualizar_vivo(rodada='falhou', rodada_texto='Ambiente não ficou pronto: ' + str(d.get('detalhe', '')))
-                    aprovados = d.get('robos') or robos
-                    ponte.robos_aprovados = aprovados
+                    missao = painel.estado.missao
+                    atual = ponte.rodada
+                    acao, valor = decidir_rodada(d, bool(atual and atual.rodando()), atual.robos if atual else [],
+                                                 missao['iniciada'], missao['fim'] is not None)
+                    if acao == 'falhou':
+                        return painel.atualizar_vivo(rodada='falhou', rodada_texto=valor)
+                    if acao == 'manter':
+                        return valor and painel.atualizar_vivo(rodada_texto=valor)
+                    ponte.robos_aprovados = valor
+                    if acao == 'reiniciar':
+                        atual.fechar()     # só esperava o pedido: sobe de novo com os robôs desta subida
                     opcoes = [o for o, ligada in (('--sem-llm', args.sem_llm), ('--sem-visao', args.sem_visao)) if ligada]
                     opcoes += ['--visao', args.visao] if args.visao and not args.sem_visao else []
+                    visao = atual.visao if atual else None   # a escolha feita na página vale para a nova rodada
                     ponte.rodada = Rodada(str(Path(config).relative_to(RAIZ)) if Path(config).is_relative_to(RAIZ) else config,
-                                          aprovados, opcoes, ao_mudar=painel.atualizar_vivo)
-                    ponte.rodada.iniciar()
-                threading.Thread(target=acompanhar_ambiente, args=(painel, args.ambiente, ao_pronto), daemon=True).start()
+                                          valor, opcoes, ao_mudar=painel.atualizar_vivo)
+                    ponte.rodada.iniciar(visao)
+                # Começa no --ambiente do painel.sh e segue a subida mais nova (outro subir.sh --lab, 15/12).
+                threading.Thread(target=acompanhar_ambiente, args=(painel, args.ambiente, ao_pronto, LOGS, time.time()),
+                                 daemon=True).start()
     print(f'Painel ({painel.modo}) em http://127.0.0.1:{args.porta}', flush=True)
     try:
         servidor.serve_forever()

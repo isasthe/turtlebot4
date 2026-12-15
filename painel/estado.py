@@ -5,6 +5,8 @@ Ao vivo, /missao/estado e /robotN/amcl_pose corrigem fases, estados e poses (apl
 As transições de objeto seguem missao/logica.py (observar, verificar, confirmacao_falhou, sem_deteccao).
 """
 
+import json
+
 NAO_ENCONTRADO, LOCALIZADO, EM_CONFIRMACAO, CONCLUIDO = 'nao_encontrado', 'localizado', 'em_confirmacao', 'concluido'
 SEM_TAREFA = {'na_doca', 'acoplado', 'parado', 'falha', 'aguardando', 'livre'}
 VOLTANDO = {'retornando', 'acoplando'}
@@ -217,3 +219,50 @@ def itens_ambiente(linhas):
     itens = [{'item': f'{p}{": " + r if r else ""}', 'ok': d.get('ok'), 'detalhe': d.get('detalhe') or ''}
              for (p, r), d in ultimas.items()]
     return itens, desfecho
+
+
+ORIGEM = {'codigo': 'código', 'llm': 'LLM'}
+
+
+class Conversa:
+    """Histórico da conversa do painel (15/12): sobrevive às rodadas e guarda o que não chegou ao coordenador.
+
+    O `Estado` recomeça a cada registro (nova rodada); a conversa não: uma linha separa as rodadas. As mensagens
+    vêm dos eventos `comando` e `resposta` do registro e, as recusadas antes de chegar (coordenador fora do ar),
+    do próprio painel. Cada item também vai a `arquivo` (logs/painel-conversa-<data>.jsonl), se houver.
+    Item: {de: operador|sistema|painel, texto, hora, t?, entregue?, origem?, intencao?, separador?}.
+    """
+
+    def __init__(self, arquivo=None):
+        self.itens = []
+        self.arquivo = arquivo
+        self._interpretado = None     # último comando_interpretado: diz quem entendeu a frase (código ou LLM)
+
+    def _anotar(self, item):
+        Estado._guardar(self.itens, item)
+        if self.arquivo is not None:
+            with open(self.arquivo, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(item, ensure_ascii=False) + '\n')
+
+    def evento(self, e, hora):
+        tipo = e.get('evento')
+        if tipo == 'comando':
+            self._anotar({'de': 'operador', 'texto': e.get('texto', ''), 'hora': hora, 't': e.get('t')})
+        elif tipo == 'comando_interpretado':
+            self._interpretado = e
+        elif tipo == 'resposta':
+            item = {'de': 'sistema', 'texto': e.get('texto', ''), 'hora': hora, 't': e.get('t')}
+            i = self._interpretado
+            if i and e.get('para') is not None and i.get('texto') == e.get('para'):
+                item.update(origem=ORIGEM.get(i.get('origem'), i.get('origem')), intencao=i.get('intencao'))
+                self._interpretado = None
+            self._anotar(item)
+
+    def nao_entregue(self, texto, motivo, hora):
+        """Mensagem que o painel não conseguiu entregar: fica na conversa, com o motivo."""
+        self._anotar({'de': 'operador', 'texto': texto, 'hora': hora, 'entregue': False})
+        self._anotar({'de': 'painel', 'texto': f'Não entregue: {motivo}', 'hora': hora})
+
+    def nova_rodada(self, nome, hora):
+        if self.itens:
+            self._anotar({'de': 'painel', 'texto': f'Nova rodada ({nome})', 'hora': hora, 'separador': True})

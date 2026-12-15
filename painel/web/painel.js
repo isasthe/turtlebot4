@@ -234,13 +234,24 @@ function desenharTabelas(e) {
   $('avistados').textContent = fora.length ? `Vistos fora do pedido: ${fora.join('; ')}` : '';
 }
 
-let chatDesenhado = -1;
+// A conversa vem do painel e não recomeça a cada rodada (15/12): hora do relógio ao vivo, `t` na reprodução;
+// a resposta diz quem entendeu a frase (código ou LLM); mensagem não entregue fica marcada.
+let chatDesenhado = '';
+function rotuloMsg(m) {
+  const quando = m.hora || (m.t !== undefined && m.t !== null ? mmss(m.t) : '');
+  if (m.de === 'sistema') return [`coordenador${m.origem ? ' · ' + m.origem : ''}`, quando].filter(Boolean).join(' · ');
+  if (m.de === 'operador') return [m.entregue === false ? 'não entregue' : '', quando].filter(Boolean).join(' · ');
+  return quando;
+}
 function desenharChat(e) {
-  if (e.chat.length === chatDesenhado) return;
-  chatDesenhado = e.chat.length;
+  const ultima = e.chat.at(-1);
+  const chave = `${e.chat.length}|${ultima?.hora}|${ultima?.texto}`;
+  if (chave === chatDesenhado) return;
+  chatDesenhado = chave;
   const caixa = $('chat');
-  caixa.replaceChildren(...e.chat.map((m) => el('div', { class: `msg ${m.de}` },
-    m.de === 'sistema' ? el('small', {}, `coordenador · ${mmss(m.t)}`) : null, m.texto)));
+  caixa.replaceChildren(...e.chat.map((m) => el('div', {
+    class: `msg ${m.de}${m.entregue === false ? ' nao-entregue' : ''}${m.separador ? ' separador' : ''}`,
+  }, rotuloMsg(m) ? el('small', {}, rotuloMsg(m)) : null, m.texto)));
   caixa.scrollTop = caixa.scrollHeight;
 }
 
@@ -367,7 +378,8 @@ $('form-chat').onsubmit = async (ev) => {
   const texto = $('texto').value.trim();
   if (!texto) return;
   $('texto').value = '';
-  await enviar('/comando', { texto });
+  const dados = await enviar('/comando', { texto });
+  if (!dados.ok && !$('texto').value) $('texto').value = texto;   // não entregue: o texto volta para reenviar
 };
 $('parar').onclick = () => enviar('/comando', { texto: 'parem todos' });
 $('nova-rodada').onclick = () => enviar('/nova_rodada', { visao: $('visao').value });

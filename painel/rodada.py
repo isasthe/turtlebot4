@@ -27,6 +27,7 @@ class Rodada:
             del opcoes[i:i + 2]
         if '--sem-visao' in opcoes:
             self.visao = None
+        self.robos = list(robos)
         self.comando = ['bash', 'missao/rodada.sh', '--aguardar', '--config', config, '--robos', ' '.join(robos),
                         *opcoes]
         self.ao_mudar = ao_mudar or (lambda **_: None)
