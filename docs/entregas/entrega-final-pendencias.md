@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 14/12/2026**: apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Anterior: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
+Criada em 09/12/2026. **Última atualização: 15/12/2026**: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
 
 ## As maiores pendências (14/12, primeira subida pelo painel com robôs na rede nova)
 
@@ -32,12 +32,13 @@ Medido com o `./scripts/painel.sh robot1 robot3 --visao pc`, depois de reiniciar
      - `ISAC_DESCOBERTA=pc`, opcional: um Discovery Server no PC (ID 0), ligado aos dos robôs servidor a servidor, e os processos do container como clientes só dele. Testado sem robô: o servidor sobe pelo XML gerado, dois processos do container se falam por ele, e o passo é idempotente. **Falta verificar com os robôs** se os tópicos deles aparecem pelo servidor do PC e se o Nav2 ativa e planeja.
      - O `ambiente_lab.sh` encerra o Nav2 do robô reprovado.
    - **Próximo teste com robôs:** `ISAC_DESCOBERTA=pc ./scripts/painel.sh robot1 robot3 --visao pc`. Medir o `odom` no PC, a ativação do Nav2, uma meta curta e os `DISCOVERY_DATABASE Error` por minuto nos robôs, contra o modo atual. Depois, o 5 GHz (`PixelLab-5GHz`, só no laboratório) como segunda variável.
-3. **Histórico da conversa no chat do painel:** as mensagens trocadas com a LLM e o coordenador não ficam visíveis como histórico.
+3. **Comandos do operador (15/12, sem robô):** o caminho em uso acertava 59,8 % das frases no estilo do Victor; o classificador do ADR-002 não estava ligado ao ciclo. Ligado e ajustado: 96,6 %, 21/22 no controle, até 3,2 s no notebook ([registro](../registros/2026-12-15-comandos-fim-a-fim/README.md)). **Falta:** o tempo no PC do laboratório e uma rodada real (E18).
+4. **Histórico da conversa no chat do painel:** as mensagens trocadas com a LLM e o coordenador não ficam visíveis como histórico.
    - Uma mensagem mandada antes de o coordenador subir é recusada ("Coordenador fora do ar") e some: ela não fica registrada no histórico.
    - O log do painel não registra as mensagens enviadas.
    - "volte para a doca" no singular, com um robô só, ia para a LLM e voltava `outro`; o orquestrador acabou mandando voltar. Corrigido em 14/12: com um robô na missão, o singular vale (`missao/ordem.py`).
-4. **O painel não acompanha uma nova subida pelo terminal:** ele segue só o `.jsonl` com que abriu. Um `subir.sh --lab` rodado depois grava outro arquivo, e a página não muda. Por ora, a dica do `painel.sh` manda fechar e abrir o painel de novo.
-5. **Bugs achados e corrigidos em 14/12:**
+5. **O painel não acompanha uma nova subida pelo terminal:** ele segue só o `.jsonl` com que abriu. Um `subir.sh --lab` rodado depois grava outro arquivo, e a página não muda. Por ora, a dica do `painel.sh` manda fechar e abrir o painel de novo.
+6. **Bugs achados e corrigidos em 14/12:**
    - o `rodada.sh` passava `-p horizontes:=` vazio quando o robô não tem horizonte próprio, o `no_pc.py` morria na partida e a rodada seguia sem visão;
    - a dica do `painel.sh` omitia o `--visao pc`, e a nova subida tentou implantar a visão nos robôs;
    - a prontidão do painel exigia um publicador de visão por robô, mas com `--visao pc` há um só.
@@ -406,10 +407,17 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [ ] Conferir com o operador a posição da bola: (-20,22; -5,91) cai fora da sala no mapa.
     - [ ] `sim/localizacao-camera-lab.rviz` tem o tópico da câmera do robot2 fixo. Para outro robô, hoje é preciso uma cópia com o tópico trocado.
 
-14. [ ] **E14. Remover um objeto da busca** (apresentação de 11/12; **feito em 14/12, conferido só nos testes**, falta numa rodada): "esqueca o urso e encontre so a garrafa" virou pedido de **adicionar**. "Parem de procurar o urso" hoje para **todos** os robôs (conferido no interpretador em 14/12).
+14. [ ] **E14. Remover um objeto da busca** (apresentação de 11/12; **feito em 14/12, conferido só nos testes**, falta numa rodada; **15/12:** variações como "deixa o cubo pra lá" e "desencana do cubo" agora passam pela LLM, 13/13 fim a fim): "esqueca o urso e encontre so a garrafa" virou pedido de **adicionar**. "Parem de procurar o urso" hoje para **todos** os robôs (conferido no interpretador em 14/12).
 15. [ ] **E15. Recusar objeto fora do catálogo** (11/12; **feito em 14/12, conferido só nos testes**): "busque o cachorrinho" foi aceito pela LLM ("o robô 3 busca o cachorrinho"). A recusa deve vir do código, citando o catálogo.
 16. [ ] **E16. Resposta ao operador fiel ao que foi feito** (11/12; **feito em 14/12, conferido só nos testes**: resposta montada das ações, "Não fiz:" quando todas são recusadas, e apelidos de lugar como "lab oeste" em `lab-lugares.yaml`): "mande os robos para o lab oeste" teve as 3 ações recusadas, e a resposta disse que iam. "Lab oeste" virou corredor fundo, e não sala oeste.
 17. [ ] **E17. LLM menor** ❓ decidir com medida ([ADR-002](../decisoes/ADR-002-comandos-codigo-antes-da-llm.md)): o grupo adversário usou um modelo de ~1,5B e foi melhor. Ampliar o banco do `testar_llm.py` com as frases do Victor e medir o 4B, o Qwen3.5-2B e o Qwen2.5-1.5B. **Medido em 14/12** ([registro](../registros/2026-12-14-comandos-llm/README.md)): nenhum chega a 95 %; ficam o código-primeiro e o 4B. O 2B empata com o 4B no código-primeiro (88,9 %), mas falta medir o orquestrador com ele. Falta também um 2º banco escrito pelo trio. **Troca pelo 2B medida (14/12, LL14): reprovada.** Com a visão no PC, o YOLO e a LLM dividem a CPU. O YOLO manteve 15 quadros/s com os dois modelos, mas o 2B recusou 3,4 ações por decisão (o 4B, 0,8). Fica o 4B ([registro](../registros/2026-12-14-comandos-llm/README.md)).
+18. [ ] **E18. Classificador da LLM ligado ao ciclo** (ADR-002, item 1; 15/12, [registro](../registros/2026-12-15-comandos-fim-a-fim/README.md)): frase que as regras não entendem é classificada pela LLM e executada pelo código; `outro` e falha seguem ao orquestrador.
+    - [x] Ligar `classificar_comando` ao `Ciclo.comando`, numa thread (15/12).
+    - [x] Conferências do código: lugar com apoio na frase, parar → doca, "só X", negação (15/12).
+    - [x] Medir fim a fim no notebook: 59,8 % → 96,6 %; controle 11 → 21 de 22; máx. 3,2 s (15/12).
+    - [ ] Medir o tempo no PC do laboratório, com o YOLO e o Nav2 no ar (`missao/medir_comandos.py`). Se passar de 3 s, rever o tamanho do prompt.
+    - [ ] Comandos com robôs confirmando, voltando ou parados, e dois comandos seguidos.
+    - [ ] Uma rodada real com as frases do Victor.
 
 ## F. Ferramenta de visualização da task (mapa e chat)
 

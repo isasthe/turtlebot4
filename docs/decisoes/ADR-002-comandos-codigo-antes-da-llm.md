@@ -1,6 +1,6 @@
 # ADR-002: Comandos do operador: código e LLM, com a ordem decidida por medida
 
-**Status:** Aceito em 2026-12-14, com experimento · **Data:** 2026-12-14 · **Spec:** [correção pós-apresentação](../../specs/correcao-pos-apresentacao/DESIGN.md)
+**Status:** Aceito em 2026-12-14, com experimento; item 1 ligado ao ciclo em 2026-12-15 (adendo abaixo) · **Data:** 2026-12-14 · **Spec:** [correção pós-apresentação](../../specs/correcao-pos-apresentacao/DESIGN.md)
 
 ## Contexto
 
@@ -29,3 +29,7 @@ Em 11/12, frases que o código não reconhecia caíram no orquestrador ("obedeç
 
 ### Mitigação
 - O experimento mede essa espera.
+
+## Adendo de 2026-12-15
+
+O item 1 só existia no `testar_llm.py`: no ciclo, a frase não reconhecida ainda ia ao orquestrador. Foi ligado e ajustado, medido fim a fim ([registro](../registros/2026-12-15-comandos-fim-a-fim/README.md)). A ordem, o modelo e o papel do orquestrador ficam.

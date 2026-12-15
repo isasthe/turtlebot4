@@ -74,6 +74,7 @@ Revisões datadas, em ordem cronológica. Leia para entender **por que** algo fo
 | [10/12: rodadas reais com dois robôs](registros/2026-12-10-rodadas-reais/README.md) | Nenhum objeto confirmado: tempos de saída e acoplamento, falhas, filtro de borda em análise e roteiro da medição parada |
 | [11/12: teste definitivo](registros/2026-12-11-teste-definitivo/README.md) | Três robôs no laboratório: primeira confirmação cruzada (garrafa), Wi-Fi com 3 Nav2 corrigido, base Create 3 que sai da descoberta |
 | [14/12: comandos, código × LLM](registros/2026-12-14-comandos-llm/README.md) | 36 comandos, 3 modelos: LLM-primeiro no máximo 80,6 %; fica o código-primeiro com o 4B |
+| [15/12: comandos fim a fim](registros/2026-12-15-comandos-fim-a-fim/README.md) | O classificador do ADR-002 não estava ligado; ligado e ajustado: 59,8 % → 96,6 % (controle 21/22) |
 | [11/12: apresentação ao Victor](registros/2026-12-11-apresentacao-victor/README.md) | Duas rodadas sem confirmação: painel parado (bug), ~8 min de subida, robot2 fora, LLM aceitou o "cachorrinho" e não removeu o urso |
 
 ## referencias

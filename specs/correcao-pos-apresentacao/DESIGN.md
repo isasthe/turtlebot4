@@ -81,6 +81,18 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 **Medido em 14/12** ([registro](../../docs/registros/2026-12-14-comandos-llm/README.md)): LLM-primeiro 80,6 % (4B), 77,8 % (2B), 58,3 % (1,5B); código-primeiro 88,9 % (4B e 2B). Nenhum atinge 95 %: **fica o código-primeiro e o 4B**. A opção `ISAC_COMANDOS` no `ciclo` não foi implementada, porque o modo perdedor não precisa dela.
 
+**15/12: o item 1 do ADR-002 não estava ligado** ([registro](../../docs/registros/2026-12-15-comandos-fim-a-fim/README.md)). O `classificar_comando` só rodava no `testar_llm.py`. No `Ciclo.comando`, a frase sem regra ia ao orquestrador. Medido fim a fim (efeito no estado, 87 frases, 22 delas de controle): o caminho em uso acertava 59,8 %. Ligado ao ciclo e ajustado, acerta 96,6 % (controle: 21/22). Mudou:
+- o classificador roda numa thread, e o código executa a intenção no passo seguinte;
+- `outro` e falha seguem ao orquestrador;
+- `ir` sem destino reconhecido pelas regras passa à LLM;
+- lugar só com apoio na frase (`llm.lugar_apoiado`);
+- `parar` com volta/base/casa/doca vira `doca`;
+- `manter` só com "só/somente/apenas";
+- regras de doca com base, casa e número por extenso;
+- pedido com "não" fica com a LLM.
+
+Ferramenta: `missao/medir_comandos.py`. A ordem (código primeiro) e o modelo (4B) não mudam.
+
 ### Passo 3: um terminal e subida (CM1 a CM9, SB1 a SB5, QD2 a QD5) 🟡 feito sem robô; `conferir.py` adiado
 
 **`scripts/ambiente_lab.sh` (novo):** os passos que hoje estão no `painel.sh:66-142`, reescritos para:
@@ -251,6 +263,7 @@ Situação em 14/12: ✅ verificado · 🟡 feito, falta a verificação com rob
 | LL1 a LL10, LL12 | Testes de unidade com as frases do Victor | Não | ✅ `22b4765`, `2d69d6c` |
 | LL11, LL13 | `testar_llm.py --comandos` nos dois modos, no PC do laboratório | Não | ✅ `a8eea15`: fica o `codigo-primeiro` |
 | LL14 | `testar_llm.py`, `avaliar.py` e carga do YOLO, 2B × 4B | Não | ✅ reprovado: fica o 4B |
+| LL1 a LL12 fim a fim | `medir_comandos.py`: efeito no `Ciclo` real, mapa do lab, 87 frases (22 de controle) | Não | ✅ 15/12, notebook: 96,6 %, máx. 3,2 s; falta o tempo no PC do laboratório |
 | PA8 | Seletor no painel e a rodada subindo com a visão escolhida | Sim | 🟡 testes de unidade |
 | QD2 a QD5 | Conferência com um robô e a bateria lida | Sim | ⬜ passo 6 (`missao/conferir.py`) |
 | QD1, B2 (descoberta) | `ISAC_DESCOBERTA=pc` com robôs: `odom` no PC, Nav2 ativo, meta curta, erros por minuto no servidor do robô | Sim | 🟡 escrito e testado sem robô |
