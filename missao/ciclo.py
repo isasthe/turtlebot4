@@ -32,7 +32,13 @@ ESPERA_ORQUESTRADOR = 25.0    # s sem decisão da LLM antes da regra de reserva 
 TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por expirada
 CHEGADA_MAXIMA = 1.0          # m: sucesso do Nav2 com o robô mais longe que isso do destino é falso
 CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o resultado
-RECUSAS_FORA = 2              # metas de busca recusadas seguidas pelo Nav2 de um robô: ele sai da rodada (E20)
+# E20 (15/12): falha de navegação que aponta para o robô, não para o destino. Recusa do Nav2, ou meta
+# abortada depois de PARADO_SEGUNDOS com o robô a menos de PARADO_METROS de onde começou (travado, como o
+# robot1 em 14/12: ~20 cm em 6 min). Desistência rápida (planejador sem caminho, ~0,1 s, isolada nos
+# registros) e falha depois de andar seguem sendo do destino. FALHAS_DO_ROBO_FORA seguidas: sai da rodada.
+FALHAS_DO_ROBO_FORA = 2
+PARADO_SEGUNDOS = 10.0
+PARADO_METROS = 0.3
 # Resultado das ações Undock e Dock da Create 3: em 10/12 a resposta se perdeu 4 vezes (o robô já tinha
 # saído ou acoplado e o coordenador seguia esperando: 40 s na saída, 143 s no acoplamento). O
 # /robotN/dock_status decide antes; os prazos abaixo só valem se nem ele chegar.
@@ -105,7 +111,9 @@ class Ciclo:
         self.varredura = {}                 # robo -> passos da varredura já feitos no ponto de verificação
         self.desde = {}                     # robo -> instante em que entrou na fase atual
         self.incoerente = {}                # robo -> séries de chegadas falsas esgotadas seguidas
-        self.recusadas = {}                 # robo -> metas de busca recusadas seguidas pelo Nav2 (E20)
+        self.falhas_do_robo = {}            # robo -> falhas de navegação seguidas que apontam para ele (E20)
+        self.partida = {}                   # robo -> (tarefa, pose, hora) em que a tarefa atual começou (E20)
+        self.avisou_sem_ponto = set()       # já avisados de "sem pontos"; de novo só depois de receber um ponto
         self.sem_ponto = set()              # parados por falta de ponto: voltam à busca quando houver (nova volta)
         self.quase = set()                  # áreas já anunciadas como quase concluídas
         self.voltar_ordenado = set()
@@ -958,7 +966,11 @@ class Ciclo:
             return
         self.fase(nome, L.PARADO, motivo='sem pontos por visitar')
         self.sem_ponto.add(nome)
-        self.responder(f'{nome} não tem mais pontos por visitar; aguardando ordem.')
+        # O orquestrador pode dar rota nova ao robô parado (fase LIVRE tira do sem_ponto) sem haver ponto:
+        # no ensaio de 15/12 o aviso saiu 7 vezes. Avisa de novo só depois de o robô receber um ponto.
+        if nome not in self.avisou_sem_ponto:
+            self.avisou_sem_ponto.add(nome)
+            self.responder(f'{nome} não tem mais pontos por visitar; aguardando ordem.')
 
     def voltar(self, robo, motivo):
         r = self.m.robos[robo]
@@ -1035,55 +1047,58 @@ class Ciclo:
                     else:
                         r.fase = L.LIVRE
                     continue
-                if not ok and status == 'rejeitada':
-                    # E20 (15/12): o Nav2 nem aceitou a meta. O defeito é do robô, não do ponto: o ponto
-                    # volta livre, sem falha, para os outros. No ensaio, contar a recusa como falha do
-                    # ponto apagou 36 de 37 pontos da busca dos três robôs em 4 s.
-                    self.m.liberar_ponto(r.tarefa, False)
-                    self.evento('falha', robo=nome, acao='buscar', status=status, ponto=r.tarefa.ponto,
-                                descartado=False)
-                    self.recusadas[nome] = self.recusadas.get(nome, 0) + 1
-                    r.tarefa = None
-                    if self.recusadas[nome] >= RECUSAS_FORA:
-                        # Na rodada ninguém reinicia o robô: ele fica parado e os outros seguem a busca.
-                        self.fase(nome, L.FALHA, motivo='Nav2 recusa metas')
-                        self.responder(f'{nome} saiu da rodada: o Nav2 dele não aceita metas. '
-                                       'Os outros robôs seguem a busca.')
-                        self.avisar(f'{nome} fora da rodada: Nav2 recusa metas')
-                    else:
-                        r.fase = L.LIVRE
-                    continue
-                self.recusadas.pop(nome, None)
                 if ok:
+                    self.falhas_do_robo.pop(nome, None)
                     self.incoerente.pop(nome, None)
                     self.m.liberar_ponto(r.tarefa, True)
                 else:
                     # Falha de busca não conta nas tentativas de desacoplar ou acoplar.
-                    descartado = self.m.falhou_ponto(r.tarefa)
+                    do_robo, andou, segundos = self._falha_do_robo(nome, r, status, agora)
+                    if do_robo:
+                        # E20: o ponto volta livre, sem falha, para os outros. No ensaio de 15/12, contar
+                        # as recusas como falha do ponto apagou 36 de 37 pontos da busca dos três em 4 s.
+                        self.m.liberar_ponto(r.tarefa, False)
+                        descartado = False
+                    else:
+                        self.falhas_do_robo.pop(nome, None)
+                        descartado = self.m.falhou_ponto(r.tarefa)
                     self.evento('falha', robo=nome, acao='buscar', status=status, ponto=r.tarefa.ponto,
-                                descartado=descartado)
+                                descartado=descartado, andou=andou, segundos=segundos)
+                    r.tarefa = None
+                    if do_robo and self._contar_falha_do_robo(nome, 'buscar', status, andou, segundos):
+                        continue
                 r.tarefa = None
                 r.fase = L.LIVRE
             elif r.fase == L.CONFIRMANDO:
                 if nome in self.espera:
                     continue                  # resultado de um giro da varredura: a espera segue
                 if ok:
+                    self.falhas_do_robo.pop(nome, None)
                     self.espera[nome] = agora
                     self.varredura[nome] = 0
                     self.evento('chegou_para_confirmar', robo=nome, objeto=r.tarefa.objeto)
                 else:
+                    do_robo, andou, segundos = self._falha_do_robo(nome, r, status, agora)
                     self.m.confirmacao_falhou(r.tarefa.objeto, agora, f'navegação status {status}', excluir=nome)
                     r.tarefa = None
-                    self.fase(nome, L.LIVRE)
+                    if not do_robo:
+                        self.falhas_do_robo.pop(nome, None)
+                    if not (do_robo and self._contar_falha_do_robo(nome, 'confirmar', status, andou, segundos)):
+                        self.fase(nome, L.LIVRE)
             elif r.fase == L.EM_ORDEM:
                 if ok:
+                    self.falhas_do_robo.pop(nome, None)
                     self._retomar(nome, 'concluida')
                     if r.fase == L.LIVRE:          # com tudo concluído, _retomar já respondeu
                         self.responder(f'{nome} chegou ao destino da ordem e voltou à operação.')
                 else:
+                    do_robo, andou, segundos = self._falha_do_robo(nome, r, status, agora)
                     self._retomar(nome, 'falhou', status=status)
-                    self.responder(f'{nome} não chegou ao destino (navegação falhou, status {status}) '
-                                   'e voltou à operação.')
+                    if not do_robo:
+                        self.falhas_do_robo.pop(nome, None)
+                    if not (do_robo and self._contar_falha_do_robo(nome, 'ordem', status, andou, segundos)):
+                        self.responder(f'{nome} não chegou ao destino (navegação falhou, status {status}) '
+                                       'e voltou à operação.')
             elif r.fase == L.RETORNANDO:
                 if not ok:
                     self.evento('falha', robo=nome, acao='retornar', status=status)
@@ -1153,6 +1168,37 @@ class Ciclo:
                 self.evento('acoplar_sem_resposta', robo=nome, segundos=round(tempo, 1), por='prazo')
                 return (None, 'acoplar', False, 'sem resposta')
         return None
+
+    def _registrar_partida(self):
+        """Pose e hora em que cada tarefa começou, para medir quanto o robô andou até a meta falhar (E20)."""
+        for nome, r in self.m.robos.items():
+            if r.tarefa is not None and self.partida.get(nome, (None,))[0] is not r.tarefa:
+                self.partida[nome] = (r.tarefa, r.pose, self.agora())
+
+    def _falha_do_robo(self, nome, r, status, agora):
+        """E20: a falha de navegação aponta para o robô, não para o destino? Ver PARADO_SEGUNDOS.
+        Devolve (do_robo, andou em m, segundos tentando); andou e segundos são None sem a partida."""
+        tarefa, pose, inicio = self.partida.get(nome, (None, None, None))
+        andou = segundos = None
+        if tarefa is r.tarefa and pose is not None and r.pose is not None:
+            andou = round(hypot(r.pose[0] - pose[0], r.pose[1] - pose[1]), 2)
+            segundos = round(agora - inicio, 1)
+        travado = andou is not None and segundos >= PARADO_SEGUNDOS and andou < PARADO_METROS
+        return status == 'rejeitada' or travado, andou, segundos
+
+    def _contar_falha_do_robo(self, nome, acao, status, andou, segundos):
+        """Mais uma falha seguida do robô; na FALHAS_DO_ROBO_FORA-ésima ele sai da rodada (devolve True).
+        Na rodada ninguém reinicia o robô (decisão de 15/12): ele fica parado e os outros seguem."""
+        seguidas = self.falhas_do_robo[nome] = self.falhas_do_robo.get(nome, 0) + 1
+        self.evento('falha_do_robo', robo=nome, acao=acao, status=status, andou=andou, segundos=segundos,
+                    seguidas=seguidas)
+        if seguidas < FALHAS_DO_ROBO_FORA:
+            return False
+        causa = 'o Nav2 dele não aceita metas' if status == 'rejeitada' else 'ele não sai do lugar'
+        self.fase(nome, L.FALHA, motivo=f'Nav2: {causa}')
+        self.responder(f'{nome} saiu da rodada: {causa}. Os outros robôs seguem a busca.')
+        self.avisar(f'{nome} fora da rodada: {causa}')
+        return True
 
     def _chegada_falsa(self, nome, r, ok, agora):
         """Reenvia a meta se o Nav2 deu a navegação por cumprida (ou, no retorno, abortada) com o
@@ -1277,6 +1323,7 @@ class Ciclo:
 
     def passo(self):
         self._passo()
+        self._registrar_partida()
         for ex in self.exec.values():
             processar = getattr(ex, 'processar', None)
             if processar:
@@ -1369,6 +1416,7 @@ class Ciclo:
             self.exec[nome].navegar(tarefa.x, tarefa.y, tarefa.yaw)
             r.fase = L.BUSCANDO
             self.sem_ponto.discard(nome)
+            self.avisou_sem_ponto.discard(nome)
             ponto = self.m.pontos[tarefa.ponto]
             self.evento('busca', robo=nome, ponto=ponto.indice, area=ponto.area, x=ponto.x, y=ponto.y)
 
@@ -1397,6 +1445,7 @@ class Ciclo:
             self.exec[nome].navegar(tarefa.x, tarefa.y, tarefa.yaw)
             r.fase = L.BUSCANDO
             self.sem_ponto.discard(nome)
+            self.avisou_sem_ponto.discard(nome)
             ponto = self.m.pontos[tarefa.ponto]
             self.evento('busca', robo=nome, ponto=ponto.indice, area=ponto.area, x=ponto.x, y=ponto.y)
             if r.area and not r.fila and len(self.m.restantes(r.area)) <= 2 and r.area not in self.quase:

@@ -50,7 +50,7 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | Arquivo | Testa |
 | --- | --- |
 | [`test_logica.py`](test_logica.py) | Estados dos objetos, confirmação, prazo, avistamentos |
-| [`test_falhas_nav2.py`](test_falhas_nav2.py) | Nav2 que recusa metas (o robô sai da rodada, os pontos ficam) e ponto com robô em cima na nova volta (E20, E21) |
+| [`test_falhas_nav2.py`](test_falhas_nav2.py) | Falha de navegação do robô (Nav2 que recusa, robô travado) na busca, na confirmação e na ordem: o robô sai da rodada, e os pontos e objetos ficam; aviso de "sem pontos" único; ponto com robô em cima na nova volta (E20, E21) |
 | [`test_ciclo.py`](test_ciclo.py) | Ciclo com executores falsos: docas (filas, docas coladas, chegada falsa, ponto de saída) |
 | [`test_orquestrador.py`](test_orquestrador.py) | Orquestração com uma LLM falsa: esquema, validação, comandos, perguntas |
 | [`test_ordem.py`](test_ordem.py) | Ordens do operador: interpretação e execução |
