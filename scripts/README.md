@@ -37,4 +37,5 @@ Comandos para rodar no **host**, da raiz de `isac`. Cada um faz uma etapa, no es
 | [`marcar_mapa.py`](marcar_mapa.py) | Janela com um mapa do Nav2 em que cada clique grava `x y` no referencial `map` (`logs/cliques-mapa.txt`): para limites, áreas a apagar e docas. Dentro do container |
 | [`pose_atual.py`](pose_atual.py) | Lê o `amcl_pose` uma vez e imprime `[x, y, yaw]` no formato de `doca` do `lab.yaml` ([docas no mapa](../docs/laboratorio/docas-no-mapa.md)). Dentro do container |
 | [`capturar_janela.py`](capturar_janela.py) | Salva uma janela X11 (por exemplo, o RViz) em PNG |
+| [`tempos_subida.py`](tempos_subida.py) | Quanto levou cada passo da subida do laboratório, lido do `logs/ambiente-*.jsonl`: a janela de cada passo, o total contra a meta de 60 s e os três maiores. No host: `python3 scripts/tempos_subida.py [--ultimas N]` |
 | [`patrulha.py`](patrulha.py) | Patrulha contínua de um robô por rotas cadastradas, com início por frase. Ensaio do [guia 4](../docs/guias/4-patrulha-e-llm.md), anterior à missão |

@@ -15,7 +15,7 @@ Medido com o `./scripts/painel.sh robot1 robot3 --visao pc`, depois de reiniciar
    - a conferência levou 62 s;
    - a rodada (pose inicial, navegação, visão, vigias e coordenador) levou mais ~1 min até esperar o pedido.
 
-   Medir cada passo pelo `.jsonl` e atacar o maior: hoje são a localização e a conferência.
+   Medir cada passo pelo `.jsonl` e atacar o maior: hoje são a localização e a conferência. **Ferramenta (15/12):** `python3 scripts/tempos_subida.py --ultimas 3` lista cada passo com a duração e a janela, o total e os três maiores.
 2. **Algo que nós fazemos derruba partes do robô** (B6, detalhes abaixo): o robô continua ligado, mas o PC para de receber `odom`, `dock_status` e TF.
    - Antes de reiniciar, foi o robot1, com `odom` e `scan`. Depois de reiniciar os dois, foi o **robot3**, com `odom`, `dock_status` e `TF_do_corpo`, e o robot1 voltou.
    - A falha troca de robô depois do reinício. Por isso não parece defeito de um robô, e sim algo da nossa subida, da descoberta ou da rede.
