@@ -45,8 +45,17 @@ Com o ambiente pronto, o painel sobe sozinho a rodada (`missao/rodada.sh --aguar
 
 **Durante a rodada:**
 - A conversa aceita as mesmas frases do `falar.sh`: "quanto tempo falta?", "robot2, vá até a sala leste", "voltem para as docas".
+- **Histórico (15/12):** a conversa não some ao trocar de rodada. Uma linha "Nova rodada (missao-…)" separa as rodadas.
+  - Cada mensagem tem a hora. A resposta diz quem entendeu a frase: "coordenador · código" ou "coordenador · LLM".
+  - Uma mensagem que não chega ao coordenador (por exemplo, enviada antes de ele subir) fica marcada como **não entregue**, com o motivo. O texto volta para a caixa: basta Enter para reenviar.
+  - Tudo também vai para `logs/painel-conversa-<data>.jsonl`.
 - **Parar** manda "parem todos".
 - No fim, ou se a rodada falhar, aparece **Nova rodada**. Ela sobe outro coordenador esperando pedido, com Nav2, LLM e visão ainda no ar.
+
+**Nova subida pelo terminal (15/12):** se algum passo der ❌, rode de novo o `./scripts/subir.sh --lab <robôs> …` que o `painel.sh` sugere, sem fechar o painel. O painel passa a seguir o `logs/ambiente-*.jsonl` mais novo e mostra os passos dessa subida. Quando ela termina pronta:
+- sem rodada no ar (ou a anterior acabou), sobe a rodada com os robôs aprovados;
+- com a rodada esperando o pedido e outros robôs aprovados, sobe de novo com os novos;
+- com a missão em andamento, não mexe: só avisa que a nova subida vale para a próxima rodada.
 
 **Encerrar:** `./scripts/painel.sh --descer` (painel e rodada, visão dos robôs, Nav2 e LLM). Os robôs param onde estão; peça "voltem para as docas" antes.
 
@@ -90,6 +99,8 @@ python3 painel/painel.py --reproduzir docs/registros/2026-12-10-ensaio-1-5/missa
 | Pose contínua dos robôs | `/robotN/amcl_pose` |
 | Fase, estado dos objetos, tempo restante | `/missao/estado` (a palavra final ao vivo) |
 | Pedido e ordens | O painel publica em `/missao/comando`, como o `falar.sh` |
+| Conversa | Eventos `comando`, `comando_interpretado` e `resposta` dos registros, mais o que o painel não conseguiu entregar. Não recomeça a cada rodada |
+| Passos do ambiente | O `logs/ambiente-*.jsonl` mais novo (o do `painel.sh` e os de cada `subir.sh --lab` depois dele) |
 | Câmeras | Real: `/robotN/oakd/nn/passthrough/image_raw/compressed`, repassado sem decodificar, mais as caixas de `/robotN/visao/deteccoes`, desenhadas pelo navegador. Simulação: `/missao/robotN/deteccoes_imagem` |
 | Modelo da LLM | `127.0.0.1:8080/v1/models`. Trocar o modelo muda o nome sozinho |
 | Justificativa | Campo `justificativa` da resposta da LLM, primeiro do JSON, gravado em `decisao_llm` |
@@ -99,7 +110,7 @@ Arquivos em `painel/`:
 | Arquivo | O que faz |
 | --- | --- |
 | `painel.py` | Servidor (biblioteca padrão e `yaml`) |
-| `estado.py` | Reconstrói o estado a partir dos eventos; função pura, com `test_estado.py` |
+| `estado.py` | Reconstrói o estado a partir dos eventos (função pura, com `test_estado.py`) e guarda a conversa entre rodadas (`Conversa`, com `test_conversa.py`) |
 | `ponte_ros.py` | Lado ROS do modo ao vivo |
 | `rodada.py` | A rodada como processo filho |
 | `cameras.py` | Último quadro e últimas caixas de cada robô |
@@ -115,6 +126,8 @@ Arquivos em `painel/`:
 | Reprodução | Container | Uma rodada de três robôs no maze: confirmação por outro robô, ordem do operador na conversa e erros 500 da LLM nas decisões |
 | Modo ao vivo, sem robô | Container isolado (domínio 77, só localhost) | Prontidão; falha do `preparar.sh` ("Sem /robot2/dock_status") mostrada na página; texto do chat publicado em `/missao/comando`; aviso com o coordenador fora do ar; SIGTERM encerrando painel e rodada |
 | Carga das 3 câmeras | Notebook, não o PC do lab | Painel ~1% de um núcleo, mais o Chrome ~20%; 3 × `ver_deteccoes` + RViz ~15%. Os dois são leves. [Registro](../registros/2026-12-10-painel-carga/README.md) |
+
+**15/12 (sem robô; [registro](../registros/2026-12-15-painel-conversa-e-subida/README.md)):** histórico da conversa e nova subida pelo terminal. 262 testes passam no container (falha só a antiga do `test_config`). Ao vivo, com ROS e um coordenador falso: pedido não entregue, entregue, duas rodadas com separador, nova subida com ❌ e nova subida pronta subindo a rodada.
 
 **Ainda não conferido:**
 - o `scripts/painel.sh` com robôs, inclusive o fluxo novo de 11/12 (ambiente na página, conferência, rodada automática): só revisão estática e testes sem robô;

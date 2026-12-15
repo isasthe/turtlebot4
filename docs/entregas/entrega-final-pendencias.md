@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 15/12/2026**: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
+Criada em 09/12/2026. **Última atualização: 15/12/2026**: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18); painel com histórico da conversa e nova subida pelo terminal (F13, F14). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
 
 ## As maiores pendências (14/12, primeira subida pelo painel com robôs na rede nova)
 
@@ -33,11 +33,11 @@ Medido com o `./scripts/painel.sh robot1 robot3 --visao pc`, depois de reiniciar
      - O `ambiente_lab.sh` encerra o Nav2 do robô reprovado.
    - **Próximo teste com robôs:** `ISAC_DESCOBERTA=pc ./scripts/painel.sh robot1 robot3 --visao pc`. Medir o `odom` no PC, a ativação do Nav2, uma meta curta e os `DISCOVERY_DATABASE Error` por minuto nos robôs, contra o modo atual. Depois, o 5 GHz (`PixelLab-5GHz`, só no laboratório) como segunda variável.
 3. **Comandos do operador (15/12, sem robô):** o caminho em uso acertava 59,8 % das frases no estilo do Victor; o classificador do ADR-002 não estava ligado ao ciclo. Ligado e ajustado: 96,6 %, 21/22 no controle, até 3,2 s no notebook ([registro](../registros/2026-12-15-comandos-fim-a-fim/README.md)). **Falta:** o tempo no PC do laboratório e uma rodada real (E18).
-4. **Histórico da conversa no chat do painel:** as mensagens trocadas com a LLM e o coordenador não ficam visíveis como histórico.
+4. **Histórico da conversa no chat do painel:** as mensagens trocadas com a LLM e o coordenador não ficam visíveis como histórico. **Feito em 15/12, sem robô (F13):** a conversa sobrevive às rodadas, a não entregue fica com o motivo, e tudo vai a `logs/painel-conversa-*.jsonl` ([registro](../registros/2026-12-15-painel-conversa-e-subida/README.md)).
    - Uma mensagem mandada antes de o coordenador subir é recusada ("Coordenador fora do ar") e some: ela não fica registrada no histórico.
    - O log do painel não registra as mensagens enviadas.
    - "volte para a doca" no singular, com um robô só, ia para a LLM e voltava `outro`; o orquestrador acabou mandando voltar. Corrigido em 14/12: com um robô na missão, o singular vale (`missao/ordem.py`).
-5. **O painel não acompanha uma nova subida pelo terminal:** ele segue só o `.jsonl` com que abriu. Um `subir.sh --lab` rodado depois grava outro arquivo, e a página não muda. Por ora, a dica do `painel.sh` manda fechar e abrir o painel de novo.
+5. **O painel não acompanha uma nova subida pelo terminal:** ele segue só o `.jsonl` com que abriu. Um `subir.sh --lab` rodado depois grava outro arquivo, e a página não muda. ~~Por ora, a dica do `painel.sh` manda fechar e abrir o painel de novo.~~ **Feito em 15/12, sem robô (F14):** o painel segue o `ambiente-*.jsonl` mais novo e sobe a rodada com os aprovados se a missão não começou.
 6. **Bugs achados e corrigidos em 14/12:**
    - o `rodada.sh` passava `-p horizontes:=` vazio quando o robô não tem horizonte próprio, o `no_pc.py` morria na partida e a rodada seguia sem visão;
    - a dica do `painel.sh` omitia o `--visao pc`, e a nova subida tentou implantar a visão nos robôs;
@@ -440,6 +440,14 @@ Feita em 10/12 na branch `dashboard`, a pedido do usuário, antes dos testes rea
     - [ ] Wi-Fi com as três câmeras ligadas (junto do B2).
 11. [ ] **F11. `painel.sh` nunca sobe a rodada** (achado em 14/12; **corrigido em 14/12, conferido só sem robô**, falta com robô): o script passa `--sem-rodada --ambiente`, e o `painel.py:344` só lê a prontidão com `ambiente and not sem_rodada`. Nas 4 tentativas de 11/12, nenhuma chegou a `pronto` (`ssh` da visão sem timeout, "Nav2 caiu").
 12. [ ] **F12. Painel só com o mapa e as poses, sem câmeras** (pedido de 14/12). **Feito em 14/12, sem robô:** `painel.sh` sobe com `--sem-cameras` (sem assinatura de imagem, sem cartão), e cada robô mostra a idade da pose, com aviso em movimento acima de 3 s. Falta: conferir com robô.
+13. [ ] **F13. Histórico da conversa** (14/12; **feito em 15/12, sem robô**, [registro](../registros/2026-12-15-painel-conversa-e-subida/README.md)): a conversa não recomeça a cada rodada; mensagem não entregue fica com o motivo e volta à caixa; a resposta diz se o código ou a LLM entendeu; tudo em `logs/painel-conversa-*.jsonl`.
+    - [x] `Conversa` em `painel/estado.py`, testes em `painel/test_conversa.py` (15/12).
+    - [x] Ao vivo com ROS e coordenador falso: não entregue, entregue, duas rodadas (15/12).
+    - [ ] Numa rodada real, com o Victor falando.
+14. [ ] **F14. Nova subida pelo terminal** (14/12; **feito em 15/12, sem robô**): o painel segue o `logs/ambiente-*.jsonl` mais novo; subida pronta sobe a rodada com os aprovados se a missão não começou; missão em andamento não é mexida.
+    - [x] `acompanhar_ambiente` e `decidir_rodada` em `painel/painel.py`, com testes (15/12).
+    - [x] Ao vivo: subida com ❌ mostrada; subida pronta subindo a rodada (15/12).
+    - [ ] Com robôs: um `subir.sh --lab` de novo depois de um ❌ do Nav2.
 
 ## G. Diagrama dos agentes, ferramentas e comunicação
 
