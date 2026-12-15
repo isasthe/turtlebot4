@@ -60,10 +60,12 @@ A primeira tentativa usou o `lab-sim.yaml` como está, com `estrategia: corredor
 
 ### E21. A mesma meta repetida em laço
 
-- **O que houve:** sobrou um único ponto (o 4), e o robot1 estava parado a ~1,7 m dele, dentro do alcance de visão. Ele recebia o ponto, o ponto contava como visto, a `nova_volta` devolvia o ponto à busca, e tudo recomeçava.
+- **O que houve** (causa corrigida no mesmo dia; a 1ª versão deste registro dizia "a ~1,7 m, dentro do alcance de visão", o que estava errado): o E20 deixou um único ponto, o 4, e o robot1 tinha acabado de chegar nele, ficando parado em cima (0,23 m, pose de 70 s). A partir de ~63 s, ele recebia o ponto, chegava na hora, a `nova_volta` devolvia o ponto à busca, e tudo recomeçava.
 - **Efeito:** **2.393 eventos `busca`** para o mesmo ponto entre 31,8 s e 208,8 s de missão, uma meta nova quase a cada passo. Isso deve ter piorado a carga.
 
 Os eventos estão em [`missao-ensaio-llm.jsonl.gz`](missao-ensaio-llm.jsonl.gz), comprimido porque o laço gerou ~400 KB.
+
+**Correção (15/12, depois do ensaio, sem robô):** o E20, na versão básica, e o E21 foram corrigidos e testados (`missao/test_falhas_nav2.py`, avaliador sem mudança). O detalhe e a lista para revisar estão nas pendências. Ainda não houve outro ensaio com a correção.
 
 ## 3. Por que a rodada não terminou
 

@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 15/12/2026**: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18, achados E19 a E21 no ensaio na simulação); painel com histórico da conversa e nova subida pelo terminal (F13, F14). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
+Criada em 09/12/2026. **Última atualização: 15/12/2026**: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18, achados E19 a E21 no ensaio na simulação, E20 e E21 corrigidos); painel com histórico da conversa e nova subida pelo terminal (F13, F14). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
 
 ## As maiores pendências (14/12, primeira subida pelo painel com robôs na rede nova)
 
@@ -42,7 +42,7 @@ Medido com o `./scripts/painel.sh robot1 robot3 --visao pc`, depois de reiniciar
    - o `rodada.sh` passava `-p horizontes:=` vazio quando o robô não tem horizonte próprio, o `no_pc.py` morria na partida e a rodada seguia sem visão;
    - a dica do `painel.sh` omitia o `--visao pc`, e a nova subida tentou implantar a visão nos robôs;
    - a prontidão do painel exigia um publicador de visão por robô, mas com `--visao pc` há um só.
-7. **Um Nav2 fora do ar apaga a busca dos três robôs** (achado no ensaio na simulação de 15/12, ainda **não corrigido**; E20 e E21). Cada meta rejeitada conta como falha do ponto, e o ponto sai da busca para todos: 36 de 37 pontos em 4 s. Com o B6 nos robôs reais, isso pode acontecer numa rodada. A proposta está no E20, a validar antes de mudar.
+7. **Um Nav2 fora do ar apagava a busca dos três robôs** (achado no ensaio na simulação de 15/12; E20 e E21). Cada meta rejeitada contava como falha do ponto, e o ponto saía da busca para todos: 36 de 37 pontos em 4 s. **Corrigido em 15/12, versão básica, sem robô:** a recusa não conta contra o ponto, e com 2 seguidas o robô sai da rodada, enquanto os outros seguem. A lista **para revisar juntos** está no E20.
 
 ## Depois da apresentação de 11/12 (prioridade)
 
@@ -424,7 +424,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - **Antes de 15/12 já era assim.** O laboratório real usa `estrategia: llm` (`lab.yaml`) e não é afetado.
     - [ ] Decidir entre ligar o classificador sempre que a LLM estiver no ar, independente da estratégia de busca, ou ao menos responder "Não entendi; …" com exemplos.
     - **Para ensaiar o caminho do laboratório na simulação:** `rodada.sh … --config missao/config/lab-sim.yaml --estrategia llm`.
-20. [ ] **E20. Um Nav2 fora do ar apaga a busca de todos** (achado no ensaio de 15/12, [registro](../registros/2026-12-15-ensaio-simulacao/README.md); o código é anterior a 15/12).
+20. [x] **E20. Um Nav2 fora do ar apaga a busca de todos** (achado no ensaio de 15/12, [registro](../registros/2026-12-15-ensaio-simulacao/README.md); o código é anterior a 15/12).
     - **O que aconteceu:** o Nav2 do robot2 foi desativado e reiniciado pelo próprio `lifecycle_manager`, com a máquina sobrecarregada. Ele **rejeitou** cada meta, e o ciclo contou cada rejeição como falha do ponto (`logica.falhou_ponto`). Na 2ª falha, o ponto sai da busca **para todos os robôs**.
     - **Efeito:** em 4 s, 36 dos 37 pontos ficaram desistidos, com cobertura 0. O chat repetiu 7 vezes "robot2 não tem mais pontos por visitar".
     - **Por que importa no laboratório:** é o cenário do B6, com partes do robô caindo e o Nav2 recusando metas, e do `status 6` de 14/12.
@@ -436,10 +436,23 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
         - saudáveis: 38 de 38 `status 6` (abortada depois de tentar), com mediana de 23,9 s, e só 4 abaixo de 2 s.
       - O doente de 14/12 (robô parado, `status 6`) não está neste notebook; o registro ficou no PC do laboratório.
       - **Regra a decidir:** uma falha aponta para o robô se for `rejeitada` ou se o robô quase não se mexeu durante a meta; com 2 seguidas desse tipo, o robô vai para `falha`. Uma falha depois de andar continua contando contra o ponto, como hoje.
-21. [ ] **E21. Meta repetida em laço com um só ponto restante** (mesmo ensaio; consequência do E20).
-    - **O que aconteceu:** sobrou um ponto, e o robot1 estava parado a ~1,7 m dele, dentro do alcance de visão. O robô recebia o ponto, o ponto contava como visto, a `nova_volta` o devolvia, e tudo recomeçava.
+    - [x] **Feito em 15/12, versão básica, sem robô** (decisão do Isac: na rodada com o Victor ninguém reinicia robô; o que morrer fica parado e os outros seguem).
+      - **A regra:** uma meta de busca **recusada** não conta contra o ponto, que volta livre. Com 2 recusas seguidas (`ciclo.RECUSAS_FORA`), o robô vai para `falha`, e a conversa diz "robotN saiu da rodada: o Nav2 dele não aceita metas. Os outros robôs seguem a busca."
+      - **Uma meta abortada,** em que o robô tentou e desistiu, segue como antes: conta contra o ponto.
+      - **Conferido:**
+        - `missao/test_falhas_nav2.py`: 4 testes. Os 2 do bug falham no código antigo, e os 2 do comportamento normal passam nos dois;
+        - suíte inteira: 268 passam (falha só a antiga do `test_config`);
+        - avaliador sem Gazebo, `lab.yaml`, 30 cenários: resultado idêntico antes e depois, 30/30 válidas em `gulosa` e `plano`.
+    - [ ] **Para revisar juntos** (o que ficou de fora de propósito, e as perguntas):
+      - **Robô parado com metas abortadas** (`status 6`, como o robot1 em 14/12): continua contando contra o ponto. É menos destrutivo, porque cada tentativa leva tempo (em 14/12 seriam ~3 pontos, não 36), mas ainda risca pontos bons. Para pegar esse caso, falta o critério "o robô quase não se mexeu". Decidir com o registro de 14/12, que está no PC do laboratório, ou com o que o robot1 mostrar.
+      - **Recusa fora da busca:** a regra vale só para metas de **busca**. Uma recusa ao confirmar, cumprir ordem ou voltar à doca segue o caminho antigo de cada fase. Conferir se vale estender.
+      - **Robô em `falha` não volta à doca:** a rodada termina com `fim valido=false`, porque o enunciado pede os três acoplados. É o mesmo de antes para qualquer robô em `falha`; registrar no relatório como limitação.
+      - **O limite de 2 recusas:** nos dados, nenhum robô saudável teve recusa nenhuma. Rever se algum robô real mostrar recusas isoladas.
+      - **As 7 mensagens repetidas** "robot2 não tem mais pontos" do ensaio: com o robô em `falha`, ele sai do laço que as gerava. Conferir no próximo ensaio.
+21. [x] **E21. Meta repetida em laço com um só ponto restante** (mesmo ensaio; consequência do E20).
+    - **O que aconteceu** (causa corrigida em 15/12; a 1ª versão falava em "a 1,7 m, dentro do alcance de visão", o que estava errado): o E20 deixou um só ponto, o 4, e o robot1 tinha acabado de chegar nele, ficando parado em cima (0,23 m). A partir de ~63 s, o robô recebia o ponto, chegava na hora, a `nova_volta` devolvia o ponto, e tudo recomeçava.
     - **Efeito:** 2.393 eventos `busca` para o mesmo ponto em 177 s de missão, quase uma meta nova do Nav2 a cada passo.
-    - [ ] Proposta: a `nova_volta` não readmite um ponto que o próprio robô acabou de ver, ou espera um intervalo mínimo entre duas voltas.
+    - [x] **Feito em 15/12, sem robô:** a `nova_volta` não devolve um ponto com um robô a menos de 0,5 m (`logica.PASSAGEM`, o mesmo raio que marca um ponto como visto ao passar). Sem ponto para devolver, o robô fica `parado` esperando ordem, com um aviso só.
 
 ## F. Ferramenta de visualização da task (mapa e chat)
 

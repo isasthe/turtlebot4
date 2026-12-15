@@ -61,7 +61,7 @@ Com o ambiente pronto, o painel sobe sozinho a rodada (`missao/rodada.sh --aguar
 
 **Câmeras:** o `painel.sh` sobe sem nenhuma. `--cameras 'robot1 robot2'` liga as desses robôs. No `painel.py` direto, o padrão segue sendo todas, e `--sem-cameras` desliga. Cada câmera puxa um JPEG pelo Wi-Fi; os outros robôs seguem no mapa e na tabela, só sem a imagem. Com `--sem-rodada`, o painel ignora registros anteriores à sua abertura: não mostra a rodada de ontem.
 
-**Robô em `falha`** (saída da doca sem prova, chegada falsa em série) aparece em vermelho na tabela, com o aviso de reiniciar o Nav2 dele.
+**Robô em `falha`** (saída da doca sem prova, chegada falsa em série e, desde 15/12, Nav2 que recusa metas) aparece em vermelho na tabela, com o aviso na conversa. Durante a rodada ele fica parado, e os outros seguem; reinicie o Nav2 dele só depois.
 
 **Não rode o `visao/ver_deteccoes.py` junto:** ele assina o mesmo JPEG da câmera, que passaria duas vezes pelo Wi-Fi.
 
