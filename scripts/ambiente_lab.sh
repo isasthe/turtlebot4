@@ -164,7 +164,8 @@ for pid in "${pids[@]}"; do wait "$pid" || falhou=1; done
 #    O TF do corpo (TF_do_corpo) vale sempre: a visão no PC também precisa dele.
 t0=$SECONDS
 passo conferir '' null 'odom, dock_status, TF e visão'
-conferencia=$(timeout 180 ./scripts/conferir_robos.sh "${robos[@]}" 2>/dev/null || true)
+cam=(); ((visao)) && [[ $onde == robo ]] && cam=(--camera)   # câmera e no_camera só com a visão no robô
+conferencia=$(timeout 180 ./scripts/conferir_robos.sh "${cam[@]}" "${robos[@]}" 2>/dev/null || true)
 aprovados=()
 for robo in "${robos[@]}"; do
   linha=$(grep -m1 "^$robo " <<< "$conferencia" || true)

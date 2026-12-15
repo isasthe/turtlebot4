@@ -93,7 +93,7 @@ O código verificador (catálogo, remoção, resposta montada das ações, apeli
 
 Ferramenta: `missao/medir_comandos.py`. A ordem (código primeiro) e o modelo (4B) não mudam.
 
-### Passo 3: um terminal e subida (CM1 a CM9, SB1 a SB5, QD2 a QD5) 🟡 feito sem robô; `conferir.py` adiado
+### Passo 3: um terminal e subida (CM1 a CM9, SB1 a SB5, QD2 a QD5) 🟡 feito; `conferir.py` feito em 15/12 (SB1 medido com 1 robô: 27,7 s; falta 3 robôs)
 
 **`scripts/ambiente_lab.sh` (novo):** os passos que hoje estão no `painel.sh:66-142`, reescritos para:
 - **idempotência:** cada passo confere antes de agir. Container no ar com os mesmos robôs: ✅ sem recriar. LLM com `/health`: ✅. Nav2 no ar: ✅;
@@ -141,7 +141,7 @@ Ferramenta: `missao/medir_comandos.py`. A ordem (código primeiro) e o modelo (4
   3. O limite de 90 s da conferência cortava o `conferir_robos.sh` com 2 robôs. Passou para 180 s.
 - **CM5 ✅ com o `robot3`:** a 2ª execução deu ✅ em tudo em 36 s, com saída 0, e os PIDs do container, do `llama-server`, do launch e do `amcl` ficaram iguais. Na 1ª subida, a localização ativou em ~3 s.
 - **`robot1`, aberto:** o PC lista os tópicos dele, mas não recebe `odom` nem `scan`, mesmo sem o Nav2. No robô, o `odom` sai a 20 Hz. Visto do robô, o `odom` só tem o publicador, e o assinante do PC não aparece. O Discovery Server dele (`-i 1`) está `active`, e um UDP de teste do robô chegou ao PC. O sinal é igual ao do `robot3` (−38 dBm).
-- Não verificado: CM6, SB1 e o painel ao vivo chamando o `ambiente_lab.sh`.
+- **15/12, com o robot1:** o painel ao vivo chamou o `ambiente_lab.sh` e a subida ficou pronta em 27,7 s (SB1 ✅ com 1 robô); a conferência passou de 56 s para 3 s com o `missao/conferir.py` (um nó só, sai quando tudo chegou; testado com publicador falso e com o robô). Não verificado: CM6 e SB1 com 3 robôs.
 - Ficou para depois: `missao/conferir.py` (QD2 a QD4, com o passo 6). O `conferir_robos.sh` segue em uso, agora dentro de `timeout 90`.
 - O guia ainda tem o passo a passo manual com `ssh`, marcado como depuração. O caminho principal não tem `ssh` (CM2 só no caminho principal).
 

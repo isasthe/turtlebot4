@@ -10,7 +10,7 @@ Criada em 09/12/2026. **Última atualização: 15/12/2026**: comandos do operado
 
 Medido com o `./scripts/painel.sh robot1 robot3 --visao pc`, depois de reiniciar os dois robôs:
 
-1. **Subir ainda leva de 3 a 5 min** (meta SB1: 60 s). O terminal ficou pronto em ~3,5 min:
+1. **Subir leva ~27 s com 1 robô (15/12, SB1 ✅ com 1 robô; falta com 3).** A conferência era o maior passo (37 a 62 s, 60 a 70 % do total): o `tf2_echo` sempre gastava os 15 s do `timeout`, e com `--visao pc` a checagem de `oakd/nn/detections` esperava 10 s por um tópico que o driver de fábrica não publica. Trocada por um nó só, `missao/conferir.py`, que sai quando tudo chegou: **3 s** (era 56 s no modo `ISAC_DESCOBERTA=pc`); subida de 27,7 s (container 0, descoberta 4, LLM 6, Nav2 13, conferência 3), 0 erros no servidor do robô. A câmera e o `no_camera` só são conferidos com a visão no robô (`conferir_robos.sh --camera`). Falta medir com 3 robôs (a conferência é uma só para todos, o Nav2 sobe em paralelo). Abaixo, o histórico de 14/12 (3 a 5 min): O terminal ficou pronto em ~3,5 min:
    - o passo `nav2` deu ❌ nos dois aos 149 s, porque a localização não ficou `active` em 120 s. O robot1 ficou ativo depois, o que uma nova chamada mostrou;
    - a conferência levou 62 s;
    - a rodada (pose inicial, navegação, visão, vigias e coordenador) levou mais ~1 min até esperar o pedido.
