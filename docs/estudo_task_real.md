@@ -106,6 +106,8 @@ Resumo da seção: a lógica não muda; o que muda é a configuração, as docas
 
 Já explicado em estudo_equipe_t7_humano.md (seção 3); no mundo real o mecanismo não mudou, e há três pontos novos.
 
+> **Atualização de 15/12:** a frase que as regras abaixo não reconhecem passa agora pelo classificador da LLM, conferido pelo código, antes do orquestrador ([missão completa](sistema/missao-completa.md), [registro](registros/2026-12-15-comandos-fim-a-fim/README.md)).
+
 Uma ordem direta ("robot2, volte para a doca") não passa pela LLM. O `falar` publica o texto em `/missao/comando`, o callback do `coordenador.py` chama `Ciclo.comando(texto)`, e o `ordem.py` reconhece a frase por padrões fixos depois de normalizá-la (minúsculas, sem acento): doca, parar, ir a um lugar, cancelar e perguntas de estado. Isso é código simples porque uma ordem de movimento não pode esperar de 3 a 30 s por uma LLM de 4 bilhões de parâmetros, nem depender de ela acertar. O custo é que só frases nesses padrões são reconhecidas; o resto segue para a LLM como comando livre [código].
 
 A execução olha a fase de cada robô em `ciclo._ordem`:

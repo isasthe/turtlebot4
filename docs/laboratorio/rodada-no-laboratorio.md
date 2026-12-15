@@ -111,6 +111,8 @@ python3 docs/registros/2026-12-09-gazebo-lab/analisar.py /tmp/rodada.txt
 
 Com esses números, ajuste em `lab.yaml` o que hoje é estimativa: `tempo.velocidade` (0,2 m/s), `tempo.acoplar` (40 s) e `tempo.margem` (60 s). Se a volta real for bem menor que a estimada, a velocidade está baixa demais.
 
+**Tempos da subida** (antes da rodada): `python3 scripts/tempos_subida.py --ultimas 3`, lido dos `logs/ambiente-*.jsonl`.
+
 Outros registros da mesma rodada: `logs/missao-rodada-<data>.log` (saída do coordenador), `logs/vigia-robotN-<data>.log` e, no `--sem-visao`, `logs/missao-percepcao-<data>.log`.
 
 ## O que já foi conferido

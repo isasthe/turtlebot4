@@ -15,12 +15,12 @@ O mesmo fluxo da simulação, num terminal só, sem `ssh` à mão ([ADR-003](../
 ./scripts/descer.sh --rodada                               # para a rodada; robôs param onde estão
 ```
 
-- **`subir.sh --lab`** (opções em `scripts/ambiente_lab.sh`) sobe o container `isac-lab`, a LLM e o Nav2 de cada robô em paralelo. Espera o lifecycle `active` de cada um, até 120 s; com `--visao robo`, implanta a visão. Depois confere os robôs. **Rodar de novo só refaz o que está ❌.** Robô religado: rode o mesmo comando, que reinicia só o Nav2 dele. Sai com 0 só se tudo deu ✅; os passos vão a `logs/ambiente-*.jsonl`.
+- **`subir.sh --lab`** (opções em `scripts/ambiente_lab.sh`) sobe o container `isac-lab`, a LLM e o Nav2 de cada robô em paralelo. Espera o lifecycle `active` de cada um, até 120 s; com `--visao robo`, implanta a visão. Depois confere os robôs. **Rodar de novo só refaz o que está ❌.** Robô religado: rode o mesmo comando, que reinicia só o Nav2 dele. Sai com 0 só se tudo deu ✅; os passos vão a `logs/ambiente-*.jsonl`. **Quanto levou cada passo** (desde 15/12): `python3 scripts/tempos_subida.py` (a subida mais nova) ou `--ultimas 3`, com o total contra a meta de 60 s e os três passos mais lentos.
 - **`--visao pc`** roda o YOLO no PC e não implanta nada nos robôs ([ADR-001](../decisoes/ADR-001-visao-no-pc.md)). Sem a opção vale `robo`, o caminho antigo, até a medida M1 decidir.
 - **`rodada.sh`** roda destacada: o terminal só mostra o log (`logs/rodada-*.out`), e **Ctrl+C não para a rodada**. Para voltar a ver: `./scripts/rodada.sh --acompanhar`. A pose inicial é dada a todos os robôs ao mesmo tempo.
 - **Parar:** peça "voltem para as docas" pelo `falar.sh` e, se precisar, `./scripts/descer.sh --rodada` (em ~10 s). `./scripts/descer.sh --lab` encerra também o Nav2 e o painel; `--tudo` encerra também a LLM e a simulação.
 
-**Com o painel:** `./scripts/painel.sh robot1 robot2 robot3 --visao pc` faz o mesmo `subir.sh --lab` e abre o [painel](painel.md); o pedido vai pelo chat. `./scripts/painel.sh --descer` encerra tudo.
+**Com o painel:** `./scripts/painel.sh robot1 robot2 robot3 --visao pc` faz o mesmo `subir.sh --lab` e abre o [painel](painel.md); o pedido vai pelo chat. `./scripts/painel.sh --descer` encerra tudo. Desde 15/12, se um passo der ❌, rode de novo o `subir.sh --lab` no terminal **sem fechar o painel**: a página passa a mostrar a nova subida e, se a missão não começou, sobe a rodada com os robôs aprovados.
 
 | Opção (`subir.sh --lab` e `painel.sh`) | Para quê |
 | --- | --- |
@@ -66,7 +66,13 @@ O `falar.sh` manda uma frase em português ao coordenador (`/missao/comando`) e 
 ./scripts/falar.sh 'encontre só a garrafa'         # os outros objetos não concluídos saem
 ```
 
-Cada chamada espera até 90 s pela resposta. Ordens de movimento e de parada, remoção de objeto e objeto fora do catálogo ("busque o cachorrinho" é recusado na hora, citando o catálogo) não passam pela LLM; perguntas livres e pedidos novos, sim. Quando a LLM decide uma ordem, a resposta é montada pelo código com o que foi feito e o que não foi ("Não fiz: …" com o motivo). Os lugares valem pelo nome do arquivo ou por um `apelidos` dele ("sala leste", "lab leste", "fim do corredor"); frase fora disso ("lado leste da sala") não casa. Com `--aguardar` no lugar do pedido, a rodada espera o primeiro pedido por `./scripts/falar.sh 'encontre …'`.
+Cada chamada espera até 90 s pela resposta. Como a frase é entendida (desde 15/12, [registro](../registros/2026-12-15-comandos-fim-a-fim/README.md)):
+
+1. **Regras do código** (`missao/ordem.py`), na hora: ordens de movimento e de parada, volta às docas, remoção de objeto, objeto fora do catálogo ("busque o cachorrinho" é recusado citando o catálogo) e perguntas de estado.
+2. **Classificador da LLM** (`llm.classificar_comando`, até ~3 s no notebook), para a frase que as regras não reconhecem: "deixa o cubo pra lá", "robô 1, regresse à base", "vá para o lab". Ele só devolve uma intenção de uma lista fechada, e **o código confere antes de executar**: um lugar que a frase não cita vira recusa ("vá para o auditório" é recusado, e o robô não se mexe).
+3. **Orquestrador da LLM**, para o que sobra (intenção `outro`).
+
+Quando a LLM decide uma ordem, a resposta é montada pelo código com o que foi feito e o que não foi ("Não fiz: …" com o motivo). No [painel](painel.md), a resposta diz quem entendeu: "coordenador · código" ou "coordenador · LLM". Os lugares são os de `missao/config/lab-lugares.yaml`, pelo nome ou por um `apelidos` ("sala leste", "lab leste", "fim do corredor"). Com `--aguardar` no lugar do pedido, a rodada espera o primeiro pedido por `./scripts/falar.sh 'encontre …'`.
 
 **Parar no meio:** `./scripts/descer.sh --rodada` cancela as metas, e os robôs param onde estão; os vigias também encerram, então ninguém volta sozinho para a doca. Desde 14/12, `Ctrl+C` no terminal da rodada só para de mostrar o log.
 
