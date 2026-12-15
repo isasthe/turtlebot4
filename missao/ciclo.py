@@ -32,6 +32,7 @@ ESPERA_ORQUESTRADOR = 25.0    # s sem decisão da LLM antes da regra de reserva 
 TEMPO_EXTRA_ORDEM = 30.0      # s somados a 2x a estimativa para dar a ordem por expirada
 CHEGADA_MAXIMA = 1.0          # m: sucesso do Nav2 com o robô mais longe que isso do destino é falso
 CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o resultado
+RECUSAS_FORA = 2              # metas de busca recusadas seguidas pelo Nav2 de um robô: ele sai da rodada (E20)
 # Resultado das ações Undock e Dock da Create 3: em 10/12 a resposta se perdeu 4 vezes (o robô já tinha
 # saído ou acoplado e o coordenador seguia esperando: 40 s na saída, 143 s no acoplamento). O
 # /robotN/dock_status decide antes; os prazos abaixo só valem se nem ele chegar.
@@ -104,6 +105,7 @@ class Ciclo:
         self.varredura = {}                 # robo -> passos da varredura já feitos no ponto de verificação
         self.desde = {}                     # robo -> instante em que entrou na fase atual
         self.incoerente = {}                # robo -> séries de chegadas falsas esgotadas seguidas
+        self.recusadas = {}                 # robo -> metas de busca recusadas seguidas pelo Nav2 (E20)
         self.sem_ponto = set()              # parados por falta de ponto: voltam à busca quando houver (nova volta)
         self.quase = set()                  # áreas já anunciadas como quase concluídas
         self.voltar_ordenado = set()
@@ -1033,6 +1035,25 @@ class Ciclo:
                     else:
                         r.fase = L.LIVRE
                     continue
+                if not ok and status == 'rejeitada':
+                    # E20 (15/12): o Nav2 nem aceitou a meta. O defeito é do robô, não do ponto: o ponto
+                    # volta livre, sem falha, para os outros. No ensaio, contar a recusa como falha do
+                    # ponto apagou 36 de 37 pontos da busca dos três robôs em 4 s.
+                    self.m.liberar_ponto(r.tarefa, False)
+                    self.evento('falha', robo=nome, acao='buscar', status=status, ponto=r.tarefa.ponto,
+                                descartado=False)
+                    self.recusadas[nome] = self.recusadas.get(nome, 0) + 1
+                    r.tarefa = None
+                    if self.recusadas[nome] >= RECUSAS_FORA:
+                        # Na rodada ninguém reinicia o robô: ele fica parado e os outros seguem a busca.
+                        self.fase(nome, L.FALHA, motivo='Nav2 recusa metas')
+                        self.responder(f'{nome} saiu da rodada: o Nav2 dele não aceita metas. '
+                                       'Os outros robôs seguem a busca.')
+                        self.avisar(f'{nome} fora da rodada: Nav2 recusa metas')
+                    else:
+                        r.fase = L.LIVRE
+                    continue
+                self.recusadas.pop(nome, None)
                 if ok:
                     self.incoerente.pop(nome, None)
                     self.m.liberar_ponto(r.tarefa, True)

@@ -31,6 +31,7 @@ PARADO = 'parado'              # parado por ordem, aguardando nova ação
 EM_ORDEM = 'em_ordem'          # cumprindo ordem do operador (ir a um lugar); a rota fica guardada
 AGUARDANDO = 'aguardando'      # área esgotada ou sem área, aguardando o orquestrador
 FALHA = 'falha'
+PASSAGEM = 0.5      # m: passar a menos disso de um ponto de busca cobre a vista dele
 
 # Estratégias de busca, escolhidas na configuração ou na linha de comando.
 #   proxima:  o robô livre vai ao ponto não visitado mais próximo.
@@ -258,13 +259,21 @@ class Missao:
 
     def _nova_volta(self, agora):
         """Com repetir_pontos (padrão da config): todos os pontos visitados e objeto pedido ainda pendente,
-        os pontos voltam à busca (menos os desistidos). O prazo continua mandando voltar à doca."""
+        os pontos voltam à busca (menos os desistidos). O prazo continua mandando voltar à doca.
+
+        E21 (15/12): um ponto com um robô em cima não volta. Ele contaria como visto de novo no passo
+        seguinte (atualizar_pose) e voltaria em laço: no ensaio, 2.393 metas iguais com um ponto só."""
         if not self.repetir_pontos or not self.pendentes() or any(self._livre(p) or p.reservado for p in self.pontos):
             return
-        for p in self.pontos:
-            if not p.desistido:
-                p.visitado = False
-        self.registrar(agora, 'nova_volta', pontos=sum(not p.desistido for p in self.pontos))
+        voltam = [p for p in self.pontos if not p.desistido and not self._robo_em_cima(p)]
+        if not voltam:
+            return
+        for p in voltam:
+            p.visitado = False
+        self.registrar(agora, 'nova_volta', pontos=len(voltam))
+
+    def _robo_em_cima(self, p):
+        return any(r.pose and hypot(p.x - r.pose[0], p.y - r.pose[1]) < PASSAGEM for r in self.robos.values())
 
     def proxima_busca(self, robo, agora):
         """Ponto de observação de menor custo que ainda cabe no prazo, ou None."""
@@ -360,7 +369,7 @@ class Missao:
         self.robos[robo].pose = (x, y, yaw)
         # Passar perto de um ponto também cobre a vista dele.
         for p in self.pontos:
-            if not p.visitado and hypot(p.x - x, p.y - y) < 0.5:
+            if not p.visitado and hypot(p.x - x, p.y - y) < PASSAGEM:
                 p.visitado = True
 
     def liberar_ponto(self, tarefa, visitado):
