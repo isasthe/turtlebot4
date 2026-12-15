@@ -61,6 +61,7 @@ Na ordem em que um colega novo deve seguir:
 | [Ensaio 1.5](laboratorio/ensaio-1-5/README.md) | Um robô, com visão e LLM, na sala leste: acha cubo e bola, ignora garrafa e urso e volta sozinho (sem confirmação, só neste ensaio) |
 | [Mapa do laboratório](laboratorio/mapa-do-laboratorio.md) | Gerar o mapa por SLAM, salvar, editar limites e áreas espúrias; problemas conhecidos |
 | [Docas no mapa](laboratorio/docas-no-mapa.md) | Medir a pose das docas com um robô só e marcá-las no mapa |
+| [Roteiro de 15/12 com robô](laboratorio/roteiro-2026-12-15-robos.md) | Painel na vida real, tempo de cada passo da subida, descoberta no PC e a checagem do E20, com um robô |
 | [PC do laboratório](laboratorio/pc-do-laboratorio.md) | Configuração do PC (CPU, GPU, NPU, RAM, Wi-Fi, Docker) e o que ela permite, para decidir o que roda onde |
 | [Entrega final: o que falta](entregas/entrega-final-pendencias.md) | Pendências por bloco (docas, Nav2, setores, visão, LLM, visualização com chat, diagrama, demonstração), com estado e ordem sugerida |
 

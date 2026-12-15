@@ -26,7 +26,7 @@ Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o 
 | **Esqueleto do relatório final**: só a estrutura e os ponteiros; vai mudar muito | — | [esqueleto](entregas/relatorio-final-esqueleto.md) |
 | Guias atualizados para o classificador: [como rodar no real](guias/como-rodar-real.md) (falar.sh) e [missão completa](sistema/missao-completa.md) | estática | — |
 
-**Próximo, com robô:** o roteiro do dia (na raiz, temporário) cobre o painel na vida real, a medida da subida e o `ISAC_DESCOBERTA=pc`.
+**Próximo, com robô:** o [roteiro do dia](laboratorio/roteiro-2026-12-15-robos.md) cobre o painel na vida real (sem câmeras, F12), a medida da subida, o `ISAC_DESCOBERTA=pc` e a checagem do E20.
 
 ## 14/12/2026 (Roberto)
 
