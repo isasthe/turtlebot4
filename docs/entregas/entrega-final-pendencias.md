@@ -4,7 +4,7 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 15/12/2026**: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18, achados E19 a E21 no ensaio na simulação, E20 e E21 corrigidos); painel com histórico da conversa e nova subida pelo terminal (F13, F14). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
+Criada em 09/12/2026. **Última atualização: 15/12/2026 (noite)**: subida de 27 s, descoberta no PC e 4 rodadas reais com o robot1, com o Nav2 parando nos pontos 0 e 1 (E22; [registro](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md)). Antes, em 15/12: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18, achados E19 a E21 no ensaio na simulação, E20 e E21 corrigidos); painel com histórico da conversa e nova subida pelo terminal (F13, F14). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
 
 ## As maiores pendências (14/12, primeira subida pelo painel com robôs na rede nova)
 
@@ -493,6 +493,13 @@ Feita em 10/12 na branch `dashboard`, a pedido do usuário, antes dos testes rea
     - [ ] Wi-Fi com as três câmeras ligadas (junto do B2).
 11. [ ] **F11. `painel.sh` nunca sobe a rodada** (achado em 14/12; **corrigido em 14/12, conferido só sem robô**, falta com robô): o script passa `--sem-rodada --ambiente`, e o `painel.py:344` só lê a prontidão com `ambiente and not sem_rodada`. Nas 4 tentativas de 11/12, nenhuma chegou a `pronto` (`ssh` da visão sem timeout, "Nav2 caiu").
 12. [ ] **F12. Painel só com o mapa e as poses, sem câmeras** (pedido de 14/12). **Feito em 14/12, sem robô:** `painel.sh` sobe com `--sem-cameras` (sem assinatura de imagem, sem cartão), e cada robô mostra a idade da pose, com aviso em movimento acima de 3 s. Falta: conferir com robô.
+22. [ ] **E22. O robô para no meio da patrulha: o Nav2 não sai do lugar nos pontos 0 e 1 da `sala_leste`** (15/12, [registro](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md); rodadas 3 e 4 de 4, com o robot1).
+    - **O que acontece:** `status 6` nos pontos 0 e 1 (~(-23,7; -1,4) e (-22,7; -1,4)); o robô anda de 0 a 0,6 m; o coordenador encerra "Nav2: ele não sai do lugar", a rodada fica **inválida e o robô fora da doca**. O DWB recusa as 419 trajetórias ("Trajectory Hits Obstacle", 268 vezes só na rodada 3).
+    - **Não é rede nem B6:** `odom` 20 Hz, `scan` 8 Hz, 0 erros no servidor do robô. Limpar os costmaps não resolveu. O laser mostrou espaço livre ao redor.
+    - [ ] Reproduzir sem rodada (meta ao ponto 0 com o robô acoplado) e ler o costmap local nessa região.
+    - [ ] Testar: afastar os pontos das docas vazias do robot2 e do robot3 e dos objetos, ou mudar a inflação, ou marcar docas e objetos no mapa.
+    - [ ] Voltar à doca (ou avisar) antes de encerrar uma rodada inválida; ligado ao E20 e ao E21.
+    - **Também feito em 15/12 (falta commitar):** correção do TF em `missao/percepcao_camera.py` (quadros descartados por "extrapolation into the future"; a rodada 1 teve 0 observações, a 2 teve 16 e 3 de 3 objetos) e a config `missao/config/lab-sala-um-robo.yaml` (um robô, só a sala, sem confirmação).
 13. [ ] **F13. Histórico da conversa** (14/12; **feito em 15/12, sem robô**, [registro](../registros/2026-12-15-painel-conversa-e-subida/README.md)): a conversa não recomeça a cada rodada; mensagem não entregue fica com o motivo e volta à caixa; a resposta diz se o código ou a LLM entendeu; tudo em `logs/painel-conversa-*.jsonl`.
     - [x] `Conversa` em `painel/estado.py`, testes em `painel/test_conversa.py` (15/12).
     - [x] Ao vivo com ROS e coordenador falso: não entregue, entregue, duas rodadas (15/12).

@@ -81,6 +81,7 @@ Revisões datadas, em ordem cronológica. Leia para entender **por que** algo fo
 | [14/12: comandos, código × LLM](registros/2026-12-14-comandos-llm/README.md) | 36 comandos, 3 modelos: LLM-primeiro no máximo 80,6 %; fica o código-primeiro com o 4B |
 | [15/12: ensaio na simulação](registros/2026-12-15-ensaio-simulacao/README.md) | Rodada no laboratório simulado com o código de hoje: as frases do operador funcionaram; achados E19 a E21 (um Nav2 fora do ar apaga a busca de todos) |
 | [15/12: painel, conversa e nova subida](registros/2026-12-15-painel-conversa-e-subida/README.md) | Histórico da conversa entre rodadas e o painel seguindo um novo `subir.sh --lab`; conferido ao vivo sem robô |
+| [15/12: descoberta no PC e rodadas reais com o robot1](registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md) | Subida de 27 s; descoberta no PC funciona com o robô limpo, mas o B6 segue; 4 rodadas reais (1 completa) e o Nav2 que não sai dos pontos 0 e 1 |
 | [15/12: comandos fim a fim](registros/2026-12-15-comandos-fim-a-fim/README.md) | O classificador do ADR-002 não estava ligado; ligado e ajustado: 59,8 % → 96,6 % (controle 21/22) |
 | [11/12: apresentação ao Victor](registros/2026-12-11-apresentacao-victor/README.md) | Duas rodadas sem confirmação: painel parado (bug), ~8 min de subida, robot2 fora, LLM aceitou o "cachorrinho" e não removeu o urso |
 
