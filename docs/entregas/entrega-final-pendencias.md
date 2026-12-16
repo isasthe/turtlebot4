@@ -10,7 +10,7 @@ Criada em 09/12/2026. **Última atualização: 16/12/2026 (tarde)**: E22 corrigi
 
 **Só com robô, na mesma sessão** (uma rodada `lab-sala-um-robo.yaml` com o robot1 cobre os três primeiros):
 1. ~~**E22**~~ **verificado em 16/12** com o robot1: 4 passagens limpas pela fresta ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md)).
-2. **E20:** ler `andou` e `segundos` dos eventos `falha` e `falha_do_robo` do `logs/missao-*.jsonl` e conferir os limites de 10 s e 0,3 m.
+2. **E20:** ler `andou` e `segundos` dos eventos `falha` e `falha_do_robo` do `logs/missao-*.jsonl` e conferir os limites de 10 s e 0,3 m. **16/12:** as 3 rodadas não tiveram nenhuma falha de busca nem `falha_do_robo` (só de acoplar e de retornar, na rodada 1 com a doca fora do lugar e na 3 com o robô levado à mão): o robô saudável não foi tirado da rodada, mas os limites ficaram sem ser exercitados. Ler de novo na próxima rodada com falha.
 3. **Volta à doca de uma rodada inválida:** hoje o robô fica fora da doca (E20, E21, [registro de 15/12](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md)). Sem desenho nem código ainda.
 4. **Na próxima queda do B6** (`odom` ou `dock_status` sem chegar): **não reiniciar antes de olhar `logs/b6-*/`**, que a conferência já salvou (`robo.txt`, `create3.txt`); conferir se veio completo.
 5. **Com 2 ou 3 robôs** (hoje só o robot1 foi testado): SB1 com 3 robôs, descoberta no PC com 2 robôs, 5 GHz, B6 depois de 25 min.
