@@ -99,7 +99,7 @@ Os números com † são propostas, a confirmar no portão ou pelas medidas M1 a
 
 - **QD1** ONDE `--visao pc` estiver ativo, durante a subida e a rodada NÃO DEVE haver processo nosso em nenhum robô.
 - **QD2** A conferência dos robôs DEVE terminar em até 30† s com 3 robôs e DEVE criar no máximo um nó ROS por execução.
-- **QD3** SE o `battery_state.percentage` de um robô for menor que 0,30†, ou não chegar, na conferência ENTÃO o sistema DEVE marcar ❌ a conferência desse robô, com o motivo.
+- **QD3** SE o `battery_state.percentage` de um robô for menor que 0,30† na conferência ENTÃO o sistema DEVE marcar ❌ a conferência desse robô, com o motivo. SE a bateria não chegar ENTÃO o sistema DEVE só avisar, sem reprovar (decisão do Roberto, 16/12).
 - **QD4** QUANDO a conferência achar um robô sem mensagem em `odom` ou em `dock_status` ENTÃO o sistema DEVE salvar em `logs/b6-<data>-<robô>/` a saída de `curl -s http://192.168.186.2/logs-raw` e de `ss -ulpn`, as duas colhidas dentro do robô. Se a coleta falhar, o motivo vai no `.jsonl`, sem travar a subida.
 - **QD5** SE o operador não passar `--reiniciar-robo` ENTÃO os scripts NÃO DEVEM reiniciar `turtlebot4`, `discovery` nem a aplicação da Create 3 (`restart-app`). O Nav2 roda no PC e não conta como serviço do robô.
 
@@ -113,7 +113,7 @@ Todos aprovados no portão de 14/12. A tabela diz de onde vem cada número e o q
 | Pose antiga (PA5) | 3 s | O AMCL só publica a pose quando o robô anda 0,25 m ou gira 0,2 rad (`update_min_d`/`update_min_a` do `localization.yaml` do TurtleBot 4). A 0,26 m/s (velocidade máxima do Nav2), isso dá ~1 atualização por segundo andando. 3 s = ~3 atualizações perdidas. Só vale em fase de movimento, para o robô na doca não acender | Um robô parado à espera da porta, em fase de movimento, pode acender o aviso. Se incomodar, sobe para 5 s |
 | Coordenador ouvindo (PA6) | 30 s | O `rodada.sh --aguardar` só sobe os vigias e o coordenador, sem a busca | Se a pose inicial entrar nesse tempo, vale o SB1 |
 | Acerto da LLM (LL11) | 95 % | Com ≥ 30 casos, admite 1 erro. Em 30/11 o 4B fez 10/10 e o Qwen2.5-1.5B 8/10, num banco só de pedidos iniciais | Um erro em comando ao vivo é o que o Victor viu. Abaixo disso, o modelo não passa |
-| Latência da LLM (LL11) | 3 s | É o que o operador espera pela resposta. A geração no PC do lab é de ~10,5 tokens/s (registro de 10/12). Um classificador com saída de ~30 tokens leva ~3 s, contra 5 s de mediana do orquestrador de hoje (~90 tokens) | Com o modo `llm-primeiro`, também é o atraso de um "parem todos" |
+| Latência da LLM (LL11) | 3 s (**aceito até 4,5 s desde 16/12, a revisar**) | É o que o operador espera pela resposta. A geração no PC do lab é de ~10,5 tokens/s (registro de 10/12). Um classificador com saída de ~30 tokens leva ~3 s, contra 5 s de mediana do orquestrador de hoje (~90 tokens) | Com o modo `llm-primeiro`, também é o atraso de um "parem todos" |
 | Bateria (QD3) | 30 % | O robot3 desligou no meio de um teste e voltou com 18 % (rede e docas, 07/12). Uma rodada de 10 min com saída e volta precisa de folga | Abaixo disso o robô pode cair no meio da rodada |
 | `ssh`/`scp` (SB2) | 30 s no total, 5 s para conectar | Na rede do laboratório o `ssh` conecta em menos de 1 s e a cópia do modelo leva segundos. Em 11/12 um `scp` travado prendeu o painel por ~17 min | Um `scp` legítimo e lento falharia: aí o ❌ diz o motivo e se repete |
 | Nav2 no ar (SB3) | 120 s por robô | A ativação levou ~1 min em 11/12 (teste definitivo). 120 s é o dobro | Robô que demora mais vira ❌ e pode ser refeito sozinho (CM6) |

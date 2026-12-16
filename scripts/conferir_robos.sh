@@ -10,7 +10,7 @@ camera=0; [[ ${1:-} == --camera ]] && { camera=1; shift; }
 (($#)) || set -- robot1 robot2 robot3
 saida=$(mktemp -d)
 
-# Os três itens do PC, de todos os robôs, num nó só (uma linha por robô: "robotN ok" ou "robotN FALHOU: itens").
+# Os três itens do PC, de todos os robôs, num nó só (uma linha por robô: "robotN ok" ou "robotN FALHOU: itens", e "AVISO robotN: ..." à parte).
 docker exec -w /work isac-lab /ros_entrypoint.sh timeout 60 python3 missao/conferir.py "$@" 2>/dev/null > "$saida/ros"
 
 extra() {  # só com --camera: um no_camera.py aparece como 2 processos; a câmera publica sempre (~10 Hz)
@@ -36,5 +36,6 @@ for robo in "$@"; do
   fi
   echo "$linha"
 done | tee "$saida/final"
+grep -h "^AVISO" "$saida/ros" || true   # bateria que não chegou: só avisa, não reprova
 echo "Prontos: $(grep -h ' ok$' "$saida/final" | cut -d' ' -f1 | xargs)"
 rm -r "$saida"

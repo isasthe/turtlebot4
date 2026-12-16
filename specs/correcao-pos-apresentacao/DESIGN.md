@@ -142,7 +142,7 @@ Ferramenta: `missao/medir_comandos.py`. A ordem (código primeiro) e o modelo (4
 - **CM5 ✅ com o `robot3`:** a 2ª execução deu ✅ em tudo em 36 s, com saída 0, e os PIDs do container, do `llama-server`, do launch e do `amcl` ficaram iguais. Na 1ª subida, a localização ativou em ~3 s.
 - **`robot1`, aberto:** o PC lista os tópicos dele, mas não recebe `odom` nem `scan`, mesmo sem o Nav2. No robô, o `odom` sai a 20 Hz. Visto do robô, o `odom` só tem o publicador, e o assinante do PC não aparece. O Discovery Server dele (`-i 1`) está `active`, e um UDP de teste do robô chegou ao PC. O sinal é igual ao do `robot3` (−38 dBm).
 - **15/12, com o robot1:** o painel ao vivo chamou o `ambiente_lab.sh` e a subida ficou pronta em 27,7 s (SB1 ✅ com 1 robô); a conferência passou de 56 s para 3 s com o `missao/conferir.py` (um nó só, sai quando tudo chegou; testado com publicador falso e com o robô). Não verificado: CM6 e SB1 com 3 robôs.
-- Ficou para depois: `missao/conferir.py` (QD2 a QD4, com o passo 6). O `conferir_robos.sh` segue em uso, agora dentro de `timeout 90`.
+- `missao/conferir.py` feito em 15/12 (QD2): o `conferir_robos.sh` virou um envelope dele, e o `ambiente_lab.sh` o chama dentro de `timeout 180`. **QD3, QD4 e QD5 feitos em 16/12, sem robô:** o `conferir.py` lê também a bateria (< 30 % reprova com `bateria_18%`; sem bateria, só `AVISO`); o `ambiente_lab.sh` salva em `logs/b6-<data>-<robô>/` (`robo.txt`: `uptime`, `ss -ulpn` e o fim do `journalctl -u discovery`; `create3.txt`: `logs-raw`) quando falta `odom` ou `dock_status`, e o `.jsonl` leva o evento `coleta_b6`; `missao/test_sem_reinicio.py` falha se um script passar a reiniciar o robô.
 - O guia ainda tem o passo a passo manual com `ssh`, marcado como depuração. O caminho principal não tem `ssh` (CM2 só no caminho principal).
 
 ### Passo 4: visão no PC (VP1 a VP5, QD1) 🟡 feito sem robô; M1 e M2 com robô
@@ -249,7 +249,7 @@ A correção escrita: um servidor no PC (ID 0), ligado aos dos robôs servidor a
 
 ## Verificação por critério
 
-Situação em 14/12: ✅ verificado · 🟡 feito, falta a verificação com robô · ⬜ não feito.
+Situação em 16/12: ✅ verificado · 🟡 feito, falta a verificação com robô · ⬜ não feito.
 
 | Critérios | Como verificar | Robô? | Situação |
 |---|---|---|---|
@@ -260,14 +260,17 @@ Situação em 14/12: ✅ verificado · 🟡 feito, falta a verificação com rob
 | CM5, CM6 | `subir.sh --lab` duas vezes, com os PIDs comparados; derrubar o Nav2 de um robô e rodar de novo | Sim | CM5 ✅ (`robot3`, 14/12); CM6 🟡 |
 | CM7, CM8 | `rodada.sh` + `Ctrl+C` + `pgrep`; `descer.sh --rodada` | Não (simulação) ou Sim | ✅ na simulação: processos vivos depois do `Ctrl+C`; parada em 3 s |
 | SB2 a SB4 | Leitura dos scripts; robô fora da rede | Não | ✅ `timeout 30` + `ConnectTimeout=5`; Nav2 ❌ em 122 s; `.jsonl` com `segundos` |
-| SB1, SB5 | 3 execuções cronometradas pelo `.jsonl` | Sim (3 robôs) | 🟡 poses em paralelo já na simulação |
+| SB1, SB5 | 3 execuções cronometradas pelo `.jsonl` | Sim (3 robôs) | 🟡 SB1 ✅ com 1 robô (27,7 s, 15/12); falta com 3; poses em paralelo já na simulação |
 | VP1 a VP5, QD1 | M1 e M2 | Sim | 🟡 `987f040` |
 | LL1 a LL10, LL12 | Testes de unidade com as frases do Victor | Não | ✅ `22b4765`, `2d69d6c` |
 | LL11, LL13 | `testar_llm.py --comandos` nos dois modos, no PC do laboratório | Não | ✅ `a8eea15`: fica o `codigo-primeiro` |
 | LL14 | `testar_llm.py`, `avaliar.py` e carga do YOLO, 2B × 4B | Não | ✅ reprovado: fica o 4B |
-| LL1 a LL12 fim a fim | `medir_comandos.py`: efeito no `Ciclo` real, mapa do lab, 87 frases (22 de controle) | Não | ✅ 15/12, notebook: 96,6 %, máx. 3,2 s; falta o tempo no PC do laboratório |
+| LL1 a LL12 fim a fim | `medir_comandos.py`: efeito no `Ciclo` real, mapa do lab, 87 frases (22 de controle) | Não | ✅ 15/12, notebook: 96,6 %, máx. 3,2 s; tempo medido no PC do laboratório em 16/12: mediana 2,8 s (3,3 s com YOLO), máx 4,4 s, **acima dos 3 s do LL11; aceito até 4,5 s por decisão do Roberto, a revisar** |
 | PA8 | Seletor no painel e a rodada subindo com a visão escolhida | Sim | 🟡 testes de unidade |
-| QD2 a QD5 | Conferência com um robô e a bateria lida | Sim | ⬜ passo 6 (`missao/conferir.py`) |
+| QD2 | Conferência num nó só | Sim | 🟡 `conferir.py` (15/12): 3 s com 1 robô; falta com 3 |
+| QD3 | Bateria lida; < 30 % reprova; ausente só avisa | Sim | 🟡 testes e publicador falso (16/12); falta a taxa real do `battery_state` |
+| QD4 | Coleta do B6 salva no ❌ de `odom`/`dock_status` | Sim | 🟡 caminhos de sucesso e de falha da coleta testados com `ssh` simulado; falta um robô real caído |
+| QD5 | Nenhum script reinicia o robô sem `--reiniciar-robo` | Não | ✅ `missao/test_sem_reinicio.py` (16/12); a flag ainda não existe porque nada reinicia |
 | QD1, B2 (descoberta) | `ISAC_DESCOBERTA=pc` com robôs: `odom` no PC, Nav2 ativo, meta curta, erros por minuto no servidor do robô | Sim | 🟡 passou com 1 robô limpo (15/12); falta 2 robôs |
 
 Toda ação no robô físico é autorizada na hora pelo operador. Aprovar esta spec não autoriza mover nem configurar robô.

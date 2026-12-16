@@ -166,15 +166,32 @@ t0=$SECONDS
 passo conferir '' null 'odom, dock_status, TF e visão'
 cam=(); ((visao)) && [[ $onde == robo ]] && cam=(--camera)   # câmera e no_camera só com a visão no robô
 conferencia=$(timeout 180 ./scripts/conferir_robos.sh "${cam[@]}" "${robos[@]}" 2>/dev/null || true)
-aprovados=()
+# QD4: robô sem odom ou dock_status (B6): guarda a evidência de dentro do robô antes de qualquer reinício (só leitura).
+# Um ssh por arquivo, cada um com timeout; se falhar, o motivo vai no .jsonl e a subida segue.
+coletar_b6() {
+  local robo=$1 ip=${ips[$1]} dir="logs/b6-$marca-$1" erro=''
+  mkdir -p "$dir"
+  "${SSH[@]}" "ubuntu@$ip" 'echo "== uptime"; uptime; echo "== ss -ulpn"; ss -ulpn; echo "== discovery"; journalctl -u discovery -b --no-pager | tail -n 300' \
+    > "$dir/robo.txt" 2> "$dir/erro.txt" || erro="robo.txt: $(head -c 120 "$dir/erro.txt")"
+  "${SSH[@]}" "ubuntu@$ip" 'curl -sS --max-time 10 http://192.168.186.2/logs-raw' > "$dir/create3.txt" 2>> "$dir/erro.txt" \
+    || erro="$erro create3.txt: $(tail -c 120 "$dir/erro.txt")"
+  [[ -s $dir/erro.txt ]] || rm -f "$dir/erro.txt"
+  if [[ -z $erro ]]; then passo coleta_b6 "$robo" true "salvo em $dir"; else passo coleta_b6 "$robo" false "coleta falhou: $erro"; fi
+}
+
+aprovados=(); coletar=()
 for robo in "${robos[@]}"; do
   linha=$(grep -m1 "^$robo " <<< "$conferencia" || true)
   itens=$(sed -E 's/^[^ ]+ FALHOU: ?//; s/^[^ ]+ ok$//' <<< "$linha")
   if ((!visao)) || [[ $onde == pc ]]; then itens=$(sed -E 's/no_camera\([^)]*\)//g; s/(^| )camera( |$)/ /g; s/ +/ /g' <<< "$itens"); fi
   itens=$(sed -E 's/^ +| +$//g' <<< "$itens")
-  if [[ -n $linha && -z ${itens// /} ]]; then aprovados+=("$robo"); passo conferir "$robo" true ok $((SECONDS - t0))
+  aviso=''; grep -q "^AVISO $robo:" <<< "$conferencia" && aviso=' (aviso: bateria não chegou)'
+  if [[ -n $linha && -z ${itens// /} ]]; then aprovados+=("$robo"); passo conferir "$robo" true "ok$aviso" $((SECONDS - t0))
   else passo conferir "$robo" false "${itens:-sem resposta da conferência}" $((SECONDS - t0)); fi
+  [[ $itens =~ (odom|dock_status) ]] && coletar+=("$robo")
 done
+for robo in "${coletar[@]}"; do coletar_b6 "$robo" & done
+wait
 
 # Robô reprovado não entra na rodada: o Nav2 dele no PC só carregaria a descoberta (14/12: o do robot3 seguiu
 # rodando durante a rodada do robot1). Rodar de novo o subir.sh --lab sobe outra vez.
