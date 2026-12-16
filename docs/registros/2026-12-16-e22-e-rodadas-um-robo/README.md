@@ -3,7 +3,7 @@
 Dia com o **robot1 sozinho** na `PixelLab-2.4GHz`, depois de corrigir o E22 sem robô ([pendências](../../entregas/entrega-final-pendencias.md), E22). Perguntas: o robô ainda trava entre os pés de cadeira? Ele acha os três objetos (urso, garrafa de tinta gasta, cubo)? Respostas curtas:
 
 - **E22, resolvido:** 4 passagens pela fresta onde ele travava, todas limpas, e **0** "Trajectory Hits Obstacle" com a localização certa (eram 357 na rodada 3 de 15/12).
-- **Objetos:** o urso foi achado nas rodadas 2 e 3 (aos 45 s e 36 s). A garrafa foi **vista** (0,76 a 1,7 m) e recusada por uma regra de classe. O cubo caiu num **ponto cego**: o giro nos pontos de busca, que o espaçamento de 1,8 m supõe, ainda é a tarefa C6, que esperava este teste.
+- **Objetos:** o urso foi achado nas rodadas 2 e 3 (aos 45 s e 36 s). A garrafa foi **vista** (0,76 a 1,7 m) e recusada por uma regra de classe. O cubo apareceu **em 1 quadro** a 1,6 m (confiança 0,15) e não chegou aos 3 quadros seguidos que a visão pede; o robô seguiu adiante.
 - **Nenhuma rodada fechou 3 de 3.** A última foi interrompida pelo operador aos 162 s (convidados na sala).
 
 Evidência (fora do Git, só no PC do laboratório): `logs/missao-20261216-*.jsonl`, `logs/lab-robot1-nav2-20261216-*.log`, `logs/visao-pc-20261216-*.log`, `logs/ambiente-20261216-*.jsonl` e `logs/obstrucao-20261216/` (configs e mapa temporários do dia, poses do AMCL gravadas, scripts de teste).
@@ -34,12 +34,16 @@ Evidência (fora do Git, só no PC do laboratório): `logs/missao-20261216-*.jso
 ### 2. Visão: a garrafa foi vista e recusada pela regra de classe
 - Rodada 3: a garrafa de tinta gasta saiu como **`skateboard` 0,76 a 1,70 m** em (-25,83; -5,27), e também 0,53 a 1,11 m. Motivo da recusa: "cor não confere (None)".
 - A regra (`visao/comum.py`, decisão de 09/12 em `docs/estudo_task_real.md`): **sem cor no pedido, só a classe `bottle` vale como garrafa**; `skateboard` só vale com a cor pedida conferida. O motivo é que, sem garrafa na cena, o modelo deu `skateboard` ≥ 0,30 em até 17 de 143 quadros.
-- **Decisão do operador em 16/12: a garrafa deveria ter sido validada.** A regra precisa mudar (ver o que melhorar).
+- **Decisão do operador em 16/12:** esta garrafa deveria ter sido validada, mas ela é um caso difícil (tinta gasta, `skateboard` com 0,76). No teste final com o Victor a garrafa será mais fácil, por isso a regra **fica como está** por enquanto (D13, baixa prioridade).
 - Em 15/12 a garrafa era outra e saía como `bottle`, com 0,46 a 0,83. Hoje o urso também teve confiança menor (0,49 a 0,67, contra 0,80 a 0,93). Hipóteses não verificadas: a luz (manhã × fim de tarde) e os objetos diferentes.
 
-### 3. Visão: o cubo caiu num ponto cego
-- Nenhuma detecção do cubo a menos de 2,5 m em nenhuma rodada. O operador viu o robô passar perto dele, olhando para outro lado.
-- **Causa:** o estudo de 09/12 ([ronda e visão](../2026-12-09-ronda-e-visao/README.md)) escolheu pontos a 1,8 m **com giro de 360° em cada ponto** ("sem giro, a cobertura parada cai para 48 %"). O giro é a tarefa **C6** das pendências, deixada para decidir depois do teste andando (D7): hoje `tempo.por_ponto` só entra na conta do prazo, e o robô chega e segue para o próximo ponto. O único giro que existe é a varredura de ±35° no ponto de **confirmação** (`ciclo.VARREDURA`, 10/12). **Este dia responde ao D7: andando, o cubo ficou num ponto cego.**
+### 3. Visão: o cubo foi visto em 1 quadro só e não chegou aos 3 seguidos (**corrigido em 16/12, à noite**)
+- **A primeira versão deste registro dizia "nenhuma detecção do cubo a menos de 2,5 m" e "ponto cego". Estava errado:** o log da rodada 3 (`logs/visao-pc-20261216-165110.log`) tem `rubiks_cube 0,15` a **1,57 m**, em (-24,7; -3,25), com largura de 0,07 m (a de um cubo), marcado `candidata`: **1 quadro**, e a regra pede 3 seguidos (`QUADROS_SEGUIDOS`). O robô seguiu e não o viu de novo. O log registra no máximo uma linha por objeto e motivo a cada `REGISTRO_S`, mas a observação nunca foi publicada.
+- Na mesma rodada, 4 caixas de `rubiks_cube` (0,22 a 0,28, a ~2 m, em (-26,5; -2,8)) foram recusadas por largura de 0,29 a 0,40 m: não é o cubo (que daria ~6 px a 2 m), e sim outra coisa do laboratório.
+- Rodada 2: o cubo só aparece a mais de 3,6 m (fora do alcance). Uma delas, 0,25 a 3,67 m em (-26,68; -5,96), com 0,13 m de largura, pode ser o cubo depois que o operador o mudou de lugar.
+- **O operador confirmou que o cubo estava "mais ou menos aí"**, perto de (-24,7; -3,25): a candidata era o cubo. A posição exata não foi anotada. Se ele estava perto do urso, as poses do AMCL dizem que ficou ~9 s no campo da câmera (70°, até 2,5 m), a 1,2 a 2,4 m, junto com o urso, que foi achado. Ou seja, mais "passou rápido e com pouca confiança" do que "nunca esteve à vista".
+- **Contexto do giro:** o estudo de 09/12 ([ronda e visão](../2026-12-09-ronda-e-visao/README.md)) escolheu pontos a 1,8 m **com giro de 360° em cada ponto** ("sem giro, a cobertura parada cai para 48 %"). O giro é a tarefa **C6** das pendências, deixada para depois do teste andando (D7): hoje `tempo.por_ponto` só entra na conta do prazo, e o robô chega e segue para o próximo ponto. O único giro que existe é a varredura de ±35° no ponto de **confirmação** (`ciclo.VARREDURA`, 10/12).
+- **Pelas poses do AMCL**, a câmera nunca olhou para 13 % do chão da sala na rodada 2 (4,8 m² de 37 m²; a faixa leste estava bloqueada no mapa temporário) e 29 % na rodada 3 (interrompida aos 162 s). O que falta concentra-se nos cantos sudeste (perto dos pontos 4 e 6) e noroeste (ponto 7).
 - Em 15/12 o cubo foi achado nas rodadas 2 a 4 com caixas de 10 a 18 px e confiança de 0,13 a 0,51 (limiar 0,10): a prévia de 250 px (decisão do ADR-001) basta quando o robô olha para ele.
 
 ### 4. Navegação e volta à doca
@@ -57,8 +61,8 @@ Evidência (fora do Git, só no PC do laboratório): `logs/missao-20261216-*.jso
 
 ## O que melhorar, em ordem
 
-1. **Garrafa (D13):** validar `skateboard` como garrafa sem cor pedida (decisão do operador), com algum filtro contra os falsos positivos medidos em 09/12 (por exemplo, confiança mais alta e os 3 quadros seguidos). Precisa de proposta e teste.
-2. **Pontos cegos (C6):** um giro em **pontos escolhidos**, e não em todos (o operador acha 360° em todo ponto demais). Precisa de proposta: quais pontos (cantos, perto de paredes e de móveis) e quanto girar.
+1. **Cubo visto de passagem (C6), escolhido pelo operador:** quando aparece uma candidata ao alcance, o robô para, vira para ela e olha alguns segundos antes de seguir ("opção B"). O giro nos cantos (pontos 4, 6 e 7) fica para depois, se ainda faltar.
+2. **Garrafa (D13), baixa prioridade:** aceitar `skateboard` sem cor pedida só se uma garrafa difícil voltar a ser usada; exige filtro contra os falsos positivos de 09/12.
 3. **Checagem da subida (B9) por um nó que fica no ar**, ou com espera mais curta, para tirar os ~90 s do passo "nav2" (lição 4).
 4. **Ferramenta de teste de metas num nó só** (`logs/obstrucao-20261216/teste_e22.py` serve de base).
 
