@@ -63,6 +63,21 @@ def test_primeiro_quadro_de_uma_candidata_vira_pista():
     assert pistas[0] == [True] and pistas[-1] == [False] and all(p == [] for p in pistas[1:-1])
 
 
+def test_skateboard_sem_cor_pedida_vale_como_garrafa_so_com_confianca_alta():
+    # D13, 16/12: a garrafa de tinta gasta saiu como skateboard 0,76 e era recusada sem cor pedida.
+    from visao.comum import SKATEBOARD_SEM_COR
+    hsv = np.zeros((250, 250, 3), np.uint8)
+    hsv[..., 2] = 120
+    for confianca, vale in ((0.76, True), (SKATEBOARD_SEM_COR - 0.01, False)):
+        linhas = []
+        v = Visao('robot1', no_pc.k_na_escala(313, 250), linhas.append)
+        caixa = [('skateboard', confianca, (110.0, 120.0, 140.0, 160.0))]
+        for _ in range(QUADROS_SEGUIDOS):
+            _, publicar = v.quadro(caixa, hsv, 250, 250, CAMERA, NA_ORIGEM, {})
+        assert [m['objeto'] for _, _, m in publicar] == (['garrafa'] if vale else [])
+        assert vale or any('sem cor pedida: skateboard abaixo' in t for t in linhas)
+
+
 def test_quadro_sem_tf_nao_conta():
     v = Visao('robot1', no_pc.k_na_escala(313, 250), lambda t: None)
     hsv = np.zeros((250, 250, 3), np.uint8)

@@ -18,6 +18,10 @@ FRACAO_MINIMA = 0.3  # o mesmo limiar de cor usado em missao/
 # (confidence_threshold do .json), o menor valor daqui.
 LIMIARES = {'rubiks_cube': 0.10, 'bottle': 0.20, 'skateboard': 0.30}
 LIMIAR_PADRAO = 0.25  # classes ainda não medidas
+# D13 (16/12, decisão do operador): sem cor pedida, `skateboard` vale como garrafa a partir de 0,50. A garrafa de tinta
+# gasta saiu como `skateboard` 0,76 e 0,53 e era recusada. Sem garrafa na cena, `skateboard` >= 0,50 só apareceu em 2 de
+# 446 quadros (09/12, modelo na câmera a 640 px). ⚠️ A REVISAR: não medido na prévia de 250 px (visão no PC).
+SKATEBOARD_SEM_COR = 0.50
 # Classe do modelo -> id no catálogo da missão. Só os objetos da prova saem daqui.
 NOMES = {'bottle': 'garrafa', 'skateboard': 'garrafa', 'sports ball': 'bola', 'rubiks_cube': 'cubo', 'teddy bear': 'urso'}
 # `skateboard` é o que o modelo diz das garrafas térmicas preta, bege e vermelha (09/12): só vale com a cor pedida conferida.
@@ -90,6 +94,9 @@ class Visao:
                 caixa_hsv = hsv[v0:v1, u0:u1]
                 fracao = max(fracao_da_cor(caixa_hsv, np.ones(caixa_hsv.shape[:2], bool), c) for c in CORES)
                 item.update(cor=cor, fracao_cor=round(fracao, 2), confere=classe == 'bottle' and fracao < FRACAO_MINIMA)
+            elif objeto == 'garrafa' and classe != 'bottle' and cor is None:
+                if confianca < SKATEBOARD_SEM_COR:
+                    item.update(confere=False, cor=f'sem cor pedida: {classe} abaixo de {SKATEBOARD_SEM_COR}')
             elif objeto != 'cubo' and (cor not in (None, TRANSPARENTE) or (objeto == 'garrafa' and classe != 'bottle')):
                 dentro = np.zeros(hsv.shape[:2], bool)
                 dentro[v0:v1, u0:u1] = True
