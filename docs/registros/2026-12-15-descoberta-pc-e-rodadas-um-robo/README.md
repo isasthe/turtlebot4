@@ -26,22 +26,23 @@ Evidência (fora do Git, só no PC do laboratório): `logs/queda-robot1-20261215
 
 ## Erros identificados
 
-### 1. Zero objetos na rodada 1: o TF chegava depois da imagem (corrigido, não commitado)
+### 1. Zero objetos na rodada 1: o TF chegava depois da imagem (corrigido, commit `f226ff0`)
 - O quadro da câmera de fábrica chega ao PC com o TF 10 a 100 ms **atrás**. As duas buscas existentes (no instante da imagem e ancorada no `odom`) falhavam com "Lookup would require extrapolation into the future": 55 avisos e 28 detecções sem posição no mapa.
 - A visão só publica uma observação depois de 3 quadros seguidos com posição (`QUADROS_SEGUIDOS = 3`). Houve 3 candidatas (garrafa 0,54, cubo 0,44 e 0,36) e nenhuma chegou a 3 seguidas: **0 observações ao coordenador**.
 - **Correção:** `missao/percepcao_camera.py`, `transformacao_no_mapa`: terceiro recurso, o TF mais recente. A 0,2 m/s, 0,1 s de atraso são 2 cm. Teste: `missao/test_percepcao.py::test_imagem_a_frente_do_tf_usa_o_mais_recente`. Depois dela, 0 avisos de extrapolação e 16 observações publicadas na rodada 2.
 
 ### 2. Um robô só nunca conclui um objeto com o `lab.yaml`
 - A confirmação exige o relato de outro robô. Sem `ensaio.sem_confirmacao`, o achado fica `localizado`.
-- **Config nova (não commitada):** `missao/config/lab-sala-um-robo.yaml`, busca só em `sala_leste` e `sala_oeste`, `sem_confirmacao: true` e `repetir_pontos: true`.
+- **Config nova (commit `f226ff0`):** `missao/config/lab-sala-um-robo.yaml`, busca só em `sala_leste` e `sala_oeste`, `sem_confirmacao: true` e `repetir_pontos: true`.
 
-### 3. O robot1 para no meio da patrulha: Nav2 não sai do lugar nos pontos 0 e 1 (**aberto**)
+### 3. O robot1 para no meio da patrulha: Nav2 não sai do lugar nos pontos 0 e 1 (**causa achada em 16/12, ver o fim desta seção**)
 - Nas rodadas 3 e 4 (e na saída da doca do dia), o `status 6` aparece nos pontos 0 e 1 da `sala_leste` (aprox. (-23,7; -1,4) e (-22,7; -1,4)), o robô anda de 0 a 0,6 m e o coordenador encerra com "Nav2: ele não sai do lugar". A rodada acaba **inválida e o robô fica fora da doca**.
 - O controlador (DWB) recusa todas as 419 trajetórias: "Trajectory Hits Obstacle" **268 vezes** na rodada 3 (804 no log de 17:15 até o fim), "Controller patience exceeded" 42 vezes, "Collision Ahead" 17 vezes.
 - **Não é rede nem B6:** `odom` 20 Hz, `scan` 8 Hz, 0 erros no servidor do robô, ping médio de 3 a 16 ms.
 - **Não é o robô encurralado:** o laser mostrou 0,91 m livre à frente e 1 a 2 m nos outros lados, com um único ponto a 0,36 m.
 - Limpar os costmaps (`clear_entirely_*`) e mandar uma meta ao ponto de saída **não resolveu** (o log subiu de 265 para 357 "Hits Obstacle").
 - Os pontos ficam perto das docas vazias do robot2 e do robot3 e dos objetos da prova (o mapa não mostra docas nem objetos). **Hipótese, não confirmada:** a inflação do costmap local vê obstáculo nesse trecho.
+- **16/12, causa pelos logs (a hipótese acima estava errada):** o robô travou em (-23,89; -2,35) e (-24,01; -2,16), a caminho do ponto 0, entre pés de cadeira que estão no mapa de 07/12. O costmap local do TurtleBot 4 inclui o mapa (`static_layer`): o centro do robô ficou a 0,17 m de um pixel ocupado (raio 0,175 m), enquanto o laser via 0,36 m livres. O laser não apaga o que vem do mapa, e o giro e a ré também recusaram ("Collision Ahead"). A falha no ponto 1 é o mesmo travamento. Correção: costmap local sem o mapa, como no `nav2_bringup` oficial (E22 nas [pendências](../../entregas/entrega-final-pendencias.md)).
 
 ### 4. O B6 (queda do grafo ROS do robô) não está resolvido pela descoberta no PC
 - Com o robô limpo, a descoberta no PC funcionou: 8 subidas boas, 0 erros em rodadas inteiras, `odom` 20 Hz.
@@ -63,14 +64,14 @@ No `PixelLab-2.4GHz` o ping ao robô foi de 8 ms, depois 500 a 1.700 ms (média 
 
 ## O que melhorar, em ordem
 
-1. **O Nav2 não sai do lugar nos pontos 0 e 1 (item 3).** Reproduzir sem rodada (meta ao ponto 0 com o robô acoplado), ler o costmap local na região, e testar: afastar os pontos das docas vazias, ou mudar a inflação, ou marcar as docas e os objetos no mapa.
+1. ~~O Nav2 não sai do lugar nos pontos 0 e 1 (item 3).~~ Causa achada e corrigida em 16/12 (costmap local sem o mapa); falta passar pelo trecho com o robô.
 2. **Volta à doca quando o Nav2 falha:** hoje a rodada acaba inválida e deixa o robô fora da doca. O coordenador deveria tentar acoplar (ou pedir ajuda) antes de encerrar. Ver o E20 e o E21.
 3. **Achar a causa do B6 depois de uma rodada ou de descer e subir.** Coletar `ros2 topic info -v` e o `journalctl -u discovery` **no instante da falha**, antes de reiniciar. Testar a descoberta com 2 robôs e no 5 GHz.
 4. **Resolução da câmera:** subir de 250×250 para algo maior, ou usar a câmera RGB cheia, se a rede aguentar.
-5. **Commitar** a correção do TF, o teste e a config `lab-sala-um-robo.yaml`. Hoje estão só na árvore de trabalho.
+5. ~~Commitar a correção do TF, o teste e a config~~ feito em `f226ff0`.
 
 ## O que ainda não foi verificado
 - Rodada com 2 ou 3 robôs, com a descoberta no PC (o caso em que o servidor de um recebe os nós do outro).
 - O 5 GHz (`PixelLab-5GHz`, só no laboratório).
-- A causa do travamento do Nav2 nos pontos 0 e 1.
+- ~~A causa do travamento do Nav2 nos pontos 0 e 1.~~ Achada em 16/12 pelos logs; **a correção (costmap local sem o mapa) ainda não foi vista com o robô.**
 - O comportamento depois de 25 min ligado, no modo atual, comparado à descoberta no PC (uma amostra só).

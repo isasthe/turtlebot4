@@ -4,7 +4,25 @@
 - [semana 1](semana-1-plano-e-diario.md#trabalho-até-a-entrega-final);
 - [entrega 1, pontos a revisar](entrega-1-relatorio.md#pontos-a-revisar-e-em-aberto).
 
-Criada em 09/12/2026. **Última atualização: 15/12/2026 (noite)**: subida de 27 s, descoberta no PC e 4 rodadas reais com o robot1, com o Nav2 parando nos pontos 0 e 1 (E22; [registro](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md)). Antes, em 15/12: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18, achados E19 a E21 no ensaio na simulação, E20 e E21 corrigidos); painel com histórico da conversa e nova subida pelo terminal (F13, F14). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
+Criada em 09/12/2026. **Última atualização: 16/12/2026 (tarde)**: E22 corrigido e verificado com o robot1 (4 passagens limpas pela fresta); 3 rodadas e um teste no laboratório, com o urso achado, a garrafa vista e recusada pela regra de classe e o cubo num ponto cego ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md)). Antes, em 16/12: causa do E22 achada pelos logs (costmap local com o mapa). Antes, em 15/12 (noite): subida de 27 s, descoberta no PC e 4 rodadas reais com o robot1 ([registro](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md)). Antes, em 15/12: comandos do operador medidos fim a fim e o classificador da LLM ligado ao ciclo (E14, E16, E18, achados E19 a E21 no ensaio na simulação, E20 e E21 corrigidos); painel com histórico da conversa e nova subida pelo terminal (F13, F14). Anterior: 14/12, apresentação ao Victor de 11/12 e as tarefas novas B7, B8, D12, E14 a E17, F11 e F12. Antes: 10/12 (C3, C5, C6, C7, E7, E9, E11, B5, D10, a rodada no laboratório e o painel, bloco F).
+
+## O que falta de mais próximo (16/12)
+
+**Só com robô, na mesma sessão** (uma rodada `lab-sala-um-robo.yaml` com o robot1 cobre os três primeiros):
+1. ~~**E22**~~ **verificado em 16/12** com o robot1: 4 passagens limpas pela fresta ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md)).
+2. **E20:** ler `andou` e `segundos` dos eventos `falha` e `falha_do_robo` do `logs/missao-*.jsonl` e conferir os limites de 10 s e 0,3 m.
+3. **Volta à doca de uma rodada inválida:** hoje o robô fica fora da doca (E20, E21, [registro de 15/12](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md)). Sem desenho nem código ainda.
+4. **Na próxima queda do B6** (`odom` ou `dock_status` sem chegar): **não reiniciar antes de olhar `logs/b6-*/`**, que a conferência já salvou (`robo.txt`, `create3.txt`); conferir se veio completo.
+5. **Com 2 ou 3 robôs** (hoje só o robot1 foi testado): SB1 com 3 robôs, descoberta no PC com 2 robôs, 5 GHz, B6 depois de 25 min.
+
+**Sem robô, ainda não feito:**
+- **D13 (novo, 16/12): garrafa `skateboard` sem cor pedida.** A garrafa de tinta gasta saiu como `skateboard` 0,76 a 1,7 m e foi recusada, porque sem cor no pedido só `bottle` vale (regra de 09/12). **Decisão do operador: ela deveria ter sido validada.** Falta a proposta de filtro contra os falsos positivos de 09/12 e o teste ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md), resultado 2).
+- **C6, giro nos pontos de busca: a evidência de 16/12 pede o giro.** Andando, o robô não viu o cubo (ponto cego); o operador acha 360° em todo ponto demais. Falta a proposta de quais pontos e quanto girar ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md), resultado 3).
+- **B9 (novo, 16/12): o passo "nav2" da subida leva ~90 s, mas o Nav2 ativa em ~4 s.** O tempo vai na checagem por processo novo, que perde respostas na descoberta ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md), lições 3 e 4).
+- ~~QD3, QD4 e QD5 da spec~~ **feitos em 16/12, sem robô** (bateria < 30 % reprova, ausente só avisa; coleta do B6 em `logs/b6-<data>-<robô>/`; teste de que nada reinicia o robô). Falta ver com robô: a taxa do `battery_state` (a espera extra de 3 s é palpite) e a pasta `b6-*` numa queda real.
+- ~~E19~~ feito em 16/12.
+- **E18:** o tempo foi medido (sem carga e com YOLO) e passa de 3 s; falta decidir se encurta o prompt ou aceita, e medir com o Nav2 no ar.
+- **A5:** docas como parede no mapa (agora vale só para o global).
 
 ## As maiores pendências (14/12, primeira subida pelo painel com robôs na rede nova)
 
@@ -84,7 +102,7 @@ A correção está na [spec pós-apresentação](../../specs/correcao-pos-aprese
 
 ## Visão geral
 
-| Bloco | Para quê (enunciado) | Estado em 11/12 |
+| Bloco | Para quê (enunciado) | Estado (a maioria da coluna é de 11/12; o que mudou depois está nas seções do topo) |
 | --- | --- | --- |
 | [A. Mapa, docas e localização](#a-mapa-docas-e-localização) | Requisitos 1 e 6 | Mapa pronto; docas medidas e em uso, falta conferir com trena |
 | [B. Navegação com três robôs](#b-navegação-com-três-robôs) | Requisito 6 | Nav2 no PC com os 3 (11/12); **bloqueia o resto:** a base Create 3 que sai da descoberta (B6), a subida lenta (B7) e os comandos espalhados em 3 terminais (B8) |
@@ -268,6 +286,7 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
 6. [ ] **C6. Olhar em volta em cada ponto.** Estudo de 09/12: parado e numa direção só, o robô vê 48–73% do chão a 1,5 m; com uma volta, 96% (pontos a 1,8 m). 3 vistas não bastam. **Hoje o robô não gira:** chega ao ponto e segue.
    - [x] Avaliador com alcance de 2,5 m (10/12, [registro](../registros/2026-12-10-giro-e-espacamento/README.md)): giro de 8 s custa ~10 s em média (objetos visíveis) a ~45 s (escondidos), rende +0,1 a 0,2 objeto escondido, e 30/30 acoplam no prazo. A volta obrigatória impede que o giro estoure o prazo; ele só custa pontos visitados.
    - [ ] **Decidir depois do teste andando (D7):** se a câmera detecta bem com o robô andando, o giro é opcional; se não, entra.
+   - [x] **16/12, rodadas reais com o robot1:** andando, o cubo ficou num ponto cego nas 3 rodadas, embora o robô tenha passado perto dele ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md)). **O giro entra, mas em pontos escolhidos** (o operador acha 360° em todo ponto demais). Falta a proposta: quais pontos (cantos, perto de paredes e móveis) e quanto girar.
    - [x] Medir no avaliador o custo de uma volta de 10 s por ponto (09/12: ~15 s no total com 1,8 m).
    - [ ] Usar a ação oficial `spin` do Nav2 no coordenador.
    - [ ] Medir o tempo real do `spin` no TurtleBot 4.
@@ -346,7 +365,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [x] **Pares objeto-cor sem separador (10/12, testes):** `detectores.cores_no_pedido` dá a cada objeto a primeira cor depois dele e antes do próximo objeto citado (o cubo conta como fronteira), com ou sem vírgula: "bola azul urso vermelho". Só `. ; ! ?` cortam a frase. Limites: cor antes do objeto não é lida; objeto fora do catálogo ("mochila") não é fronteira. Frase livre mais complexa fica para a LLM.
     - [ ] Medir bola e urso reais por cor na OAK-D (ligado ao D6); branco só pega V ≥ 230, cinza e prata seguem sem faixa.
 
-12. [ ] **D12. Visão no PC como opção** (`--visao pc|robo`, [ADR-001](../decisoes/ADR-001-visao-no-pc.md)): o PC assina a imagem comprimida do driver de fábrica e roda o YOLO11n + HSV. Tira da subida o `implantar_visao.sh` e o container da câmera que cai a cada acoplamento. Falta medir a banda com 3 robôs e comparar a detecção parada com o D11. **14/12: código pronto, conferido só sem robô** (`visao/no_pc.py`, regras comuns em `visao/comum.py`; `rodada.sh`/`painel.sh --visao pc`; YOLO a 640 px em ~37 ms na CPU do PC). Sem teste com robô: o PC estava na rede 192.168.7.x e os robôs na 192.168.68.x. O padrão segue `robo` até a medida M1. Falta o seletor na página (PA8).
+12. [ ] **D12. Visão no PC como opção** (`--visao pc|robo`, [ADR-001](../decisoes/ADR-001-visao-no-pc.md)): o PC assina a imagem comprimida do driver de fábrica e roda o YOLO11n + HSV. Tira da subida o `implantar_visao.sh` e o container da câmera que cai a cada acoplamento. Falta medir a banda com 3 robôs e comparar a detecção parada com o D11. **14/12: código pronto, conferido só sem robô** (`visao/no_pc.py`, regras comuns em `visao/comum.py`; `rodada.sh`/`painel.sh --visao pc`; YOLO a 640 px em ~37 ms na CPU do PC). Sem teste com robô: o PC estava na rede 192.168.7.x e os robôs na 192.168.68.x. O padrão segue `robo` até a medida M1. O seletor na página (PA8) foi feito em 14/12, sem robô (`painel/web/index.html`, `painel/test_rodada.py`); falta conferir com robô.
 
 ## E. Agentes, LLM e coordenação
 
@@ -359,7 +378,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [x] Religar no código (09/12, `f72ec92`): `cabe` e `precisa_voltar`; o prazo vale até sobre ordem do operador.
    - [x] Gazebo (09/12): volta real 0,4–0,5 da estimativa; acoplar 11–16 s contra 40 s na conta. Proposta: `acoplar: 20`, `margem: 30` ([registro](../registros/2026-12-09-gazebo-lab/README.md)).
 
-   - [ ] Teste em `missao/test_logica.py`: tarefa que não cabe é recusada; sem tarefa, volta.
+   - [x] Teste em `missao/test_logica.py::test_prazo_barra_o_ponto_que_nao_cabe_e_manda_voltar`: tarefa que não cabe é recusada e `precisa_voltar` vale perto do prazo (já existia desde `f72ec92`, 09/12; conferido em 16/12). "Sem tarefa, volta" está em `test_ordem.py` (`test_todos_concluidos_voltam_mas_pare_segura_na_volta`).
 4. [x] **E4. Latência da LLM no PC do laboratório.** Medida em 10/12 (GPU Arc, Vulkan): 8,0 s por decisão (mediana), leitura 259 tokens/s, geração 10,5 tokens/s, que é o gargalo. [Registro](../registros/2026-12-10-latencia-llm/README.md).
 5. [ ] **E5. Baixar a latência** ([sugestões do Roberto](../roberto_sugestoes.md)). **Na `main` desde 10/12** (merge da branch `teste_latencia_llms`): 8,0 → 5,0 s por decisão (mediana) e 1ª decisão a frio 8,4 → 3,6 s, com a mesma qualidade ([registro](../registros/2026-12-10-latencia-llm/README.md)). Não troca o modelo: a LLM escreve menos e lê menos.
    - [x] Medir os tokens de cada campo do `ESTADO` (`missao/medir_llm.py tokens`): SISTEMA 800, MISSAO 295, ESTADO ~360 no início e ~460 no meio da missão.
@@ -388,7 +407,7 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
    - [x] Rever os 15 s de silêncio antes de assumir (10/12): agora são **duas checagens de 15 s** (30 s) antes de voltar à doca; com o prazo encostando, age já na primeira (`missao/vigia.py`, `CHECAGENS = 2`). Testes em `test_vigia.py`.
    - [x] Vigia de cada robô real rodando nos ensaios 1, 2 e 1.5, no PC (sobe pelo `rodada.sh`), sem precisar assumir.
 9. [x] **E9. Ordens do operador com os lugares do laboratório** (10/12): `missao/config/lab-lugares.yaml`, um lugar por setor, com o mesmo nome; a pose é o ponto de busca mais perto do centro do setor. Conferido no contêiner: os 6 passam na validação que o coordenador faz ao iniciar (área livre, folga, alcançável das docas); "robot2, vá até a junção", "robot1, vá para a sala leste", "dois robôs vão ao corredor meio" e a pista "a bola está no corredor perto" são reconhecidos.
-   - [ ] **Limite:** a frase precisa do nome como está ("corredor fundo"); "fundo do corredor" não é reconhecido. Resolver junto com os nomes (C2).
+   - [x] **Limite resolvido (14/12 e 16/12):** os apelidos de `lab-lugares.yaml` cobrem "fundo do corredor", "fim do corredor", "lab oeste" e, desde 16/12, "meio do corredor" (teste em `test_comandos.py`). Outras variações ainda dependem da LLM; os nomes finais seguem com o trio (C2).
    - [ ] Testar uma ordem dessas com um robô real.
 10. [ ] **E10. Pendências da simulação que ainda valem**:
     - [ ] relato alternativo de um objeto já `localizado`;
@@ -423,13 +442,16 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - [x] Ligar `classificar_comando` ao `Ciclo.comando`, numa thread (15/12).
     - [x] Conferências do código: lugar com apoio na frase, parar → doca, "só X", negação (15/12).
     - [x] Medir fim a fim no notebook: 59,8 % → 96,6 %; controle 11 → 21 de 22; máx. 3,2 s (15/12).
-    - [ ] Medir o tempo no PC do laboratório, com o YOLO e o Nav2 no ar (`missao/medir_comandos.py`). Se passar de 3 s, rever o tamanho do prompt.
+    - [x] **Tempo medido em 16/12 no PC do laboratório** (`missao/medir_comandos.py`, 87 frases, LLM no ar; acerto 84/87 = 96,6 % nas duas condições). Só as 39 a 41 frases que foram à LLM (as outras 46 o código responde em 0 s): **sem carga** mediana 2,81 s, p90 3,64 s, máx 3,98 s, 18 de 41 acima de 3 s; **com o YOLO a 15 quadros/s** (`fase1_ep30`, 250 px, `imgsz` 640, igual ao LL14) mediana 3,26 s, p90 4,13 s, máx 4,40 s, 34 de 39 acima de 3 s. **O limite de 3 s não se cumpre nem sem carga.** Falta o Nav2 de robôs no ar.
+    - [x] **⚠️ Decidido em 16/12 (Roberto): aceita até 4,5 s por enquanto, a revisar.** O limite de 3 s do LL11 não é cumprido. Rever depois da primeira rodada real, medindo com o Nav2 de 3 robôs no ar.
+    - **Encurtar o prompt não ajuda (diagnóstico de 16/12, sem carga):** os ~712 tokens do prompt de sistema ficam no cache do servidor; cada chamada lê só ~19 tokens novos (0,8 s) e gera 14 a 22 tokens (1,4 a 2,2 s, ~10 tokens/s). Menos prompt não muda isso. O que cortaria tempo é gerar menos tokens (nomes de campo e de lugar menores), ganho de ~1 s, a custo de refazer o esquema e o acerto.
+    - [ ] **Risco real, achado no diagnóstico: o cache do classificador se perde.** O servidor tem 2 slots (`-np 2`). Com 2 prompts de sistema **diferentes** entre duas chamadas do classificador (o orquestrador e o `interpretar_pedido` do pedido do painel), a próxima frase relê o prompt todo: **6,7 s** (medido, `cache_n=0`). Só o orquestrador é aquecido (`ciclo.py:937`). Proposta: aquecer também o classificador depois do pedido e do aquecimento do orquestrador. Pequeno; falta a sua decisão.
     - [ ] Comandos com robôs confirmando, voltando ou parados, e dois comandos seguidos.
     - [ ] Uma rodada real com as frases do Victor.
-19. [ ] **E19. Frase não entendida fica sem resposta fora da `estrategia: llm`** (achado no ensaio de 15/12, [registro](../registros/2026-12-15-ensaio-simulacao/README.md)).
+19. [x] **E19. Frase não entendida fica sem resposta fora da `estrategia: llm`** (**feito em 16/12, sem robô:** opção B, a resposta "Não entendi. Tente, por exemplo: …"; teste `test_comandos.py::test_frase_nao_entendida_sem_llm_recebe_resposta`, que falha sem a mudança em `ciclo.py`. Ligar o classificador também na simulação (opção A) fica para se a demonstração for lá, H7) (achado no ensaio de 15/12, [registro](../registros/2026-12-15-ensaio-simulacao/README.md)).
     - **O que acontece:** com `corredor` (o `lab-sim.yaml`), `proxima`, `gulosa` ou `particao`, não há classificador nem orquestrador. Uma frase que as regras não reconhecem ("deixa o cubo pra lá") entra no registro como `comando` e nada mais: o operador fica sem resposta.
     - **Antes de 15/12 já era assim.** O laboratório real usa `estrategia: llm` (`lab.yaml`) e não é afetado.
-    - [ ] Decidir entre ligar o classificador sempre que a LLM estiver no ar, independente da estratégia de busca, ou ao menos responder "Não entendi; …" com exemplos.
+    - [x] Decidido em 16/12 (Roberto): responder "Não entendi; …" com exemplos. Ligar o classificador sempre que a LLM estiver no ar ficou de fora: só se a demonstração final for na simulação.
     - **Para ensaiar o caminho do laboratório na simulação:** `rodada.sh … --config missao/config/lab-sim.yaml --estrategia llm`.
 20. [x] **E20. Um Nav2 fora do ar apaga a busca de todos** (achado no ensaio de 15/12, [registro](../registros/2026-12-15-ensaio-simulacao/README.md); o código é anterior a 15/12).
     - **O que aconteceu:** o Nav2 do robot2 foi desativado e reiniciado pelo próprio `lifecycle_manager`, com a máquina sobrecarregada. Ele **rejeitou** cada meta, e o ciclo contou cada rejeição como falha do ponto (`logica.falhou_ponto`). Na 2ª falha, o ponto sai da busca **para todos os robôs**.
@@ -471,6 +493,16 @@ Detalhes em [visão: próximos passos](../../visao/proximos-passos.md).
     - **O que aconteceu** (causa corrigida em 15/12; a 1ª versão falava em "a 1,7 m, dentro do alcance de visão", o que estava errado): o E20 deixou um só ponto, o 4, e o robot1 tinha acabado de chegar nele, ficando parado em cima (0,23 m). A partir de ~63 s, o robô recebia o ponto, chegava na hora, a `nova_volta` devolvia o ponto, e tudo recomeçava.
     - **Efeito:** 2.393 eventos `busca` para o mesmo ponto em 177 s de missão, quase uma meta nova do Nav2 a cada passo.
     - [x] **Feito em 15/12, sem robô:** a `nova_volta` não devolve um ponto com um robô a menos de 0,5 m (`logica.PASSAGEM`, o mesmo raio que marca um ponto como visto ao passar). Sem ponto para devolver, o robô fica `parado` esperando ordem, com um aviso só.
+22. [x] **E22. O robô trava entre pés de cadeira que estão no mapa: o Nav2 não sai do lugar** (15/12, [registro](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md); rodadas 3 e 4 de 4, com o robot1). **Corrigido em 16/12 e verificado com o robô no mesmo dia** ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md)).
+    - **O que acontece:** na ida do ponto 2 ao ponto 0 da `sala_leste`, o robô para em (-23,89; -2,35) e (-24,01; -2,16). A falha seguinte, no ponto 1, é o mesmo travamento: o robô já estava preso (andou 0 e 0,04 m). O coordenador encerra com "Nav2: ele não sai do lugar", e a rodada fica **inválida, com o robô fora da doca**.
+    - **Causa (16/12, pelos logs):** o mapa de 07/12 tem pés de cadeira em (-23,67; -2,3) e (-24,17; -2,2), com 0,5 m entre eles. O `nav2.yaml` do TurtleBot 4 põe o mapa (`static_layer`) também no costmap **local**. Na rodada 4, o centro do robô ficou a **0,17 m** de um pixel ocupado (raio do robô 0,175 m), e o laser via o mais próximo a 0,36 m. Então o DWB ("Trajectory Hits Obstacle" 357 vezes), o giro e a ré ("Collision Ahead" 12 e 11 vezes) recusaram tudo. Limpar o costmap não resolve, porque a camada volta do mapa. **A hipótese das docas vazias estava errada:** as docas ficam 2 m a leste.
+    - [x] **Correção (16/12):** `missao/nav2_lab.launch.py` passa ao `nav2.launch.py` o `nav2.yaml` oficial com o costmap local sem o `static_layer`: só o laser e a inflação, como no `nav2_params.yaml` do `nav2_bringup`. O global continua com o mapa. Conferido sem robô: `plugins` do local e do global pelo `ros2 param get`.
+    - [x] **Com o robô (16/12):** 4 passagens pela fresta com a localização certa (3 em metas manuais, 1 na rodada 3), nenhuma travou; a rodada 2 (válida, 35 metas) teve **0** "Trajectory Hits Obstacle" e **0** "Collision Ahead". A única tentativa sem caminho tinha pessoas no trecho: sem o mapa no local, "Collision Ahead" agora é obstáculo real. Critério aceito pelo operador.
+    - **Descartado (16/12):** limpar o mapa (as cadeiras mudam de lugar e o problema volta), afastar os pontos (tapa um lugar só), mudar a inflação (não tira o obstáculo do mapa) e voltar à doca ao travar (preso assim, nem o giro nem a ré funcionam).
+    - **Também feito em 15/12 (commitado em `f226ff0`; 231 testes passam no container em 16/12):** correção do TF em `missao/percepcao_camera.py` (quadros descartados por "extrapolation into the future"; a rodada 1 teve 0 observações, a 2 teve 16 e 3 de 3 objetos) e a config `missao/config/lab-sala-um-robo.yaml` (um robô, só a sala, sem confirmação).
+    - [ ] **Conferir se é a mesma causa da saída da doca** (item 2 das maiores pendências, 15/12 14:20): a meta de 1,2 m à frente da doca foi abortada com "Trajectory Hits Obstacle", com o "costmap local com obstáculo colado ao robô". Pode ser o mapa no costmap local (a doca fica no mapa como parede). **Hipótese, não confirmada:** no robô, undock e meta de 1,2 m com o `nav2_lab.launch.py` novo.
+    - [ ] **Efeito colateral a olhar:** sem o mapa no local, o robô só evita o que o laser vê (A5: a doca é invisível ao laser; vidro e objeto baixo também). O global ainda desvia do mapa. **Medido em 16/12:** o laser fica a ~19 cm do chão (TF `base_link → rplidar_link`, z = 0,193 m): o cubo e um robô cachorro deitado ficam abaixo dele. E um robô **mal localizado** não trava mais nas paredes do mapa: vai calmo ao lugar errado (rodada 1 de 16/12, com a doca fora do lugar).
+    - [ ] Voltar à doca (ou avisar) antes de encerrar uma rodada inválida continua aberto: ligado ao E20 e ao E21 ([registro](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md), "O que melhorar", item 2).
 
 ## F. Ferramenta de visualização da task (mapa e chat)
 
@@ -493,13 +525,6 @@ Feita em 10/12 na branch `dashboard`, a pedido do usuário, antes dos testes rea
     - [ ] Wi-Fi com as três câmeras ligadas (junto do B2).
 11. [ ] **F11. `painel.sh` nunca sobe a rodada** (achado em 14/12; **corrigido em 14/12, conferido só sem robô**, falta com robô): o script passa `--sem-rodada --ambiente`, e o `painel.py:344` só lê a prontidão com `ambiente and not sem_rodada`. Nas 4 tentativas de 11/12, nenhuma chegou a `pronto` (`ssh` da visão sem timeout, "Nav2 caiu").
 12. [ ] **F12. Painel só com o mapa e as poses, sem câmeras** (pedido de 14/12). **Feito em 14/12, sem robô:** `painel.sh` sobe com `--sem-cameras` (sem assinatura de imagem, sem cartão), e cada robô mostra a idade da pose, com aviso em movimento acima de 3 s. Falta: conferir com robô.
-22. [ ] **E22. O robô para no meio da patrulha: o Nav2 não sai do lugar nos pontos 0 e 1 da `sala_leste`** (15/12, [registro](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md); rodadas 3 e 4 de 4, com o robot1).
-    - **O que acontece:** `status 6` nos pontos 0 e 1 (~(-23,7; -1,4) e (-22,7; -1,4)); o robô anda de 0 a 0,6 m; o coordenador encerra "Nav2: ele não sai do lugar", a rodada fica **inválida e o robô fora da doca**. O DWB recusa as 419 trajetórias ("Trajectory Hits Obstacle", 268 vezes só na rodada 3).
-    - **Não é rede nem B6:** `odom` 20 Hz, `scan` 8 Hz, 0 erros no servidor do robô. Limpar os costmaps não resolveu. O laser mostrou espaço livre ao redor.
-    - [ ] Reproduzir sem rodada (meta ao ponto 0 com o robô acoplado) e ler o costmap local nessa região.
-    - [ ] Testar: afastar os pontos das docas vazias do robot2 e do robot3 e dos objetos, ou mudar a inflação, ou marcar docas e objetos no mapa.
-    - [ ] Voltar à doca (ou avisar) antes de encerrar uma rodada inválida; ligado ao E20 e ao E21.
-    - **Também feito em 15/12 (falta commitar):** correção do TF em `missao/percepcao_camera.py` (quadros descartados por "extrapolation into the future"; a rodada 1 teve 0 observações, a 2 teve 16 e 3 de 3 objetos) e a config `missao/config/lab-sala-um-robo.yaml` (um robô, só a sala, sem confirmação).
 13. [ ] **F13. Histórico da conversa** (14/12; **feito em 15/12, sem robô**, [registro](../registros/2026-12-15-painel-conversa-e-subida/README.md)): a conversa não recomeça a cada rodada; mensagem não entregue fica com o motivo e volta à caixa; a resposta diz se o código ou a LLM entendeu; tudo em `logs/painel-conversa-*.jsonl`.
     - [x] `Conversa` em `painel/estado.py`, testes em `painel/test_conversa.py` (15/12).
     - [x] Ao vivo com ROS e coordenador falso: não entregue, entregue, duas rodadas (15/12).
@@ -537,7 +562,7 @@ O diagrama de 02/12 ([`arquitetura.png`](../sistema/arquitetura.png), fonte [`ar
 ## I. Infraestrutura e repositório
 
 1. [x] **I1. Juntar `multi_agentes` na `main`** (09/12, merge `2580368`).
-2. [ ] **I2. Refazer a imagem Docker quando o Dockerfile mudar** (`./scripts/build.sh`). A imagem local é de 07/12.
-3. [ ] **I3. Testes (`missao/test_*.py`) passando** depois das mudanças do laboratório.
+2. [x] **I2. Refazer a imagem Docker quando o Dockerfile mudar** (`./scripts/build.sh`). Conferido em 16/12: o Dockerfile mudou 3 vezes em 07/12 depois das 15:41 (teleop, `ros-humble-compressed-image-transport` e um comentário); o container tem o pacote, então a imagem local (`isac-tb4:humble`, 07/12) já o inclui e não precisa refazer. Refazer só quando o Dockerfile mudar de novo.
+3. [x] **I3. Testes (`missao/test_*.py`) passando** depois das mudanças do laboratório. Conferido em 16/12 no container: `missao`, `painel` e `visao` juntos, 316 passam, 5 pulados.
 4. [ ] **I4. Memória e CPU do PC numa rodada com os três robôs** ([PC do laboratório](../laboratorio/pc-do-laboratorio.md)).
 5. [ ] **I5. Enxugar o código depois da entrega** ([plano](../sistema/arquitetura.md#tamanho-do-código)).

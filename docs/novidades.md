@@ -13,18 +13,46 @@ Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o 
 
 ---
 
-## ⚠️ Precisa de revisão ou de teste com robô (atualizado em 15/12)
+## ⚠️ Precisa de revisão ou de teste com robô (atualizado em 16/12)
 
-O que foi feito sem robô e ainda pode estar errado na vida real. Ao conferir um item, risque-o aqui e anote nas pendências.
+O que foi feito sem robô e ainda pode estar errado na vida real. Ao conferir um item, risque-o aqui e anote nas pendências. **E22 conferido com o robô em 16/12 e tirado daqui** ([registro](registros/2026-12-16-e22-e-rodadas-um-robo/README.md)).
 
 1. **E20, robô que sai da rodada** (`missao/ciclo.py`, commits `f9f4e7e` e `e2c6801`). Mudou como o coordenador reage a um Nav2 que morre: o robô sai, os pontos ficam para os outros.
    - Os limites de "travado" (≥ 10 s, < 0,3 m) e de 2 falhas seguidas **não foram medidos em robô saudável real**.
    - **Como revisar:** depois de cada rodada real, ler os eventos `falha` (campos `andou` e `segundos`) e `falha_do_robo` do `logs/missao-*.jsonl`. Um robô saudável que saiu da rodada indica limite errado.
    - **Detalhe:** [pendências, E20](entregas/entrega-final-pendencias.md), "ainda para revisar, com robô".
-2. **Classificador da LLM** (E18): medido só no notebook, sem robô. Falta o tempo no PC do laboratório e uma rodada real com as frases do Victor.
+2. **Classificador da LLM** (E18): **⚠️ aceito até 4,5 s por decisão do Roberto (16/12), a revisar; o LL11 pedia 3 s.** Medido no PC do laboratório: mediana 2,8 s sem carga e 3,3 s com o YOLO; p90 até 4,1 s; a 1ª frase depois de outros prompts pode chegar a 6,7 s (cache perdido). Falta decidir se encurta o prompt, medir com o Nav2 no ar e uma rodada real com as frases do Victor.
 3. **Painel: conversa e nova subida** (F13, F14): conferidos ao vivo sem robô e numa rodada simulada. Falta com o `painel.sh` real.
-4. **E19, decisão em aberto:** fora da `estrategia: llm`, uma frase não entendida fica sem resposta. Não afeta o `lab.yaml`.
-5. **Não houve ensaio completo depois das correções E20 e E21.** O notebook não aguenta três robôs com a LLM no Gazebo. Um ensaio no PC do laboratório fecharia isso.
+4. **Não houve ensaio completo depois das correções E20 e E21.** O notebook não aguenta três robôs com a LLM no Gazebo. Um ensaio no PC do laboratório fecharia isso.
+5. **Conferência com bateria e coleta do B6** (QD3, QD4; `conferir.py`, `ambiente_lab.sh`, 16/12). A espera extra de 3 s pela bateria é palpite: a taxa do `battery_state` não foi medida. **Como revisar:** numa subida real, ver se a linha `✅ conferir` traz o aviso de bateria sem motivo; numa queda do B6, abrir `logs/b6-*/` e ver se `robo.txt` e `create3.txt` vieram completos.
+
+## 16/12/2026 (Isac, com Claude)
+
+| O que mudou | Conferido | Onde |
+|---|---|---|
+| **E22 verificado no laboratório:** 4 passagens limpas pela fresta onde o robot1 travava; 0 "Trajectory Hits Obstacle" numa rodada válida de 467 s | **com robô** (robot1) | [registro de 16/12](registros/2026-12-16-e22-e-rodadas-um-robo/README.md) |
+| **Rodadas reais de 16/12:** urso achado (36 e 45 s); garrafa de tinta gasta vista como `skateboard` 0,76 e recusada, porque sem cor no pedido só `bottle` vale (novo D13: o operador quer que valha); cubo num ponto cego (C6: o giro entra, em pontos escolhidos) | **com robô** | [registro](registros/2026-12-16-e22-e-rodadas-um-robo/README.md) |
+| **Lições:** a doca da config tem de ser a real (senão o AMCL espelha); respostas de serviço e de ação se perdem para processos novos do PC (testes de metas num nó só); o passo "nav2" da subida leva ~90 s, mas o Nav2 ativa em ~4 s (novo B9); o laser fica a ~19 cm do chão | **com robô** | [registro](registros/2026-12-16-e22-e-rodadas-um-robo/README.md) |
+| **E22: causa achada e corrigida.** O robô travava entre pés de cadeira **que estão no mapa de 07/12**: o `nav2.yaml` do TurtleBot 4 põe o mapa também no costmap local, e o centro do robô ficou a 0,17 m de um pixel ocupado (raio 0,175 m). A hipótese das docas vazias estava errada. `missao/nav2_lab.launch.py` agora tira o `static_layer` do local; o global segue com o mapa | sem robô (`plugins` pelo `ros2 param get`); **falta com robô** | [pendências, E22](entregas/entrega-final-pendencias.md), [registro](registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md) |
+| Pendências reorganizadas: E22 saiu do bloco F para o E, e há uma seção "O que falta de mais próximo" | — | [pendências](entregas/entrega-final-pendencias.md) |
+| **Conferência com bateria (QD3):** abaixo de 30 % o robô é reprovado (`bateria_18%`); se a bateria não chegar, só avisa. Espera até 3 s extras por ela | sem robô (testes + publicador falso: baixa, ausente, boa) | `missao/conferir.py` |
+| **Coleta do B6 (QD4):** quando falta `odom` ou `dock_status`, a conferência salva `logs/b6-<data>-<robô>/` (`robo.txt`, `create3.txt`) antes de qualquer reinício; falha da coleta vai ao `.jsonl` (`coleta_b6`) | sem robô (função testada com `ssh` simulado e com IP inalcançável) | `scripts/ambiente_lab.sh` |
+| **QD5:** `missao/test_sem_reinicio.py` falha se um script passar a reiniciar o robô (`restart-app`, `systemctl restart`, `reboot`) | sem robô | [DESIGN](../specs/correcao-pos-apresentacao/DESIGN.md) |
+| **E19:** frase não entendida sem classificador nem orquestrador (`corredor`, `proxima`, `gulosa`, `particao`) agora recebe "Não entendi. Tente, por exemplo: …" | sem robô (teste falha sem a mudança) | `missao/ciclo.py` |
+| **E18, tempo do classificador no PC do laboratório:** frases que vão à LLM levam mediana de 2,8 s sem carga e 3,3 s com o YOLO (p90 3,6 e 4,1 s; máx 4,0 e 4,4 s); o acerto fica em 96,6 % nas duas. **Roberto aceitou até 4,5 s por enquanto (LL11 pedia 3 s), a revisar.** Encurtar o prompt não ajuda (ele fica em cache); a 1ª frase depois de outros prompts pode levar 6,7 s | sem robô (LLM e YOLO reais, sem Nav2) | [pendências, E18](entregas/entrega-final-pendencias.md) |
+| E9: apelido "meio do corredor"; E3, I2 e I3 conferidos (o teste do E3 e o apelido "fundo do corredor" já existiam; a imagem Docker não precisa refazer) | sem robô | `missao/config/lab-lugares.yaml` |
+| Spec: `conferir.py` marcado como feito (QD2) | — | [DESIGN](../specs/correcao-pos-apresentacao/DESIGN.md) |
+
+Testes em 16/12 no container: `missao`, `painel` e `visao` juntos, 316 passam (5 pulados).
+
+## 15/12/2026, à noite (Isac, com Claude)
+
+| O que mudou | Conferido | Onde |
+|---|---|---|
+| **`missao/conferir.py`**: conferência num nó só. Subida com 1 robô em 27,7 s (a conferência caiu de 56 s para 3 s) | com robô (robot1) | [registro](registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md) |
+| **Visão: TF mais recente** quando a imagem chega à frente do TF (`f226ff0`). A rodada 1 teve 0 observações; depois, 16 | com robô (rodada 2: 3 de 3 objetos) | os mesmos |
+| **`missao/config/lab-sala-um-robo.yaml`**: um robô, só a sala, sem confirmação | com robô | os mesmos |
+| Descoberta no PC (`ISAC_DESCOBERTA=pc`) com o robô limpo: 0 erros; o B6 não está resolvido. **Robô sujo invalida o teste** | com robô (1 amostra) | [pendências, B6](entregas/entrega-final-pendencias.md) |
 
 ## 15/12/2026 (Isac, com Claude)
 
