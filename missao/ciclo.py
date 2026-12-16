@@ -298,6 +298,9 @@ class Ciclo:
             return
         if self.classificar:
             return self._classificar(texto)
+        if not self.por_llm:   # E19: sem classificador nem orquestrador (lab-sim, `corredor`), a frase ficava sem resposta
+            return self._responder_comando(texto, 'nao_entendi', [], 'Não entendi. Tente, por exemplo: "esqueça o cubo", '
+                                           '"robot2, vá até a junção", "onde está o robot1?" ou "volte para a doca".')
         self.motivos.insert(0, f'comando do operador: {texto}')
         self._consultar()
 

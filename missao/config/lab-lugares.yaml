@@ -13,5 +13,5 @@ lugares:
   sala_oeste:     {descricao: "sala do laboratório, lado da porta (oeste da bancada)", pose: [-25.42, -3.62, 30.0], apelidos: ["lab oeste", "laboratorio oeste", "lado da porta"]}
   juncao:         {descricao: "junção logo abaixo da porta da sala, início do corredor", pose: [-26.07, -9.98, 0.0], apelidos: ["porta da sala", "saida da sala"]}
   corredor_perto: {descricao: "corredor, trecho mais perto da sala", pose: [-31.17, -9.23, 15.0], apelidos: ["inicio do corredor", "comeco do corredor"]}
-  corredor_meio:  {descricao: "corredor, trecho do meio", pose: [-38.52, -9.43, 0.0]}
+  corredor_meio:  {descricao: "corredor, trecho do meio", pose: [-38.52, -9.43, 0.0], apelidos: ["meio do corredor"]}
   corredor_fundo: {descricao: "corredor, trecho do fundo, o mais longe da sala", pose: [-45.42, -10.53, 0.0], apelidos: ["fim do corredor", "final do corredor", "fundo do corredor"]}

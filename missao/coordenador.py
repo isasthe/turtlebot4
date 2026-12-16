@@ -309,6 +309,7 @@ def main():
     executores = {r: Executor(node, r) for r in missao.robos}
     orquestrar = {'llm': O.consultar, 'plano': O.decidir_sem_llm}.get(estrategia)
     # Comando que as regras não entendem: a LLM classifica e o código executa (ADR-002, ligado em 15/12).
+    # Latência aceita até 4,5 s (16/12, E18; o LL11 pedia 3 s): rever depois da 1ª rodada real.
     classificar = ((lambda texto: llm.classificar_comando(texto, cfg.catalogo, list(missao.robos), cfg.lugares, tempo=10))
                    if estrategia == 'llm' else None)
     with arquivo.open('w', encoding='utf-8') as registro:

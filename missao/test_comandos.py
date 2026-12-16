@@ -55,6 +55,9 @@ def test_apelido_de_lugar_e_os_robos():
     o = interpretar('mande os robos para o lab oeste', ROBOS, lugares)
     assert (o.tipo, o.destino, o.quantidade) == ('ir', ('lugar', 'sala_oeste'), 99)
     assert interpretar('robot2, vá para o fim do corredor', ROBOS, lugares).destino == ('lugar', 'corredor_fundo')
+    # E9: a ordem das palavras invertida ("fundo do corredor", não "corredor fundo") vale como apelido
+    assert interpretar('robot2, vá até o fundo do corredor', ROBOS, lugares).destino == ('lugar', 'corredor_fundo')
+    assert interpretar('robot1, vá para o meio do corredor', ROBOS, lugares).destino == ('lugar', 'corredor_meio')
 
 
 def test_apelido_repetido_recusa_o_arquivo(tmp_path):
@@ -325,3 +328,15 @@ def test_negacao_nao_e_pedido_de_busca():
     lugares = carregar_lugares('missao/config/lab-lugares.yaml')
     assert interpretar_pedido('não procurem mais o cubo', ROBOS, lugares, CATALOGO_LAB) is None
     assert interpretar_pedido('procurem o cubo', ROBOS, lugares, CATALOGO_LAB).objetos == ('cubo',)
+
+
+def test_frase_nao_entendida_sem_llm_recebe_resposta():
+    # E19: com `corredor`, `proxima`, `gulosa` ou `particao` não há orquestrador nem classificador.
+    # Antes a frase entrava no registro e o operador ficava sem resposta.
+    m, c, ex, relogio, respostas = montar()
+    m.estrategia, c.orquestrar, c.classificar = 'corredor', None, None
+    c.comando('dá uma passada no fim do corredor')
+    assert respostas and respostas[-1].startswith('Não entendi') and 'esqueça o cubo' in respostas[-1]
+    assert any(e['evento'] == 'comando_interpretado' and e['intencao'] == 'nao_entendi' for e in m.eventos)
+    c.comando('parem tudo agora')                       # as regras seguem valendo
+    assert not respostas[-1].startswith('Não entendi')
