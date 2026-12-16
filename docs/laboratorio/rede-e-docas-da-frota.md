@@ -14,7 +14,11 @@ Base: [Discovery Server no manual](https://turtlebot.github.io/turtlebot4-user-m
 
 Todos usam ROS 2 Humble, Fast DDS, domínio 0 e Discovery Server no próprio robô. Os IPs vêm de DHCP e podem ter mudado.
 
-**14/12/2026:** o `Robotica_Deco` parou de funcionar.
+**16/12/2026: os três robôs voltaram ao `Robotica_Deco`** (PC também). IPs lidos por ssh (namespace conferido em `/etc/turtlebot4/setup.bash`): `robot1` `192.168.68.54`, `robot2` `192.168.68.60`, `robot3` `192.168.68.57`. Já estão em `scripts/robos.sh`. Ping do PC ao `robot1`: 25 a 86 ms (média 55 ms, logo após a troca); **falta medir de novo** (no Deco eram 3 a 5 ms).
+- **Como o `robot1` foi trocado** (por ssh, estando o PC no PixelLab): `sudo nmcli con modify PixelLab-2.4GHz connection.autoconnect-priority -10` (volta ao valor original, abaixo dos 0 do Deco) e `sudo nmcli con up netplan-wlan0-Robotica_Deco`. A sessão ssh cai ao trocar; depois o PC vai ao Deco e o IP novo vem da tela do robô ou do roteador. O `robot3` foi trocado por um colega. O PixelLab continua salvo como reserva (`sudo nmcli con up PixelLab-2.4GHz`).
+- **Achado:** `iwgetid` não existe no Pi; use `nmcli -f IN-USE,SSID,CHAN,SIGNAL dev wifi | grep '^\*'`.
+
+**14/12/2026:** o `Robotica_Deco` parou de funcionar. *(Histórico: em 16/12 voltou, ver acima.)*
 - O `robot1` (`192.168.7.6`) e o `robot3` (`192.168.7.7`) estavam no `PixelLab-2.4GHz` (canal 10, 2457 MHz). Cada um tem dois perfis no NetworkManager: `netplan-wlan0-Robotica_Deco`, gerado pelo `turtlebot4-setup`, com prioridade 0; e `PixelLab-2.4GHz`, salvo à parte, com prioridade −10.
 - A prioridade do `PixelLab-2.4GHz` passou para 10 nos dois: `sudo nmcli con modify PixelLab-2.4GHz connection.autoconnect-priority 10`. O netplan não foi alterado. Um `turtlebot4-setup` → *Apply settings* refaz só o perfil do Deco.
 - O `robot2` não estava na rede (nenhum Raspberry Pi além dos dois, pelo prefixo `d8:3a:dd` do MAC).

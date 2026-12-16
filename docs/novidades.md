@@ -13,6 +13,13 @@ Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o 
 
 ---
 
+## 16/12/2026, rede: os três robôs de volta ao `Robotica_Deco`
+
+- **O que mudou:** `robot1` (trocado por ssh, prioridade do PixelLab de volta a −10), `robot3` (por um colega) e `robot2` estão no Deco. IPs em `scripts/robos.sh`: `.54`, `.60`, `.57`. Conferência: **com robô**, só ping e leitura do namespace por ssh (nada subido ainda).
+- **Falta:** medir a latência do Deco com o `robot1` (primeiro ping: média 55 ms, esperado 3 a 5 ms) e rodar a conferência/subida com os robôs na rede nova. Detalhe: [rede e docas](laboratorio/rede-e-docas-da-frota.md).
+
+---
+
 ## ⚠️ Precisa de revisão ou de teste com robô (atualizado em 16/12)
 
 O que foi feito sem robô e ainda pode estar errado na vida real. Ao conferir um item, risque-o aqui e anote nas pendências. **E22 conferido com o robô em 16/12 e tirado daqui** ([registro](registros/2026-12-16-e22-e-rodadas-um-robo/README.md)).
