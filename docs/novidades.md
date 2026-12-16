@@ -25,11 +25,16 @@ O que foi feito sem robô e ainda pode estar errado na vida real. Ao conferir um
 3. **Painel: conversa e nova subida** (F13, F14): conferidos ao vivo sem robô e numa rodada simulada. Falta com o `painel.sh` real.
 4. **Não houve ensaio completo depois das correções E20 e E21.** O notebook não aguenta três robôs com a LLM no Gazebo. Um ensaio no PC do laboratório fecharia isso.
 5. **Conferência com bateria e coleta do B6** (QD3, QD4; `conferir.py`, `ambiente_lab.sh`, 16/12). A espera extra de 3 s pela bateria é palpite: a taxa do `battery_state` não foi medida. **Como revisar:** numa subida real, ver se a linha `✅ conferir` traz o aviso de bateria sem motivo; numa queda do B6, abrir `logs/b6-*/` e ver se `robo.txt` e `create3.txt` vieram completos.
+6. **Olhar a candidata** (C6, `af6df84`): cada objeto real visto custa 2 a 4 s de parada, e uma pista falsa até 8 s. **Como revisar:** numa rodada, contar os eventos `olhar_pista` e `pista_olhada` (`achado`) do `logs/missao-*.jsonl`; o cubo onde estava em 16/12 (perto de (-24,7; -3,25)) deve ser concluído.
+7. **Subida (B9, `20e103e`) e docas no mapa (A5, `7c7316b`).** **Como revisar:** `python3 scripts/tempos_subida.py` depois da subida (passo nav2 perto de 5 a 20 s); o robô sai e volta à doca com o mapa novo.
 
 ## 16/12/2026 (Isac, com Claude)
 
 | O que mudou | Conferido | Onde |
 |---|---|---|
+| **C6, olhar a candidata:** um objeto visto num quadro só vira pista; o robô que busca vira para ela, olha 2 s parado e retoma o ponto (16/12: o cubo apareceu num quadro e o robô seguiu) | sem robô (6 testes novos; 323 passam) | `visao/comum.py`, `missao/ciclo.py` (`pista`, `_olhar`) |
+| **B9, subida:** o passo nav2 esperava o `ros2 lifecycle get` porque o grep do log nunca casou (linha com cor); agora casa, e o aborto da localização é retomado na hora. A subida de 94 s de 16/12 teria ~5 s nesse passo | sem robô (função testada com os logs de 16/12) | `scripts/ambiente_lab.sh` |
+| **A5:** parede curta em cada doca do `lab.yaml` no mapa da missão | sem robô (mapa regerado e conferido) | `missao/config/lab-edicoes.yaml`, `mapas/lab_final_editado.pgm` |
 | **E22 verificado no laboratório:** 4 passagens limpas pela fresta onde o robot1 travava; 0 "Trajectory Hits Obstacle" numa rodada válida de 467 s | **com robô** (robot1) | [registro de 16/12](registros/2026-12-16-e22-e-rodadas-um-robo/README.md) |
 | **Rodadas reais de 16/12:** urso achado (36 e 45 s); garrafa de tinta gasta vista como `skateboard` 0,76 e recusada, porque sem cor no pedido só `bottle` vale (novo D13: o operador quer que valha); cubo visto em 1 quadro só a 1,6 m, sem chegar aos 3 seguidos (C6) | **com robô** | [registro](registros/2026-12-16-e22-e-rodadas-um-robo/README.md) |
 | **Lições:** a doca da config tem de ser a real (senão o AMCL espelha); respostas de serviço e de ação se perdem para processos novos do PC (testes de metas num nó só); o passo "nav2" da subida leva ~90 s, mas o Nav2 ativa em ~4 s (novo B9); o laser fica a ~19 cm do chão | **com robô** | [registro](registros/2026-12-16-e22-e-rodadas-um-robo/README.md) |

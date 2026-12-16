@@ -11,18 +11,18 @@ Criada em 09/12/2026. **Última atualização: 16/12/2026 (tarde)**: E22 corrigi
 **Só com robô, na mesma sessão** (uma rodada `lab-sala-um-robo.yaml` com o robot1 cobre os três primeiros):
 1. ~~**E22**~~ **verificado em 16/12** com o robot1: 4 passagens limpas pela fresta ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md)).
 2. **E20:** ler `andou` e `segundos` dos eventos `falha` e `falha_do_robo` do `logs/missao-*.jsonl` e conferir os limites de 10 s e 0,3 m. **16/12:** as 3 rodadas não tiveram nenhuma falha de busca nem `falha_do_robo` (só de acoplar e de retornar, na rodada 1 com a doca fora do lugar e na 3 com o robô levado à mão): o robô saudável não foi tirado da rodada, mas os limites ficaram sem ser exercitados. Ler de novo na próxima rodada com falha.
-3. **Volta à doca de uma rodada inválida:** hoje o robô fica fora da doca (E20, E21, [registro de 15/12](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md)). Sem desenho nem código ainda.
+3. **Volta à doca de uma rodada inválida:** hoje o robô fica fora da doca (E20, E21, [registro de 15/12](../registros/2026-12-15-descoberta-pc-e-rodadas-um-robo/README.md)). Sem desenho nem código ainda. **16/12: fica como está, decisão do operador** (no desafio a área é só nossa; o caso de hoje veio da doca fora do lugar).
 4. **Na próxima queda do B6** (`odom` ou `dock_status` sem chegar): **não reiniciar antes de olhar `logs/b6-*/`**, que a conferência já salvou (`robo.txt`, `create3.txt`); conferir se veio completo.
-5. **Com 2 ou 3 robôs** (hoje só o robot1 foi testado): SB1 com 3 robôs, descoberta no PC com 2 robôs, 5 GHz, B6 depois de 25 min.
+5. **Com 2 ou 3 robôs** (hoje só o robot1 foi testado): SB1 com 3 robôs, descoberta no PC com 2 robôs, 5 GHz, B6 depois de 25 min. **Adiado em 16/12** (a sessão com robô foi interrompida), junto com a rodada de validação da B (C6) com o robot1.
 
 **Sem robô, ainda não feito:**
 - **D13 (novo, 16/12), baixa prioridade: garrafa `skateboard` sem cor pedida.** A garrafa de tinta gasta saiu como `skateboard` 0,76 a 1,7 m e foi recusada, porque sem cor no pedido só `bottle` vale (regra de 09/12). O operador acha que ela deveria valer, mas é um caso difícil, e **no teste final com o Victor a garrafa será mais fácil: a regra fica como está.** Volta se uma garrafa difícil for usada ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md), resultado 2).
-- **C6, cubo visto de passagem: decidido "olhar a candidata" (opção B, 16/12).** Na rodada 3 o cubo apareceu em **1 quadro** a 1,6 m (0,15) e a visão pede 3 seguidos; o robô seguiu. Com uma candidata ao alcance, o robô para, vira para ela e olha alguns segundos. O giro nos cantos (pontos 4, 6 e 7) fica para depois. Proposta a aprovar antes do código ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md), resultado 3).
-- **B9 (novo, 16/12): o passo "nav2" da subida leva ~90 s, mas o Nav2 ativa em ~4 s.** O tempo vai na checagem por processo novo, que perde respostas na descoberta ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md), lições 3 e 4).
+- **C6, cubo visto de passagem: "olhar a candidata" feito em 16/12, sem robô** (`af6df84`): no 1º quadro de uma candidata a visão manda uma pista, e o robô que busca vira para ela, olha 2 s parado (máx. 8 s) e retoma o ponto. 6 testes novos; 323 passam. **Falta com o robô:** uma rodada com o cubo onde estava em 16/12. O giro nos cantos (pontos 4, 6 e 7) fica para depois ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md), resultado 3).
+- **B9, feito em 16/12, sem robô** (`20e103e`): a checagem pelo log nunca funcionou, porque o lifecycle_manager pinta a linha "Managed nodes are active" com cor e o grep não casava (0 de 17 logs de 15 e 16/12). A subida dependia do `ros2 lifecycle get`, que perde a resposta na descoberta. Também retoma já um "Aborting bringup" da localização, sem esperar os 40 s. Pelos logs de 16/12, a subida de 94 s teria ~5 s nesse passo; as de 27 s (15/12 e 09:51 de 16/12) foram as vezes em que o `lifecycle get` respondeu logo. **Falta com o robô:** ver o passo nav2 no `scripts/tempos_subida.py`.
 - ~~QD3, QD4 e QD5 da spec~~ **feitos em 16/12, sem robô** (bateria < 30 % reprova, ausente só avisa; coleta do B6 em `logs/b6-<data>-<robô>/`; teste de que nada reinicia o robô). Falta ver com robô: a taxa do `battery_state` (a espera extra de 3 s é palpite) e a pasta `b6-*` numa queda real.
 - ~~E19~~ feito em 16/12.
 - **E18:** o tempo foi medido (sem carga e com YOLO) e passa de 3 s; falta decidir se encurta o prompt ou aceita, e medir com o Nav2 no ar.
-- **A5:** docas como parede no mapa (agora vale só para o global).
+- ~~**A5**~~ **feito em 16/12** (`7c7316b`): parede curta em cada doca do `lab.yaml` no mapa da missão (só o costmap global usa o mapa).
 
 ## As maiores pendências (14/12, primeira subida pelo painel com robôs na rede nova)
 
@@ -155,9 +155,10 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] Confirmar o yaw: as docas estão na mesma parede, mas os ângulos vão de −9,6° a 2,9°.
 3. [ ] **A3. Lugar final das docas confirmado com o Victor** ❓ decidir. Hipótese: lado a lado na parede direita da sala, a ~0,6 m.
 4. [x] **A4. Docas no `lab.yaml`** (09/12, sem `provisorio`; pontos regerados com o `lab.yaml`: 37 em 6 setores).
-5. [ ] **A5. Docas como obstáculo no mapa**, porque o lidar não as vê.
-   - [ ] Acrescentar uma parede curta na frente de cada doca em `lab-edicoes.yaml`.
-   - [ ] Rodar `missao/editar_mapa.py` e conferir o `-conferir.png`.
+5. [x] **A5. Docas como obstáculo no mapa**, porque o lidar não as vê. **Feito em 16/12** (`7c7316b`), nas posições do `lab.yaml` (as da entrega, decisão do operador).
+   - [x] Uma parede de 0,3 m, perpendicular a cada doca, 0,25 m à frente do robô acoplado (o robô fica de frente para a doca), em `lab-edicoes.yaml`.
+   - [x] `missao/editar_mapa.py` regerado: sem as docas o mapa sai idêntico ao anterior; com elas mudam 57 células. Pose da doca a 0,21–0,23 m do obstáculo mais perto (raio inscrito 0,175 m); aproximação a 0,62–0,83 m.
+   - [ ] Com o robô: sair e voltar à doca com o mapa novo. **Efeito a observar:** o AMCL também lê o mapa, e o laser não vê essas paredes (efeito esperado pequeno).
 6. [ ] **A6. Os três robôs localizados ao mesmo tempo.**
    - [ ] Conferir o `create3_repub` no robot1 e no robot3.
    - [ ] `./scripts/lab.sh robot1 robot2 robot3` e `ros2 node list` com os três.
@@ -288,7 +289,7 @@ Tarefas (ou partes) que **não precisam ligar um TurtleBot**. Só o PC, os teste
    - [ ] **Decidir depois do teste andando (D7):** se a câmera detecta bem com o robô andando, o giro é opcional; se não, entra.
    - [x] **16/12, rodadas reais com o robot1:** andando, o cubo apareceu em 1 quadro a 1,6 m (0,15) e não chegou aos 3 seguidos; pelas poses do AMCL, a câmera nunca olhou para os cantos sudeste (pontos 4 e 6) e noroeste (ponto 7) ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md)). **Resposta ao D7: andando, a câmera vê, mas por pouco tempo.** O operador acha 360° em todo ponto demais; **decidido: parar e olhar onde aparece candidata (opção B)**; o giro nos cantos fica para depois.
    - [x] Medir no avaliador o custo de uma volta de 10 s por ponto (09/12: ~15 s no total com 1,8 m).
-   - [ ] Usar a ação oficial `spin` do Nav2 no coordenador.
+   - [ ] Usar a ação oficial `spin` do Nav2 no coordenador. (16/12: para a pista bastou a meta de navegação na pose atual, como a varredura da confirmação.)
    - [ ] Medir o tempo real do `spin` no TurtleBot 4.
 7. [x] **C7. Ponto que falha fica para depois; "desistido" não conta como visto** (10/12). Antes, depois de uma falha o mesmo robô voltava em seguida ao mesmo ponto (era o mais perto), e o ponto que falhava duas vezes contava como coberto.
    - Agora (`logica.falhou_ponto`): na 1ª falha o ponto fica **adiado**, ou seja, só volta à busca quando não houver outro ponto livre, e aí vai para quem estiver mais perto. Na 2ª falha sai da busca como **desistido** e não entra na `cobertura`; o resumo traz `desistidos`. Teste em `test_logica.py` (158 passam).

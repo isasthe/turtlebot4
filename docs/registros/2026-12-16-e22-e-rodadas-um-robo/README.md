@@ -55,15 +55,15 @@ Evidência (fora do Git, só no PC do laboratório): `logs/missao-20261216-*.jso
 1. **A doca na config precisa ser a doca real.** Na rodada 1 o robô estava numa doca diferente da do `lab.yaml`; o AMCL começou na doca do desafio e o robô "trocou os lados do mapa" (visto no painel). Daí vieram as demoras (144 s e 107 s em dois pontos), o acoplamento que falhou 4 vezes com `dock_visible: false` e o robô parado a mais de 1,5 m da doca, enquanto o AMCL dizia 16 cm. Com a doca medida no mapa (`scripts/marcar_mapa.py`) e posta em `robos[].doca`, a rodada 2 funcionou.
 2. **Sem o mapa no costmap local, um robô mal localizado não trava: ele vai calmo ao lugar errado.** Antes, as paredes do mapa fora do lugar o prendiam. A causa de fundo é a pose errada, não a mudança do E22.
 3. **Respostas de serviço e de ação se perdem para processos novos do PC.** `ros2 param get`, `ros2 lifecycle get` e `ros2 action send_goal` deram timeout várias vezes ("failed to send response … timeout" no log do Nav2), mesmo com o robô limpo. O Nav2 recebeu uma meta, mas a resposta não chegou ao comando, e a meta nunca começou. Para testes com metas, usar **um nó só** que fica no ar (como o coordenador), não um `ros2 action send_goal` por meta.
-4. **A subida lenta não é o Nav2.** Na subida das 13:49 o Nav2 ativou a localização em 4,2 s, mas o passo "nav2" do `ambiente_lab.sh` levou 94 s: o tempo foi gasto na checagem, que consulta o estado por um processo novo (lição 3). O reinício do robô não mudou isso.
+4. **A subida lenta não é o Nav2** (causa achada depois: o grep do log não casava com a linha colorida; ver o que melhorar, item 3). Na subida das 13:49 o Nav2 ativou a localização em 4,2 s, mas o passo "nav2" do `ambiente_lab.sh` levou 94 s: o tempo foi gasto na checagem, que consulta o estado por um processo novo (lição 3). O reinício do robô não mudou isso.
 5. **O laser fica a ~19 cm do chão** (TF `base_link → rplidar_link`: z = 0,193 m). O cubo (5,7 cm), as docas e um robô cachorro deitado ficam abaixo dele: o Nav2 não os vê, e o robô só os sente pelo para-choque.
 6. **O painel não sabe de testes manuais.** Com a rodada descida para as metas manuais, a página seguiu mostrando a rodada; avisar o operador antes de um teste fora da rodada.
 
 ## O que melhorar, em ordem
 
-1. **Cubo visto de passagem (C6), escolhido pelo operador:** quando aparece uma candidata ao alcance, o robô para, vira para ela e olha alguns segundos antes de seguir ("opção B"). O giro nos cantos (pontos 4, 6 e 7) fica para depois, se ainda faltar.
+1. **Feito em 16/12, sem robô (`af6df84`). Cubo visto de passagem (C6), escolhido pelo operador:** quando aparece uma candidata ao alcance, o robô para, vira para ela e olha alguns segundos antes de seguir ("opção B"). O giro nos cantos (pontos 4, 6 e 7) fica para depois, se ainda faltar.
 2. **Garrafa (D13), baixa prioridade:** aceitar `skateboard` sem cor pedida só se uma garrafa difícil voltar a ser usada; exige filtro contra os falsos positivos de 09/12.
-3. **Checagem da subida (B9) por um nó que fica no ar**, ou com espera mais curta, para tirar os ~90 s do passo "nav2" (lição 4).
+3. **Feito em 16/12 (`20e103e`), com outra causa: checagem da subida (B9).** O grep do log nunca casou (a linha vem com cor), e por isso a subida esperava o `ros2 lifecycle get` (lição 4).
 4. **Ferramenta de teste de metas num nó só** (`logs/obstrucao-20261216/teste_e22.py` serve de base).
 
 ## O que ainda não foi verificado
