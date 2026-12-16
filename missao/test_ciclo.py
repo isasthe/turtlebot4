@@ -462,3 +462,73 @@ def test_acoplando_sem_resposta_nem_dock_status_conta_falha_depois_do_prazo():
     c.passo()
     assert m.robos['robot1'].tentativas_acoplar == 1 and m.robos['robot1'].fase == L.RETORNANDO
     assert 'cancelar_acoplamento' in ex['robot1'].ordens
+
+
+def montar_pista():
+    """robot1 buscando em (0, 0) rumo a (2, 0); robot2 parado. Guarda os destinos de navegar."""
+    from missao.test_ordem import buscando, montar as montar_missao
+    m, c, ex, relogio, _ = montar_missao()
+    r = buscando(m, c)
+    r.pose = (0.0, 0.0, 0.0)
+    metas = []
+    ex['robot1'].navegar = lambda x, y, yaw: metas.append((x, y, round(yaw)))
+    return m, c, ex, relogio, r, metas
+
+
+def test_pista_vira_o_robo_olha_parado_e_retoma_o_ponto():
+    # 16/12: o cubo apareceu num quadro só, a 1,6 m, e o robot1 seguiu adiante (C6).
+    from missao.ciclo import OLHAR_PARADO
+    m, c, ex, relogio, r, metas = montar_pista()
+    tarefa = r.tarefa
+    c.pista('robot1', 'garrafa', 0.0, 1.5)
+    assert metas == [(0.0, 0.0, 90)]                     # vira no lugar, de frente para a pista
+    ex['robot1'].resultado = (1, 'navegar', True, 4)     # fim do giro: não é a chegada ao ponto
+    relogio['t'] = 1.0
+    c.passo()
+    assert r.fase == L.BUSCANDO and r.tarefa is tarefa and not m.pontos[tarefa.ponto].visitado
+    relogio['t'] = 1.0 + OLHAR_PARADO
+    c.passo()
+    assert metas[-1] == (tarefa.x, tarefa.y, round(tarefa.yaw)) and 'robot1' not in c.olhando
+    assert [e['achado'] for e in m.eventos if e['evento'] == 'pista_olhada'] == [False]
+
+
+def test_observacao_durante_a_olhada_retoma_na_hora():
+    m, c, ex, relogio, r, metas = montar_pista()
+    c.pista('robot1', 'garrafa', 0.0, 1.5)
+    c.observacao('robot1', 'garrafa', 0.0, 1.5)          # os 3 quadros chegaram antes do fim do giro
+    c.passo()
+    assert len(metas) == 2 and 'robot1' not in c.olhando
+    assert [e['achado'] for e in m.eventos if e['evento'] == 'pista_olhada'] == [True]
+
+
+def test_sem_resultado_do_giro_retoma_no_prazo():
+    from missao.ciclo import OLHAR_MAXIMO
+    m, c, ex, relogio, r, metas = montar_pista()
+    c.pista('robot1', 'garrafa', 0.0, 1.5)
+    relogio['t'] = OLHAR_MAXIMO + 0.1
+    c.passo()
+    assert len(metas) == 2 and 'robot1' not in c.olhando
+
+
+def test_pista_ignorada_fora_da_busca_repetida_ou_de_objeto_ja_achado():
+    m, c, ex, relogio, r, metas = montar_pista()
+    c.pista('robot1', 'urso', 0.0, 1.5)                  # fora do pedido
+    c.pista('robot2', 'garrafa', 0.0, 1.5)               # robot2 não está buscando
+    assert metas == [] and not c.olhando
+    c.pista('robot1', 'garrafa', 0.0, 1.5)
+    c.passo()
+    relogio['t'] = 10.0
+    c.passo()
+    c.pista('robot1', 'garrafa', 0.3, 1.6)               # a 0,3 m da que já foi olhada
+    assert len(metas) == 2 and not c.olhando
+    m.objetos['garrafa'].estado = L.LOCALIZADO
+    c.pista('robot1', 'garrafa', 3.0, 3.0)
+    assert len(metas) == 2
+
+
+def test_ordem_durante_a_olhada_cancela_a_olhada_sem_retomar_o_ponto():
+    m, c, ex, relogio, r, metas = montar_pista()
+    c.pista('robot1', 'garrafa', 0.0, 1.5)
+    c.comando('robot1, pare tudo e vá até o ponto_leste')
+    c.passo()
+    assert r.fase == L.EM_ORDEM and 'robot1' not in c.olhando and metas[-1][:2] == (10.0, 0.0)

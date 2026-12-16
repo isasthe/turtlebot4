@@ -86,7 +86,7 @@ def main():
         for objeto, item, mensagem in publicar:
             observacao.publish(String(data=json.dumps(mensagem)))
             agora = time.time()
-            if fotos and agora - ultima_foto.get(objeto, 0) > 5:
+            if fotos and not mensagem.get('pista') and agora - ultima_foto.get(objeto, 0) > 5:
                 ultima_foto[objeto] = agora
                 foto = cv2.cvtColor(imagem, cv2.COLOR_RGB2BGR) if quadro.encoding == 'rgb8' else imagem.copy()
                 u0, v0, u1, v1 = item['caixa']

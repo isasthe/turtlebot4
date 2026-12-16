@@ -52,6 +52,17 @@ def test_urso_na_previa_de_250_vira_observacao_com_posicao():
     assert any('OBSERVAÇÃO publicada' in linha for linha in linhas)
 
 
+def test_primeiro_quadro_de_uma_candidata_vira_pista():
+    # C6, 16/12: o cubo apareceu num quadro só; a pista faz o coordenador virar o robô para ele.
+    v = Visao('robot1', no_pc.k_na_escala(313, 250), lambda t: None)
+    hsv = np.zeros((250, 250, 3), np.uint8)
+    hsv[..., 2] = 120
+    caixa = [('teddy bear', 0.9, (110.0, 120.0, 140.0, 160.0))]
+    pistas = [[m.get('pista', False) for _, _, m in v.quadro(caixa, hsv, 250, 250, CAMERA, NA_ORIGEM, {})[1]]
+              for _ in range(QUADROS_SEGUIDOS)]
+    assert pistas[0] == [True] and pistas[-1] == [False] and all(p == [] for p in pistas[1:-1])
+
+
 def test_quadro_sem_tf_nao_conta():
     v = Visao('robot1', no_pc.k_na_escala(313, 250), lambda t: None)
     hsv = np.zeros((250, 250, 3), np.uint8)

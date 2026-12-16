@@ -59,7 +59,8 @@ class Visao:
     def quadro(self, caixas, hsv, largura, altura, pose, no_mapa, cores):
         """Um quadro. `caixas`: [(classe, confianca, (u0, v0, u1, v1))] em pixels da imagem de `largura` × `altura`;
         `pose`: base_footprint → câmera; `no_mapa`: map → base_footprint no instante do quadro; `cores`: objeto → cor
-        pedida (/missao/estado). Devolve (itens para visao/deteccoes, [(objeto, item, mensagem da observação)])."""
+        pedida (/missao/estado). Devolve (itens para visao/deteccoes, [(objeto, item, mensagem da observação)]);
+        no 1º quadro de uma candidata a mensagem é uma pista (`"pista": true`)."""
         lista, melhores = [], {}
         for classe, confianca, (u0, v0, u1, v1) in caixas:
             if classe not in NOMES:
@@ -123,6 +124,12 @@ class Visao:
         self.contagem.update(seguidos)
         publicar = []
         for objeto, item in melhores.items():
+            if self.contagem[objeto] == 1 < QUADROS_SEGUIDOS:
+                # Pista (C6, 16/12): o cubo apareceu num quadro só, a 1,6 m, e o robô seguiu adiante. O coordenador
+                # vira o robô para ela; a observação continua pedindo QUADROS_SEGUIDOS.
+                publicar.append((objeto, item, {
+                    'robo': self.robo, 'objeto': objeto, 'x': item['x_mapa'], 'y': item['y_mapa'], 'pista': True,
+                    'confianca': item['confianca'], 'distancia': round(hypot(item['x'], item['y']), 2)}))
             if self.contagem[objeto] < QUADROS_SEGUIDOS:
                 continue
             self.registrar(item, objeto, f'OBSERVAÇÃO publicada ({self.contagem[objeto]} quadros seguidos)')

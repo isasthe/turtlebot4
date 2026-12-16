@@ -7,7 +7,8 @@ Uso, no container (simulação):
 
 Um cliente de ação por robô (Undock, NavigateToPose, Dock). O relógio é o do
 ROS: tempo simulado no Gazebo e tempo real no robô físico. Observações chegam
-em /missao/observacao como JSON {"robo", "objeto", "x", "y", "distancia"?, "cor"?} no referencial map.
+em /missao/observacao como JSON {"robo", "objeto", "x", "y", "distancia"?, "cor"?} no referencial map;
+com "pista": true, o objeto apareceu num quadro só e o robô que busca vira para ele (ciclo.pista).
 As decisões ficam em missao/ciclo.py e missao/logica.py.
 """
 
@@ -212,6 +213,9 @@ class Ros:
             robo, objeto, x, y = d['robo'], d['objeto'], float(d['x']), float(d['y'])
         except (ValueError, KeyError, TypeError) as erro:
             self.c.evento('observacao_invalida', erro=str(erro))
+            return
+        if d.get('pista'):               # 1 quadro só (visao/comum.py): o robô vira para ela e olha (C6)
+            self.c.pista(robo, objeto, x, y)
             return
         distancia = d.get('distancia')   # opcional: sem ela vale o alcance (pior caso)
         self.c.observacao(robo, objeto, x, y, None if distancia is None else float(distancia), d.get('cor'))

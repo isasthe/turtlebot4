@@ -10,7 +10,7 @@ Contrato do executor (um por robô):
 
 import json
 import threading
-from math import cos, hypot, radians, sin
+from math import atan2, cos, degrees, hypot, radians, sin
 from time import monotonic
 
 from missao import llm
@@ -24,6 +24,10 @@ ESPERA_CONFIRMACAO = 14.0     # s no ponto de verificação aguardando a observa
 # No ponto de verificação, o robô olha de frente e depois vira para os dois lados (graus, a partir do instante de chegada).
 # 10/12: o robot1 chegou a 1,6 m do urso e não o viu (obstrução ou orientação); girando, cobre ~100°.
 VARREDURA = ((4.0, 35.0), (8.0, -35.0), (12.0, 0.0))
+# Pista (C6, 16/12): objeto visto num quadro só. Quem busca vira para ela, olha parado e retoma o ponto.
+OLHAR_PARADO = 2.0            # s de frente para a pista depois do giro: ~10 quadros a 5 Hz
+OLHAR_MAXIMO = 8.0            # s desde a pista, mesmo sem o resultado do giro
+PISTA_REPETIDA = 0.7          # m: pista perto de uma já olhada não para o robô de novo
 PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
 PAUSA_ACOPLAR_RECUSADO = 15.0 # s quando a Create 3 recusou o Dock por já haver um em andamento
 APROXIMACAO_MAXIMA = 0.75     # m: o Dock só começa a até isso da aproximação (o amcl_pose atrasa ~0,25 m)
@@ -109,6 +113,8 @@ class Ciclo:
         self.ultima_revisao = None
         self.esperando = {}                 # robo -> instante em que ficou sem tarefa
         self.varredura = {}                 # robo -> passos da varredura já feitos no ponto de verificação
+        self.olhando = {}                   # robo -> pista que ele olha: objeto, tarefa suspensa, inicio, virou
+        self.pistas_olhadas = []            # (x, y) das pistas já olhadas
         self.desde = {}                     # robo -> instante em que entrou na fase atual
         self.incoerente = {}                # robo -> séries de chegadas falsas esgotadas seguidas
         self.falhas_do_robo = {}            # robo -> falhas de navegação seguidas que apontam para ele (E20)
@@ -183,6 +189,39 @@ class Ciclo:
                 r.tarefa = None
                 self.fase(verificador, L.LIVRE, motivo=f'{objeto} confirmado por {robo}')
             self.priorizar()
+
+    def pista(self, robo, objeto, x, y):
+        """Objeto visto num quadro só (a observação pede 3 seguidos): quem busca vira para ele e olha.
+        16/12: o cubo apareceu a 1,6 m, com 0,15, e o robot1 seguiu para o próximo ponto (C6)."""
+        if self.m.inicio is None or self.encerrado or robo not in self.m.robos:
+            return
+        r, alvo = self.m.robos[robo], self.m.objetos.get(objeto)
+        if (alvo is None or alvo.estado != L.NAO_ENCONTRADO or r.fase != L.BUSCANDO or r.tarefa is None
+                or robo in self.olhando or robo in self.porta_fila
+                or any(hypot(x - px, y - py) < PISTA_REPETIDA for px, py in self.pistas_olhadas)):
+            return
+        self.pistas_olhadas.append((x, y))
+        self.olhando[robo] = {'objeto': objeto, 'tarefa': r.tarefa, 'inicio': self.agora(), 'virou': None}
+        self.exec[robo].navegar(r.pose[0], r.pose[1], degrees(atan2(y - r.pose[1], x - r.pose[0])))
+        self.evento('olhar_pista', robo=robo, objeto=objeto, x=round(x, 2), y=round(y, 2))
+
+    def _olhar(self, agora):
+        """Encerra a olhada para a pista (achado, tempo parado cumprido ou prazo) e retoma o ponto de busca."""
+        for nome, o in list(self.olhando.items()):
+            r = self.m.robos[nome]
+            if r.fase != L.BUSCANDO or r.tarefa is not o['tarefa']:
+                del self.olhando[nome]          # outra ação tomou o robô (ordem, volta, confirmação)
+                continue
+            achado = self.m.objetos[o['objeto']].estado != L.NAO_ENCONTRADO
+            parado = o['virou'] is not None and agora - o['virou'] >= OLHAR_PARADO
+            if not (achado or parado or agora - o['inicio'] > OLHAR_MAXIMO):
+                continue
+            del self.olhando[nome]
+            t = r.tarefa
+            self.partida[nome] = (t, r.pose, agora)     # E20: o tempo olhando não conta como robô travado
+            self.exec[nome].navegar(t.x, t.y, t.yaw)
+            self.evento('pista_olhada', robo=nome, objeto=o['objeto'], achado=achado,
+                        segundos=round(agora - o['inicio'], 1))
 
     # ---------- LLM ----------
 
@@ -1003,6 +1042,10 @@ class Ciclo:
             if res is None:
                 continue
             _, tipo, ok, status = res
+            o = self.olhando.get(nome)
+            if o and r.fase == L.BUSCANDO and r.tarefa is o['tarefa']:
+                o['virou'] = o['virou'] or agora    # fim do giro para a pista (ok ou não): agora olha parado
+                continue
             if self._chegada_falsa(nome, r, ok, agora):
                 continue
             if r.fase == L.SAINDO and tipo == 'desacoplar' and (ok or status == 'rejeitada') \
@@ -1341,6 +1384,7 @@ class Ciclo:
         else:
             self.aplicar_llm()
         self._resultados(agora)
+        self._olhar(agora)
         self._porta(agora)
         self._desacoplar_em_fila()
         self._acoplar_em_fila(agora)

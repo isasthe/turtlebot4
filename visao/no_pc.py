@@ -5,7 +5,8 @@ Roda no container do laboratório, um processo para todos os robôs (o rodada.sh
 Entrada: /<robô>/oakd/rgb/preview/image_raw/compressed, do driver de fábrica da OAK-D (prévia de 250 px, 30 Hz).
 Saídas: as mesmas do visao/no_camera.py (regras em visao/comum.py):
   /<robô>/visao/deteccoes  tudo o que passou do limiar, a cada quadro processado
-  /missao/observacao       {"robo", "objeto", "x", "y", "confianca", "distancia", "cor"} no mapa
+  /missao/observacao       {"robo", "objeto", "x", "y", "confianca", "distancia", "cor"} no mapa;
+                           no 1º quadro de uma candidata, {"pista": true, ...} (o coordenador vira o robô para ela)
 Processa só o último quadro de cada robô, `hz` vezes por segundo: a 640 px o YOLO leva ~40 ms na CPU do PC (14/12).
 """
 
