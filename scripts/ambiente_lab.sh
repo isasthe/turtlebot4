@@ -102,10 +102,18 @@ fi
 #    [x] nos padrões: o pgrep/pkill não casa com a própria linha (memória: pkill sem se matar).
 # Pronto = localização ativa (map_server e amcl). A navegação (bt_navigator, costmaps) só ativa depois da pose
 # inicial, que o preparar.sh dá na rodada: sem ela o AMCL não publica o frame map (14/12, robot3).
+# $2 (epoch): só vale o log escrito depois disso, para não ler o da subida anterior.
+# O lifecycle_manager pinta a linha (ESC[34m ESC[1m antes de "Managed"): sem o `.*` o grep nunca casou, e a
+# subida dependia do `ros2 lifecycle get`, que perde a resposta na descoberta: 65 a 94 s no passo nav2 (16/12, B9).
 ativo() {
   local f; f=$(ls -t logs/lab-"$1"-nav2-*.log 2>/dev/null | head -1)
-  [[ -n $f ]] && grep -q 'lifecycle_manager_localization\]: Managed nodes are active' "$f" && return 0
+  [[ -n $f && $(stat -c %Y "$f") -ge ${2:-0} ]] \
+    && grep -q 'lifecycle_manager_localization\]: .*Managed nodes are active' "$f" && return 0
   no_lab timeout 20 ros2 lifecycle get "/$1/amcl" 2>/dev/null | grep -q '^active'
+}
+abortou() {
+  local f; f=$(ls -t logs/lab-"$1"-nav2-*.log 2>/dev/null | head -1)
+  [[ -n $f && $(stat -c %Y "$f") -ge $2 ]] && grep -q 'lifecycle_manager_localization\]: .*Aborting bringup' "$f"
 }
 nav2_robo() {
   local robo=$1 t0=$SECONDS log=logs/ambiente-nav2-$1-$marca.log
@@ -119,15 +127,19 @@ nav2_robo() {
     sleep 3
     no_lab pkill -9 -f "[n]av2_lab.launch.py namespace:=/$robo |[_]_ns:=/$robo( |$)" >/dev/null 2>&1
   fi
+  local desde; desde=$(date +%s)
   docker exec -d -w /work -e "ISAC_MISSAO_CONFIG=$config" isac-lab /ros_entrypoint.sh \
     bash -c "bash missao/subir_lab.sh $robo > $log 2>&1"
   passo nav2 "$robo" null "subindo ($log)"
   local proximo=40
   while ((SECONDS - t0 < 120)); do      # SB3: 120 s, o dobro da ativação de 11/12
     sleep 5
-    ativo "$robo" && { passo nav2 "$robo" true 'localização ativa (a navegação ativa com a pose, na rodada)' $((SECONDS - t0)); return 0; }
+    ativo "$robo" "$desde" && { passo nav2 "$robo" true 'localização ativa (a navegação ativa com a pose, na rodada)' $((SECONDS - t0)); return 0; }
     # "Failed to bring up all requested nodes. Aborting bringup" (14/12, PixelLab): o mesmo contorno do preparar.sh.
-    if ((SECONDS - t0 >= proximo)); then retomar "$robo"; proximo=$((SECONDS - t0 + 30)); fi
+    # Com o aborto no log, retoma já, sem esperar os 40 s (16/12: abortou aos 7 s e a subida levou 65 s).
+    if ((SECONDS - t0 >= proximo)) || { ((proximo == 40)) && abortou "$robo" "$desde"; }; then
+      retomar "$robo"; proximo=$((SECONDS - t0 + 30))
+    fi
   done
   passo nav2 "$robo" false "localização não ficou active em 120 s ($log)" $((SECONDS - t0)); return 1
 }
