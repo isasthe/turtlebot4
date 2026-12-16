@@ -22,23 +22,28 @@ Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o 
 
 ## ⚠️ Precisa de revisão ou de teste com robô (atualizado em 16/12)
 
+**⚠️⚠️ Duas decisões provisórias PRECISAM SER REVISADAS** (detalhe na [seção ⚠️ das pendências](entregas/entrega-final-pendencias.md), no topo):
+- **E18, LLM lenta aceita:** o classificador leva mediana de 3,3 s, p90 de 4,1 s e 6,7 s quando o cache se perde. O limite de 3 s (LL11) foi afrouxado para 4,5 s sem medir com o Nav2 de 3 robôs no ar.
+- **D13, garrafa `skateboard` sem cor vale a partir de 0,50:** o limiar foi medido em 09/12 com o modelo na câmera a 640 px, não na prévia de 250 px da visão no PC. No teste com o Victor a garrafa deve ser fácil (`bottle`), e uma garrafa fácil não prova esta regra.
+
 O que foi feito sem robô e ainda pode estar errado na vida real. Ao conferir um item, risque-o aqui e anote nas pendências. **E22 conferido com o robô em 16/12 e tirado daqui** ([registro](registros/2026-12-16-e22-e-rodadas-um-robo/README.md)).
 
 1. **E20, robô que sai da rodada** (`missao/ciclo.py`, commits `f9f4e7e` e `e2c6801`). Mudou como o coordenador reage a um Nav2 que morre: o robô sai, os pontos ficam para os outros.
    - Os limites de "travado" (≥ 10 s, < 0,3 m) e de 2 falhas seguidas **não foram medidos em robô saudável real**.
    - **Como revisar:** depois de cada rodada real, ler os eventos `falha` (campos `andou` e `segundos`) e `falha_do_robo` do `logs/missao-*.jsonl`. Um robô saudável que saiu da rodada indica limite errado.
    - **Detalhe:** [pendências, E20](entregas/entrega-final-pendencias.md), "ainda para revisar, com robô".
-2. **Classificador da LLM** (E18): **⚠️ aceito até 4,5 s por decisão do Roberto (16/12), a revisar; o LL11 pedia 3 s.** Medido no PC do laboratório: mediana 2,8 s sem carga e 3,3 s com o YOLO; p90 até 4,1 s; a 1ª frase depois de outros prompts pode chegar a 6,7 s (cache perdido). Falta decidir se encurta o prompt, medir com o Nav2 no ar e uma rodada real com as frases do Victor.
-3. **Painel: conversa e nova subida** (F13, F14): conferidos ao vivo sem robô e numa rodada simulada. Falta com o `painel.sh` real.
-4. **Não houve ensaio completo depois das correções E20 e E21.** O notebook não aguenta três robôs com a LLM no Gazebo. Um ensaio no PC do laboratório fecharia isso.
-5. **Conferência com bateria e coleta do B6** (QD3, QD4; `conferir.py`, `ambiente_lab.sh`, 16/12). A espera extra de 3 s pela bateria é palpite: a taxa do `battery_state` não foi medida. **Como revisar:** numa subida real, ver se a linha `✅ conferir` traz o aviso de bateria sem motivo; numa queda do B6, abrir `logs/b6-*/` e ver se `robo.txt` e `create3.txt` vieram completos.
-6. **Olhar a candidata** (C6, `af6df84`): cada objeto real visto custa 2 a 4 s de parada, e uma pista falsa até 8 s. **Como revisar:** numa rodada, contar os eventos `olhar_pista` e `pista_olhada` (`achado`) do `logs/missao-*.jsonl`; o cubo onde estava em 16/12 (perto de (-24,7; -3,25)) deve ser concluído.
-7. **Subida (B9, `20e103e`) e docas no mapa (A5, `7c7316b`).** **Como revisar:** `python3 scripts/tempos_subida.py` depois da subida (passo nav2 perto de 5 a 20 s); o robô sai e volta à doca com o mapa novo.
+2. **Painel: conversa e nova subida** (F13, F14): conferidos ao vivo sem robô e numa rodada simulada. Falta com o `painel.sh` real.
+3. **Não houve ensaio completo depois das correções E20 e E21.** O notebook não aguenta três robôs com a LLM no Gazebo. Um ensaio no PC do laboratório fecharia isso.
+4. **Conferência com bateria e coleta do B6** (QD3, QD4; `conferir.py`, `ambiente_lab.sh`, 16/12). A espera extra de 3 s pela bateria é palpite: a taxa do `battery_state` não foi medida. **Como revisar:** numa subida real, ver se a linha `✅ conferir` traz o aviso de bateria sem motivo; numa queda do B6, abrir `logs/b6-*/` e ver se `robo.txt` e `create3.txt` vieram completos.
+5. **Olhar a candidata** (C6, `af6df84`): cada objeto real visto custa 2 a 4 s de parada, e uma pista falsa até 8 s. **Como revisar:** numa rodada, contar os eventos `olhar_pista` e `pista_olhada` (`achado`) do `logs/missao-*.jsonl`; o cubo onde estava em 16/12 (perto de (-24,7; -3,25)) deve ser concluído.
+6. **Subida (B9, `20e103e`) e docas no mapa (A5, `7c7316b`).** **Como revisar:** `python3 scripts/tempos_subida.py` depois da subida (passo nav2 perto de 5 a 20 s); o robô sai e volta à doca com o mapa novo.
 
 ## 16/12/2026 (Isac, com Claude)
 
 | O que mudou | Conferido | Onde |
 |---|---|---|
+| **⚠️ D13, garrafa sem cor pedida:** `skateboard` a partir de 0,50 vale como garrafa (a garrafa de tinta gasta saiu como `skateboard` 0,76 e era recusada). **Provisório, a revisar:** limiar medido a 640 px, não na prévia de 250 px | sem robô (teste novo; 324 passam) | `visao/comum.py` (`SKATEBOARD_SEM_COR`) |
+| **⚠️ E18 marcado como decisão provisória a revisar** (4,5 s aceitos, sem medir com 3 robôs) | — | [pendências](entregas/entrega-final-pendencias.md) |
 | **C6, olhar a candidata:** um objeto visto num quadro só vira pista; o robô que busca vira para ela, olha 2 s parado e retoma o ponto (16/12: o cubo apareceu num quadro e o robô seguiu) | sem robô (6 testes novos; 323 passam) | `visao/comum.py`, `missao/ciclo.py` (`pista`, `_olhar`) |
 | **B9, subida:** o passo nav2 esperava o `ros2 lifecycle get` porque o grep do log nunca casou (linha com cor); agora casa, e o aborto da localização é retomado na hora. A subida de 94 s de 16/12 teria ~5 s nesse passo | sem robô (função testada com os logs de 16/12) | `scripts/ambiente_lab.sh` |
 | **A5:** parede curta em cada doca do `lab.yaml` no mapa da missão | sem robô (mapa regerado e conferido) | `missao/config/lab-edicoes.yaml`, `mapas/lab_final_editado.pgm` |

@@ -34,7 +34,7 @@ Evidência (fora do Git, só no PC do laboratório): `logs/missao-20261216-*.jso
 ### 2. Visão: a garrafa foi vista e recusada pela regra de classe
 - Rodada 3: a garrafa de tinta gasta saiu como **`skateboard` 0,76 a 1,70 m** em (-25,83; -5,27), e também 0,53 a 1,11 m. Motivo da recusa: "cor não confere (None)".
 - A regra (`visao/comum.py`, decisão de 09/12 em `docs/estudo_task_real.md`): **sem cor no pedido, só a classe `bottle` vale como garrafa**; `skateboard` só vale com a cor pedida conferida. O motivo é que, sem garrafa na cena, o modelo deu `skateboard` ≥ 0,30 em até 17 de 143 quadros.
-- **Decisão do operador em 16/12:** esta garrafa deveria ter sido validada, mas ela é um caso difícil (tinta gasta, `skateboard` com 0,76). No teste final com o Victor a garrafa será mais fácil, por isso a regra **fica como está** por enquanto (D13, baixa prioridade).
+- **Decisão do operador em 16/12:** esta garrafa deveria ter sido validada, mas ela é um caso difícil (tinta gasta, `skateboard` com 0,76). No teste final com o Victor a garrafa será mais fácil. **Depois o operador escolheu mudar a regra mesmo assim (D13, opção a):** sem cor pedida, `skateboard` vale a partir de 0,50; provisório, a revisar.
 - Em 15/12 a garrafa era outra e saía como `bottle`, com 0,46 a 0,83. Hoje o urso também teve confiança menor (0,49 a 0,67, contra 0,80 a 0,93). Hipóteses não verificadas: a luz (manhã × fim de tarde) e os objetos diferentes.
 
 ### 3. Visão: o cubo foi visto em 1 quadro só e não chegou aos 3 seguidos (**corrigido em 16/12, à noite**)
@@ -62,7 +62,7 @@ Evidência (fora do Git, só no PC do laboratório): `logs/missao-20261216-*.jso
 ## O que melhorar, em ordem
 
 1. **Feito em 16/12, sem robô (`af6df84`). Cubo visto de passagem (C6), escolhido pelo operador:** quando aparece uma candidata ao alcance, o robô para, vira para ela e olha alguns segundos antes de seguir ("opção B"). O giro nos cantos (pontos 4, 6 e 7) fica para depois, se ainda faltar.
-2. **Garrafa (D13), baixa prioridade:** aceitar `skateboard` sem cor pedida só se uma garrafa difícil voltar a ser usada; exige filtro contra os falsos positivos de 09/12.
+2. **Feito em 16/12, sem robô; ⚠️ a revisar. Garrafa (D13), opção (a) do operador:** sem cor pedida, `skateboard` vale como garrafa a partir de 0,50 (`SKATEBOARD_SEM_COR`). O limiar vem dos falsos positivos de 09/12, medidos a 640 px, e falta medi-los na prévia de 250 px. A garrafa fácil do teste com o Victor não prova a regra.
 3. **Feito em 16/12 (`20e103e`), com outra causa: checagem da subida (B9).** O grep do log nunca casou (a linha vem com cor), e por isso a subida esperava o `ros2 lifecycle get` (lição 4).
 4. **Ferramenta de teste de metas num nó só** (`logs/obstrucao-20261216/teste_e22.py` serve de base).
 

@@ -212,7 +212,7 @@ A cadeia no `no_camera.py`, para cada detecção:
 1. Descarta classes fora de `NOMES`: `bottle` vira `garrafa`, `sports ball` vira `bola`, `rubiks_cube` vira `cubo`, `teddy bear` vira `urso`.
 2. Descarta confiança abaixo do limiar da classe: `rubiks_cube` 0,10 e `bottle` 0,20, medidos na OAK-D; as demais (bola e urso) usam 0,25, valor padrão ainda não medido. A câmera já corta em 0,10 no `.json` [medido 07/12].
 3. Na garrafa, se há cor pedida, mede a fração dos pixels da caixa dentro da faixa HSV da cor; `confere` se a fração for de 0,30 ou mais.
-4. Além de `bottle`, a classe `skateboard` vale como garrafa quando a confiança é de 0,30 ou mais e a cor pedida confere. Sem cor pedida, só `bottle` vale; `skateboard` é rejeitado [código] [medido 09/12].
+4. Além de `bottle`, a classe `skateboard` vale como garrafa quando a confiança é de 0,30 ou mais e a cor pedida confere. Sem cor pedida, só `bottle` vale; `skateboard` é rejeitado [código] [medido 09/12]. **Mudado em 16/12 (D13, decisão do operador):** sem cor pedida, `skateboard` vale a partir de 0,50; ⚠️ provisório, a revisar na prévia de 250 px ([pendências](entregas/entrega-final-pendencias.md)).
 5. Pedido "transparente" (ou "incolor"): `cor_do_objeto` devolve `transparent`, constante `TRANSPARENTE` em `missao/detectores.py`, que não é uma faixa HSV. Só `bottle` vale, e é preciso que nenhuma cor da tabela passe de 0,30 na caixa [código] [medido 09/12].
 
 O que o modelo faz bem e mal [medido 07/12, robot1, `fase1_ep30`]:
