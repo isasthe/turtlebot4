@@ -125,6 +125,10 @@ def main():
         tf = e['tf']
         try:
             pose = tf.lookup_transform('base_footprint', quadro.header.frame_id, Time()).transform
+            # 17/12: base_footprint -> base_link carrega o z da odometria da Create 3, que deriva (+0,63 m no robot1,
+            # -0,48 no robot2 depois de horas ligados): a câmera "subia" e o cubo a 0,75 m saía a 2,8 m. A altura vem
+            # do TF rígido base_link -> câmera (0,244 m); a orientação segue a de base_footprint (a da calibração).
+            pose.translation.z = tf.lookup_transform('base_link', quadro.header.frame_id, Time()).transform.translation.z
         except TransformException as erro:
             pose = None
             log.warn(f'{robo}: sem TF da câmera: {erro}', throttle_duration_sec=5.0)

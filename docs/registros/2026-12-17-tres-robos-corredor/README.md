@@ -55,6 +55,16 @@ Registro `logs/missao-20261217-170951.jsonl`, saída `missao-rodada-20261217-170
 3. **robot1 demorou na volta:** 45 falhas de planejamento até a espera (-23,02; -4,09) enquanto o robot2 acoplava a ~0,8 m. Causa não provada: a porta de 0,70 m com raio 0,175 e inflação 0,45, ou o vizinho na espera. Falta testar o robot1 sozinho.
 4. **Urso divergente:** a distância entre o urso do robot3 e o do relato caiu de 2,22 m para 1,39 m enquanto ele se aproximava (tolerância 0,85): erro de escala que cresce com a distância. Só o robot2 tem horizonte calibrado (270); robot1 e robot3 usam 313. Falta calibrar com trena. A garrafa teve 86 detecções com confiança baixa; os "cubos" eram caixas de 0,3 a 0,4 m.
 
+## Rodada das 18:50 e teste de localização: a altura da câmera vinha da odometria
+
+Rodada com os 3 robôs e gravação de quadros (`logs/missao-20261217-185035.jsonl`, `logs/quadros-20261217-184937/`): nenhum objeto confirmado.
+- A "garrafa" fora do mapa era uma **lixeira azul** (`bottle` 0,39). Limiar da garrafa 0,20 → 0,50 (as garrafas reais dão 0,89 a 0,96).
+- robot2 e robot3 fotografaram o mesmo cubo, junto da lixeira, e o puseram a 2,4 m um do outro no mapa.
+- Visão no PC com os objetos a 1 m (robôs parados): os três detectaram cubo, garrafas e urso em todos os quadros, distância 0,78–1,09 m.
+- **Causa:** a visão usava `base_footprint` como chão, mas `base_footprint -> base_link` carrega o z da odometria da Create 3, que deriva: +0,63 m no robot1, −0,48 no robot2 e −0,32 no robot3 depois de horas ligados (`base_link -> câmera` = 0,244 m nos três, certo). Com a câmera "a 0,87 m", um cubo a 0,75 m saía a 2,8 m; com altura negativa, sem posição. Por isso as calibrações logo depois de religar davam certo e as rodadas do fim do dia divergiam.
+- **Corrigido** em `visao/no_pc.py`: a altura vem de `base_link -> câmera`; a orientação segue a de `base_footprint`.
+- **Verificado:** cada robô foi sozinho a (−27,57; −9,98), olhando para leste. O cubo saiu em (−26,75; −9,58), (−26,82; −9,57) e (−26,88; −9,61) nos robôs 1, 2 e 3: 13 cm de diferença, contra 2,4 m antes. A garrafa: (−25,80; −9,95) no robot1 e (−26,00; −9,85) no robot3.
+
 ## Lições
 
 - **Sem o container `isac-lab`, `conferir_robos.sh` dá "sem resposta do conferir.py" nos 3**, porque o `2>/dev/null` esconde o erro do `docker exec`. Para abrir só o container: `ISAC_DESTACADO=1 ./scripts/lab.sh robot1 robot2 robot3`.
