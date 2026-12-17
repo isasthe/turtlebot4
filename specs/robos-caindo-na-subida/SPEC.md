@@ -1,6 +1,6 @@
 # Spec leve: robôs caindo na subida
 
-**Status:** aprovada em 17/12/2026; S1 a S6 ainda não implementadas. Nível: spec leve (decidido em 17/12). Sem código ainda.
+**Status:** aprovada em 17/12/2026. S1 (Nav2 em sequência, descoberta pelos robôs), S2, S3 e S4 implementados em 17/12, sem robô; falta a verificação com robô (critério de pronto). Nível: spec leve.
 
 # Objetivo
 
@@ -60,6 +60,18 @@ Pesquisa feita em 17/12 nos repositórios oficiais e no manual:
 
 **O que é só nosso é o volume e a rotatividade:** muitos participantes do PC, nascendo e morrendo a cada subida, a cada `ros2` CLI e a cada Nav2 abortado. As outras equipes, pelo que temos, sobem uma vez e não ficam subindo e descendo.
 
+## Achado de 17/12 (tarde): a base vê as outras bases no modo pelo PC
+
+O log da Create 3 do robot3 (`logs/b6-20261217-125523-robot3/create3.txt`, 114 vezes, e `-130443-`) tem:
+
+> `Found 3 publishers on topic _internal/wheels_command! Use namespaces or DOMAIN_ID if you have multiple robots on the same network!`
+
+- Os tópicos internos da base não têm namespace. Com o servidor do PC ligado aos três servidores, a descoberta de uma base vaza para as outras, e o robot3 passou a ver o comando e a contagem de rodas dos três.
+- Isso só aparece no robot3, nas coletas feitas depois de horas no modo `ISAC_DESCOBERTA=pc`. As do robot1 no mesmo modo dão 0. Então não explica todas as quedas.
+- Depois disso, ao recriar o container no modo pc com só robot1 e robot2, nenhum dos dois entregou dados, nem o robot2, que estava bom.
+
+**Decisão (17/12):** a descoberta pelo PC deixa de ser usada. O padrão volta a ser o oficial.
+
 # Hipótese principal (não provada)
 
 O PC sobrecarrega o servidor de descoberta de cada robô. Os participantes do container se registram e somem várias vezes, e o servidor do Pi acumula participantes mortos. Em algum momento, a ligação entre o Pi e a Create 3 (`create3_republisher` e o servidor) deixa de entregar `odom`, `dock_status` e TF ao PC.
@@ -102,9 +114,10 @@ A referência oficial não instala nada no robô além do `turtlebot4-setup`, e 
 
 # Passos
 
-- [ ] S3: `ROS_SUPER_CLIENT` como no script oficial (`scripts/lab.sh`); conferir com `printenv` em cada processo.
-- [ ] S2: o `ambiente_lab.sh` não refaz o Nav2 de quem passou; documentar "sem `ros2` CLI avulso" no guia do dia.
-- [ ] S1: medida dos dois modos (com robô, com autorização; contagem por `journalctl`).
-- [ ] S4: página do procedimento do dia, com a ordem de recuperação oficial.
+- [x] S3 (17/12): `scripts/lab.sh` com `ROS_SUPER_CLIENT=False` no container e `True` só no terminal do `lab.sh`; `ros2 topic echo` dos scripts com o tipo explícito.
+- [x] S2 (17/12): o `ambiente_lab.sh` já não refazia o Nav2 de quem passou; "sem `ros2` CLI avulso" está no [procedimento do dia](../../docs/laboratorio/procedimento-do-dia.md).
+- [x] S1, parte (17/12): Nav2 um robô por vez no `ambiente_lab.sh`; o modo pelo PC foi abandonado (achado acima), sem a medida de 25 min.
+- [ ] S1, verificação: subida dos 3 sem `ISAC_DESCOBERTA=pc` e 25 min sem B6.
+- [x] S4 (17/12): [procedimento do dia](../../docs/laboratorio/procedimento-do-dia.md).
 - [ ] S0 e S6: só se a medida da S1 apontar.
 - [ ] Ver se a decisão de S1 merece um ADR (troca do modo de descoberta é difícil de reverter no dia).
