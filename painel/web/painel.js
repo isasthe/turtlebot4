@@ -266,7 +266,7 @@ function desenharVivo(e) {
     lista.replaceChildren(...vivo.prontidao.map((p) =>
       el('li', {}, `${p.ok === false ? '❌' : p.ok ? '✅' : '⏳'} ${p.item}${p.detalhe ? ' — ' + p.detalhe : ''}`)));
   }
-  for (const id of ['texto', 'parar']) $(id).disabled = reproducao;
+  for (const id of ['texto', 'parar', 'desligar']) $(id).disabled = reproducao;
   $('form-chat').querySelector('button[type=submit]').disabled = reproducao;
   $('texto').placeholder = iniciada ? 'Ordem ou pergunta, ex.: robot2, vá até a sala leste'
     : 'Diga o que procurar, ex.: encontre a garrafa vermelha';
@@ -383,6 +383,12 @@ $('form-chat').onsubmit = async (ev) => {
 };
 // Parar encerra a rodada (17/12): "parem todos" pelo chat o prazo desfazia em 0,2 s.
 $('parar').onclick = () => enviar('/parar', {});
+// Desligar (17/12): rodada, Nav2, painel e container isac-lab. A página cai junto com o painel.
+$('desligar').onclick = async () => {
+  if (!confirm('Desligar tudo (rodada, Nav2, painel e container)? Os robôs param onde estão.')) return;
+  const dados = await enviar('/desligar', {});
+  if (dados.ok) $('aviso-chat').textContent = dados.texto;
+};
 $('nova-rodada').onclick = () => enviar('/nova_rodada', { visao: $('visao').value });
 $('visao').onchange = () => { if ($('nova-rodada').hidden) enviar('/nova_rodada', { visao: $('visao').value }); };
 

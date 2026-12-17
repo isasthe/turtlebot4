@@ -35,3 +35,13 @@ def test_parar_encerra_a_rodada_e_sem_rodada_recusa():
     assert not PonteRos.comandos(ponte, 'parar', {})['ok'] and fechadas == [1]
     ponte.rodada = None
     assert not PonteRos.comandos(ponte, 'parar', {})['ok']
+
+
+def test_desligar_fecha_a_rodada_e_encerra_o_container(monkeypatch):
+    import ponte_ros
+    chamados, fechadas = [], []
+    monkeypatch.setattr(ponte_ros.subprocess, 'run', lambda cmd: chamados.append(cmd))
+    monkeypatch.setattr(ponte_ros.threading, 'Timer', lambda t, f: types.SimpleNamespace(start=f))
+    ponte = types.SimpleNamespace(rodada=types.SimpleNamespace(rodando=lambda: True, fechar=lambda: fechadas.append(1)))
+    assert PonteRos.comandos(ponte, 'desligar', {})['ok'] and fechadas == [1]
+    assert chamados == [['pkill', '-TERM', '-f', '^sleep infinity$']]

@@ -5,6 +5,7 @@ vêm do visao/no_camera.py; o navegador desenha as caixas. Na simulação, a ima
 missao/percepcao_camera.py é comprimida aqui (cv2), porque não há tópico comprimido.
 """
 import json
+import subprocess
 import threading
 import time
 import urllib.request
@@ -119,6 +120,15 @@ class PonteRos:
                 return {'ok': False, 'erro': 'Nenhuma rodada no ar.'}
             self.rodada.fechar()
             return {'ok': True, 'texto': 'Rodada encerrada: robôs parados onde estão.'}
+        if acao == 'desligar':
+            # Botão Desligar (17/12), o `painel.sh --descer` de dentro do container: fecha a rodada e encerra o
+            # `sleep infinity` que segura o isac-lab (lab.sh). O container (--rm) leva o Nav2 e o painel junto.
+            # A LLM e a câmera no robô ficam: o container não alcança o host nem tem chave ssh.
+            if self.rodada is not None and self.rodada.rodando():
+                self.rodada.fechar()
+            threading.Timer(1.0, lambda: subprocess.run(['pkill', '-TERM', '-f', '^sleep infinity$'])).start()
+            return {'ok': True, 'texto': 'Desligando: rodada, Nav2, painel e container isac-lab. '
+                                         'A LLM segue no PC (./scripts/descer.sh --tudo).'}
         return {'ok': False, 'erro': f'Ação desconhecida: {acao}'}
 
     def visao_no_robo_pronta(self):
