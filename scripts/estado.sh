@@ -12,7 +12,7 @@ curl -fsS -m 2 http://127.0.0.1:8080/health >/dev/null 2>&1 && echo 'LLM: pronta
 echo "energia: $(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -1), perfil $(powerprofilesctl get 2>/dev/null || echo '?')"
 if docker ps --format '{{.Names}}' | grep -qx isac-lab; then
   docker exec isac-lab /ros_entrypoint.sh bash -c \
-    "timeout 5 ros2 topic echo /missao/estado --once --field data 2>/dev/null | head -1 | sed 's/^/missão: /'"
+    "timeout 5 ros2 topic echo /missao/estado std_msgs/msg/String --once --field data 2>/dev/null | head -1 | sed 's/^/missão: /'"
 fi
 docker ps --format '{{.Names}}' | grep -qx isac-sim || exit 0
 
@@ -24,5 +24,5 @@ docker exec isac-sim /ros_entrypoint.sh bash -c "
   else
     echo 'simulação: sem /clock (Gazebo parado ou ainda subindo)'
   fi
-  timeout 5 ros2 topic echo /missao/estado --once --field data 2>/dev/null | head -1 | sed 's/^/missão: /'
+  timeout 5 ros2 topic echo /missao/estado std_msgs/msg/String --once --field data 2>/dev/null | head -1 | sed 's/^/missão: /'
 "

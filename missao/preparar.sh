@@ -30,7 +30,7 @@ preparar_robo() {
   # Sem o tópico, o echo escreve um aviso na saída e termina com erro; o grep fica só com True/False
   # e o `|| true` evita que o pipefail encerre o script em silêncio (visto em 10/12, sem robôs).
   for _ in 1 2 3 4 5; do
-    acoplado=$(timeout 40 ros2 topic echo "/$robo/dock_status" --once --field is_docked --spin-time 15 \
+    acoplado=$(timeout 40 ros2 topic echo "/$robo/dock_status" irobot_create_msgs/msg/DockStatus --once --field is_docked --spin-time 15 \
       --qos-reliability best_effort 2>/dev/null | grep -m1 -ixE 'true|false' || true)
     [[ -n $acoplado ]] && break
     sleep 3
@@ -55,7 +55,7 @@ preparar_robo() {
     fi
     # A resposta do serviço pode se perder mesmo com a pose aplicada (11/12: o AMCL registrou
     # "Setting pose" e "failed to send response"). Confere a pose publicada pelo AMCL (até 0,3 m).
-    if timeout 30 ros2 topic echo "/$robo/amcl_pose" --once --field pose.pose.position --spin-time 10 \
+    if timeout 30 ros2 topic echo "/$robo/amcl_pose" geometry_msgs/msg/PoseWithCovarianceStamped --once --field pose.pose.position --spin-time 10 \
         --qos-durability transient_local --qos-reliability reliable 2>/dev/null \
         | awk -v x="$x" -v y="$y" '/^x:/{px=$2} /^y:/{py=$2} END{exit !(px!="" && (px-x)^2+(py-y)^2 < 0.09)}'; then
       break

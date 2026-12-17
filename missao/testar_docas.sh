@@ -45,7 +45,7 @@ ciclo_robo() {
   local meta="{pose: {header: {frame_id: map}, pose: {position: {x: $ax, y: $ay}, orientation: {z: $z, w: $w}}}}"
   for n in $(seq "$ciclos"); do
     r1=$(acao undock "$robo"); r2=$(acao nav "$robo" "$meta"); r3=$(acao dock "$robo")
-    docado=$(timeout 8 ros2 topic echo "/$robo/dock_status" --once --field is_docked \
+    docado=$(timeout 8 ros2 topic echo "/$robo/dock_status" irobot_create_msgs/msg/DockStatus --once --field is_docked \
       --qos-reliability best_effort 2>/dev/null | head -1)
     echo "$robo ciclo $n | undock $r1 | aproximação $r2 | dock $r3 | acoplado=${docado:-?}"
     if [[ ${docado,,} != true ]]; then

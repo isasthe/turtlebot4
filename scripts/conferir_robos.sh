@@ -18,7 +18,7 @@ extra() {  # só com --camera: um no_camera.py aparece como 2 processos; a câme
   visao=$(ssh -o ConnectTimeout=8 "ubuntu@${ips[$robo]}" "pgrep -fc '[v]isao/no_camera.py'" 2>/dev/null)
   [[ $visao == 2 ]] || falhas+=("no_camera($visao processos)")
   docker exec -w /work isac-lab /ros_entrypoint.sh timeout 40 \
-    ros2 topic echo "/$robo/oakd/nn/detections" --once --field header.stamp --spin-time 10 2>/dev/null \
+    ros2 topic echo "/$robo/oakd/nn/detections" vision_msgs/msg/Detection2DArray --once --field header.stamp --spin-time 10 2>/dev/null \
     | grep -q sec || falhas+=(camera)
   echo "${falhas[*]}" > "$saida/$robo.extra"
 }
