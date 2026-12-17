@@ -27,6 +27,24 @@ def test_k_na_escala_da_previa_de_250():
     assert no_pc.k_na_escala(270, 640)[1][2] == pytest.approx(322 - 43)
 
 
+def test_k_na_escala_da_previa_16_9_escala_pela_altura():
+    # 17/12: a prévia chegou em 640x360 e a escala pela largura punha o horizonte na linha 313 de 360.
+    K = no_pc.k_na_escala(313, 640, 360)
+    s = 360 / 640
+    assert K[0][0] == pytest.approx(894 * s) and K[1][2] == pytest.approx(322 * s)
+    assert K[0][2] == pytest.approx(320 + (321 - 320) * s)
+    for nova, antes in zip(no_pc.k_na_escala(313, 250, 250), no_pc.k_na_escala(313, 250)):   # quadrada: igual
+        assert nova == pytest.approx(antes)
+
+
+def test_cubo_da_rodada_de_17_12_em_640x360_tem_posicao():
+    # Caixa da linha 45 de logs/visao-pc-20261217-151140.log (robot2, horizonte 270): era "sem posição no chão".
+    v = Visao('robot2', no_pc.k_na_escala(270, 640, 360), lambda t: None)
+    hsv = np.zeros((360, 640, 3), np.uint8)
+    lista, _ = v.quadro([('rubiks_cube', 0.87, (203.0, 173.0, 223.0, 192.0))], hsv, 640, 360, CAMERA, NA_ORIGEM, {})
+    assert lista and lista[0].get('x') is not None
+
+
 def test_horizontes_do_texto():
     assert no_pc.horizontes_do_texto('robot2=270  robot3=300') == {'robot2': 270, 'robot3': 300}
     assert no_pc.horizontes_do_texto('') == {}

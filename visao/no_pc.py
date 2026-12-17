@@ -34,12 +34,16 @@ MODELO = RAIZ / 'treino_visao/pesos/fase1_ep30.pt'   # o mesmo ep30 que vai para
 SEM_QUADRO_S = 5.0   # aviso no log quando um robô fica este tempo sem quadro (câmera desligada na doca, Wi-Fi)
 
 
-def k_na_escala(horizonte, largura):
-    """Intrínsecas da prévia 640×640 (K_PREVIA, com o horizonte do robô) na largura da imagem recebida.
-    A prévia de 250 px e a de 640 px são o mesmo recorte quadrado do sensor (keep_preview_aspect_ratio)."""
-    s = largura / 640.0
+def k_na_escala(horizonte, largura, altura=None):
+    """Intrínsecas da prévia 640×640 (K_PREVIA, com o horizonte do robô) no tamanho da imagem recebida.
+    Com keep_preview_aspect_ratio a prévia ocupa sempre a altura inteira do sensor 1080p: a quadrada (250 ou 640)
+    é o recorte central e a 16:9 (640×360, vista em 17/12) é o quadro inteiro. Por isso a escala vem da altura.
+    Escalar pela largura dava focal 894 px em 640×360 (devia ser ~503) e o horizonte na linha 313 de 360:
+    quase toda caixa ficava "acima do horizonte" e nenhum objeto foi publicado (rodada de 17/12)."""
+    s = (altura or largura) / 640.0
     K = com_horizonte(horizonte)
-    return ((K[0][0] * s, 0.0, K[0][2] * s), (0.0, K[1][1] * s, K[1][2] * s), (0.0, 0.0, 1.0))
+    cx = largura / 2.0 + (K[0][2] - 320.0) * s
+    return ((K[0][0] * s, 0.0, cx), (0.0, K[1][1] * s, K[1][2] * s), (0.0, 0.0, 1.0))
 
 
 def horizontes_do_texto(texto):
@@ -79,7 +83,7 @@ def main():
         ligar_tf(no, tf, robo)
         e = estado[robo] = {'tf': tf, 'ultimo': None, 'quadros': 0, 'desde': time.monotonic(), 'K': None,
                             'saida': no.create_publisher(String, f'/{robo}/visao/deteccoes', 10),
-                            'visao': None}
+                            'visao': None, 'tamanho': None}
         no.create_subscription(CompressedImage, f'/{robo}/oakd/rgb/preview/image_raw/compressed',
                                lambda m, e=e: e.update(ultimo=m, quadros=e['quadros'] + 1, desde=time.monotonic()),
                                qos_profile_sensor_data)
@@ -98,8 +102,11 @@ def main():
             log.warn(f'{robo}: quadro que não decodifica ({quadro.format})', throttle_duration_sec=10.0)
             return
         altura, largura = imagem.shape[:2]
-        if e['visao'] is None:      # na 1ª imagem: a escala de K depende da largura da prévia
-            K = k_na_escala(horizontes.get(robo, HORIZONTE), largura)
+        if e['visao'] is not None and e['tamanho'] != (largura, altura):
+            e['visao'] = None       # a prévia mudou de tamanho no meio da rodada: refaz K
+        if e['visao'] is None:      # na 1ª imagem: a escala de K depende do tamanho da prévia
+            e['tamanho'] = (largura, altura)
+            K = k_na_escala(horizontes.get(robo, HORIZONTE), largura, altura)
             e['visao'] = Visao(robo, K, lambda texto, r=robo: log.info(f'{r}: {texto}'), cor_fixa, alcance, borda,
                                largura_cubo)
             log.info(f'{robo}: 1º quadro {largura}x{altura} ({quadro.format}); focal {K[0][0]:.0f} px')
