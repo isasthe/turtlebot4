@@ -1155,7 +1155,8 @@ class Ciclo:
                 if r.tarefa and r.tarefa.tipo == 'RETORNAR' and self._docas_coladas(nome):
                     # Chegou à aproximação na sua vez: acopla já (a fila foi decidida antes).
                     self.exec[nome].acoplar()
-                    self.fase(nome, L.ACOPLANDO, espera=0.0)
+                    self.fase(nome, L.ACOPLANDO, espera=0.0,
+                              dock_visible=getattr(self.exec[nome], 'doca_visivel', None))
                 else:
                     # Mesmo sem chegar à aproximação, o Dock procura a doca visível.
                     # A fila (abaixo) garante uma doca vizinha por vez.
@@ -1179,12 +1180,24 @@ class Ciclo:
                     cancelar = getattr(ex, 'cancelar_acoplamento', None)
                     if cancelar:
                         cancelar()
+                    self._doca_tomada(nome, r)
                     if r.tentativas_acoplar < TENTATIVAS_ACOPLAR:
                         self.voltar(nome, 'nova tentativa de acoplar')
                         self.na_fila.pop(nome, None)
                         r.pausa_ate = agora + (PAUSA_ACOPLAR_RECUSADO if status == 'rejeitada' else PAUSA_ACOPLAR)
                     else:
                         self.fase(nome, L.FALHA, motivo='acoplamento')
+
+    def _doca_tomada(self, nome, r):
+        """17/12: o robot2 acoplou na doca do robot3 e o robot3 abortou 2 vezes; o AMCL (erro ~0,3 m) não
+        disparou o doca_trocada. Na 2ª falha com um vizinho acoplado ao lado, avisa o operador para conferir."""
+        if r.tentativas_acoplar != 2:
+            return
+        vizinhos = [o.nome for o in self.m.robos.values() if o.nome != nome and o.fase == L.ACOPLADO
+                    and hypot(o.doca[0] - r.doca[0], o.doca[1] - r.doca[1]) < self.m.docas_vizinhas]
+        if vizinhos:
+            self.evento('doca_tomada_suspeita', robo=nome, vizinhos=vizinhos)
+            self.avisar(f'{nome} não acopla: confira se {" ou ".join(vizinhos)} acoplou na doca dele')
 
     def _sem_resposta_da_doca(self, nome, r, ex, agora):
         """Resultado de Undock ou Dock que a ação não entregou, tirado do dock_status ou do prazo."""
@@ -1363,7 +1376,8 @@ class Ciclo:
                 self.evento('vez_de_acoplar', robo=nome, espera=round(agora - chegada, 1))
                 continue
             self.exec[nome].acoplar()
-            self.fase(nome, L.ACOPLANDO, espera=round(agora - chegada, 1))
+            self.fase(nome, L.ACOPLANDO, espera=round(agora - chegada, 1),
+                      dock_visible=getattr(self.exec[nome], 'doca_visivel', None))
 
     def _sem_dados(self):
         """Robô sem odom no PC há SEM_DADOS_S sai da rodada e solta ponto, porta e vez na doca (17/12)."""

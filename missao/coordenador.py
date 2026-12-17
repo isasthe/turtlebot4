@@ -103,8 +103,11 @@ class Executor:
         self.dock = AcaoLeve(node, Dock, f'/{nome}/dock')
         # Prova de saída e de acoplamento quando a resposta do Undock/Dock se perde (10/12, ciclo.py).
         self.acoplado = None      # is_docked do último /robotN/dock_status; None até a primeira mensagem
+        self.doca_visivel = None  # dock_visible do mesmo tópico: vai no evento de início do acoplamento (17/12)
         node.create_subscription(DockStatus, f'/{nome}/dock_status',
-                                 lambda m: setattr(self, 'acoplado', bool(m.is_docked)), qos_profile_sensor_data)
+                                 lambda m: self.__dict__.update(acoplado=bool(m.is_docked),
+                                                                doca_visivel=bool(m.dock_visible)),
+                                 qos_profile_sensor_data)
         # Prova de que os dados do robô chegam ao PC (ciclo.SEM_DADOS_S; o B6 de 17/12 congelou o robot1).
         self.odom_em = None
         node.create_subscription(Odometry, f'/{nome}/odom',

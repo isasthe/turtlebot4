@@ -88,6 +88,23 @@ def test_robo_sem_dados_sai_da_rodada_e_libera_a_vez_na_doca():
                for e in m.eventos)
 
 
+def test_segunda_falha_de_acoplar_com_vizinho_acoplado_avisa_doca_tomada():
+    # 17/12: robot2 acoplou na doca do robot3, que abortou 2 vezes; o AMCL não provou a troca.
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)])
+    ex['robot1'].doca_visivel = True
+    r1, r2 = m.robos['robot1'], m.robos['robot2']
+    r2.fase = L.ACOPLADO
+    r1.fase = L.ACOPLANDO
+    for tentativa in (1, 2):
+        ex['robot1'].resultado = (tentativa, 'acoplar', False, 6)
+        relogio['t'] += 1.0
+        c.passo()
+        if tentativa == 1:
+            assert not any(e['evento'] == 'doca_tomada_suspeita' for e in m.eventos)
+        r1.fase = L.ACOPLANDO
+    assert any(e['evento'] == 'doca_tomada_suspeita' and e['vizinhos'] == ['robot2'] for e in m.eventos)
+
+
 def test_docas_afastadas_acoplam_juntas():
     m, c, ex, _ = montar([(0.0, 0.0, 0.0), (5.0, 0.0, 0.0)])
     ex['robot1'].resultado = (1, 'navegar', True, 4)
