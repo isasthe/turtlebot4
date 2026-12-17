@@ -70,3 +70,68 @@ Rodada com os 3 robôs e gravação de quadros (`logs/missao-20261217-185035.jso
 - **Sem o container `isac-lab`, `conferir_robos.sh` dá "sem resposta do conferir.py" nos 3**, porque o `2>/dev/null` esconde o erro do `docker exec`. Para abrir só o container: `ISAC_DESTACADO=1 ./scripts/lab.sh robot1 robot2 robot3`.
 - **A câmera desliga na doca** (FAQ oficial). Não dá para conferir o tamanho da prévia com o robô acoplado.
 - **O manual oficial desaconselha um servidor de descoberta no PC** ("would add significant load on all of the robots"). Ver a spec antes de adotar o `ISAC_DESCOBERTA=pc` como padrão.
+
+## Mapa novo (18:00–18:33 local) e teste curto
+
+- Sala mudou: mapa refeito só com o robot1 (SLAM no PC), girado -16,4° (`missao/girar_mapa.py`), editado com os cliques do operador (`lab-edicoes-20261217.yaml`), commit 37c9881. Setores: limite sala/corredor em y = -0,6 (com -0,92 a borda de cima do corredor caía na sala).
+- `subir_lab.sh robot1 robot2 robot3` + `preparar.sh lab-corredor.yaml`: robot1 e robot2 ativos. **robot3: AMCL com pose inicial, mas `/robot3/scan` nunca chegou ao PC** (planner: `Invalid frame ID "map"`; `retomar_nav2.py robot3 navegacao` sem resposta do `planner_server`); ping ao .57 ok. Primeiro sintoma às 18:2x; causa não investigada.
+- Teste curto (script de scratchpad, `navigate_to_pose` + Dock): robot1 e robot2, doca → junção (-2,59; -2,7) → aproximação → Dock, **todos SUCCEEDED** (~2 min cada). Pose AMCL acoplado depois do teste: robot1 (0,32; 2,35; -2,6°), robot2 (0,44; 3,04; -4,7°), incerteza ~0,36 m.
+
+### Depois de reiniciar os três (18:40 local): pontos para revisar
+
+1. **Descoberta instável depois do reinício:** com os três ligando, o `preparar.sh` viu robot1+robot3 e não o robot2; na segunda tentativa só o robot3. A Create 3 do robot2 respondia por HTTP (303) e `discovery.service`/`turtlebot4.service` ativos, mas o PC não recebia `/robot2/dock_status`. Causa não investigada.
+2. **Create 3 do robot1 "fora do ar":** `curl -X POST http://192.168.186.2/api/restart-app` de dentro do robot1 deu timeout (rc=28, 10 s); ~1 min depois a base respondia (303). Não se sabe se o restart pegou ou se ela só terminava de ligar.
+3. **robot3 não acoplou no teste curto:** saiu, foi à junção e voltou à aproximação (-0,34; 3,95; 1,8°), mas o Dock não terminou com `is_docked: true` (resultado perdido: saída interrompida). A doca do robot3 no `lab.yaml` (0,383; 4,0) foi clicada, não medida; o operador achou ela "quase dentro da parede". Segundo Dock cancelado ao descer tudo.
+4. **A partir daqui o robot3 fica com outro colega** (outra máquina): testes só com robot1 e robot2, container sem o Discovery Server do robot3.
+5. Saídas do `preparar.sh`/teste passando por `| grep` ficam em buffer e se perdem se o comando é interrompido: gravar em arquivo de log.
+
+### Teste curto de novo, só robot1 e robot2 (19:18 local, depois de reiniciar à mão)
+
+Container `lab.sh robot1 robot2` (sem o Discovery Server do robot3, que ficou com outro colega). `subir_lab.sh` + `preparar.sh`: os dois ativos na primeira. Teste doca → junção → aproximação → Dock: **todos os passos SUCCEEDED nos dois** (~2 min cada; `logs/teste-curto-robotN-<marca>.log`). Acoplados no fim: robot1 (0,32; 2,39; -8,2°), robot2 (0,43; 3,13; 0,1°).
+
+## Rodada de busca no mapa novo, três robôs, mapa inteiro (19:28 local)
+
+**Comando:** `./scripts/painel.sh robot1 robot2 robot3 --visao pc` (config `lab.yaml`, mapa `lab_20261217_editado`), pedido no painel "Encontre o cubo, a garrafa e o urso de pelúcia". Commit 37c9881 + setores com y = -0,6 (sem commit). Logs: `logs/missao-20261217-222816.jsonl`, `logs/missao-rodada-20261217-222725.log`, `logs/visao-pc-20261217-222725.log`, quadros em `logs/quadros-20261217-222725/` (1246).
+
+**Resultado:** rodada válida em 496 s (limite 600), **garrafa e urso confirmados**, cubo não, os três acoplados, cobertura 31,6 %.
+
+| Tempo (s) | Fato |
+|---|---|
+| 0–27 | Saída em fila robot1 → robot2 → robot3, sem falha (o mapa novo resolveu a porta) |
+| 88 | Garrafa localizada pelo robot1 em (-1,38; -3,14), na junção |
+| 133 | **Garrafa confirmada** pelo robot2: distância entre relatos 0,45 m, tolerância 0,85 m |
+| 162 | Pista de cubo do robot1 em (-15,6; -1,15) olhada por 2,5 s: não achou |
+| 205–250 | Corredor fundo esgotado; nova volta com 35 pontos |
+| 334 | Urso localizado pelo robot1 em (-3,6; 5,88), sala oeste |
+| 375 | **Urso confirmado** pelo robot2: distância 0,25 m, tolerância 0,86 m |
+| 401–496 | Volta por prazo e acoplamento um por vez; robot3 acoplou na doca dele (0,18; 3,86) |
+
+**Confirmação funcionou pela primeira vez com dois robôs** (garrafa a 0,45 m, urso a 0,25 m): a correção da altura da câmera (bb42d97) e o mapa novo fecharam a divergência de 17:09 e 18:50.
+
+### Cubo: visto, mas com confiança baixa
+
+51 detecções `rubiks_cube` no log da visão (18 robot1, 19 robot2, 14 robot3), quase todas descartadas por largura (0,3–1,2 m: cadeiras, lixeiras, robôs e docas no fim) ou alcance > 2,5 m. Só três "candidatas":
+
+| Visão (epoch) | Robô | Confiança | Distância | Mapa | Quadro |
+|---|---|---|---|---|---|
+| …687,15 (t ≈ 163) | robot1 | 0,17 | 1,19 m | (-15,6; -1,15) | cubo atrás do pé da cadeira, quase escondido |
+| …756,83 (t ≈ 232) | robot3 | **0,12** | 1,70 m | (-16,27; -1,11) | **cubo nítido no chão, ao lado da lixeira verde** |
+| …789,35 (t ≈ 265) | robot1 | 0,13 | 0,83 m | (-11,04; -2,27) | na borda; quadro sem cubo visível (falso) |
+
+Além delas, o robot3 viu algo do tamanho do cubo (0,12–0,13 m) a ~4,2 m em (-17,5; -1,97) (fora do alcance). As duas primeiras estão a 0,67 m uma da outra: o cubo real estava perto de (-16; -1,1), na parede norte do corredor, perto da divisão meio/fundo. Quadros lado a lado: [cubo-candidatas.jpg](cubo-candidatas.jpg).
+
+**Por que não confirmou:** cada candidata virou só uma *pista*. O robot1 olhou a primeira por 2,5 s e não viu (a cadeira tapa o cubo daquele ângulo). A do robot3 (t ≈ 232) caiu na troca de volta (`nova_volta`, ações obsoletas) e não gerou pista nova; ninguém voltou lá. **Causa de fundo: o YOLO dá ao cubo 0,10–0,23 a 1–2 m na prévia de 250 px**, mesmo com o cubo nítido no quadro (no teste de 1 m de hoje, ele passava). Hipótese: o cubo encostado na parede, pequeno na imagem de 250 px.
+
+### Outros achados
+
+- `vá para o teatro`: a classificação pela LLM estourou 10 s (`timed out`); a resposta "Não mudei nada" veio 31 s depois.
+- `refaça a busca pelos pontos do corredor gundo…`: interpretado como "adicionar" sem objeto ("Não reconheci objetos"); a ordem de voltar ao corredor fundo não foi entendida (erro de digitação "gundo" + frase condicional).
+- Urso: três `verificacao` seguidas no mesmo instante com `reavaliacao: robot2 recebeu outra ação` antes de valer; confirmou mesmo assim.
+- Volta por prazo começou em 401 s com estimativas de 90–139 s; terminou em 496 s, com 104–149 s de sobra.
+- `desacoplar_sem_resposta`/`acoplar_sem_resposta` em todos (o `dock_status` atrasa; o ciclo seguiu pelo tempo).
+
+### Pendências desta rodada
+
+- [ ] Cubo: medir a confiança do YOLO no cubo encostado em parede a 1–2 m na prévia de 250 px; avaliar limiar menor só com largura ~0,1 m, ou pedir confirmação de uma candidata de dois robôs que coincidem (0,67 m aqui).
+- [ ] Pista de candidata vinda durante `nova_volta` se perde: conferir no `ciclo.py`.
+- [ ] Classificação de comando pela LLM com timeout de 10 s.

@@ -72,15 +72,16 @@ geracao:
   longe_das_docas: 1.2   # nenhum ponto entre os robôs acoplados (o mapa não mostra docas nem robôs); 1,2 m = SAIDA do ciclo
   areas: 4               # só sem setores (k-means)
   # Setores nomeados: retângulos no referencial do mapa (null = sem limite); cada ponto vai para o
-  # primeiro que o contém. A sala fica acima da porta (y > -0,92); a mesa divide a sala em x = -1,65.
+  # primeiro que o contém. A sala fica acima de y = -0,6 (a porta está em -0,92; com -0,92 a borda de cima do
+  # corredor caía na sala, pixels azuis vistos pelo operador); a mesa divide a sala em x = -1,65.
   # 17/12: clicados pelo operador no mapa novo (cliques 4-5 sala, 6-7 junção, 8-9 meio/fundo). O corredor
   # agora termina na parede virtual (x ≈ -23) e tem três trechos; o corredor_perto saiu.
   setores:
-    - {nome: sala_leste, x: [-1.65, null], y: [-0.92, null], descricao: "sala do laboratório, lado das docas (leste da mesa)"}
-    - {nome: sala_oeste, x: [null, -1.65], y: [-0.92, null], descricao: "sala do laboratório, lado oeste da mesa"}
-    - {nome: juncao, x: [-5.47, null], y: [null, -0.92], descricao: "junção logo abaixo da porta da sala, início do corredor"}
-    - {nome: corredor_meio, x: [-13.8, -5.47], y: [null, -0.92], descricao: "corredor, trecho do meio"}
-    - {nome: corredor_fundo, x: [null, -13.8], y: [null, -0.92], descricao: "corredor, trecho do fundo, o mais longe da sala"}
+    - {nome: sala_leste, x: [-1.65, null], y: [-0.6, null], descricao: "sala do laboratório, lado das docas (leste da mesa)"}
+    - {nome: sala_oeste, x: [null, -1.65], y: [-0.6, null], descricao: "sala do laboratório, lado oeste da mesa"}
+    - {nome: juncao, x: [-5.47, null], y: [null, -0.6], descricao: "junção logo abaixo da porta da sala, início do corredor"}
+    - {nome: corredor_meio, x: [-13.8, -5.47], y: [null, -0.6], descricao: "corredor, trecho do meio"}
+    - {nome: corredor_fundo, x: [null, -13.8], y: [null, -0.6], descricao: "corredor, trecho do fundo, o mais longe da sala"}
 
 # Objetos da prova (05/12). A cor da garrafa é definida na hora da rodada, por isso não está aqui.
 # Vírgula separa os nomes aceitos no pedido; o que vale é a primeira palavra de cada um.

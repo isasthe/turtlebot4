@@ -71,6 +71,6 @@ def test_limites_setores_fecham_lado_sem_limite():
     cfg = carregar_config(Path(__file__).parent / 'config' / 'lab.yaml')
     setores = {nome: (x, y) for nome, x, y in cfg.limites_setores()}
     pontos = yaml.safe_load(Path(cfg.pontos).read_text())['areas']['sala_oeste']['pontos']
-    (x0, x1), (y0, y1) = setores['sala_oeste']          # x: [null, -1.65], y: [-0.92, null] (mapa de 17/12)
+    (x0, x1), (y0, y1) = setores['sala_oeste']          # x: [null, -1.65], y: [-0.6, null] (mapa de 17/12)
     assert x0 == min(p[0] for p in pontos) - 1.0 and x1 == -1.65
-    assert y0 == -0.92 and y1 == max(p[1] for p in pontos) + 1.0
+    assert y0 == -0.6 and y1 == max(p[1] for p in pontos) + 1.0

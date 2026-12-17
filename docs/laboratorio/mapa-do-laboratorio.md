@@ -1,6 +1,8 @@
 # Mapa do laboratório: gerar, salvar e editar
 
-O mapa da missão é [`mapas/lab_final_editado.yaml`](../../mapas/lab_final_editado.yaml). Ele foi gerado em 07/12/2026 com o `robot2`, por SLAM rodando no PC e com o robô dirigido pelo teclado, e depois editado. Este guia repete o processo: para refazer o mapa, completar uma área ou mudar um limite. Base: [Gerar um mapa, manual do TurtleBot 4](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/generate_map.html).
+**Desde 17/12/2026 o mapa da missão é [`mapas/lab_20261217_editado.yaml`](../../mapas/lab_20261217_editado.yaml)**: a sala mudou e o mapa foi refeito com o `robot1` (SLAM no PC, `lab.sh robot1`), girado -16,4° com [`missao/girar_mapa.py`](../../missao/girar_mapa.py) para o corredor ficar no eixo x (os setores são retângulos alinhados aos eixos) e editado com [`missao/config/lab-edicoes-20261217.yaml`](../../missao/config/lab-edicoes-20261217.yaml). Pontos clicados com `python3 scripts/marcar_mapa.py <mapa.yaml> --saida logs/<arquivo>.txt` (um arquivo por uso, para não misturar cliques). A doca do robot1 foi lida com ele acoplado no SLAM; as outras, clicadas.
+
+Antes, o mapa era [`mapas/lab_final_editado.yaml`](../../mapas/lab_final_editado.yaml). Ele foi gerado em 07/12/2026 com o `robot2`, por SLAM rodando no PC e com o robô dirigido pelo teclado, e depois editado. Este guia repete o processo: para refazer o mapa, completar uma área ou mudar um limite. Base: [Gerar um mapa, manual do TurtleBot 4](https://turtlebot.github.io/turtlebot4-user-manual/tutorials/generate_map.html).
 
 Os arquivos de mapa e a origem de cada um estão em [`mapas/README.md`](../../mapas/README.md).
 

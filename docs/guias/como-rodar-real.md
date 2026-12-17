@@ -9,8 +9,11 @@ Os comandos rodam na raiz de equipe_t7, no PC do laboratório. Os exemplos usam 
 O jeito verificado com os três robôs (rodadas de 17/12, [registro](../registros/2026-12-17-tres-robos-corredor/README.md)). A ordem do dia, o que não fazer e a recuperação de um robô que cai estão no [procedimento do dia](../laboratorio/procedimento-do-dia.md).
 
 ```bash
-./scripts/painel.sh robot1 robot2 robot3 --visao pc --config missao/config/lab-corredor.yaml
+./scripts/painel.sh robot1 robot2 robot3 --visao pc                                       # mapa inteiro (lab.yaml)
+./scripts/painel.sh robot1 robot2 robot3 --visao pc --config missao/config/lab-corredor.yaml   # só junção e corredor
 ```
+
+- **Mapa novo desde 17/12 (noite):** a sala mudou e o mapa foi refeito com o robot1, `mapas/lab_20261217_editado` (girado -16,4°, corredor no eixo x, parede virtual na ponta oeste; processo em [mapa do laboratório](../laboratorio/mapa-do-laboratorio.md)). Docas, porta, setores e lugares estão no referencial novo (`lab.yaml`). Setores: [`mapas/lab_20261217-setores.png`](../../mapas/lab_20261217-setores.png). Primeira busca nele: garrafa e urso confirmados por dois robôs, cubo visto com confiança baixa e não confirmado.
 
 - Robôs **acoplados** antes; o painel abre em http://127.0.0.1:8090 e a rodada sobe sozinha quando o ambiente fica pronto. O pedido vai pelo chat, ex.: `Encontre o cubo, a garrafa e o urso de pelúcia`.
 - **Nova rodada** (botão) sobe outra rodada esperando o pedido, com os robôs nas docas.

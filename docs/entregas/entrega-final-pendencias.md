@@ -15,6 +15,12 @@ Aceitas em 16/12 para não travar a entrega. Nenhuma está provada; cada uma tem
 
 ## O que falta de mais próximo (16/12)
 
+**17/12 (noite): mapa novo e primeira busca com confirmação** ([registro](../registros/2026-12-17-tres-robos-corredor/README.md)). Sala mudou; mapa refeito com o robot1 (`lab_20261217_editado`, girado -16,4°). Busca com os 3 no mapa inteiro: garrafa e urso **confirmados** (relatos a 0,45 e 0,25 m), os 3 acoplados em 496 s. **Para a próxima sessão:**
+- **Cubo visto e não confirmado:** YOLO deu 0,10–0,23 ao cubo nítido a 1–2 m (prévia de 250 px); duas candidatas de robôs diferentes a 0,67 m uma da outra viraram só pistas, e a do robot3 se perdeu na `nova_volta`. Investigar a confiança do cubo e o caminho pista → confirmação.
+- **Não subir driver RGB em cada robô:** revisar o item da profundidade (seção D) junto: o que o driver de fábrica já dá (RGB e, desligada, a profundidade) e se dá para não implantar nada nos robôs.
+- Docas do robot2 e do robot3 no mapa novo foram clicadas (robot3 falhou um Dock no teste curto, acoplou na rodada); refinar com o AMCL. Descoberta instável logo depois de reiniciar os 3 robôs.
+- LLM: `vá para o teatro` estourou 10 s; ordem com erro de digitação ("corredor gundo") não entendida.
+
 **17/12, primeira rodada com os 3 no corredor** ([registro](../registros/2026-12-17-tres-robos-corredor/README.md)). Correções feitas sem robô; falta verificar com robô:
 - **Visão:** prévia em 640x360 com a escala corrigida pela altura. Falta medir a distância com trena, e falta saber quem gera os 640x360.
 - **Robô sem dados:** fora da rodada em 15 s, liberando a doca.
