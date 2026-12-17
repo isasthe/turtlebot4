@@ -23,5 +23,5 @@ Estado em 09/12/2026. Método para a posição: [projeção no chão](visao.md#p
 - `lab.yaml`: já aponta para `lab_final_editado`, com os quatro objetos no catálogo (08/12). Com o Isac: docas medidas, pontos gerados de novo (os atuais ainda são do mapa antigo) e áreas com nomes de lugar.
 - **Sugestão a testar:** exigir 3 quadros seguidos antes de avisar o coordenador (`QUADROS_SEGUIDOS`). Medir falsos positivos que passam e o atraso, com o robô parado e andando.
 - Cinza e prata não existem na tabela de cores: sem cor reconhecida, qualquer garrafa é aceita. Bege entrou em 09/12 e transparente tem tratamento próprio.
-- Profundidade pela câmera: `over-current` mesmo com estéreo em 400P (09/12); só com alimentação externa da USB.
+- Profundidade pela câmera: `over-current` só com a rede neural junto (07/12 e 09/12). Sem a rede (visão no PC), o `robot3` ficou 5 min sem corte e mediu com erro ~0,12·d², corrigível por `1/d_real = 1/d_medida + 0,10` (17/12). Adiada: ~80 s por robô a cada subida e Wi-Fi não medido; ver [rede e docas](../docs/laboratorio/rede-e-docas-da-frota.md).
 - Robô em movimento e funcionamento longo: não testados.

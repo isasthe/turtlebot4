@@ -64,6 +64,17 @@ Medido em 07/12/2026 com o nosso YOLO11n. Com rede e profundidade juntas, a Rasp
 - **Resolução do estéreo não resolve (09/12, `robot3`):** `RGBD` + rede, IR desligado e estéreo em 400P (a menor resolução nativa) ainda deu 9 eventos de `over-current` em ~40 s e a câmera caiu (`X_LINK_ERROR`). O limite é a energia da porta USB. Entrada 640×320 não foi testada e não é recomendada (o chão fica na metade de baixo da imagem). Voltou com `carregar_modelo.sh ep30`.
 - **Em uso:** só a rede (sem distância). Para ter XYZ pela câmera seria preciso alimentação externa (cabo em Y ou hub alimentado), ainda não testada.
 - **Só profundidade** (`i_pipeline_type: RGBD`, `i_nn_type: none`, USB `HIGH`, sensores no padrão): `oakd/stereo/image_raw` a ~8/s, 1280×720 `16UC1` alinhada ao RGB, 88% dos pixels válidos, ~790 MiB, 72–73 °C. Com os sensores em 400p e 10 quadros/s, nada era publicado.
+- **Só profundidade no `robot3` (17/12, visão no PC):** `carregar_modelo.sh ep30 camera.i_nn_type:=none camera.i_pipeline_type:=RGBD rgb.i_preview_size:=250 rgb.i_fps:=30.0`, robô fora da doca, bateria 73%. Em 5 min: **0** `over-current`, 54–55 °C, no robô `stereo/image_raw` a ~10,5/s e a prévia RGB a ~12/s. No PC, pelo Wi-Fi, `stereo/image_raw/compressedDepth` (1280×720) a ~6/s, 0,31 MB por quadro, 1,66 MB/s. Com 3 robôs seriam ~5 MB/s só de profundidade: falta medir se o Wi-Fi aguenta junto com o RGB e o Nav2.
+- **Exatidão da profundidade no `robot3` (17/12, urso no chão, trena a partir da lente, mediana na região do urso em `stereo/image_raw` 1280×720):**
+
+  | Real | Medida | Corrigida |
+  | --- | --- | --- |
+  | 1,0 m | 1,12 m (p10–p90 1,11–1,15) | 0,99 m |
+  | 2,0 m | 2,51 m (2,48–2,55) | 1,99 m |
+  | 3,0 m | 4,18 m (4,14–4,29) | 2,99 m |
+
+  O erro cresce com o quadrado da distância (~0,12·d²), típico de deslocamento constante na disparidade do estéreo. **Correção:** `1/d_real = 1/d_medida + 0,10` (com d em metros; a constante é do `robot3` e cada câmera precisa da sua). Sem correção, a profundidade crua é pior que o horizonte a partir de ~2 m.
+- **Decisão (17/12): seguir com o horizonte calibrado por trena, sem profundidade.** Motivos: carregar o driver com profundidade a cada subida custa ~80 s por robô (o `carregar_modelo.sh` não grava nada no robô, e reiniciar volta ao de fábrica); gravar a configuração no robô afetaria os outros grupos que usam os robôs; o Wi-Fi com 3 robôs não foi medido; não foi testado se o driver no nosso container volta com a profundidade depois que a câmera desliga na doca. A profundidade fica como alternativa, com a correção acima.
 - **Tamanho:** cada quadro tem 1,8 MB (~15 MB/s a 8/s): não cabe cru no Wi-Fi.
 - **Conferir antes de calcular posição:** o `camera_info` da prévia 640×640 informa `fx` 512, como se a imagem cobrisse toda a largura do sensor; pelo recorte quadrado seria perto de 910. Ainda não medido com trena.
 - **Para voltar ao normal** depois de um corte: `sudo reboot` no robô.
