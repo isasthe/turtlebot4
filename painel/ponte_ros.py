@@ -112,6 +112,13 @@ class PonteRos:
                     return {'ok': True}
                 self.rodada.fechar()      # a rodada só esperava o pedido: sobe de novo com a outra visão
             return self.rodada.iniciar(visao)
+        if acao == 'parar':
+            # Botão Parar (17/12): encerra a rodada como o Ctrl+C (coordenador e vigias cancelam as metas, os
+            # robôs param onde estão). "parem todos" no chat segue como ordem por robô, que o prazo desfaz.
+            if self.rodada is None or not self.rodada.rodando():
+                return {'ok': False, 'erro': 'Nenhuma rodada no ar.'}
+            self.rodada.fechar()
+            return {'ok': True, 'texto': 'Rodada encerrada: robôs parados onde estão.'}
         return {'ok': False, 'erro': f'Ação desconhecida: {acao}'}
 
     def visao_no_robo_pronta(self):

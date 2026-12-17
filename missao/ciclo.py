@@ -1038,6 +1038,21 @@ class Ciclo:
         self.fase(robo, L.RETORNANDO, motivo=motivo,
                   estimativa=round(self.m.custo_retorno(robo), 1))
 
+    def _trocar_docas(self, nome, dono):
+        """Acoplou na doca de `dono`: se ele ainda não acoplou, fica com a doca livre (17/12: o robot3 tentou
+        260 vezes planejar até a própria doca, ocupada pelo robot2, e ficou no corredor)."""
+        r, o = self.m.robos[nome], self.m.robos[dono]
+        if o.fase == L.ACOPLADO:
+            return
+        r.doca, o.doca = o.doca, r.doca
+        r.aproximacao, o.aproximacao = o.aproximacao, r.aproximacao
+        self.avisar(f'{nome} acoplou na doca do {dono}; {dono} vai à doca do {nome}. '
+                    'Antes da próxima rodada, recoloque cada um na sua doca.')
+        if o.fase == L.RETORNANDO:
+            self.exec[dono].cancelar()
+            self.na_fila.pop(dono, None)
+            self.voltar(dono, 'doca trocada')
+
     def _resultados(self, agora):
         for nome, ex in self.exec.items():
             r = self.m.robos[nome]
@@ -1172,7 +1187,10 @@ class Ciclo:
                                  for o in self.m.robos.values() if o.nome != nome), default=(1e9, None))
                     if outra[0] < propria:
                         self.evento('doca_trocada', robo=nome, doca_de=outra[1], distancia=round(propria, 2))
-                    self.fase(nome, L.ACOPLADO, restante=round(self.m.restante(agora), 1))
+                        self.fase(nome, L.ACOPLADO, restante=round(self.m.restante(agora), 1))
+                        self._trocar_docas(nome, outra[1])
+                    else:
+                        self.fase(nome, L.ACOPLADO, restante=round(self.m.restante(agora), 1))
                 else:
                     r.tentativas_acoplar += 1
                     self.evento('falha', robo=nome, acao='acoplar', status=status,

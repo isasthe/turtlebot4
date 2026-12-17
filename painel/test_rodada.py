@@ -23,3 +23,15 @@ def test_visao_no_robo_so_com_o_passo_ok_de_cada_robo():
     assert PonteRos.visao_no_robo_pronta(ponte)
     ponte.painel.vivo = {'ambiente': [{'item': 'visao', 'ok': True}]}   # --visao pc: um passo só, sem robô
     assert not PonteRos.visao_no_robo_pronta(ponte)
+
+
+def test_parar_encerra_a_rodada_e_sem_rodada_recusa():
+    # 17/12: "parem todos" o prazo desfazia em 0,2 s; o botão Parar agora encerra a rodada.
+    fechadas = []
+    rodada = types.SimpleNamespace(rodando=lambda: True, fechar=lambda: fechadas.append(1))
+    ponte = types.SimpleNamespace(rodada=rodada)
+    assert PonteRos.comandos(ponte, 'parar', {})['ok'] and fechadas == [1]
+    rodada.rodando = lambda: False
+    assert not PonteRos.comandos(ponte, 'parar', {})['ok'] and fechadas == [1]
+    ponte.rodada = None
+    assert not PonteRos.comandos(ponte, 'parar', {})['ok']

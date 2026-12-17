@@ -49,7 +49,7 @@ Com o ambiente pronto, o painel sobe sozinho a rodada (`missao/rodada.sh --aguar
   - Cada mensagem tem a hora. A resposta diz quem entendeu a frase: "coordenador · código" ou "coordenador · LLM".
   - Uma mensagem que não chega ao coordenador (por exemplo, enviada antes de ele subir) fica marcada como **não entregue**, com o motivo. O texto volta para a caixa: basta Enter para reenviar.
   - Tudo também vai para `logs/painel-conversa-<data>.jsonl`.
-- **Parar** manda "parem todos".
+- **Parar** encerra a rodada, como o Ctrl+C: o coordenador e os vigias cancelam as metas e os robôs param onde estão. Para seguir, "Nova rodada". "parem todos" digitado no chat continua sendo ordem por robô, e o prazo a desfaz (17/12: 7 cliques, todos desfeitos em 0,2 s).
 - No fim, ou se a rodada falhar, aparece **Nova rodada**. Ela sobe outro coordenador esperando pedido, com Nav2, LLM e visão ainda no ar.
 
 **Nova subida pelo terminal (15/12):** se algum passo der ❌, rode de novo o `./scripts/subir.sh --lab <robôs> …` que o `painel.sh` sugere, sem fechar o painel. O painel passa a seguir o `logs/ambiente-*.jsonl` mais novo e mostra os passos dessa subida. Quando ela termina pronta:

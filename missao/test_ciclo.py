@@ -341,7 +341,9 @@ def test_docas_coladas_esperam_no_ponto_de_saida_e_acoplam_um_por_vez():
     ex['robot1'].resultado = (3, 'acoplar', True, 4)
     c.passo()
     assert any(e['evento'] == 'doca_trocada' and e['robo'] == 'robot1' for e in m.eventos)
-    assert r2.tarefa.tipo == 'RETORNAR'             # a vez passou ao robot2
+    # 17/12: o robot2 vai à doca livre (a do robot1), não à própria, ocupada.
+    assert r1.doca == (0.0, 0.5, 0.0) and r2.doca == (0.0, 0.0, 0.0)
+    assert r2.fase == L.RETORNANDO and abs(r2.tarefa.y) < 0.01
 
 
 def test_falha_longe_do_ponto_de_espera_nao_entra_na_fila():

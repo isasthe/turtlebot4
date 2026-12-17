@@ -46,6 +46,15 @@ Respostas curtas:
    - **Feito:** o `dock_visible` vai no evento de início do acoplamento, e na 2ª falha de acoplar com um vizinho acoplado ao lado o coordenador avisa: "confira se robotN acoplou na doca dele".
    - **A causa continua sem prova:** falta testar com robô qual doca a Create 3 escolhe a ~0,9 m da sua, com a vizinha a ~0,8 m.
 
+## Rodada das 17:09 UTC (cubo, garrafa e urso)
+
+Registro `logs/missao-20261217-170951.jsonl`, saída `missao-rodada-20261217-170906.log`, visão `visao-pc-20261217-170906.log`. Com `folga_amcl` 0,30 e `ESPERA_LONGE` (commit 22c4c65). Nenhum objeto confirmado; robot1 e robot2 acoplaram; o robot3 ficou no corredor.
+
+1. **Parar não parava.** O botão mandava "parem todos"; o prazo (`ciclo.py`, laço da volta) inclui `PARADO` e mandava voltar 0,1 a 0,2 s depois (7 cliques, 899–902 s). **Corrigido:** o botão agora encerra a rodada (`POST /parar` → `Rodada.fechar()`, SIGINT no grupo do rodada.sh, que leva coordenador e vigias). **Não verificado ao vivo:** a rodada seguinte não subiu porque o robot3 estava fora da doca.
+2. **robot2 na doca do robot3, de novo (2 de 2 voltas hoje).** Desta vez o `doca_trocada` disparou (453 s), com `dock_visible=True` e alinhado à própria doca. O robot3 tentou planejar até a própria doca ocupada: 149 falhas para a espera (-22,98; -2,57), 109 para a aproximação, 13 `chegada_falsa` e 35 `backup failed` (`lab-robot3-nav2-20261217-163439.log`). Provável origem do para-e-anda com luz amarela; a cor não foi conferida no manual. **Corrigido:** com a doca trocada, o dono que ainda não acoplou fica com a doca livre e volta para ela (`ciclo._trocar_docas`). **Em aberto:** o operador vai conferir a doca física do robot2.
+3. **robot1 demorou na volta:** 45 falhas de planejamento até a espera (-23,02; -4,09) enquanto o robot2 acoplava a ~0,8 m. Causa não provada: a porta de 0,70 m com raio 0,175 e inflação 0,45, ou o vizinho na espera. Falta testar o robot1 sozinho.
+4. **Urso divergente:** a distância entre o urso do robot3 e o do relato caiu de 2,22 m para 1,39 m enquanto ele se aproximava (tolerância 0,85): erro de escala que cresce com a distância. Só o robot2 tem horizonte calibrado (270); robot1 e robot3 usam 313. Falta calibrar com trena. A garrafa teve 86 detecções com confiança baixa; os "cubos" eram caixas de 0,3 a 0,4 m.
+
 ## Lições
 
 - **Sem o container `isac-lab`, `conferir_robos.sh` dá "sem resposta do conferir.py" nos 3**, porque o `2>/dev/null` esconde o erro do `docker exec`. Para abrir só o container: `ISAC_DESTACADO=1 ./scripts/lab.sh robot1 robot2 robot3`.

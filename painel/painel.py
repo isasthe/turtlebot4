@@ -264,7 +264,7 @@ def criar_handler(painel):
                 corpo = json.loads(self.rfile.read(tamanho) or b'{}')
             except ValueError:
                 return self.send_error(400)
-            acao = {'/comando': 'comando', '/nova_rodada': 'nova_rodada'}.get(self.path)
+            acao = {'/comando': 'comando', '/nova_rodada': 'nova_rodada', '/parar': 'parar'}.get(self.path)
             if acao is None:
                 return self.send_error(404)
             resposta = painel.comandos(acao, corpo)

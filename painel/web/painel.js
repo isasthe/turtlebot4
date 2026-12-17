@@ -381,7 +381,8 @@ $('form-chat').onsubmit = async (ev) => {
   const dados = await enviar('/comando', { texto });
   if (!dados.ok && !$('texto').value) $('texto').value = texto;   // não entregue: o texto volta para reenviar
 };
-$('parar').onclick = () => enviar('/comando', { texto: 'parem todos' });
+// Parar encerra a rodada (17/12): "parem todos" pelo chat o prazo desfazia em 0,2 s.
+$('parar').onclick = () => enviar('/parar', {});
 $('nova-rodada').onclick = () => enviar('/nova_rodada', { visao: $('visao').value });
 $('visao').onchange = () => { if ($('nova-rodada').hidden) enviar('/nova_rodada', { visao: $('visao').value }); };
 

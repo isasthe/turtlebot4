@@ -59,6 +59,7 @@ def main():
     args, ros_args = parser.parse_known_args()
 
     import rclpy
+    from rclpy.executors import ExternalShutdownException
     from geometry_msgs.msg import PoseWithCovarianceStamped
     from irobot_create_msgs.action import Dock
     from irobot_create_msgs.msg import DockStatus
@@ -172,7 +173,7 @@ def main():
     try:
         while not (s['agiu'] and s['etapa'] == 'pronto'):    # termina depois de assumir e acoplar
             rclpy.spin_once(node, timeout_sec=0.5)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):   # Ctrl+C ou o Parar do painel (17/12)
         pass
     finally:
         node.destroy_node()
