@@ -41,6 +41,10 @@ CHEGADAS_FALSAS = 3           # quantas vezes reenviar a meta antes de aceitar o
 # robot1 em 14/12: ~20 cm em 6 min). Desistência rápida (planejador sem caminho, ~0,1 s, isolada nos
 # registros) e falha depois de andar seguem sendo do destino. FALHAS_DO_ROBO_FORA seguidas: sai da rodada.
 FALHAS_DO_ROBO_FORA = 2
+# Robô cujos dados (odom, ~20 Hz) param de chegar ao PC: fora da rodada, sem segurar ponto, porta nem doca.
+# 17/12: o robot1 congelou no fim do corredor (TF "too old", pose parada por 800 s), ficou em RETORNANDO
+# com a vez da doca, e robot2 e robot3 esperaram 177 s e 151 s até o PRAZO_ACOPLAR liberar a fila.
+SEM_DADOS_S = 15.0
 PARADO_SEGUNDOS = 10.0
 PARADO_METROS = 0.3
 # Resultado das ações Undock e Dock da Create 3: em 10/12 a resposta se perdeu 4 vezes (o robô já tinha
@@ -1361,6 +1365,24 @@ class Ciclo:
             self.exec[nome].acoplar()
             self.fase(nome, L.ACOPLANDO, espera=round(agora - chegada, 1))
 
+    def _sem_dados(self):
+        """Robô sem odom no PC há SEM_DADOS_S sai da rodada e solta ponto, porta e vez na doca (17/12)."""
+        for nome, r in self.m.robos.items():
+            ha = getattr(self.exec[nome], 'sem_dados_ha', lambda: None)()
+            if ha is None or ha < SEM_DADOS_S or r.fase in (L.FALHA, L.ACOPLADO, L.NA_DOCA):
+                continue
+            self.m.liberar_ponto(r.tarefa, False)
+            r.tarefa = None
+            for fila in (self.na_fila, self.espera, self.porta_fila):
+                fila.pop(nome, None)
+            if self.porta_dono == nome:
+                self.porta_dono = None
+            self.exec[nome].cancelar()
+            self.fase(nome, L.FALHA, motivo=f'sem dados do robô há {ha:.0f} s (odom)')
+            self.responder(f'{nome} saiu da rodada: o PC não recebe os dados dele há {ha:.0f} s. '
+                           'Os outros robôs seguem.')
+            self.avisar(f'{nome} sem dados há {ha:.0f} s: fora da rodada')
+
     def _aproximando(self, nome):
         """Docas coladas: robô que saiu da espera e vai à aproximação ocupa a vez na fila."""
         r = self.m.robos[nome]
@@ -1386,6 +1408,7 @@ class Ciclo:
         self._resultados(agora)
         self._olhar(agora)
         self._porta(agora)
+        self._sem_dados()
         self._desacoplar_em_fila()
         self._acoplar_em_fila(agora)
         todos_concluidos = not self.m.pendentes()

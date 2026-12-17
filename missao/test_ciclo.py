@@ -66,6 +66,28 @@ def test_docas_vizinhas_acoplam_uma_por_vez():
     assert m.robos[segundo].fase == L.ACOPLANDO
 
 
+def test_robo_sem_dados_sai_da_rodada_e_libera_a_vez_na_doca():
+    # 17/12: robot1 congelado (sem odom no PC) segurava a vez; o vizinho esperou até o PRAZO_ACOPLAR (90 s).
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)])
+    ex['robot1'].resultado = (1, 'navegar', True, 4)
+    ex['robot2'].resultado = (1, 'navegar', True, 4)
+    c.passo()
+    primeiro = next(n for n, r in m.robos.items() if r.fase == L.ACOPLANDO)
+    segundo = next(n for n in m.robos if n != primeiro)
+    assert m.robos[segundo].fase == L.RETORNANDO
+    ex[primeiro].sem_dados_ha = lambda: 5.0          # atraso curto: nada muda
+    relogio['t'] = 5.0
+    c.passo()
+    assert m.robos[primeiro].fase == L.ACOPLANDO
+    ex[primeiro].sem_dados_ha = lambda: 16.0
+    relogio['t'] = 16.0
+    c.passo()
+    assert m.robos[primeiro].fase == L.FALHA and ex[primeiro].ordens[-1] == 'cancelar'
+    assert m.robos[segundo].fase == L.ACOPLANDO      # bem antes dos 90 s
+    assert any(e['evento'] == 'fase' and e['robo'] == primeiro and 'sem dados' in e.get('motivo', '')
+               for e in m.eventos)
+
+
 def test_docas_afastadas_acoplam_juntas():
     m, c, ex, _ = montar([(0.0, 0.0, 0.0), (5.0, 0.0, 0.0)])
     ex['robot1'].resultado = (1, 'navegar', True, 4)

@@ -28,6 +28,7 @@ from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import Point, PoseWithCovarianceStamped
 from irobot_create_msgs.action import Dock, Undock
 from irobot_create_msgs.msg import DockStatus
+from nav_msgs.msg import Odometry
 from nav2_msgs.action import NavigateToPose
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
@@ -104,10 +105,18 @@ class Executor:
         self.acoplado = None      # is_docked do último /robotN/dock_status; None até a primeira mensagem
         node.create_subscription(DockStatus, f'/{nome}/dock_status',
                                  lambda m: setattr(self, 'acoplado', bool(m.is_docked)), qos_profile_sensor_data)
+        # Prova de que os dados do robô chegam ao PC (ciclo.SEM_DADOS_S; o B6 de 17/12 congelou o robot1).
+        self.odom_em = None
+        node.create_subscription(Odometry, f'/{nome}/odom',
+                                 lambda m: setattr(self, 'odom_em', monotonic()), qos_profile_sensor_data)
         self.ordem = 0
         self.ativa = None         # (cliente, goal_id) da ação em andamento
         self.cancelar_pendente = None
         self.resultado = None     # (ordem, tipo, sucesso, status)
+
+    def sem_dados_ha(self):
+        """Segundos desde o último odom; None antes do primeiro (robô que nunca mandou não é julgado aqui)."""
+        return None if self.odom_em is None else monotonic() - self.odom_em
 
     def servidores(self, prazo):
         return all(c.esperar(prazo) for c in (self.nav, self.undock, self.dock))
