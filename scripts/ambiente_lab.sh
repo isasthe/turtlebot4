@@ -162,11 +162,15 @@ visao_robo() {
   passo visao "$robo" true 'nó no ar' $((SECONDS - t0))
 }
 
-pids=()
+# Nav2 um robô por vez (spec robos-caindo-na-subida, S1): em 17/12, com os 3 subindo juntos e a descoberta pelos
+# robôs, o bond de 4 s estourou nos 3 ("map_server was unable to be reached after 4.00s by bond") e nenhum ativou.
+# A localização ativa em ~5 a 11 s por robô; em sequência a subida custa uns 20 s a mais. A visão no robô segue em paralelo.
+pids=() nav2_ok=()
 for robo in "${robos[@]}"; do
-  ( nav2_robo "$robo" || exit 1
-    if ((visao)) && [[ $onde == robo ]]; then visao_robo "$robo" || exit 1; fi ) &
-  pids+=($!)
+  nav2_robo "$robo" && nav2_ok+=("$robo") || falhou=1
+done
+for robo in "${nav2_ok[@]}"; do
+  if ((visao)) && [[ $onde == robo ]]; then visao_robo "$robo" & pids+=($!); fi
 done
 for pid in "${pids[@]}"; do wait "$pid" || falhou=1; done
 ((visao)) && [[ $onde == pc ]] && passo visao '' true 'no PC: o visao/no_pc.py sobe com a rodada; nada nos robôs' 0
