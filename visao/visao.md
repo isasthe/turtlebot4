@@ -70,6 +70,7 @@ Pixels na imagem 640×640 da rede. Origem: o chão abaixo da lente; `frente` vai
 - **Alcance mínimo:** abaixo de ~68 cm a base sai da imagem ou cai na margem recusada (a 0,5 m só o topo do cubo aparece, e ele continua detectado). Caixa que encosta na borda de baixo (`v_base` ≥ 636; uma garrafa cortada já veio com 638) não serve para posição.
 - **Sensibilidade:** a 2 m, 1 px na base vale ~1,8 cm.
 - **Outros robôs (09/12):** a inclinação difere: o robot2 usa horizonte 270 (parâmetro `horizonte`), o robot3 bate com 313; ver [Alcance e garrafa](#alcance-e-garrafa-d3-e-d4-0912).
+- **Recalibração com trena (17/12):** urso no chão a 1,0 e 2,0 m da lente, prévia 250×250, linha onde o urso toca o chão convertida para a escala 640. robot1: 316 e 315; robot3: 316 e 317 (padrão 313 mantido, diferença de ~1 px da prévia). **robot2: 217 e 229, gravado 225** em `scripts/robos.sh` (erro +4% a 1 m e −4% a 2 m; com o 270 anterior, +32% e +95%). A câmera do robot2 inclinou desde 09/12. Na rodada das 17:09, o urso relatado pelo robot2 ficou fora do lugar e os dois verificadores não o acharam; esta é a causa provável.
 - **Não verificado:** precisão lateral, o horizonte do robot2 em ponto independente, o robot1 (sem `base_footprint` no TF), robô em movimento.
 
 ### Opções para a posição, e a decisão (07/12)

@@ -8,4 +8,6 @@
 declare -A ips=([robot1]=192.168.68.54 [robot2]=192.168.68.60 [robot3]=192.168.68.57)
 # Linha do horizonte na imagem 640x640, por robô (padrão 313, calibrado no robot1). O robot2 tem a câmera mais inclinada
 # para cima que o TF diz: 270, ajustado em 09/12 com 10 pontos de trena (1,08 a 2,14 m; era 266 só com os 3 primeiros). Medir os outros com a trena.
-declare -A horizontes=([robot2]=270)
+# 17/12, urso com trena a 1 e 2 m da lente: robot2 225 (a câmera inclinou desde 09/12, quando era 270;
+# com 270 um objeto a 2 m saía a 3,9 m); robot1 e robot3 deram 316, dentro de 1 px do padrão.
+declare -A horizontes=([robot2]=225)
