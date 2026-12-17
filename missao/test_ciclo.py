@@ -344,6 +344,24 @@ def test_docas_coladas_esperam_no_ponto_de_saida_e_acoplam_um_por_vez():
     assert r2.tarefa.tipo == 'RETORNAR'             # a vez passou ao robot2
 
 
+def test_falha_longe_do_ponto_de_espera_nao_entra_na_fila():
+    # 17/12: robot3 falhou a 8,7 m da espera, entrou na fila e recebeu a vez de acoplar longe (260 s).
+    m, c, ex, relogio = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0)])
+    m.inicio = 0.0
+    r1 = m.robos['robot1']
+    r1.fase = L.BUSCANDO
+    c.voltar('robot1', 'teste')
+    assert r1.tarefa.tipo == 'ESPERA_DOCA'
+    r1.pose = (-9.0, 0.0, 0.0)                       # 7,8 m da espera
+    ex['robot1'].resultado = (1, 'navegar', False, 6)
+    c.passo()
+    assert 'robot1' not in c.na_fila and ex['robot1'].ordens[-1] == 'navegar'
+    r1.pose = (-2.0, 0.0, 0.0)                       # perto da espera (0,8 m): falhar aqui vale
+    ex['robot1'].resultado = (2, 'navegar', False, 6)
+    c.passo()
+    assert 'robot1' in c.na_fila or r1.tarefa.tipo == 'RETORNAR'
+
+
 def test_volta_com_docas_coladas_conta_a_espera_na_fila():
     m, *_ = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 1.0, 0.0)])
     sozinho, *_ = montar_na_doca([(0.0, 0.0, 0.0), (0.0, 5.0, 0.0), (0.0, 10.0, 0.0)])

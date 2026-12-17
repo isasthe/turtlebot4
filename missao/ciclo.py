@@ -60,6 +60,7 @@ SAIDA = 1.2                   # m: com docas coladas, o robô se afasta isso da 
 PORTA_PERTO = 1.5
 PORTA_LIVRE = 1.0
 PORTA_MAX = 60.0      # s: quem segura a porta mais que isso (preso nela) a perde para o próximo
+ESPERA_LONGE = 3.0            # m do ponto de espera da doca: falha de navegação mais longe que isso tenta de novo
 RETORNO_LONGE = 1.5           # m da pose de aproximação além dos quais o Dock não deve começar
 REVISAO_PERIODICA = 60.0      # s entre revisões do plano sem eventos
 
@@ -1276,7 +1277,9 @@ class Ciclo:
             return False
         distancia = hypot(r.pose[0] - t.x, r.pose[1] - t.y)
         if r.fase == L.RETORNANDO and t.tipo == 'ESPERA_DOCA':
-            limite = CHEGADA_MAXIMA if ok else float('inf')     # ponto de espera: precisão não importa
+            # Ponto de espera: precisão não importa, mas falhar longe não é chegar. 17/12: o robot3 falhou a 8,7 m,
+            # entrou na fila e recebeu a vez de acoplar longe, segurando os outros por 260 s.
+            limite = CHEGADA_MAXIMA if ok else ESPERA_LONGE
         elif r.fase == L.RETORNANDO:
             limite = APROXIMACAO_MAXIMA if ok else RETORNO_LONGE
         else:

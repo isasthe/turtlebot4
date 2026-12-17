@@ -46,7 +46,8 @@ confirmacao:
   # Tolerância do par = min(e(dA) + e(dB) + 2 * folga_amcl, teto), com e(d) = erro_base + erro_por_m2 * d².
   erro_base: 0.10        # envelope dos erros medidos no robot2 (D4, 09/12): até 14 cm a 2 m, ~0,3 m a 3,5 m
   erro_por_m2: 0.02
-  folga_amcl: 0.10       # por robô; palpite, o AMCL andando não foi medido
+  folga_amcl: 0.30       # por robô: o AMCL andando errou 0,2 a 0,43 m (16/12). Com 0,10 (palpite), a garrafa
+                         # de 17/12 vista pelos 3 divergiu 0,5 a 0,65 m contra tolerância de 0,46 m e nunca foi confirmada
 
 percepcao:
   alcance: 2.5           # medido em 09/12 (robot2): os 4 objetos passam até 2,5 m; a garrafa transparente se perde a 3,5 m
