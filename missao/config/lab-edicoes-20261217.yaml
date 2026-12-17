@@ -1,0 +1,32 @@
+# Edições do mapa refeito em 17/12/2026 (robot1, SLAM no PC), aplicadas por missao/editar_mapa.py.
+# Origem: mapas/lab_20261217 girado -16,4° em torno da origem (missao/girar_mapa.py) para o corredor ficar
+# alinhado ao eixo x: o robot1 partiu da doca a ~16° e os setores da missão são retângulos alinhados aos eixos.
+# Pontos clicados pelo operador no mapa não girado (logs/cliques-mapa-20261217-edicoes.txt), convertidos pelo
+# girar_mapa.py. O mapa de origem não muda; o resultado vai para `saida`.
+
+mapa: ../../mapas/lab_20261217_reto.yaml
+saida: ../../mapas/lab_20261217_editado
+
+apagar:
+  - nome: tudo à esquerda da reta dos cliques 1-2 (-23.129, -0.49) e (-22.952, -4.315), prolongada até as bordas
+    tudo: true
+    pontos: [[-23.92, 16.63], [-40.41, 16.63], [-40.41, -19.47], [-22.25, -19.47]]
+  - nome: raios à direita da sala (cliques 3, 4, 6, 5; na ordem dos cliques as linhas se cruzavam)
+    tudo: false
+    pontos: [[-0.756, -1.153], [1.34, -0.936], [0.739, -3.157], [-0.762, -3.299]]
+
+paredes:
+  - nome: limite da área (reta dos cliques 1-2)
+    pontos: [[-23.129, -0.49], [-22.952, -4.315]]
+    prolongar: 0.25        # metros a mais em cada ponta, para encostar nas paredes reais
+
+# Docas (A5, 16/12): a torre fica abaixo do laser e o Nav2 não a vê. Parede curta de 0,3 m, perpendicular à doca,
+# a 0,25 m à frente do robô acoplado (de frente para a doca, +x), nas posições do lab.yaml. robot1 medido acoplado
+# (SLAM: -0.312, 2.418, 16.7° = 0.383, 2.408, 0.3° aqui); robot2 e robot3 pelo clique do operador (y), alinhados ao
+# robot1 em x: refinar com o AMCL e rodar o editar_mapa.py de novo.
+  - nome: "doca do robot1 (0.383, 2.408, 0°)"
+    pontos: [[0.633, 2.258], [0.633, 2.558]]
+  - nome: "doca do robot2 (0.383, 3.05, 0°)"
+    pontos: [[0.633, 2.9], [0.633, 3.2]]
+  - nome: "doca do robot3 (0.383, 4.0, 0°)"
+    pontos: [[0.633, 3.85], [0.633, 4.15]]

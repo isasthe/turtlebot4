@@ -1,11 +1,12 @@
-# Missão no laboratório, sobre o mapa final editado (mapas/lab_final_editado.yaml, 07/12).
+# Missão no laboratório, sobre o mapa refeito em 17/12 (mapas/lab_20261217_editado.yaml: robot1, girado -16,4°
+# para o corredor ficar no eixo x; edições em lab-edicoes-20261217.yaml). Até 17/12: lab_final_editado (07/12).
 # Coordenadas no referencial map, em metros; ângulos em graus.
 #
 # ANTES DE RODAR: com cada robô acoplado e localizado, leia a pose em
 # /robotN/amcl_pose e preencha `doca`. Depois apague `provisorio: true`.
 # Enquanto houver doca provisória, o coordenador e o preparar.sh recusam rodar.
 
-mapa: ../../mapas/lab_final_editado.yaml
+mapa: ../../mapas/lab_20261217_editado.yaml
 pontos: lab-pontos.yaml
 lugares: lab-lugares.yaml        # destinos nomeados das ordens do operador, um por setor
 estrategia: llm          # llm (orquestrador); proxima, gulosa ou particao só para comparação
@@ -15,15 +16,18 @@ estrategia: llm          # llm (orquestrador); proxima, gulosa ou particao só p
 # da porta sai primeiro. Valem com qualquer estratégia; `robos` (quantos vão ao corredor) só com
 # `estrategia: corredor`. Porta: centro da abertura de 0,70 m (medido em 09/12 no mapa).
 # Até 10/12 esta seção existia só no lab-sim.yaml, então a rodada real não teria a trava da porta.
-corredor: {porta: [-26.07, -7.75], y_max: -7.8, robos: 2}
+# 17/12: porta e y_max clicados pelo operador no mapa novo (logs/cliques-mapa-20261217-reto.txt, clique 3).
+corredor: {porta: [-3.94, -0.92], y_max: -0.92, robos: 2}
 
 robos:
   # Docas medidas em 09/12 com o robot1 (AMCL sobre lab_final_editado, laser encostado nas paredes,
   # incerteza declarada ~0,40 m): [x, y, yaw em graus]. Em uso; podem ser refinadas com trena
   # (robot1–robot2 dá 0,99 m e robot2–robot3, 0,85 m pelo AMCL).
-  - {nome: robot1, doca: [-21.84, -4.29, -9.6]}
-  - {nome: robot2, doca: [-22.03, -3.32, -1.2]}
-  - {nome: robot3, doca: [-21.78, -2.51, 2.9]}
+  # 17/12, mapa novo: robot1 medido acoplado no SLAM; robot2 e robot3 pelo clique do operador (y),
+  # alinhados ao robot1 em x. Refinar com o AMCL estabilizado na primeira subida.
+  - {nome: robot1, doca: [0.383, 2.408, 0.0]}
+  - {nome: robot2, doca: [0.383, 3.05, 0.0]}
+  - {nome: robot3, doca: [0.383, 4.0, 0.0]}
 
 # Docas para robôs além dos três acima (rodada com mais robôs): [x, y, yaw], medidas com
 # scripts/pose_atual.py com o robô acoplado. O robô sem entrada em `robos` pega a próxima livre.
@@ -68,15 +72,15 @@ geracao:
   longe_das_docas: 1.2   # nenhum ponto entre os robôs acoplados (o mapa não mostra docas nem robôs); 1,2 m = SAIDA do ciclo
   areas: 4               # só sem setores (k-means)
   # Setores nomeados: retângulos no referencial do mapa (null = sem limite); cada ponto vai para o
-  # primeiro que o contém. A sala fica acima da porta (y > -7,8); a bancada divide a sala em x = -24,6.
-  # Desenhados em 09/12 sobre lab_final_editado; conferir no lab-pontos.png ao regerar.
+  # primeiro que o contém. A sala fica acima da porta (y > -0,92); a mesa divide a sala em x = -1,65.
+  # 17/12: clicados pelo operador no mapa novo (cliques 4-5 sala, 6-7 junção, 8-9 meio/fundo). O corredor
+  # agora termina na parede virtual (x ≈ -23) e tem três trechos; o corredor_perto saiu.
   setores:
-    - {nome: sala_leste, x: [-24.6, null], y: [-7.8, null], descricao: "sala do laboratório, lado das docas (leste da bancada)"}
-    - {nome: sala_oeste, x: [null, -24.6], y: [-7.8, null], descricao: "sala do laboratório, lado da porta (oeste da bancada)"}
-    - {nome: juncao, x: [-29.0, null], y: [null, -7.8], descricao: "junção logo abaixo da porta da sala, início do corredor"}
-    - {nome: corredor_perto, x: [-35.5, -29.0], y: [null, -7.8], descricao: "corredor, trecho mais perto da sala"}
-    - {nome: corredor_meio, x: [-42.0, -35.5], y: [null, -7.8], descricao: "corredor, trecho do meio"}
-    - {nome: corredor_fundo, x: [null, -42.0], y: [null, -7.8], descricao: "corredor, trecho do fundo, o mais longe da sala"}
+    - {nome: sala_leste, x: [-1.65, null], y: [-0.92, null], descricao: "sala do laboratório, lado das docas (leste da mesa)"}
+    - {nome: sala_oeste, x: [null, -1.65], y: [-0.92, null], descricao: "sala do laboratório, lado oeste da mesa"}
+    - {nome: juncao, x: [-5.47, null], y: [null, -0.92], descricao: "junção logo abaixo da porta da sala, início do corredor"}
+    - {nome: corredor_meio, x: [-13.8, -5.47], y: [null, -0.92], descricao: "corredor, trecho do meio"}
+    - {nome: corredor_fundo, x: [null, -13.8], y: [null, -0.92], descricao: "corredor, trecho do fundo, o mais longe da sala"}
 
 # Objetos da prova (05/12). A cor da garrafa é definida na hora da rodada, por isso não está aqui.
 # Vírgula separa os nomes aceitos no pedido; o que vale é a primeira palavra de cada um.
@@ -92,7 +96,8 @@ catalogo:
 simulacao:
   ruido: 0.12
   alvos:
-    - {id: garrafa, x: -30.0, y: -9.0}
-    - {id: bola, x: -40.0, y: -9.0}
-    - {id: cubo, x: -25.0, y: -2.0}
-    - {id: urso, x: -46.0, y: -9.0}
+    # 17/12: mapa novo; posições de exemplo dentro dele.
+    - {id: garrafa, x: -8.0, y: -2.5}
+    - {id: bola, x: -15.0, y: -2.5}
+    - {id: cubo, x: -3.0, y: 2.5}
+    - {id: urso, x: -20.0, y: -3.0}

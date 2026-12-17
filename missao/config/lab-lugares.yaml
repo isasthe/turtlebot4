@@ -8,10 +8,11 @@
 # Na frase, vale o nome com espaço no lugar do "_" e sem acento: "sala leste", "junção", "corredor fundo".
 # `apelidos`: outros nomes que o operador usa (14/12: o Victor disse "lab oeste" e o robô foi ao corredor fundo).
 # Um apelido não pode ser de dois lugares: o coordenador não inicia.
+# 17/12: refeito sobre o mapa novo (lab_20261217_editado), mesmo critério; o corredor_perto saiu (o corredor
+# agora termina na parede virtual) e seus apelidos foram para a junção.
 lugares:
-  sala_leste:     {descricao: "sala do laboratório, lado das docas (leste da bancada)", pose: [-23.82, -2.83, 15.0], apelidos: ["lab leste", "laboratorio leste", "lado das docas"]}
-  sala_oeste:     {descricao: "sala do laboratório, lado da porta (oeste da bancada)", pose: [-25.42, -3.62, 30.0], apelidos: ["lab oeste", "laboratorio oeste", "lado da porta"]}
-  juncao:         {descricao: "junção logo abaixo da porta da sala, início do corredor", pose: [-26.07, -9.98, 0.0], apelidos: ["porta da sala", "saida da sala"]}
-  corredor_perto: {descricao: "corredor, trecho mais perto da sala", pose: [-31.17, -9.23, 15.0], apelidos: ["inicio do corredor", "comeco do corredor"]}
-  corredor_meio:  {descricao: "corredor, trecho do meio", pose: [-38.52, -9.43, 0.0], apelidos: ["meio do corredor"]}
-  corredor_fundo: {descricao: "corredor, trecho do fundo, o mais longe da sala", pose: [-45.42, -10.53, 0.0], apelidos: ["fim do corredor", "final do corredor", "fundo do corredor"]}
+  sala_leste:     {descricao: "sala do laboratório, lado das docas (leste da mesa)", pose: [-0.84, 2.25, 45.0], apelidos: ["lab leste", "laboratorio leste", "lado das docas"]}
+  sala_oeste:     {descricao: "sala do laboratório, lado oeste da mesa", pose: [-3.64, 3.4, 15.0], apelidos: ["lab oeste", "laboratorio oeste", "lado da porta"]}
+  juncao:         {descricao: "junção logo abaixo da porta da sala, início do corredor", pose: [-2.59, -2.7, 135.0], apelidos: ["porta da sala", "saida da sala", "inicio do corredor", "comeco do corredor"]}
+  corredor_meio:  {descricao: "corredor, trecho do meio", pose: [-9.79, -2.6, 0.0], apelidos: ["meio do corredor"]}
+  corredor_fundo: {descricao: "corredor, trecho do fundo, o mais longe da sala", pose: [-18.99, -2.7, 0.0], apelidos: ["fim do corredor", "final do corredor", "fundo do corredor"]}
