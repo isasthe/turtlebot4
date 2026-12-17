@@ -135,3 +135,10 @@ Além delas, o robot3 viu algo do tamanho do cubo (0,12–0,13 m) a ~4,2 m em (-
 - [ ] Cubo: medir a confiança do YOLO no cubo encostado em parede a 1–2 m na prévia de 250 px; avaliar limiar menor só com largura ~0,1 m, ou pedir confirmação de uma candidata de dois robôs que coincidem (0,67 m aqui).
 - [ ] Pista de candidata vinda durante `nova_volta` se perde: conferir no `ciclo.py`.
 - [ ] Classificação de comando pela LLM com timeout de 10 s.
+
+### robot3 não localizou nem confirmou nada: coincidência (análise dos logs)
+
+- **Câmera e visão ok:** 423 quadros gravados (robot1 426, robot2 397); 76 detecções (robot1 113, robot2 104). Erros no log só no início (`sem quadro` antes da 1ª imagem, até 62 s) e no fim (descida: `sem quadro` e `RCLError … context is invalid`).
+- **Ele viu:** garrafa `skateboard` 0,53 em (-2,74; 5,63) aos ~38 s (pista olhada por ele mesmo, não achou); **urso publicado como observação** (teddy bear 0,61, 3 quadros) em (-3,49; 5,71) aos ~446 s, **depois** de o urso já estar confirmado (375 s), então foi ignorado; está a 0,2 m da posição confirmada (-3,6; 5,88). Cubo candidato a 0,12 (ver acima).
+- **Nunca recebeu confirmação:** a LLM escolheu o robot2 para as duas (garrafa e urso); aos 100 s a confirmação dele foi recusada ("garrafa já está sendo confirmado por robot2").
+- 14 detecções "sem posição no chão": caixas acima do horizonte (objetos longe ou em mesas) e duas encostadas na borda de baixo; mais que nos outros (6 e 2), sem efeito na rodada. Horizonte do robot3: 313 (padrão; trena deu 316).
