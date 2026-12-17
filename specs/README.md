@@ -5,3 +5,4 @@ Uma pasta por mudança grande, com data no nome: `BRAINSTORM.md` (problema e hip
 | Spec | Status | Data |
 |---|---|---|
 | [Correção pós-apresentação](correcao-pos-apresentacao/BRAINSTORM.md): painel sem câmeras, um terminal, subida rápida, visão no PC, comandos e LLM, quedas | Aprovada em 14/12; implementando os passos 1 e 2 | 2026-12-14 |
+| [Robôs caindo na subida](robos-caindo-na-subida/SPEC.md): B6, modo de descoberta, super client, procedimento do dia (spec leve) | Aprovada em 17/12; S1 a S6 por fazer | 2026-12-17 |

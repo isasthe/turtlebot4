@@ -15,6 +15,12 @@ Aceitas em 16/12 para não travar a entrega. Nenhuma está provada; cada uma tem
 
 ## O que falta de mais próximo (16/12)
 
+**17/12, primeira rodada com os 3 no corredor** ([registro](../registros/2026-12-17-tres-robos-corredor/README.md)). Correções feitas sem robô; falta verificar com robô:
+- **Visão:** prévia em 640x360 com a escala corrigida pela altura. Falta medir a distância com trena, e falta saber quem gera os 640x360.
+- **Robô sem dados:** fora da rodada em 15 s, liberando a doca.
+- **Doca tomada:** aviso ao operador e `dock_visible` no log. Falta descobrir com robô por que o robot2 foi à doca vizinha.
+- **Quedas na subida:** [spec aprovada em 17/12](../../specs/robos-caindo-na-subida/SPEC.md), com as soluções S1 a S6 ainda por fazer.
+
 **Só com robô, na mesma sessão** (uma rodada `lab-sala-um-robo.yaml` com o robot1 cobre os três primeiros):
 1. ~~**E22**~~ **verificado em 16/12** com o robot1: 4 passagens limpas pela fresta ([registro](../registros/2026-12-16-e22-e-rodadas-um-robo/README.md)).
 2. **E20:** ler `andou` e `segundos` dos eventos `falha` e `falha_do_robo` do `logs/missao-*.jsonl` e conferir os limites de 10 s e 0,3 m. **16/12:** as 3 rodadas não tiveram nenhuma falha de busca nem `falha_do_robo` (só de acoplar e de retornar, na rodada 1 com a doca fora do lugar e na 3 com o robô levado à mão): o robô saudável não foi tirado da rodada, mas os limites ficaram sem ser exercitados. Ler de novo na próxima rodada com falha.
