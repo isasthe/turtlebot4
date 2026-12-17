@@ -11,6 +11,7 @@ Processa só o último quadro de cada robô, `hz` vezes por segundo: a 640 px o 
 """
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -71,6 +72,11 @@ def main():
     alcance = no.declare_parameter('alcance', 2.5).value
     borda = no.declare_parameter('borda', BORDA_PADRAO).value
     largura_cubo = no.declare_parameter('largura_cubo', LARGURA_CUBO).value
+    # 17/12: o verificador não via o objeto e o log só tem detecções. Um JPEG por segundo e robô, como chegou
+    # (sem recomprimir; ~10 KB): <pasta>/<robô>-<epoch em ms>.jpg, para ver o que a câmera via no ponto.
+    pasta_quadros = no.declare_parameter('quadros', '').value
+    if pasta_quadros:
+        os.makedirs(pasta_quadros, exist_ok=True)
     log = no.get_logger()
     observacao = no.create_publisher(String, '/missao/observacao', 20)
     pedido = {'cores': {}}
@@ -83,7 +89,7 @@ def main():
         ligar_tf(no, tf, robo)
         e = estado[robo] = {'tf': tf, 'ultimo': None, 'quadros': 0, 'desde': time.monotonic(), 'K': None,
                             'saida': no.create_publisher(String, f'/{robo}/visao/deteccoes', 10),
-                            'visao': None, 'tamanho': None}
+                            'visao': None, 'tamanho': None, 'gravado': 0.0}
         no.create_subscription(CompressedImage, f'/{robo}/oakd/rgb/preview/image_raw/compressed',
                                lambda m, e=e: e.update(ultimo=m, quadros=e['quadros'] + 1, desde=time.monotonic()),
                                qos_profile_sensor_data)
@@ -97,6 +103,10 @@ def main():
             if parado > SEM_QUADRO_S:
                 log.warn(f'{robo}: sem quadro há {parado:.0f} s', throttle_duration_sec=10.0)
             return
+        if pasta_quadros and time.monotonic() - e['gravado'] >= 1.0:
+            e['gravado'] = time.monotonic()
+            with open(os.path.join(pasta_quadros, f'{robo}-{int(time.time() * 1000)}.jpg'), 'wb') as f:
+                f.write(bytes(quadro.data))
         imagem = cv2.imdecode(np.frombuffer(quadro.data, np.uint8), cv2.IMREAD_COLOR)   # BGR
         if imagem is None:
             log.warn(f'{robo}: quadro que não decodifica ({quadro.format})', throttle_duration_sec=10.0)

@@ -16,7 +16,8 @@ from missao.percepcao_camera import ponto_no_chao, transformar
 FRACAO_MINIMA = 0.3  # o mesmo limiar de cor usado em missao/
 # Confiança mínima por classe, medida na OAK-D (visao/visao.md). A câmera já corta em 0,10
 # (confidence_threshold do .json), o menor valor daqui.
-LIMIARES = {'rubiks_cube': 0.10, 'bottle': 0.20, 'skateboard': 0.30}
+# 17/12: uma lixeira azul saiu como bottle 0.39 (logs/quadros-20261217-184937); garrafas reais deram 0,89 a 0,96.
+LIMIARES = {'rubiks_cube': 0.10, 'bottle': 0.50, 'skateboard': 0.30}
 LIMIAR_PADRAO = 0.25  # classes ainda não medidas
 # D13 (16/12, decisão do operador): sem cor pedida, `skateboard` vale como garrafa a partir de 0,50. A garrafa de tinta
 # gasta saiu como `skateboard` 0,76 e 0,53 e era recusada. Sem garrafa na cena, `skateboard` >= 0,50 só apareceu em 2 de
