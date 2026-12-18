@@ -98,6 +98,34 @@ if ((llm)); then
   else passo llm '' false 'sem /health em 127.0.0.1:8080 (docker logs isac-llm)' $((SECONDS - t0)); fim 0; exit 1; fi
 fi
 
+# 2b. Câmera (--visao pc): o driver de fábrica com prévia 640×640 a 10 Hz e profundidade 640×360 a 5 Hz
+#     (registro de 18/12, teste A/B 2). A 2,5 m a prévia 250 dava cubo 0,39 e a 640, 0,74; a profundidade barata custa
+#     0,73 MB/s e ~35 % de CPU (a cheia, 2,8 MB/s e um núcleo). Nada fica gravado: reiniciar o robô volta ao de fábrica.
+#     Os parâmetros i_ valem no próximo start_camera: na doca, o do power_saver no undock; fora dela, o nosso.
+#     Os de stereo/left/right só existem com a câmera já iniciada em RGBD (18/12: a 1ª carga aceitou 4 de 8). Por isso:
+#     carga, stop/start, 2ª carga, stop; e start de novo só fora da doca (na doca a câmera fica parada, como a fábrica).
+#     Um `ros2 param load` por carga, e não 8 `param set`: cada CLI registra um participante no servidor do robô (B6).
+camera_pc() {
+  local robo=$1 t0=$SECONDS saida
+  saida=$(timeout 120 ssh -o ConnectTimeout=5 -o BatchMode=yes "ubuntu@${ips[$robo]}" 'source /etc/turtlebot4/setup.bash
+export ROS_SUPER_CLIENT=True; ns=$ROBOT_NAMESPACE
+printf "/**:\n  ros__parameters:\n    camera: {i_pipeline_type: RGBD}\n    rgb: {i_preview_width: 640, i_preview_height: 640, i_fps: 10.0}\n    stereo: {i_width: 640, i_height: 360}\n    left: {i_fps: 5.0}\n    right: {i_fps: 5.0}\n" > /tmp/isac_oakd.yaml
+carga() { timeout 15 ros2 param load $ns/oakd /tmp/isac_oakd.yaml 2>&1 | grep -c successful; }
+camera() { timeout 20 ros2 service call $ns/oakd/$1_camera std_srvs/srv/Trigger "{}" >/dev/null; }
+carga >/dev/null; camera stop; camera start; echo "aceitos $(carga)"; camera stop
+if [ "$(timeout 8 ros2 topic echo --once --field is_docked $ns/dock_status irobot_create_msgs/msg/DockStatus 2>/dev/null | head -1)" = True ]; then
+  echo "na doca: vale no undock"
+else
+  camera start && echo "fora da doca: câmera reiniciada"
+fi' 2>&1)
+  if [[ $saida == *'aceitos 8'* ]]; then passo camera "$robo" true "640 + profundidade; ${saida##*$'\n'}" $((SECONDS - t0))
+  else passo camera "$robo" false "param load não aceitou os 8 parâmetros: ${saida//$'\n'/ }" $((SECONDS - t0)); return 1; fi
+}
+if ((visao)) && [[ $onde == pc ]]; then
+  pids=(); for robo in "${robos[@]}"; do camera_pc "$robo" & pids+=($!); done
+  for pid in "${pids[@]}"; do wait "$pid" || falhou=1; done
+fi
+
 # 3. Nav2 de cada robô, em paralelo. No ar e `active`: nada muda (CM5). Launch sem `active`: só ele recomeça (CM6).
 #    [x] nos padrões: o pgrep/pkill não casa com a própria linha (memória: pkill sem se matar).
 # Pronto = localização ativa (map_server e amcl). A navegação (bt_navigator, costmaps) só ativa depois da pose

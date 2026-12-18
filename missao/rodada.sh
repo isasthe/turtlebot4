@@ -79,9 +79,11 @@ if ((visao && lab)) && [[ $onde == pc ]]; then
   fi
   source scripts/robos.sh
   hor=''; for robo in $robos; do [[ -n ${horizontes[$robo]:-} ]] && hor+="$robo=${horizontes[$robo]} "; done
+  prof=''; for robo in $robos; do [[ -n ${profundidades[$robo]:-} ]] && prof+="$robo=${profundidades[$robo]} "; done
   # Parâmetro vazio (-p horizontes:=) derruba o rclpy na partida (14/12, robot1 sem horizonte próprio).
   # Um quadro por segundo e robô em logs/quadros-<marca>/ (17/12: ver o que o verificador via no ponto).
   args=(-p robos:="$robos" -p quadros:="logs/quadros-$marca"); [[ -n $hor ]] && args+=(-p horizontes:="${hor% }")
+  [[ -n $prof ]] && args+=(-p profundidades:="${prof% }")
   ROS_SUPER_CLIENT=False python3 visao/no_pc.py --ros-args "${args[@]}" > "logs/visao-pc-$marca.log" 2>&1 &
   percepcao=$!
   # Espera o "visão no PC pronta" (YOLO carregado). Na doca o power_saver desliga a câmera: quadro não se espera

@@ -14,6 +14,7 @@ Objetivo: com os robôs ligados e nas docas, **um comando** deixa os três pront
 ./scripts/painel.sh robot1 robot2 robot3 --visao pc --config missao/config/lab-corredor.yaml
 ```
 
+- Antes do Nav2, o passo `camera` (só com `--visao pc`) põe a câmera de fábrica de cada robô em prévia 640×640 a 10 Hz e profundidade 640×360 a 5 Hz, ~35 s por robô, em paralelo. Na doca, a câmera continua parada e a configuração vale no `undock`. Nada fica gravado: reiniciar o robô volta ao de fábrica. No log da visão (`logs/visao-pc-*.log`), cada detecção diz a fonte da distância (`profundidade` ou `chão`). Só os robôs com constante em `scripts/robos.sh` (`profundidades`) usam a profundidade; os outros usam o horizonte ([registro de 18/12](../registros/2026-12-18-driver-camera-e-quadros/README.md)).
 - O Nav2 sobe **um robô por vez**. Subindo juntos, o bond de 4 s estourou nos três em 17/12.
 - **Rode uma vez só.** Cada subida, cada Nav2 abortado e cada `ros2` CLI avulso registram participantes novos no servidor de cada robô, e os antigos ficam mortos lá. Esse acúmulo vem antes das quedas: houve 7 subidas seguidas em 14/12 e 5 em 17/12.
 - Se só um robô falhar, rode **o comando que o painel mostra**. Ele refaz só o que está ❌ e não mexe no Nav2 de quem passou.
