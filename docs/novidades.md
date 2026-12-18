@@ -13,6 +13,18 @@ Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o 
 
 ---
 
+## 18/12/2026 (Isac, com Claude), sem robô
+
+| O que mudou | Conferido | Onde |
+|---|---|---|
+| **Pista repetida vale por robô.** Em 17/12 a vista nítida do cubo pelo robot3 caiu a 0,67 m de uma pista que o robot1 olhou atrás de uma cadeira, e o `PISTA_REPETIDA` (0,7 m) da frota a descartou sem evento | sem robô (teste falha sem a mudança); a causa vem da leitura do código, não do log | `missao/ciclo.py`, `c33d13b` |
+| **"Vá para o teatro"** recebe "Não há lugar chamado "teatro". Lugares conhecidos: …", pelo código e na hora. **Classificador que estoura os 10 s** responde na hora ("A LLM não respondeu…"), sem o orquestrador (em 17/12 foram 31 s) | sem robô | `missao/ordem.py` (`lugar_inexistente`), `missao/ciclo.py`, `383f66e` |
+| **Frases sem acento e sem vírgula:** as regras dão o mesmo resultado nas 87 frases do banco | sem robô (só as regras; a LLM não) | `missao/test_frases_simples.py` |
+| **Driver de fábrica da câmera:** pesquisa nas fontes oficiais. Parâmetros `i_` mudam com `stop`/`start` da câmera, sem recarregar o driver; a doca só faz `stop`/`start` | estática; **testes obrigatórios com robô** listados | [driver de fábrica da OAK-D](referencias/driver-oakd-de-fabrica.md) |
+| Anotados para depois: limiar do cubo (só com medida de falsos positivos) e D13 | — | [pendências](entregas/entrega-final-pendencias.md) |
+
+Testes no container `isac-tb4:humble`: `missao`, `visao` e `painel`, 314 passam (1 pulado).
+
 ## 16/12/2026, rede: os três robôs de volta ao `Robotica_Deco`
 
 - **O que mudou:** `robot1` (trocado por ssh, prioridade do PixelLab de volta a −10), `robot3` (por um colega) e `robot2` estão no Deco. IPs em `scripts/robos.sh`: `.54`, `.60`, `.57`. Conferência: **com robô**, só ping e leitura do namespace por ssh (nada subido ainda).

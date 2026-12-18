@@ -92,6 +92,7 @@ Revisões datadas, em ordem cronológica. Leia para entender **por que** algo fo
 | --- | --- |
 | [Análise das fontes](referencias/analise-das-fontes.md) | Documentação oficial, papers e código externo que orientam as decisões |
 | [Roberto e Vidal](referencias/roberto-e-vidal.md) | O que as duas referências locais ensinam |
+| [Driver de fábrica da OAK-D](referencias/driver-oakd-de-fabrica.md) | O que as fontes oficiais dizem da câmera, e os testes obrigatórios antes de trocar o nosso driver (18/12) |
 | [Trabalhar com o Codex](referencias/trabalhar-com-codex.md) | Quando usar scripts, o subagente leve ou o agente principal |
 
 ## Código

@@ -132,9 +132,9 @@ Além delas, o robot3 viu algo do tamanho do cubo (0,12–0,13 m) a ~4,2 m em (-
 
 ### Pendências desta rodada
 
-- [ ] Cubo: medir a confiança do YOLO no cubo encostado em parede a 1–2 m na prévia de 250 px; avaliar limiar menor só com largura ~0,1 m, ou pedir confirmação de uma candidata de dois robôs que coincidem (0,67 m aqui).
-- [ ] Pista de candidata vinda durante `nova_volta` se perde: conferir no `ciclo.py`.
-- [ ] Classificação de comando pela LLM com timeout de 10 s.
+- [ ] Cubo: medir a confiança do YOLO no cubo encostado em parede a 1–2 m na prévia de 250 px, junto com os falsos positivos. **18/12: não baixar o limiar sem essa medida; a confirmação por duas pistas de robôs diferentes foi descartada** (relaxaria a evidência).
+- [x] Pista do robot3 perdida: **18/12, pela leitura do código, a causa provável não é a `nova_volta`**. A pista estava a 0,67 m da que o robot1 já tinha olhado, e o `PISTA_REPETIDA` (0,7 m) valia para a frota. Agora vale por robô (`c33d13b`). O log não foi relido para confirmar.
+- [x] Classificação de comando pela LLM com timeout de 10 s: 18/12, o lugar inexistente é recusado pelo código, e o tempo estourado responde na hora (`383f66e`).
 
 ### robot3 não localizou nem confirmou nada: coincidência (análise dos logs)
 
