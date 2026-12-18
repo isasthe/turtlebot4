@@ -1,0 +1,59 @@
+flowchart LR
+  OP([Operador]):::ext
+
+  subgraph PC["PC do laboratório"]
+    direction TB
+    subgraph PAINEL["Painel web :8090 (painel/)"]
+      WEB[mapa · conversa · decisões]
+    end
+    subgraph LAB["container isac-lab (ROS 2 Humble)"]
+      direction TB
+      COORD["Coordenador<br/>coordenador.py + ciclo.py + logica.py<br/>memória dos objetos e áreas · regras fixas<br/>(porta, fila das docas, confirmação por outro robô no setor)"]
+      AG["Agente de cada robô ×3<br/>(Executor: fases e metas)"]
+      CLS["Classificador de comandos<br/>llm.py"]
+      ORQ["Orquestrador<br/>orquestrador.py<br/>seguir_plano · planejar · buscar · confirmar · voltar · parar"]
+      PLAN["Planejador de rotas<br/>(ferramenta da LLM)"]
+      VIS["Visão no PC<br/>visao/no_pc.py (YOLO + profundidade)"]
+      VIG["Vigia de cada robô ×3<br/>vigia.py"]
+      NAV["Nav2 + AMCL de cada robô<br/>subir_lab.sh"]
+    end
+    subgraph LLM["container isac-llm"]
+      LLMS["llama-server :8080<br/>uma LLM central"]
+    end
+  end
+
+  subgraph R["Cada robô (robot1..3): Wi-Fi + Fast DDS Discovery Server"]
+    direction TB
+    subgraph PI["Raspberry Pi 4"]
+      BR["bringup TurtleBot 4<br/>(create3_republisher, RPLidar)"]
+      DS["Discovery Server"]
+    end
+    C3["Create 3<br/>base · doca · odometria"]
+    OAK["OAK-D (driver de fábrica)<br/>prévia 640 a 10 Hz · profundidade 640x360 a 5 Hz"]
+  end
+
+  OP -->|texto| WEB
+  WEB -->|/missao/comando| COORD
+  COORD -->|"/missao/resposta · /missao/estado"| WEB
+  COORD --> AG
+  COORD --> CLS
+  COORD --> ORQ
+  ORQ --> PLAN
+  ORQ -->|HTTP| LLMS
+  CLS -->|HTTP| LLMS
+  OAK -->|"/robotN/oakd/rgb/preview/image_raw/compressed<br/>/robotN/oakd/stereo/image_raw/compressedDepth"| VIS
+  VIS -->|"/robotN/visao/deteccoes"| WEB
+  VIS -->|/missao/observacao| COORD
+  AG -->|"ação NavigateToPose"| NAV
+  NAV -->|cmd_vel| BR
+  AG -->|"ações Undock · Dock"| BR
+  C3 --- BR
+  OAK --- BR
+  DS -.- BR
+  BR -->|"/robotN/odom · dock_status · tf"| COORD
+  BR -->|"scan · odom · tf"| NAV
+  NAV -->|"/robotN/amcl_pose"| COORD
+  COORD -.->|"/missao/estado (1 Hz)"| VIG
+  VIG -.->|"se o estado calar: NavigateToPose e Dock"| NAV
+
+  classDef ext fill:#eee,stroke:#888;

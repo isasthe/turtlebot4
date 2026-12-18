@@ -1,0 +1,154 @@
+{"t": 0.0, "evento": "comando", "texto": "Bom dia"}
+{"t": 0.0, "evento": "comando_interpretado", "texto": "Bom dia", "intencao": "falha", "objetos": [], "origem": "codigo", "resposta": "Não reconheci objetos do catálogo no pedido. Diga, por exemplo: encontre a garrafa."}
+{"t": 0.0, "evento": "resposta", "texto": "Não reconheci objetos do catálogo no pedido. Diga, por exemplo: encontre a garrafa.", "para": "Bom dia"}
+{"t": 0.0, "evento": "comando", "texto": "quero que vc encontre duas garrafas, uma delas é de plastico e a outra eu quero saber qual cor é. Encontre também um cubo mágico."}
+{"t": 0.0, "evento": "interpretacao", "origem": "llm", "alvos": ["garrafa", "garrafa_2", "cubo"]}
+{"t": 0.0, "evento": "comando_interpretado", "texto": "quero que vc encontre duas garrafas, uma delas é de plastico e a outra eu quero saber qual cor é. Encontre também um cubo mágico.", "intencao": "adicionar", "objetos": ["garrafa", "garrafa_2", "cubo"], "origem": "llm", "resposta": "Missão iniciada. Alvos: garrafa, garrafa_2, cubo. Não consigo detectar delas, plastico: só busco garrafa, bola, cubo, urso."}
+{"t": 0.0, "evento": "resposta", "texto": "Missão iniciada. Alvos: garrafa, garrafa_2, cubo. Não consigo detectar delas, plastico: só busco garrafa, bola, cubo, urso.", "para": "quero que vc encontre duas garrafas, uma delas é de plastico e a outra eu quero saber qual cor é. Encontre também um cubo mágico."}
+{"t": 0.0, "evento": "llm_aquecida", "segundos": 3.9, "prompt_n": 540}
+{"t": 0.0, "evento": "inicio", "pedido": "quero que vc encontre duas garrafas, uma delas é de plastico e a outra eu quero saber qual cor é. Encontre também um cubo mágico.", "alvos": ["garrafa", "garrafa_2", "cubo"], "limite": 600, "estrategia": "llm", "config": "missao/config/lab.yaml"}
+{"t": 0.14, "evento": "fase", "robo": "robot1", "fase": "saindo", "pose": [0.4, 2.41]}
+{"t": 0.14, "evento": "fase", "robo": "robot3", "fase": "saindo", "pose": [0.37, 3.98]}
+{"t": 0.98, "evento": "desacoplar_sem_resposta", "robo": "robot3", "segundos": 0.8, "por": "dock_status"}
+{"t": 0.98, "evento": "fase", "robo": "robot3", "fase": "livre", "pose": [0.37, 3.98]}
+{"t": 0.98, "evento": "esperando_camera", "robo": "robot3"}
+{"t": 1.86, "evento": "desacoplar_sem_resposta", "robo": "robot1", "segundos": 1.7, "por": "dock_status"}
+{"t": 1.86, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [0.31, 2.43]}
+{"t": 1.86, "evento": "esperando_camera", "robo": "robot1"}
+{"t": 6.76, "evento": "camera_pronta", "robo": "robot3", "segundos": 5.8}
+{"t": 6.76, "evento": "busca", "robo": "robot3", "ponto": 0, "area": "sala_leste", "x": -1.09, "y": 5.2}
+{"t": 6.97, "evento": "decisao_llm", "segundos": 6.8, "motivos": ["início da missão: distribua os robôs pelas áreas"], "justificativa": "início da missão: distribui os robôs pelas áreas sem visita dentro do prazo", "prompt_n": 305, "prompt_ms": 2045.882, "gerados": 44, "geracao_ms": 4709.832, "acoes": ["seguir_plano(todos)"]}
+{"t": 6.97, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [0.35, 2.41], "rota": ["sala_oeste", "juncao", "corredor_meio"]}
+{"t": 6.97, "evento": "fase", "robo": "robot3", "fase": "livre", "pose": [0.26, 3.94], "rota": ["sala_leste", "corredor_fundo"]}
+{"t": 6.97, "evento": "camera_pronta", "robo": "robot1", "segundos": 5.1}
+{"t": 6.97, "evento": "busca", "robo": "robot1", "ponto": 2, "area": "sala_leste", "x": -0.84, "y": 2.25}
+{"t": 6.97, "evento": "busca", "robo": "robot3", "ponto": 0, "area": "sala_leste", "x": -1.09, "y": 5.2}
+{"t": 7.56, "evento": "olhar_pista", "robo": "robot1", "objeto": "cubo", "x": -1.97, "y": 2.58}
+{"t": 10.33, "evento": "pista_olhada", "robo": "robot1", "objeto": "cubo", "achado": false, "segundos": 2.8}
+{"t": 17.16, "evento": "busca", "robo": "robot3", "ponto": 1, "area": "sala_leste", "x": -1.44, "y": 4.45}
+{"t": 18.0, "evento": "busca", "robo": "robot1", "ponto": 11, "area": "sala_oeste", "x": -2.74, "y": 0.6}
+{"t": 25.23, "evento": "busca", "robo": "robot3", "ponto": 5, "area": "sala_oeste", "x": -2.69, "y": 5.4}
+{"t": 36.86, "evento": "area_seguinte", "robo": "robot3", "de": "sala_leste", "para": "corredor_fundo"}
+{"t": 36.86, "evento": "busca", "robo": "robot3", "ponto": 4, "area": "sala_oeste", "x": -3.59, "y": 5.25}
+{"t": 39.57, "evento": "busca", "robo": "robot1", "ponto": 10, "area": "sala_oeste", "x": -3.69, "y": 0.55}
+{"t": 47.37, "evento": "busca", "robo": "robot3", "ponto": 7, "area": "sala_oeste", "x": -2.99, "y": 3.95}
+{"t": 50.56, "evento": "busca", "robo": "robot1", "ponto": 12, "area": "juncao", "x": -4.49, "y": -1.85}
+{"t": 52.01, "evento": "porta_vez", "robo": "robot1"}
+{"t": 57.24, "evento": "busca", "robo": "robot3", "ponto": 6, "area": "sala_oeste", "x": -3.64, "y": 3.4}
+{"t": 59.61, "evento": "olhar_pista", "robo": "robot3", "objeto": "garrafa", "x": -3.93, "y": 2.61}
+{"t": 60.82, "evento": "localizado", "objeto": "garrafa", "robo": "robot3", "x": -3.91, "y": 2.57, "cor": "laranja"}
+{"t": 60.83, "evento": "pista_olhada", "robo": "robot3", "objeto": "garrafa", "achado": true, "segundos": 1.2}
+{"t": 65.86, "evento": "busca", "robo": "robot1", "ponto": 15, "area": "juncao", "x": -4.49, "y": -2.85}
+{"t": 67.77, "evento": "porta_livre", "robo": "robot1"}
+{"t": 67.77, "evento": "busca", "robo": "robot3", "ponto": 8, "area": "sala_oeste", "x": -3.59, "y": 2.45}
+{"t": 69.23, "evento": "decisao_llm", "segundos": 9.0, "motivos": ["revisão periódica do plano"], "justificativa": "o plano atual cobre 29 pontos, faltam 29, e ambos os robôs estão em busca ativa sem confirmações.", "prompt_n": 340, "prompt_ms": 2444.398, "gerados": 54, "geracao_ms": 6566.747, "acoes": ["seguir_plano(todos)"]}
+{"t": 69.23, "evento": "verificacao", "objeto": "garrafa", "robo": "robot1", "x": -3.04, "y": 2.0}
+{"t": 69.23, "evento": "fase", "robo": "robot1", "fase": "confirmando", "pose": [-4.13, -2.3], "objeto": "garrafa"}
+{"t": 69.23, "evento": "porta_vez", "robo": "robot1"}
+{"t": 77.34, "evento": "busca", "robo": "robot3", "ponto": 22, "area": "corredor_meio", "x": -5.69, "y": -1.9}
+{"t": 81.65, "evento": "comando", "texto": "Como está a busca?"}
+{"t": 81.65, "evento": "comando_interpretado", "texto": "Como está a busca?", "intencao": "pergunta", "objetos": [], "origem": "codigo", "resposta": "robot1: confirmando em (-3.9; -0.5), confirmando garrafa, rota sala_oeste → juncao → corredor_meio, ~68 s até a doca; robot3: buscando em (-3.3; 2.0), rota corredor_fundo, ~64 s até a doca; faltam 518 s; garrafa em confirmacao (cor vista: laranja), garrafa_2 nao encontrado, cubo nao encontrado."}
+{"t": 81.65, "evento": "resposta", "texto": "robot1: confirmando em (-3.9; -0.5), confirmando garrafa, rota sala_oeste → juncao → corredor_meio, ~68 s até a doca; robot3: buscando em (-3.3; 2.0), rota corredor_fundo, ~64 s até a doca; faltam 518 s; garrafa em confirmacao (cor vista: laranja), garrafa_2 nao encontrado, cubo nao encontrado.", "para": "Como está a busca?"}
+{"t": 82.48, "evento": "decisao_llm", "segundos": 13.1, "motivos": ["garrafa localizado por robot3 (cor vista: laranja)"], "justificativa": "robot1 confirma garrafa laranja e robot3 busca cubo; robot1 segue plano forte para cubo e robot3 avã", "prompt_n": 383, "prompt_ms": 2622.675, "gerados": 81, "geracao_ms": 10419.864, "acoes": ["seguir_plano(robot1)", "seguir_plano(robot3)"]}
+{"t": 84.36, "evento": "porta_livre", "robo": "robot1"}
+{"t": 91.96, "evento": "porta_vez", "robo": "robot3"}
+{"t": 94.51, "evento": "chegou_para_confirmar", "robo": "robot1", "objeto": "garrafa"}
+{"t": 94.76, "evento": "concluido", "objeto": "garrafa", "robo": "robot1", "distancia": 0.25, "tolerancia": 0.86, "relato": "robot3", "cor": "laranja"}
+{"t": 94.76, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [-2.99, 1.82], "motivo": "garrafa confirmado por robot1"}
+{"t": 94.96, "evento": "area_seguinte", "robo": "robot1", "de": "sala_oeste", "para": "juncao"}
+{"t": 94.96, "evento": "busca", "robo": "robot1", "ponto": 14, "area": "juncao", "x": -1.69, "y": -1.95}
+{"t": 102.52, "evento": "porta_espera", "robo": "robot1", "dono": "robot3"}
+{"t": 102.52, "evento": "porta_livre", "robo": "robot3"}
+{"t": 102.52, "evento": "porta_vez", "robo": "robot1"}
+{"t": 103.99, "evento": "decisao_llm", "segundos": 8.9, "motivos": ["garrafa concluido por robot1 (cor vista: laranja)"], "justificativa": "o plano atual cobre as áreas restantes dentro do prazo, com robot1 confirmando o cubo mágico e robot", "prompt_n": 366, "prompt_ms": 2641.683, "gerados": 52, "geracao_ms": 6249.734, "acoes": ["seguir_plano(todos)"]}
+{"t": 109.46, "evento": "busca", "robo": "robot3", "ponto": 27, "area": "corredor_meio", "x": -6.14, "y": -2.8}
+{"t": 112.01, "evento": "olhar_pista", "robo": "robot3", "objeto": "cubo", "x": -6.38, "y": -3.57}
+{"t": 112.41, "evento": "localizado", "objeto": "cubo", "robo": "robot3", "x": -6.4, "y": -3.6}
+{"t": 112.58, "evento": "pista_olhada", "robo": "robot3", "objeto": "cubo", "achado": true, "segundos": 0.6}
+{"t": 112.58, "evento": "porta_livre", "robo": "robot1"}
+{"t": 113.21, "evento": "busca", "robo": "robot3", "ponto": 21, "area": "corredor_meio", "x": -8.29, "y": -2.25}
+{"t": 121.58, "evento": "olhar_pista", "robo": "robot1", "objeto": "garrafa_2", "x": -2.72, "y": -1.13}
+{"t": 121.98, "evento": "localizado", "objeto": "garrafa_2", "robo": "robot1", "x": -2.67, "y": -1.19}
+{"t": 122.14, "evento": "pista_olhada", "robo": "robot1", "objeto": "garrafa_2", "achado": true, "segundos": 0.6}
+{"t": 124.25, "evento": "busca", "robo": "robot1", "ponto": 17, "area": "juncao", "x": -1.64, "y": -2.95}
+{"t": 125.5, "evento": "decisao_llm", "segundos": 12.8, "motivos": ["cubo localizado por robot3"], "justificativa": "robot1 confirma o cubo e robot3 busca a garrafa_2 enquanto robot1 prossegue sua rota", "prompt_n": 380, "prompt_ms": 2609.827, "gerados": 82, "geracao_ms": 10197.046, "acoes": ["confirmar(robot1, cubo)", "buscar(robot3, juncao)", "seguir_plano(robot1)"]}
+{"t": 125.5, "evento": "verificacao", "objeto": "cubo", "robo": "robot1", "x": -5.69, "y": -1.9}
+{"t": 125.5, "evento": "fase", "robo": "robot1", "fase": "confirmando", "pose": [-1.92, -2.07], "objeto": "cubo"}
+{"t": 125.5, "evento": "fase", "robo": "robot3", "fase": "livre", "pose": [-8.15, -2.37], "rota": ["juncao"]}
+{"t": 125.5, "evento": "busca", "robo": "robot3", "ponto": 25, "area": "corredor_meio", "x": -9.79, "y": -2.6}
+{"t": 133.35, "evento": "comando", "texto": "Mande os dois robos para o corredor fundo"}
+{"t": 133.35, "evento": "ordem_recebida", "robo": "robot3", "destino": "corredor_fundo"}
+{"t": 133.35, "evento": "ordem_aceita", "robo": "robot3", "destino": "corredor_fundo", "limite": 136}
+{"t": 133.35, "evento": "fase", "robo": "robot3", "fase": "em_ordem", "pose": [-9.47, -2.46], "destino": "corredor_fundo"}
+{"t": 133.35, "evento": "comando_interpretado", "texto": "Mande os dois robos para o corredor fundo", "intencao": "ir", "objetos": [], "origem": "codigo", "resposta": "robot3 vai para corredor_fundo (pediu 2, só 1 disponível)."}
+{"t": 133.35, "evento": "resposta", "texto": "robot3 vai para corredor_fundo (pediu 2, só 1 disponível).", "para": "Mande os dois robos para o corredor fundo"}
+{"t": 136.78, "evento": "decisao_llm", "segundos": 11.2, "motivos": ["garrafa_2 localizado por robot1", "robot3 está terminando a área juncao"], "justificativa": "robot1 deve confirmar garrafa_2 e robot3 deve seguir plano para cobrir áreas restantes", "prompt_n": 417, "prompt_ms": 3013.922, "gerados": 66, "geracao_ms": 8198.771, "acoes": ["confirmar(robot1, garrafa_2)", "seguir_plano(robot3)"]}
+{"t": 136.78, "evento": "acao_recusada", "acao": "confirmar", "robo": "robot1", "motivo": "robot1 localizou garrafa_2; a confirmação precisa de outro robô"}
+{"t": 137.26, "evento": "avistado", "objeto": "bola", "robo": "robot3", "x": -11.59, "y": -2.08, "lugar": "corredor_meio"}
+{"t": 139.58, "evento": "avistado", "objeto": "bola", "robo": "robot1", "x": -5.96, "y": -1.45, "lugar": null}
+{"t": 144.03, "evento": "chegou_para_confirmar", "robo": "robot1", "objeto": "cubo"}
+{"t": 144.77, "evento": "concluido", "objeto": "cubo", "robo": "robot1", "distancia": 0.19, "tolerancia": 0.95, "relato": "robot3"}
+{"t": 144.77, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [-5.58, -1.83], "motivo": "cubo confirmado por robot1"}
+{"t": 144.83, "evento": "busca", "robo": "robot1", "ponto": 17, "area": "juncao", "x": -1.64, "y": -2.95}
+{"t": 147.63, "evento": "decisao_llm", "segundos": 10.7, "motivos": ["já executado por ordem do operador: Mande os dois robos para o corredor fundo → robot3 vai para corredor_fundo (pediu 2, só 1 disponível)."], "justificativa": "robot3 cumpre ordem do operador e robot1 segue plano sugerido para cobrir áreas restantes no prazo", "prompt_n": 406, "prompt_ms": 2899.778, "gerados": 64, "geracao_ms": 7784.427, "acoes": ["seguir_plano(robot1)", "seguir_plano(robot3)"]}
+{"t": 158.15, "evento": "decisao_llm", "segundos": 10.4, "motivos": ["cubo concluido por robot1"], "justificativa": "robot3 cumpre ordem e robot1 segue plano para cobrir áreas restantes antes da doca", "prompt_n": 395, "prompt_ms": 2877.087, "gerados": 62, "geracao_ms": 7486.658, "acoes": ["seguir_plano(robot1)", "seguir_plano(robot3)"]}
+{"t": 170.4, "evento": "area_seguinte", "robo": "robot1", "de": "juncao", "para": "corredor_meio"}
+{"t": 170.4, "evento": "busca", "robo": "robot1", "ponto": 19, "area": "corredor_meio", "x": -11.39, "y": -1.9}
+{"t": 175.28, "evento": "ordem_concluida", "robo": "robot3", "destino": "corredor_fundo"}
+{"t": 175.28, "evento": "fase", "robo": "robot3", "fase": "livre", "pose": [-18.89, -2.62], "motivo": "ordem concluida"}
+{"t": 175.28, "evento": "resposta", "texto": "robot3 chegou ao destino da ordem e voltou à operação.", "para": null}
+{"t": 175.28, "evento": "busca", "robo": "robot3", "ponto": 30, "area": "corredor_fundo", "x": -19.09, "y": -1.9}
+{"t": 175.28, "evento": "verificacao", "objeto": "garrafa_2", "robo": "robot3", "x": -2.59, "y": -2.7}
+{"t": 175.28, "evento": "regra_reserva", "robo": "robot3", "objeto": "garrafa_2"}
+{"t": 175.28, "evento": "verificacao", "objeto": "garrafa_2", "robo": "robot3", "x": -2.59, "y": -2.7}
+{"t": 175.28, "evento": "fase", "robo": "robot3", "fase": "confirmando", "pose": [-18.89, -2.62], "objeto": "garrafa_2"}
+{"t": 179.1, "evento": "decisao_llm", "segundos": 8.6, "motivos": ["robot1 está terminando a área corredor_meio"], "justificativa": "robot1 segue o plano sugerido para cobrir as áreas restantes antes do fim do prazo", "prompt_n": 395, "prompt_ms": 2833.039, "gerados": 46, "geracao_ms": 5769.637, "acoes": ["seguir_plano(robot1)"]}
+{"t": 179.1, "evento": "rota", "robo": "robot3", "rota": ["corredor_fundo"], "origem": "planejar"}
+{"t": 190.32, "evento": "decisao_llm", "segundos": 11.2, "motivos": ["robot3 voltou à operação (ordem concluida)", "robot3 terminou a rota (juncao); segue ajudando nos pontos mais próximos"], "justificativa": "robot3 já confirmou o cubo e está voltando para ajudar nas áreas sem visita próximas, enquanto robot", "prompt_n": 452, "prompt_ms": 3108.855, "gerados": 65, "geracao_ms": 8046.74, "acoes": ["seguir_plano(robot1)", "seguir_plano(robot3)"]}
+{"t": 191.97, "evento": "comando", "texto": "quero que adicione à busca o urso de pelúcia"}
+{"t": 198.83, "evento": "avistado", "objeto": "urso", "robo": "robot3", "x": -12.02, "y": -1.95, "lugar": null, "cor": "pret"}
+{"t": 199.0, "evento": "comando_classificado", "texto": "quero que adicione à busca o urso de pelúcia", "segundos": 7.04, "objetos": ["urso"], "manter": [], "sai": "", "robos": [], "lugar": "", "desconhecido": "", "intencao": "adicionar"}
+{"t": 199.0, "evento": "pedido_acrescentado", "objeto": "urso", "origem": "avistamento", "robo": "robot3", "lugar": null}
+{"t": 199.0, "evento": "comando_interpretado", "texto": "quero que adicione à busca o urso de pelúcia", "intencao": "adicionar", "objetos": ["urso"], "origem": "llm", "resposta": "urso entrou como localizado (avistado por robot3); outro robô vai confirmar."}
+{"t": 199.0, "evento": "resposta", "texto": "urso entrou como localizado (avistado por robot3); outro robô vai confirmar.", "para": "quero que adicione à busca o urso de pelúcia"}
+{"t": 205.77, "evento": "concluido", "objeto": "urso", "robo": "robot1", "distancia": 0.55, "tolerancia": 0.87, "relato": "robot3"}
+{"t": 213.08, "evento": "decisao_llm", "segundos": 14.0, "motivos": ["pedido acrescentado: urso"], "justificativa": "o urso foi localizado mas precisa de confirmação e faltam pontos de cobertura", "prompt_n": 985, "prompt_ms": 6405.003, "gerados": 60, "geracao_ms": 7278.204, "acoes": ["confirmar(robot1, urso)", "seguir_plano(robot3)"]}
+{"t": 213.08, "evento": "acao_obsoleta", "acao": "confirmar", "robo": "robot1", "motivo": "urso está concluido"}
+{"t": 214.98, "evento": "busca", "robo": "robot1", "ponto": 31, "area": "corredor_fundo", "x": -16.99, "y": -1.8}
+{"t": 226.96, "evento": "decisao_llm", "segundos": 13.7, "motivos": ["urso concluido por robot1 (cor vista: preto)"], "justificativa": "robot1 segue plano para cobrir corredor fundo e robot3 volta para doca, completando a missão com 100", "prompt_n": 464, "prompt_ms": 3246.312, "gerados": 84, "geracao_ms": 10431.801, "acoes": ["seguir_plano(robot1)", "seguir_plano(robot3)", "seguir_plano(robot1)"]}
+{"t": 226.97, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [-12.76, -2.53], "rota": ["corredor_fundo"]}
+{"t": 226.97, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [-12.76, -2.53], "rota": ["corredor_fundo"]}
+{"t": 226.97, "evento": "fase", "robo": "robot1", "fase": "livre", "pose": [-12.76, -2.53], "rota": ["corredor_fundo"]}
+{"t": 226.97, "evento": "busca", "robo": "robot1", "ponto": 31, "area": "corredor_fundo", "x": -16.99, "y": -1.8}
+{"t": 240.1, "evento": "comando", "texto": "traga para mim uma garrafa de refrigerante"}
+{"t": 243.16, "evento": "decisao_llm", "segundos": 16.1, "motivos": ["robot1 terminou a rota (corredor_meio); segue ajudando nos pontos mais próximos"], "justificativa": "robot1 precisa cobrir corredor meio e sala leste para completar o prazo, enquanto robot3 já está na ", "prompt_n": 472, "prompt_ms": 3214.043, "gerados": 90, "geracao_ms": 12860.567, "acoes": ["planejar(robot1)", "planejar(robot3)"]}
+{"t": 243.16, "evento": "rota", "robo": "robot1", "rota": ["corredor_fundo"], "origem": "planejar"}
+{"t": 243.16, "evento": "rota", "robo": "robot3", "rota": ["corredor_fundo"], "origem": "planejar"}
+{"t": 243.58, "evento": "comando_classificado", "texto": "traga para mim uma garrafa de refrigerante", "segundos": 3.48, "objetos": ["garrafa"], "manter": [], "sai": "", "robos": [], "lugar": "", "desconhecido": "", "intencao": "adicionar"}
+{"t": 243.58, "evento": "comando_interpretado", "texto": "traga para mim uma garrafa de refrigerante", "intencao": "adicionar", "objetos": ["garrafa"], "origem": "llm", "resposta": "garrafa já está na missão (concluido)."}
+{"t": 243.58, "evento": "resposta", "texto": "garrafa já está na missão (concluido).", "para": "traga para mim uma garrafa de refrigerante"}
+{"t": 246.75, "evento": "busca", "robo": "robot1", "ponto": 30, "area": "corredor_fundo", "x": -19.09, "y": -1.9}
+{"t": 251.36, "evento": "chegou_para_confirmar", "robo": "robot3", "objeto": "garrafa_2"}
+{"t": 251.41, "evento": "concluido", "objeto": "garrafa_2", "robo": "robot3", "distancia": 0.26, "tolerancia": 0.86, "relato": "robot1"}
+{"t": 251.42, "evento": "fase", "robo": "robot3", "fase": "livre", "pose": [-2.66, -2.71], "motivo": "garrafa_2 confirmado por robot3"}
+{"t": 251.57, "evento": "fase", "robo": "robot1", "fase": "retornando", "pose": [-17.29, -2.23], "motivo": "todos concluídos", "estimativa": 146.2}
+{"t": 251.57, "evento": "fase", "robo": "robot3", "fase": "retornando", "pose": [-2.66, -2.71], "motivo": "todos concluídos", "estimativa": 91.8}
+{"t": 254.42, "evento": "comando", "texto": "busque a geladeira"}
+{"t": 254.42, "evento": "comando_interpretado", "texto": "busque a geladeira", "intencao": "fora_do_escopo", "objetos": [], "origem": "codigo", "resposta": "Não consigo detectar geladeira: só busco garrafa, bola, cubo, urso."}
+{"t": 254.42, "evento": "resposta", "texto": "Não consigo detectar geladeira: só busco garrafa, bola, cubo, urso.", "para": "busque a geladeira"}
+{"t": 256.41, "evento": "porta_vez", "robo": "robot3"}
+{"t": 260.42, "evento": "decisao_llm", "segundos": 8.7, "motivos": ["garrafa_2 concluido por robot3"], "justificativa": "todos os objetos pedidos foram localizados e confirmados, e os robôs estão retornando para a doca.", "prompt_n": 340, "prompt_ms": 2576.731, "gerados": 46, "geracao_ms": 5757.975, "acoes": ["voltar(todos)"]}
+{"t": 266.63, "evento": "porta_livre", "robo": "robot3"}
+{"t": 271.1, "evento": "comando", "texto": "onde está o robo 1?"}
+{"t": 271.1, "evento": "comando_interpretado", "texto": "onde está o robo 1?", "intencao": "pergunta", "objetos": [], "origem": "codigo", "resposta": "robot1: retornando em (-13.9; -2.5), ~128 s até a doca."}
+{"t": 271.1, "evento": "resposta", "texto": "robot1: retornando em (-13.9; -2.5), ~128 s até a doca.", "para": "onde está o robo 1?"}
+{"t": 291.94, "evento": "fase", "robo": "robot3", "fase": "acoplando", "pose": [-0.22, 3.86], "espera": 0.0, "dock_visible": true}
+{"t": 303.18, "evento": "acoplar_sem_resposta", "robo": "robot3", "segundos": 11.2, "por": "dock_status"}
+{"t": 303.18, "evento": "fase", "robo": "robot3", "fase": "acoplado", "pose": [0.19, 3.81], "restante": 296.8}
+{"t": 305.71, "evento": "porta_vez", "robo": "robot1"}
+{"t": 316.57, "evento": "porta_livre", "robo": "robot1"}
+{"t": 319.51, "evento": "decisao_llm", "segundos": 7.8, "motivos": ["revisão periódica do plano"], "justificativa": "todos os objetos pedidos foram concluídos e os robôs estão retornando para a doca antes do prazo", "prompt_n": 336, "prompt_ms": 2286.033, "gerados": 46, "geracao_ms": 5498.167, "acoes": ["voltar(todos)"]}
+{"t": 336.55, "evento": "fase", "robo": "robot1", "fase": "acoplando", "pose": [-0.06, 2.24], "espera": 0.0, "dock_visible": true}
+{"t": 354.76, "evento": "acoplar_sem_resposta", "robo": "robot1", "segundos": 18.2, "por": "dock_status"}
+{"t": 354.76, "evento": "fase", "robo": "robot1", "fase": "acoplado", "pose": [0.22, 2.37], "restante": 245.2}
+{"t": 354.76, "evento": "fim", "valido": true, "concluidos": ["garrafa", "garrafa_2", "cubo", "urso"], "acoplados": ["robot1", "robot3"], "cobertura": 0.868, "duracao": 354.8}

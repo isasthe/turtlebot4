@@ -1,0 +1,19 @@
+{"passo": "container", "robo": null, "ok": null, "detalhe": "subindo o container isac-lab"}
+{"passo": "container", "robo": null, "ok": true, "detalhe": "isac-lab para robot1 robot2 robot3"}
+{"t": 1797625216.5, "passo": "container", "robo": null, "ok": true, "detalhe": "isac-lab para robot1 robot2 robot3", "segundos": 0}
+{"t": 1797625216.5, "passo": "llm", "robo": null, "ok": true, "detalhe": "no ar", "segundos": 0}
+{"t": 1797625241.6, "passo": "camera", "robo": "robot3", "ok": true, "detalhe": "640 + profundidade; na doca: vale no undock", "segundos": 25}
+{"t": 1797625242.0, "passo": "camera", "robo": "robot2", "ok": true, "detalhe": "640 + profundidade; na doca: vale no undock", "segundos": 26}
+{"t": 1797625244.3, "passo": "camera", "robo": "robot1", "ok": true, "detalhe": "640 + profundidade; na doca: vale no undock", "segundos": 28}
+{"t": 1797625244.5, "passo": "nav2", "robo": "robot1", "ok": null, "detalhe": "subindo (logs/ambiente-nav2-robot1-20261218-172016.log)", "segundos": null}
+{"t": 1797625255.5, "passo": "nav2", "robo": "robot1", "ok": true, "detalhe": "localização ativa (a navegação ativa com a pose, na rodada)", "segundos": 11}
+{"t": 1797625255.7, "passo": "nav2", "robo": "robot2", "ok": null, "detalhe": "subindo (logs/ambiente-nav2-robot2-20261218-172016.log)", "segundos": null}
+{"t": 1797625375.5, "passo": "nav2", "robo": "robot2", "ok": false, "detalhe": "localização não ficou active em 120 s (logs/ambiente-nav2-robot2-20261218-172016.log)", "segundos": 120}
+{"t": 1797625375.7, "passo": "nav2", "robo": "robot3", "ok": null, "detalhe": "subindo (logs/ambiente-nav2-robot3-20261218-172016.log)", "segundos": null}
+{"t": 1797625391.6, "passo": "nav2", "robo": "robot3", "ok": true, "detalhe": "localização ativa (a navegação ativa com a pose, na rodada)", "segundos": 16}
+{"t": 1797625391.6, "passo": "visao", "robo": null, "ok": true, "detalhe": "no PC: o visao/no_pc.py sobe com a rodada; nada nos robôs", "segundos": 0}
+{"t": 1797625391.6, "passo": "conferir", "robo": null, "ok": null, "detalhe": "odom, dock_status, TF e visão", "segundos": null}
+{"t": 1797625397.5, "passo": "conferir", "robo": "robot1", "ok": true, "detalhe": "ok (aviso: bateria não chegou)", "segundos": 6}
+{"t": 1797625397.6, "passo": "conferir", "robo": "robot2", "ok": true, "detalhe": "ok", "segundos": 6}
+{"t": 1797625397.6, "passo": "conferir", "robo": "robot3", "ok": true, "detalhe": "ok", "segundos": 6}
+{"pronto": true, "robos": ["robot1", "robot2", "robot3"]}

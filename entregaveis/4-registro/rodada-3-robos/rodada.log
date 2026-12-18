@@ -1,0 +1,171 @@
+robot1 acoplado, pose inicial em (0.383, 2.408).
+robot2 acoplado, pose inicial em (0.383, 3.05).
+robot3 acoplado, pose inicial em (0.383, 4.0).
+robot1 com Nav2 ativo.
+robot2 com Nav2 ativo.
+robot3 com Nav2 ativo.
+Frota pronta para a missão: robot1 robot2 robot3.
+Visão no PC pronta para robot1 robot2 robot3 (log: logs/visao-pc-20261218-202318.log).
+Calculando distâncias pelo mapa...
+Registro: /work/logs/missao-20261218-202417.jsonl
+Aguardando o pedido em /missao/comando (./scripts/falar.sh "encontre a mochila")
+    0.0s COMANDO texto=busque um cubo magico e uma garrafa e um urso de pelucia
+    0.0s INTERPRETACAO origem=llm alvos=['cubo', 'garrafa', 'urso']
+    0.0s COMANDO_INTERPRETADO texto=busque um cubo magico e uma garrafa e um urso de pelucia intencao=adicionar objetos=['cubo', 'garrafa', 'urso'] origem=llm resposta=Missão iniciada. Alvos: cubo, garrafa, urso.
+    0.0s RESPOSTA texto=Missão iniciada. Alvos: cubo, garrafa, urso. para=busque um cubo magico e uma garrafa e um urso de pelucia
+>>> Missão iniciada. Alvos: cubo, garrafa, urso.
+    0.0s LLM_AQUECIDA segundos=3.5 prompt_n=492
+    0.0s INICIO pedido=busque um cubo magico e uma garrafa e um urso de pelucia alvos=['cubo', 'garrafa', 'urso'] limite=600 estrategia=llm config=missao/config/lab.yaml
+    0.1s FASE robo=robot1 fase=saindo pose=[0.4, 2.4]
+    0.1s FILA_SAIDA robos=['robot2', 'robot3']
+    1.2s DESACOPLAR_SEM_RESPOSTA robo=robot1 segundos=1.1 por=dock_status
+    7.3s DECISAO_LLM segundos=7.0 motivos=['início da missão: distribua os robôs pelas áreas'] justificativa=início da missão: distribui os robôs pelas áreas sem visita dentro do prazo prompt_n=350 prompt_ms=2250.948 gerados=44 geracao_ms=4744.578 acoes=['seguir_plano(todos)']
+    7.3s ROTA robo=robot1 rota=['corredor_fundo'] origem=planejar
+    9.2s FASE robo=robot1 fase=livre pose=[-0.44, 2.44] motivo=afastou-se das docas
+    9.2s FASE robo=robot2 fase=saindo pose=[0.39, 3.04] motivo=vez de desacoplar
+    9.2s CAMERA_PRONTA robo=robot1 segundos=0.0
+    9.2s BUSCA robo=robot1 ponto=3 area=sala_leste x=-0.74 y=0.6
+   10.5s DESACOPLAR_SEM_RESPOSTA robo=robot2 segundos=1.3 por=dock_status
+   16.8s FASE robo=robot2 fase=livre pose=[-0.34, 2.92] motivo=afastou-se das docas
+   16.8s FASE robo=robot3 fase=saindo pose=[0.41, 3.98] motivo=vez de desacoplar
+   16.8s CAMERA_PRONTA robo=robot2 segundos=0.0
+   16.8s BUSCA robo=robot2 ponto=0 area=sala_leste x=-1.09 y=5.2
+   18.5s DESACOPLAR_SEM_RESPOSTA robo=robot3 segundos=1.7 por=dock_status
+   20.6s BUSCA robo=robot1 ponto=10 area=sala_oeste x=-3.69 y=0.55
+   24.9s FASE robo=robot3 fase=livre pose=[-0.53, 3.93] motivo=afastou-se das docas
+   24.9s CAMERA_PRONTA robo=robot3 segundos=0.0
+   24.9s BUSCA robo=robot3 ponto=4 area=sala_oeste x=-3.59 y=5.25
+   40.0s BUSCA robo=robot1 ponto=12 area=juncao x=-4.49 y=-1.85
+   41.5s PORTA_VEZ robo=robot1
+   53.0s BUSCA robo=robot3 ponto=6 area=sala_oeste x=-3.64 y=3.4
+   61.5s OLHAR_PISTA robo=robot3 objeto=garrafa x=-3.93 y=2.57
+   65.8s AREA_SEGUINTE robo=robot2 de=sala_leste para=corredor_meio
+   65.8s BUSCA robo=robot2 ponto=20 area=corredor_meio x=-9.44 y=-1.95
+   69.5s PISTA_OLHADA robo=robot3 objeto=garrafa achado=False segundos=8.1
+   69.6s OLHAR_PISTA robo=robot1 objeto=garrafa x=-4.11 y=2.39
+   71.0s DECISAO_LLM segundos=10.7 motivos=['revisão periódica do plano'] justificativa=o plano atual cobre 29 pontos e tem 29 sem visita, mas o tempo restante é 540s e o plano termina em  prompt_n=401 prompt_ms=2873.41 gerados=60 geracao_ms=7855.692 acoes=['seguir_plano(todos)']
+   74.5s OLHAR_PISTA robo=robot2 objeto=garrafa x=-4.35 y=2.14
+   74.8s PISTA_OLHADA robo=robot1 objeto=garrafa achado=False segundos=5.2
+   75.1s LOCALIZADO objeto=garrafa robo=robot2 x=-4.38 y=2.11 cor=laranja
+   75.2s PISTA_OLHADA robo=robot2 objeto=garrafa achado=True segundos=0.8
+   82.4s AREA_SEGUINTE robo=robot3 de=sala_oeste para=juncao
+   82.4s BUSCA robo=robot3 ponto=17 area=juncao x=-1.64 y=-2.95
+   86.8s DECISAO_LLM segundos=11.5 motivos=['garrafa localizado por robot2 (cor vista: laranja)'] justificativa=confirma a garrafa laranja com robot3 e mantém a busca do cubo e urso conforme o plano prompt_n=439 prompt_ms=3057.861 gerados=67 geracao_ms=8472.616 acoes=['confirmar(robot3, garrafa)', 'seguir_plano(todos)']
+   86.8s VERIFICACAO objeto=garrafa robo=robot3 x=-3.64 y=3.4
+   86.8s FASE robo=robot3 fase=confirmando pose=[-3.32, 2.92] objeto=garrafa
+   86.8s ACAO_RECUSADA acao=confirmar robo=robot1 motivo=garrafa já está sendo confirmado por robot3
+   90.2s PORTA_ESPERA robo=robot2 dono=robot1
+  100.4s OLHAR_PISTA robo=robot1 objeto=cubo x=-2.52 y=-3.22
+  100.8s CHEGOU_PARA_CONFIRMAR robo=robot3 objeto=garrafa
+  101.6s PORTA_EXPIROU robo=robot1
+  101.6s PORTA_VEZ robo=robot2
+  101.9s CONCLUIDO objeto=garrafa robo=robot3 distancia=0.46 tolerancia=0.93 relato=robot2 cor=laranja
+  101.9s FASE robo=robot3 fase=livre pose=[-3.68, 3.2] motivo=garrafa confirmado por robot3
+  102.0s BUSCA robo=robot3 ponto=17 area=juncao x=-1.64 y=-2.95
+  103.8s LOCALIZADO objeto=cubo robo=robot1 x=-2.66 y=-3.19
+  103.9s PISTA_OLHADA robo=robot1 objeto=cubo achado=True segundos=3.5
+  111.4s DECISAO_LLM segundos=9.2 motivos=['garrafa concluido por robot3 (cor vista: laranja)'] justificativa=o plano atual cobre as áreas restantes dentro do prazo e confirma a garrafa com o robô mais próximo prompt_n=425 prompt_ms=3057.117 gerados=48 geracao_ms=6155.868 acoes=['seguir_plano(todos)']
+  111.4s VERIFICACAO objeto=cubo robo=robot2 x=-4.49 y=-2.85
+  111.4s FASE robo=robot2 fase=confirmando pose=[-4.04, -1.73] objeto=cubo
+  111.6s BUSCA robo=robot1 ponto=20 area=corredor_meio x=-9.44 y=-1.95
+  113.1s PORTA_LIVRE robo=robot2
+  116.7s PORTA_VEZ robo=robot3
+  119.0s CHEGOU_PARA_CONFIRMAR robo=robot2 objeto=cubo
+  119.5s CONCLUIDO objeto=cubo robo=robot2 distancia=0.31 tolerancia=0.94 relato=robot1
+  119.5s FASE robo=robot2 fase=livre pose=[-4.35, -2.73] motivo=cubo confirmado por robot2
+  119.7s BUSCA robo=robot2 ponto=22 area=corredor_meio x=-5.69 y=-1.9
+  120.5s DECISAO_LLM segundos=8.9 motivos=['cubo localizado por robot1'] justificativa=o plano atual cobre as áreas restantes dentro do prazo e o cubo já está confirmado prompt_n=446 prompt_ms=3229.276 gerados=44 geracao_ms=5670.166 acoes=['seguir_plano(todos)']
+  127.4s PORTA_LIVRE robo=robot3
+  129.5s DECISAO_LLM segundos=8.9 motivos=['cubo concluido por robot2'] justificativa=o plano atual cobre as áreas restantes dentro do prazo e o urso ainda não foi encontrado prompt_n=439 prompt_ms=3129.874 gerados=45 geracao_ms=5777.691 acoes=['seguir_plano(todos)']
+  133.1s BUSCA robo=robot2 ponto=27 area=corredor_meio x=-6.14 y=-2.8
+  138.2s BUSCA robo=robot3 ponto=14 area=juncao x=-1.69 y=-1.95
+  140.1s BUSCA robo=robot1 ponto=19 area=corredor_meio x=-11.39 y=-1.9
+  146.8s BUSCA robo=robot3 ponto=13 area=juncao x=-2.59 y=-2.0
+  149.7s BUSCA robo=robot3 ponto=31 area=corredor_fundo x=-16.99 y=-1.8
+  154.9s DECISAO_LLM segundos=16.7 motivos=['robot3 está terminando a área juncao'] justificativa=robot3 precisa confirmar o urso achado por robot1 e o plano atual cobre as áreas restantes dentro do prompt_n=438 prompt_ms=3061.589 gerados=102 geracao_ms=13582.048 acoes=['buscar(robot3, juncao)', 'buscar(robot1, juncao)', 'buscar(robot2, corredor_meio)', 'buscar(robot3, corredor_fundo)']
+  154.9s ACAO_OBSOLETA acao=buscar robo=robot3 motivo=área juncao sem pontos por visitar
+  154.9s ACAO_OBSOLETA acao=buscar robo=robot1 motivo=área juncao sem pontos por visitar
+  154.9s ROTA robo=robot2 rota=['corredor_meio'] origem=buscar
+  154.9s FASE robo=robot3 fase=livre pose=[-3.33, -2.33] rota=['corredor_fundo']
+  154.9s BUSCA robo=robot3 ponto=36 area=corredor_fundo x=-16.99 y=-2.85
+  155.6s BUSCA robo=robot1 ponto=24 area=corredor_meio x=-11.59 y=-2.55
+  157.9s COMANDO texto=busque uma garrafa preta no corredor fundo
+  157.9s COMANDO_INTERPRETADO texto=busque uma garrafa preta no corredor fundo intencao=adicionar objetos=['garrafa'] origem=codigo resposta=garrafa já está na missão (concluido).
+  157.9s RESPOSTA texto=garrafa já está na missão (concluido). para=busque uma garrafa preta no corredor fundo
+>>> garrafa já está na missão (concluido).
+  163.8s BUSCA robo=robot1 ponto=23 area=corredor_meio x=-13.59 y=-2.75
+  171.0s COMANDO texto=adiciona à busca uma garrafa preta no corredor fundo
+  172.3s BUSCA robo=robot2 ponto=33 area=corredor_fundo x=-21.94 y=-2.6
+  177.7s DECISAO_LLM segundos=22.7 motivos=['robot3 terminou a rota (juncao); segue ajudando nos pontos mais próximos'] justificativa=robot3 deve ajudar no corredor meio para confirmar o urso e todos voltam para a doca prompt_n=360 prompt_ms=2733.873 gerados=110 geracao_ms=19922.899 acoes=['planejar(robot3)', 'seguir_plano(todos)', 'buscar(robot3, corredor_meio)', 'buscar(robot1, corredor_meio)']
+  177.7s FASE robo=robot3 fase=livre pose=[-8.83, -2.81] rota=['corredor_meio']
+  177.7s FASE robo=robot3 fase=livre pose=[-8.83, -2.81] rota=['corredor_meio']
+  177.7s FASE robo=robot1 fase=livre pose=[-13.44, -2.65] rota=['corredor_meio']
+  177.7s BUSCA robo=robot1 ponto=18 area=corredor_meio x=-13.69 y=-1.95
+  177.7s BUSCA robo=robot3 ponto=36 area=corredor_fundo x=-16.99 y=-2.85
+  178.4s OLHAR_PISTA robo=robot1 objeto=urso x=-12.92 y=-3.07
+  181.1s COMANDO_CLASSIFICADO texto=adiciona à busca uma garrafa preta no corredor fundo segundos=10.06 intencao=None erro=timed out
+  181.1s COMANDO_INTERPRETADO texto=adiciona à busca uma garrafa preta no corredor fundo intencao=nao_entendi objetos=[] origem=codigo resposta=A LLM não respondeu em 10 s e nada mudou. Repita a frase, ou use uma ordem direta, como "robot1, vá até a junção".
+  181.1s RESPOSTA texto=A LLM não respondeu em 10 s e nada mudou. Repita a frase, ou use uma ordem direta, como "robot1, vá até a junção". para=adiciona à busca uma garrafa preta no corredor fundo
+>>> A LLM não respondeu em 10 s e nada mudou. Repita a frase, ou use uma ordem direta, como "robot1, vá até a junção".
+  183.0s LOCALIZADO objeto=urso robo=robot1 x=-12.98 y=-3.09
+  183.2s PISTA_OLHADA robo=robot1 objeto=urso achado=True segundos=4.7
+  187.8s COMANDO texto=adiciona à busca uma garrafa preta no corredor fundo
+  190.7s BUSCA robo=robot1 ponto=32 area=corredor_fundo x=-15.29 y=-2.1
+  192.1s COMANDO_CLASSIFICADO texto=adiciona à busca uma garrafa preta no corredor fundo segundos=4.28 objetos=['garrafa'] manter=[] sai= robos=[] lugar=corredor_fundo desconhecido= intencao=adicionar
+  192.1s COMANDO_INTERPRETADO texto=adiciona à busca uma garrafa preta no corredor fundo intencao=adicionar objetos=['garrafa'] origem=llm resposta=garrafa já está na missão (concluido).
+  192.1s RESPOSTA texto=garrafa já está na missão (concluido). para=adiciona à busca uma garrafa preta no corredor fundo
+>>> garrafa já está na missão (concluido).
+  196.1s DECISAO_LLM segundos=18.3 motivos=['robot2 está terminando a área corredor_meio'] justificativa=robot2 e robot3 precisam mudar de rota para cobrir corredor_fundo e sala_oeste antes do prazo prompt_n=452 prompt_ms=3601.992 gerados=101 geracao_ms=14580.562 acoes=['planejar(robot2)', 'planejar(robot3)']
+  196.1s ROTA robo=robot2 rota=['corredor_meio', 'corredor_fundo'] origem=planejar
+  196.1s ROTA robo=robot3 rota=['corredor_meio', 'corredor_fundo'] origem=planejar
+  204.3s BUSCA robo=robot1 ponto=31 area=corredor_fundo x=-16.99 y=-1.8
+  208.0s VERIFICACAO objeto=urso robo=robot3 x=-13.59 y=-2.75
+  208.0s REGRA_RESERVA robo=robot3 objeto=urso
+  208.0s VERIFICACAO objeto=urso robo=robot3 x=-13.59 y=-2.75
+  208.0s FASE robo=robot3 fase=confirmando pose=[-16.53, -2.77] objeto=urso
+  209.5s DECISAO_LLM segundos=13.4 motivos=['urso localizado por robot1', 'robot1 terminou a rota (corredor_meio); segue ajudando nos pontos mais próximos'] justificativa=robot1 e robot2 já confirmaram o urso; robot3 deve confirmar e todos voltam para a doca antes do fim prompt_n=470 prompt_ms=3447.087 gerados=70 geracao_ms=9489.127 acoes=['confirmar(robot3, urso)', 'seguir_plano(todos)']
+  209.5s REAVALIACAO objeto=urso motivo=robot3 recebeu outra ação tentativas=1 excluido=None
+  209.5s VERIFICACAO objeto=urso robo=robot3 x=-13.59 y=-2.75
+  209.5s FASE robo=robot3 fase=confirmando pose=[-16.74, -2.79] objeto=urso
+  209.5s FASE robo=robot1 fase=livre pose=[-15.56, -1.9] rota=['corredor_fundo']
+  209.5s BUSCA robo=robot1 ponto=31 area=corredor_fundo x=-16.99 y=-1.8
+  217.7s BUSCA robo=robot1 ponto=30 area=corredor_fundo x=-19.09 y=-1.9
+  218.9s CONCLUIDO objeto=urso robo=robot3 distancia=0.18 tolerancia=0.91 relato=robot1
+  218.9s FASE robo=robot3 fase=livre pose=[-15.28, -2.5] motivo=urso confirmado por robot3
+  219.0s FASE robo=robot1 fase=retornando pose=[-16.86, -1.91] motivo=todos concluídos estimativa=183.8
+  219.0s FASE robo=robot2 fase=retornando pose=[-5.96, -3.05] motivo=todos concluídos estimativa=170.1
+  219.0s FASE robo=robot3 fase=retornando pose=[-15.28, -2.5] motivo=todos concluídos estimativa=184.7
+  227.3s DECISAO_LLM segundos=8.3 motivos=['urso concluido por robot3'] justificativa=todos os objetos pedidos já foram concluídos e todos os robôs estão retornando para a doca prompt_n=301 prompt_ms=2484.673 gerados=45 geracao_ms=5835.647 acoes=['voltar(todos)']
+  236.6s PORTA_VEZ robo=robot2
+  241.6s COMANDO texto=mande os robos para o corredor_meio
+  241.6s ORDEM_RECEBIDA robo=None destino=corredor_meio
+  241.6s ORDEM_RECUSADA robo=None destino=corredor_meio motivo=nenhum robô disponível cabe no prazo (quem confirma ou cumpre ordem não é movido)
+  241.6s COMANDO_INTERPRETADO texto=mande os robos para o corredor_meio intencao=ir objetos=[] origem=codigo resposta=nenhum robô disponível cabe no prazo (quem confirma ou cumpre ordem não é movido)
+  241.6s RESPOSTA texto=nenhum robô disponível cabe no prazo (quem confirma ou cumpre ordem não é movido) para=mande os robos para o corredor_meio
+>>> nenhum robô disponível cabe no prazo (quem confirma ou cumpre ordem não é movido)
+  245.8s PORTA_LIVRE robo=robot2
+  248.0s DECISAO_LLM segundos=6.3 motivos=['já executado por ordem do operador: mande os robos para o corredor_meio → nenhum robô disponível cabe no prazo (quem confirma ou cumpre ordem não é movido)'] justificativa=nenhum robô disponível para cumprir a ordem do operador no prazo restante prompt_n=334 prompt_ms=2677.236 gerados=28 geracao_ms=3575.643 acoes=[]
+  262.1s PORTA_VEZ robo=robot3
+  267.9s VEZ_DE_ACOPLAR robo=robot2 espera=0.0
+  269.6s FASE robo=robot2 fase=acoplando pose=[-0.49, 3.03] espera=0.0 dock_visible=True
+  272.1s PORTA_ESPERA robo=robot1 dono=robot3
+  272.7s PORTA_LIVRE robo=robot3
+  272.7s PORTA_VEZ robo=robot1
+  282.9s PORTA_LIVRE robo=robot1
+  293.6s ACOPLAR_SEM_RESPOSTA robo=robot2 segundos=24.1 por=dock_status
+  293.6s FASE robo=robot2 fase=acoplado pose=[0.2, 3.26] restante=306.4
+  297.2s COMANDO texto=qual a cor da garrafa?
+  297.2s COMANDO_INTERPRETADO texto=qual a cor da garrafa? intencao=pergunta objetos=[] origem=codigo resposta=robot1: retornando em (-0.6; 1.6), ~85 s até a doca; robot2: acoplado em (0.2; 3.3); robot3: retornando em (-0.7; 3.9), ~82 s até a doca; faltam 303 s; cubo concluido, garrafa concluido (cor vista: laranja), urso concluido.
+  297.2s RESPOSTA texto=robot1: retornando em (-0.6; 1.6), ~85 s até a doca; robot2: acoplado em (0.2; 3.3); robot3: retornando em (-0.7; 3.9), ~82 s até a doca; faltam 303 s; cubo concluido, garrafa concluido (cor vista: laranja), urso concluido. para=qual a cor da garrafa?
+>>> robot1: retornando em (-0.6; 1.6), ~85 s até a doca; robot2: acoplado em (0.2; 3.3); robot3: retornando em (-0.7; 3.9), ~82 s até a doca; faltam 303 s; cubo concluido, garrafa concluido (cor vista: laranja), urso concluido.
+  298.4s VEZ_DE_ACOPLAR robo=robot3 espera=0.0
+  300.1s FASE robo=robot3 fase=acoplando pose=[-0.43, 3.93] espera=0.0 dock_visible=True
+  302.6s FILA_DOCA robo=robot1
+  309.6s DECISAO_LLM segundos=7.7 motivos=['revisão periódica do plano'] justificativa=todos os objetos já foram confirmados e todos os robôs estão retornando para a doca antes do prazo prompt_n=298 prompt_ms=2201.674 gerados=46 geracao_ms=5455.398 acoes=['voltar(todos)']
+  314.5s ACOPLAR_SEM_RESPOSTA robo=robot3 segundos=14.4 por=dock_status
+  314.5s FASE robo=robot3 fase=acoplado pose=[0.27, 3.93] restante=285.5
+  314.5s VEZ_DE_ACOPLAR robo=robot1 espera=11.8
+  316.6s FASE robo=robot1 fase=acoplando pose=[-0.44, 2.45] espera=0.0 dock_visible=True
+  336.2s ACOPLAR_SEM_RESPOSTA robo=robot1 segundos=19.7 por=dock_status
+  336.2s FASE robo=robot1 fase=acoplado pose=[0.17, 2.54] restante=263.7
+  336.2s FIM valido=True concluidos=['cubo', 'garrafa', 'urso'] acoplados=['robot1', 'robot2', 'robot3'] cobertura=0.842 duracao=336.3
