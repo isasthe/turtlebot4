@@ -13,6 +13,17 @@ Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o 
 
 ---
 
+## 18/12/2026 (Isac, com Claude), com robô: driver de fábrica da câmera
+
+| O que mudou | Conferido | Onde |
+|---|---|---|
+| **O driver de fábrica liga a profundidade sozinho.** `param set camera.i_pipeline_type RGBD` + `stop_camera`/`start_camera`: profundidade em 28 a 30 s (o `carregar_modelo.sh` leva ~80 s), ~29 Hz, 0 `over-current`, 57 °C em 5 min; sobrevive ao dock; o reinício volta a `RGB`. A prévia de fábrica é 250×250, então o 640×360 de 17/12 não é do driver de fábrica. Falta a banda no PC | **com robô** (robot1: 4 testes; robot2: o teste 2), taxas medidas dentro do robô; nada mudou no código | [registro](registros/2026-12-18-driver-camera-e-quadros/README.md), [roteiro](laboratorio/roteiro-2026-12-18-driver-camera.md) |
+| **Cubo identificável até ~2 m na prévia de 250 px; o driver nosso não é mais necessário.** Gabarito à vista: às 22:27 o cubo aparece em 1 quadro (borda, de quina, girando: 0,12); parado, 0,91–0,94; encolhido, mediana ≥ 0,80 até 2 m e 0,47 a 2,5 m. Comparação dos drivers: a fábrica dá a imagem; a profundidade (opcional, para não depender do horizonte) sai por `param set` em 30 s. `skateboard` ≥ 0,50 nunca 2 quadros seguidos (D13 segue aberto) | sem robô (YOLO no container sem rede, gabarito à vista) | mesmo registro |
+| **Prévia 640 e profundidade barata pelo driver de fábrica, com trena (cubo novo).** A 2,5 m a prévia 250 dá cubo 0,39 (0/30 ≥ 0,50) e urso 0,49; a 640 a 10 Hz dá 0,74 e 0,88. Profundidade 640×360 a 5 Hz: 0,73 MB/s, ~35 % de CPU, mesma distância da cheia; calibrada no robot1 (`c` = 0,051), erra ≤ 3,5 cm; o chão, com horizonte 326 (era 316), ≤ 4 cm. O tamanho da prévia muda por `rgb.i_preview_width/height`, não por `i_preview_size` | **com robô** (robot1, trena "mais ou menos da câmera") | mesmo registro, teste A/B 2 |
+| **Roteiro encurtado e corrigido:** um robô basta; `param dump` pede `--spin-time 5`; na doca a câmera fica desligada, mas os parâmetros respondem | com robô | roteiro |
+
+---
+
 ## 18/12/2026 (Isac, com Claude), sem robô
 
 | O que mudou | Conferido | Onde |

@@ -2,9 +2,9 @@
 
 **Pergunta:** o driver de fábrica do TurtleBot 4 já nos dá o que precisamos (RGB e, se ligada, a profundidade) sem o driver que subíamos no robô (`visao/carregar_modelo.sh`, ~80 s por robô, cai quando a câmera desliga na doca)?
 
-**Resposta curta:** provavelmente sim, sem recarregar nada. Os parâmetros `i_` do driver valem na inicialização da câmera, e o próprio driver os relê no `stop`/`start` da câmera. Então bastaria `ros2 param set` e `stop_camera`/`start_camera` no driver que já está no ar. **Nada disso foi testado com robô**: é leitura da documentação (veja "Testes obrigatórios").
+**Resposta curta (atualizada em 18/12, com robô): sim.** O `param set RGBD` + `stop`/`start` ligou a profundidade em 28 a 30 s, a ~29 Hz, sem `over-current`, nos robôs 1 e 2; sobrevive à doca; o reinício desfaz ([registro](../registros/2026-12-18-driver-camera-e-quadros/README.md)). Falta medir a banda no PC. *Texto original, antes do teste:* provavelmente sim, sem recarregar nada. Os parâmetros `i_` do driver valem na inicialização da câmera, e o próprio driver os relê no `stop`/`start` da câmera. Então bastaria `ros2 param set` e `stop_camera`/`start_camera` no driver que já está no ar. *(Escrito antes dos testes; ver o resultado acima.)* É leitura da documentação (veja "Testes obrigatórios").
 
-Conferência: **estática** (só documentação). Pesquisa feita por um subagente com as páginas abaixo, e conferida contra os nossos scripts.
+Conferência: **estática** na pesquisa; **com robô** nos testes de 18/12 (registro acima). Pesquisa feita por um subagente com as páginas abaixo, e conferida contra os nossos scripts.
 
 ## Fatos documentados
 
