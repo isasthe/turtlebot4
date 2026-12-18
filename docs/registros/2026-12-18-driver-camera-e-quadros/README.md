@@ -142,7 +142,7 @@ Todas as 180 capturas com o cubo ≥ 0,50 (30/30 em cada linha).
   - o robô com constante em `profundidades` (`scripts/robos.sh`, por enquanto só o robot1 = 0,051) assina a `compressedDepth`;
   - a decodificação é o cabeçalho de 12 bytes + PNG de 16 bits, com a correção `1/d_real = 1/d_medida + c`;
   - a caixa vai à profundidade pelo recorte central (`caixa_na_profundidade`);
-  - a posição vem do miolo da caixa, e sem leitura vem do chão. A profundidade só vale a até 0,15 s do quadro colorido;
+  - a posição vem do miolo da caixa, e sem leitura vem do chão. A profundidade vai com a prévia de carimbo mais próximo (até 60 ms; ver "Depois da rodada");
   - o item ganha `fonte` (`profundidade` ou `chão`), que vai ao log;
   - o horizonte do robot1 foi para 326.
   - **Testes:** 3 novos; a suíte toda passa (345, 10 pulados).
@@ -165,6 +165,56 @@ Todas as 180 capturas com o cubo ≥ 0,50 (30/30 em cada linha).
 - **O passo `camera` funcionou na doca nos três robôs.** Falta o `undock` para ver a prévia 640 e a profundidade chegarem.
 - **Primeiro sintoma do `nav2` do robot2** (`logs/ambiente-nav2-robot2-20261218-124943.log`, `logs/lab-robot2-nav2-*.log`): `map_server was unable to be reached after 4.00s by bond`, depois `Failed to bring up all requested nodes. Aborting bringup` e, em seguida, `Invalid frame ID "odom" ... frame does not exist` no `local_costmap`. O mesmo bond de 4 s da [spec das quedas](../../../specs/robos-caindo-na-subida/SPEC.md), mesmo com o Nav2 subindo um robô por vez, e o `odom` do robot2 pode não estar chegando ao PC (B6). Não confirmei o `odom`: a subida foi interrompida antes da conferência.
 - **Interrompida** pelo operador para reiniciar os robôs. Tudo desceu com `painel.sh --descer` (container, painel, LLM); nada nosso ficou no ar. O robot3 passou a não responder ao `ssh` logo depois (reinício do operador, não confirmado).
+
+### 2ª subida (18/12 13:47, robôs reiniciados; commits `934e240` e `3c3afb2`): robot2 fora da rede, B6 no robot1, Nav2 travado no robot3
+
+**Comando:** `./scripts/painel.sh robot1 robot3 --visao pc` (`lab.yaml`; log `logs/painel-subida-*.log`, `logs/ambiente-20261218-134749.jsonl`). **Ambiente:** os 3 robôs reiniciados pelo operador (uptime ~11 min na conferência, `get_throttled` 0x0, 0 erros de descoberta), todos acoplados.
+
+- **robot2 fora da rede:** ping 503 ms, depois 157 ms com 6,7 % de perda e por fim **100 % de perda por mais de 2 min**, com o sinal bom medido por ele mesmo minutos antes (−47 dBm, 2,4 GHz, 72 Mbit/s). Ficou fora da rodada. Causa não investigada. Robot1 e robot3 ficaram estáveis (5 a 9 ms).
+- **Passo `camera`:** ✅ em robot1 (27 s) e robot3 (26 s), acoplados.
+- **Nav2 do robot1:** ✅ em 5 s. **Mas a conferência reprovou o robot1:** `odom`, `dock_status` e `TF_do_corpo` não chegaram ao PC (B6). A coleta salvou `logs/b6-20261218-134751-robot1`: a discovery do robô sem erros (servidor ID 1 no ar desde o boot) e a Create 3 saudável (CPU média ~45 %, sem falhas).
+- **Nav2 do robot3:** ❌ em 120 s, e a **conferência do robot3 passou** (`odom`, `dock_status` e TF chegavam). Primeiro sintoma: `map_server ... failed to send response to /robot3/map_server/change_state (timeout)`; a localização nunca passou de `Starting managed nodes bringup...`. Em ambas as subidas de hoje o Nav2 **do 2º robô a subir** falhou (robot2 na 1ª, robot3 na 2ª), com o Nav2 do 1º ativo em 5 a 6 s. Pode ser coincidência: ainda não há como separar o efeito do passo `camera` (que faz ~7 chamadas `ros2` por robô antes do Nav2) do problema de descoberta já conhecido (spec das quedas).
+- **O painel subiu uma rodada com o robot3 sozinho** (o painel sobe com os aprovados), esperando o pedido; nada se moveu. Desci tudo com `painel.sh --descer`.
+- **Recuperação aplicada (passo 1 do procedimento do B6):** `sudo systemctl restart discovery.service` no robot1.
+
+### Rodada de busca no mapa inteiro, robot1 + robot3 (18/12 13:59, commits `934e240` e `3c3afb2`)
+
+**Comando:** `./scripts/painel.sh robot1 robot3 --visao pc` (`lab.yaml`, 600 s) e o pedido "Encontre o cubo, a garrafa e o urso de pelúcia". **Evidência** (fora do Git, só no PC do laboratório): `logs/missao-20261218-165855.jsonl` (175 linhas), `logs/visao-pc-20261218-165819.log`, `logs/quadros-20261218-165819/` (897 quadros), `logs/missao-rodada-20261218-165819.log`.
+
+**Subida:** foram 4 tentativas até chegar aos dois robôs aprovados (resumo acima: robot2 fora da rede; B6 no robot1; Nav2 do robot3 travado; `restart discovery.service` e `restart turtlebot4` no robot1). Nos dois robôs que subiram, o passo `camera` deu ✅ em 26 a 27 s, acoplados.
+
+**Resultado:** `fim valido=True`, **519,6 s**, cubo e garrafa concluídos, **urso não**, os dois robôs acoplados, cobertura 78,9 %.
+
+| Objeto | Localizado | Concluído | Observação |
+|---|---|---|---|
+| garrafa (preta) | 77 s, robot1, **pela profundidade**, (−2,59; −0,92) | **441 s**, confirmada pelo robot3 a 0,56 m (tolerância 0,9) | o robot3 foi confirmar 3 vezes (94, 116 e 135 s) e voltou "sem observação no ponto"; foi excluído da garrafa e só acertou na 4ª |
+| cubo | 226 s, robot3, pelo chão, (−12,94; −3,16) | 297 s, confirmado pelo robot1 a 0,25 m (tolerância 0,85) | a 1ª pista do robot1 (profundidade, 1,87 m, conf. 0,16) não achou nada em 2,7 s |
+| urso | — | — | **0 quadros de 897 com urso ≥ 0,05** (`urso_rodada.py`); 1 linha no log (0,21, caixa 190×302 na borda, abaixo do limiar) |
+
+**Profundidade em uso (só o robot1 tem constante):** 39 posições pela profundidade e 29 pelo chão; robot3, 0 e 55. Por objeto no robot1: garrafa 31 profundidade e 9 chão; **cubo 5 profundidade e 19 chão**. Nas leituras do cubo a ~0,93 m, o chão foi usado: a profundidade não deu leitura válida no miolo da caixa (cubo de 8 cm, 76 × 66 px na prévia de 640), mas **a causa não foi investigada**. O relato da garrafa pelo robot1 (profundidade) e o do robot3 (chão) ficaram a 0,56 m um do outro; **não sei qual dos dois está certo** sem a posição real da garrafa.
+
+**Problemas e achados:**
+1. **Garrafa: 360 s entre localizar e concluir.** O robot3 foi 3 vezes ao ponto de verificação ((−2,86; 0,04), (−2,95; 0,01), (−3,08; −0,05)), a ~1 m do relato, e não observou o objeto (`reavaliacao ... sem observação no ponto`, `regra_reserva`). Hipóteses não testadas: a posição pela profundidade do robot1 difere da que o robot3 calcula pelo chão (horizonte 313; 316 medido em 17/12), ou o ponto de verificação fica fora do alcance de 2,5 m. Cada tentativa custou ~20 s e um robô fora da busca.
+2. **"Dois cubos": o sistema não sabe.** O operador digitou duas vezes que eram **dois cubos** (150 e 170 s). Resposta: `cubo já está na missão (nao_encontrado)`. O catálogo trata cada objeto como um só; um 2º cubo não foi pedido nem achado. (Do que li só nos eventos; não vi o segundo cubo nos quadros.)
+3. **"A garrafa foi encontrada?"** (226 s): a resposta foi o estado geral (posição dos robôs e tempo), sem dizer que a garrafa já estava localizada e em confirmação.
+4. **O urso:** nenhum quadro gravado o mostra. Ou não estava nas áreas cobertas (78,9 %: sobraram `sala_oeste` e `juncao` no fim, "não cabe no prazo"), ou foi visto só de relance. **Pergunta ao operador:** onde estava o urso?
+5. **`desacoplar_sem_resposta` e `acoplar_sem_resposta`** em ambos os robôs: o `dock_status` não responde a tempo (2 a 15 s); os robôs desacoplaram e acoplaram normalmente.
+6. **Painel sobe a rodada com os aprovados:** na 2ª subida subiu um robô só (robot3, Nav2 travado). Por isso o `painel.sh --descer` e a nova subida.
+7. **Aviso:** `conferir robot3: ok (aviso: bateria não chegou)`.
+
+### Depois da rodada: relato do operador e investigação (18/12)
+
+**Relato do operador:** (1) o robot3 passou pelo urso no início e "praticamente ficou de cara pra ele", sem vê-lo; o urso estava junto ao ponto mais à esquerda e mais acima da sala (`sala_leste`), um dos primeiros do robot3. (2) O robot3 tentou confirmar a garrafa **através da parede**: ele dentro da sala, a garrafa no corredor, encostada na parede. Proposta dele: confirmar só no mesmo setor em que o objeto foi visto. (3) Por que o cubo saiu quase sempre pelo chão?
+
+**1. Profundidade descartada (causa achada e corrigida).** No robot1, a profundidade foi usada de 25 s a 186 s da rodada e **nunca depois**, nem com o robô parado confirmando o cubo a 0,93 m (conf. 0,95, todas as leituras "(chão)"). A câmera não falhou (journal do `turtlebot4`: "Camera ready" no undock, "Camera stopped" só no acoplamento). **Medida com o robot1 parado na doca, câmera ligada à mão** ([`rodada/defasagem.py`](rodada/defasagem.py), no container `isac-lab`, 25 s): a profundidade **chega ~240 ms atrás** da prévia em carimbo (mediana 241 ms, 52 % acima de 0,15 s), porque é maior (125 KB por mensagem; latência de chegada 76 ms contra 12 ms da prévia) e vai a 5 Hz. A 1ª versão comparava com a **última** prévia e descartava a profundidade sempre que passava de 0,15 s; andando, com mais carga no Wi-Fi, isso virou todas. **Correção** (`visao/no_pc.py`): guarda as 12 últimas prévias (~1 s) e processa cada profundidade **nova** com a prévia de carimbo mais próximo, até 60 ms; sem par, a posição vai pelo chão e o log avisa (a cada 10 s) com a defasagem. **Medida da premissa** ([`rodada/par.py`](rodada/par.py), mesma montagem): 108 de 109 profundidades com prévia a até 60 ms (mediana 43 ms). **Não verificado:** o `no_pc.py` corrigido no ar numa rodada (o efeito colateral é ~250 ms a mais de latência nos robôs com profundidade).
+
+**2. Urso não visto (dois motivos; sem correção ainda).** Folha de contato dos quadros do robot3, t 14 a 41 s: [`rodada/urso-robot3-t14-41.jpg`](rodada/urso-robot3-t14-41.jpg) (quadros gravados a 1 por segundo).
+- **A câmera só entrega imagem ~14 s depois do undock:** o 1º quadro do robot3 chegou em t = 14,4 s, quase preto. No ponto 0 (t 2,4 a 12,2 s), o perto do urso, **não houve imagem nenhuma**. A câmera fica parada na doca (`power_saver`) e o `start_camera` do undock leva esse tempo. Opções, não decididas: deixar a câmera ligada na doca antes do pedido (o passo `camera` faria o `start` também na doca), ou o 1º ponto de cada robô esperar o 1º quadro.
+- **O modelo não reconhece este urso:** ele aparece em 3 quadros (t 21 e 22 s, pequeno, a ~3 m, ao fundo; t 38 s, perto e no centro, mas estourado de luz e borrado, logo depois de o robô sair de baixo das mesas). O YOLO `fase1_ep30` dá `person` 0,27 a 0,40 e **nenhuma caixa de `teddy bear` nem com conf 0,001**. Em 17/12 o urso deu 0,87 a 0,91 parado a 1,5 a 2,5 m (teste A/B 2), então o problema é a vista (longe, de lado, borrada, exposição se ajustando), não a classe. Não há correção barata; candidatos: mais tempo parado em cada ponto, ou o giro nos cantos (C6).
+
+**3. Confirmação através da parede (causa achada e corrigida).** `pose_para_ver` (`missao/logica.py`) já testava a linha de visada no mapa, mas a garrafa (−2,59; −0,92) caía **numa célula ocupada da parede**: a visada falhava para todos os pontos, e o recuo de 1 m na direção do verificador pôs o robot3 em (−2,86; 0,04), dentro da sala, 3 vezes (o ponto em `sala_oeste`, a garrafa em `juncao`). **Correção:** os pontos candidatos ficam no **setor do objeto** (`geracao.setores`); objeto na parede, sem visada para nenhum, usa os pontos do setor mesmo assim; o recuo de 1 m só resta sem setores. Foi escolhido o setor do **objeto** e não o do robô que o viu: quem viu pode estar noutra sala olhando pela porta, e o relato não guarda a pose de quem viu. `setor_de` passou de `gerar_pontos.py` para `logica.py`. **Verificado:** teste novo (`test_confirmacao_fica_no_setor_do_objeto_mesmo_sem_visada`), suíte toda passa (347, 12 pulados); com o `lab.yaml`, o mapa real e o robot3 nas duas poses do log, o ponto agora é (−2,59; −2,00), na junção. **Não verificado:** numa rodada.
+
+**4. robot2:** reiniciado pelo operador depois da rodada, segue sem rede (100 % de perda, "host unreachable"). Não investigado.
 
 **O 640×360 de 17/12** (inferência, pela leitura do código): o `carregar_modelo.sh` no modo do modelo define `rgb.i_preview_size:=640` com `i_keep_preview_aspect_ratio:=true`, o que dá 640×360 (16:9). O driver de fábrica dá 250×250.
 

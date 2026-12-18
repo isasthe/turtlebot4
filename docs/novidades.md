@@ -13,6 +13,25 @@ Leia esta página ao voltar ao projeto, ou peça a um agente "me atualize com o 
 
 ---
 
+## 18/12/2026 (Isac, com Claude), com robô: rodada no mapa inteiro com a câmera nova
+
+| O que mudou | Conferido | Onde |
+|---|---|---|
+| **Rodada robot1 + robot3** ("cubo, garrafa e urso"): válida, 520 s, cubo e garrafa concluídos, urso não; robot2 fora da rede. Quatro subidas até dois robôs aprovados (B6 no robot1; Nav2 do 2º robô a subir falhou por bond) | **com robô** | [registro](registros/2026-12-18-driver-camera-e-quadros/README.md) |
+| **Profundidade emparelhada pelo carimbo** (`visao/no_pc.py`): a profundidade chega ~240 ms atrás da prévia e era descartada quase sempre; agora cada profundidade nova vai com a prévia mais próxima das 12 últimas (até 60 ms) | **com robô**, só a premissa (robot1 parado na doca: 108/109 a até 60 ms); o nó corrigido ainda não rodou | idem |
+| **Confirmação no setor do objeto** (`missao/logica.py`): a garrafa encostada na parede deixava a visada falhar e o recuo de 1 m mandava o verificador para o outro lado da parede; agora só pontos do setor do objeto | **sem robô** (teste novo; mapa real: ponto passa de (−2,86; 0,04) na sala para (−2,59; −2,00) na junção) | idem |
+| **Urso não visto:** câmera sem imagem nos ~14 s depois do undock (o ponto perto do urso ficou sem quadro) e o modelo não reconhece este urso de longe ou borrado (`person` 0,27–0,40). Sem correção | **sem robô** (quadros da rodada) | idem |
+
+---
+
+## 18/12/2026 (Isac, com Claude), com robô: lidar do robot3
+
+| O que mudou | Conferido | Onde |
+|---|---|---|
+| **Lidar do robot3: motor normal parado; subtensão do Pi só antes do reinício.** A outra equipe suspeitou do motor (tensão medida por eles). `scan_time` 0,1221 s no robot3, 0,1220 no robot1, 0,1219 no robot2 (~8 Hz, normal no modo Sensitivity). O robot3 tinha `get_throttled = 0x50000` (subtensão e limitação de CPU desde o boot); depois do `reboot`, `0x0` em 5 partidas do motor, scan 15 s e OAK-D ligada. Não reproduzi a falha; falta testar com o robô andando e obter a medição da outra equipe. Nada mudou no código | **com robô** (robot3 + robot1 e robot2 de comparação, por ssh; robô parado, 45% de bateria) | [registro](registros/2026-12-18-lidar-robot3/README.md) |
+
+---
+
 ## 18/12/2026 (Isac, com Claude), com robô: driver de fábrica da câmera
 
 | O que mudou | Conferido | Onde |
