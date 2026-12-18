@@ -11,7 +11,8 @@ from math import hypot
 import numpy as np
 
 from missao.detectores import CORES, TRANSPARENTE, cor_do_objeto, cor_dominante, fracao_da_cor
-from missao.percepcao_camera import ponto_no_chao, transformar
+from missao.percepcao_camera import (caixa_na_profundidade, ponto_na_camera, ponto_no_chao, profundidade_da_caixa,
+                                     transformar)
 
 FRACAO_MINIMA = 0.3  # o mesmo limiar de cor usado em missao/
 # Confiança mínima por classe, medida na OAK-D (visao/visao.md). A câmera já corta em 0,10
@@ -56,15 +57,19 @@ class Visao:
         if agora - self.registrado.get((objeto, motivo), 0.0) < REGISTRO_S:
             return
         self.registrado[(objeto, motivo)] = agora
-        d = f"{hypot(item['x'], item['y']):.2f} m" if item.get('x') is not None else 'sem distância'
+        d = 'sem distância'
+        if item.get('x') is not None:
+            d = f"{hypot(item['x'], item['y']):.2f} m ({item.get('fonte')})"
         larg = f" larg {item['largura']:.2f} m" if item.get('largura') is not None else ''
         self.log(f"{objeto} ({item['classe']} {item['confianca']:.2f}) caixa {item['caixa']} {d} "
                  f"mapa ({item.get('x_mapa')}, {item.get('y_mapa')}){larg}: {motivo}")
 
-    def quadro(self, caixas, hsv, largura, altura, pose, no_mapa, cores):
+    def quadro(self, caixas, hsv, largura, altura, pose, no_mapa, cores, profundidade=None):
         """Um quadro. `caixas`: [(classe, confianca, (u0, v0, u1, v1))] em pixels da imagem de `largura` × `altura`;
         `pose`: base_footprint → câmera; `no_mapa`: map → base_footprint no instante do quadro; `cores`: objeto → cor
-        pedida (/missao/estado). Devolve (itens para visao/deteccoes, [(objeto, item, mensagem da observação)]);
+        pedida (/missao/estado); `profundidade`: imagem alinhada, em metros e já corrigida (0 = sem leitura), ou None.
+        A posição vem da profundidade no miolo da caixa; sem leitura, do chão (horizonte).
+        Devolve (itens para visao/deteccoes, [(objeto, item, mensagem da observação)]);
         no 1º quadro de uma candidata a mensagem é uma pista (`"pista": true`)."""
         lista, melhores = [], {}
         for classe, confianca, (u0, v0, u1, v1) in caixas:
@@ -79,10 +84,20 @@ class Visao:
                 continue
             if pose:
                 tr, q = pose.translation, pose.rotation
-                chao = ponto_no_chao((u0, v0, u1, v1), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w), self.K,
-                                     altura_imagem=altura)
+                chao, z = None, None
+                if profundidade is not None:   # 18/12: com trena, calibrada por robô, erro <= 3,5 cm a 1,5–2,5 m
+                    z = profundidade_da_caixa(profundidade, caixa_na_profundidade(
+                        (u0, v0, u1, v1), largura, altura, profundidade.shape), escala=1.0)
+                if z:
+                    ponto = ponto_na_camera((u0 + u1) / 2, (v0 + v1) / 2, z, self.K)
+                    chao = transformar(ponto, (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w))[:2]
+                    item['fonte'] = 'profundidade'
+                else:
+                    chao = ponto_no_chao((u0, v0, u1, v1), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w), self.K,
+                                         altura_imagem=altura)
+                    item['fonte'] = 'chão'
                 if chao:
-                    item.update(x=round(chao[0], 2), y=round(chao[1], 2))
+                    item.update(x=round(float(chao[0]), 2), y=round(float(chao[1]), 2))
                 if chao and no_mapa:
                     tr, q = no_mapa.translation, no_mapa.rotation
                     x, y, _ = transformar((*chao, 0.0), (tr.x, tr.y, tr.z), (q.x, q.y, q.z, q.w))

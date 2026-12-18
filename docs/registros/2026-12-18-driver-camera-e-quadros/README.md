@@ -131,6 +131,41 @@ Todas as 180 capturas com o cubo ≥ 0,50 (30/30 em cada linha).
 - Custo a 2,0 m: igual (prévia 250, 0,67 MB/s; 640, 1,11 MB/s; profundidade comprimida 2,79 MB/s a 8,1–8,3 Hz). 63 °C, 0 `over-current`.
 - Custo a 1,5 m: prévia 250, 0,71 MB/s a 30 Hz; prévia 640, 1,07 MB/s a 10 Hz; profundidade comprimida, 2,77–2,81 MB/s a 8,2 Hz. 62 °C, 0 `over-current`.
 
+### Implementação: subida e visão no PC usam a prévia 640 e a profundidade (18/12, à noite)
+
+- **Subida** (`scripts/ambiente_lab.sh`, passo `camera`, só com `--visao pc`): um `ssh` por robô, em paralelo, com `ros2 param load` de um YAML (prévia 640×640 a 10 Hz, `RGBD`, profundidade 640×360 a 5 Hz).
+  - **Achado:** os parâmetros `stereo`, `left` e `right` **só existem depois que a câmera inicia em `RGBD`**. A 1ª versão aceitou 4 de 8 e deixou a profundidade em 1280×720 a 28 Hz; o passo deu ❌, como deveria.
+  - **Sequência que funciona:** carga, `stop`/`start`, 2ª carga (8 de 8), `stop`; `start` de novo só fora da doca. Na doca, a câmera fica parada e vale no `start_camera` do `power_saver`.
+  - **Verificado fora da doca, a partir do estado de fábrica (robot1 reiniciado):** ✅ em 34 s; prévia 640×640 a 10,4 Hz; profundidade 640×360 a 5,0 Hz.
+  - **Falta verificar:** o caminho na doca, com o `undock` real.
+- **Visão** (`visao/no_pc.py`, `visao/comum.py`, `missao/percepcao_camera.py`):
+  - o robô com constante em `profundidades` (`scripts/robos.sh`, por enquanto só o robot1 = 0,051) assina a `compressedDepth`;
+  - a decodificação é o cabeçalho de 12 bytes + PNG de 16 bits, com a correção `1/d_real = 1/d_medida + c`;
+  - a caixa vai à profundidade pelo recorte central (`caixa_na_profundidade`);
+  - a posição vem do miolo da caixa, e sem leitura vem do chão. A profundidade só vale a até 0,15 s do quadro colorido;
+  - o item ganha `fonte` (`profundidade` ou `chão`), que vai ao log;
+  - o horizonte do robot1 foi para 326.
+  - **Testes:** 3 novos; a suíte toda passa (345, 10 pulados).
+  - **Verificado com mensagens reais do robot1** ([`gravar_msgs.py`](gravar_msgs.py), [`verificar_real.py`](verificar_real.py); pose da câmera fixa, sem TF): profundidade 640×360 com 96 % válidos; cubo a **2,57 m** e urso a 2,60 m pela profundidade, com o cubo a ~2,5 m da câmera pela trena.
+- **Efeito a observar:** o `alcance` (2,5 m) conta do centro do robô. O cubo a 2,57 m saiu "além do alcance" e não foi publicado. Na prática, corta o cubo a ~2,4 m da lente. Não mudei: não há medida além de 2,5 m.
+- **Não verificado:** o `no_pc.py` no ar com TF e o Nav2; a rodada; os 3 robôs juntos no Wi-Fi; o robot2 e o robot3 sem constante (eles ficam só com o horizonte até a trena).
+
+### Primeira subida com o passo `camera` (3 robôs acoplados, 18/12 12:49, interrompida pelo operador)
+
+**Comando:** `./scripts/painel.sh robot1 robot2 robot3 --visao pc` (`lab.yaml`, código do commit `4edc9b5` mais as mudanças ainda sem commit desta seção; log em `logs/painel-subida-20261218-124941.log`, `logs/ambiente-20261218-*.jsonl`). **Ambiente:** os 3 acoplados, ping ~6 ms, 0 erros de descoberta, `get_throttled` 0x0; robot1 com 8 min de uptime e a câmera já em 640 + profundidade (dos testes), robot2 com ~2 h e robot3 com 25 min, os dois em `RGB`.
+
+| Passo | Resultado |
+|---|---|
+| container, LLM | ✅ 0 s, 8 s |
+| `camera` robot1, robot2, robot3 | ✅ **26 s, 26 s e 28 s, em paralelo, com os robôs na doca** ("vale no undock") |
+| `nav2` robot1 | ✅ 6 s |
+| `nav2` robot2 | ❌ 121 s |
+| `nav2` robot3 | ⏳ em andamento quando o operador mandou parar |
+
+- **O passo `camera` funcionou na doca nos três robôs.** Falta o `undock` para ver a prévia 640 e a profundidade chegarem.
+- **Primeiro sintoma do `nav2` do robot2** (`logs/ambiente-nav2-robot2-20261218-124943.log`, `logs/lab-robot2-nav2-*.log`): `map_server was unable to be reached after 4.00s by bond`, depois `Failed to bring up all requested nodes. Aborting bringup` e, em seguida, `Invalid frame ID "odom" ... frame does not exist` no `local_costmap`. O mesmo bond de 4 s da [spec das quedas](../../../specs/robos-caindo-na-subida/SPEC.md), mesmo com o Nav2 subindo um robô por vez, e o `odom` do robot2 pode não estar chegando ao PC (B6). Não confirmei o `odom`: a subida foi interrompida antes da conferência.
+- **Interrompida** pelo operador para reiniciar os robôs. Tudo desceu com `painel.sh --descer` (container, painel, LLM); nada nosso ficou no ar. O robot3 passou a não responder ao `ssh` logo depois (reinício do operador, não confirmado).
+
 **O 640×360 de 17/12** (inferência, pela leitura do código): o `carregar_modelo.sh` no modo do modelo define `rgb.i_preview_size:=640` com `i_keep_preview_aspect_ratio:=true`, o que dá 640×360 (16:9). O driver de fábrica dá 250×250.
 
 ## Quadros de 17/12 (sem robô)

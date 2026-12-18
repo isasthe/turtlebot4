@@ -97,6 +97,21 @@ def profundidade_da_caixa(profundidade, caixa, escala=0.001):
     return float(np.median(validos))
 
 
+def caixa_na_profundidade(caixa, largura, altura, forma_profundidade):
+    """Caixa da prévia da OAK-D real -> pixels da profundidade alinhada, de outra forma.
+
+    A prévia quadrada (250 ou 640) é o recorte central da altura inteira do quadro 16:9, e a profundidade alinhada
+    é o quadro inteiro (18/12, conferido com o urso e o cubo). Por isso a escala vem da altura e a largura ganha o
+    deslocamento do recorte. Escalar largura e altura em separado, como no `ponto_no_mapa` (Gazebo), põe a caixa
+    fora do objeto na câmera real.
+    """
+    alt_p, larg_p = forma_profundidade[:2]
+    s = alt_p / altura
+    dx = (larg_p - largura * s) / 2
+    u0, v0, u1, v1 = caixa
+    return (u0 * s + dx, v0 * s, u1 * s + dx, v1 * s)
+
+
 def profundidade_da_mascara(profundidade_m, mascara):
     """Mediana da profundidade (metros, NaN = inválido) na máscara erodida de 1 px, ou None.
 

@@ -1,8 +1,12 @@
 """Visão no PC (ADR-001): YOLO11n + HSV sobre a prévia da câmera de fábrica de cada robô, sem nada implantado nele.
 
 Roda no container do laboratório, um processo para todos os robôs (o rodada.sh --visao pc o sobe):
-  python3 visao/no_pc.py --ros-args -p robos:='robot1 robot2 robot3' -p horizontes:='robot2=270'
-Entrada: /<robô>/oakd/rgb/preview/image_raw/compressed, do driver de fábrica da OAK-D (prévia de 250 px, 30 Hz).
+  python3 visao/no_pc.py --ros-args -p robos:='robot1 robot2 robot3' -p horizontes:='robot2=270' \
+      -p profundidades:='robot1=0.051'
+Entrada: /<robô>/oakd/rgb/preview/image_raw/compressed, do driver de fábrica da OAK-D (prévia quadrada;
+a subida a põe em 640 a 10 Hz) e, nos robôs com constante em `profundidades`,
+/<robô>/oakd/stereo/image_raw/compressedDepth (RGBD que a subida liga, 640×360 a 5 Hz; scripts/ambiente_lab.sh).
+Sem profundidade, a posição vem do horizonte.
 Saídas: as mesmas do visao/no_camera.py (regras em visao/comum.py):
   /<robô>/visao/deteccoes  tudo o que passou do limiar, a cada quadro processado
   /missao/observacao       {"robo", "objeto", "x", "y", "confianca", "distancia", "cor"} no mapa;
@@ -33,6 +37,9 @@ from visao.comum import BORDA_PADRAO, LARGURA_CUBO, Visao  # noqa: E402
 
 MODELO = RAIZ / 'treino_visao/pesos/fase1_ep30.pt'   # o mesmo ep30 que vai para a OAK-D (carregar_modelo.sh)
 SEM_QUADRO_S = 5.0   # aviso no log quando um robô fica este tempo sem quadro (câmera desligada na doca, Wi-Fi)
+# Profundidade a 5 Hz e prévia a 10 Hz: só vale a profundidade a até isto do quadro,
+# para não ler o fundo com o robô girando.
+DEFASAGEM_MAXIMA_S = 0.15
 
 
 def k_na_escala(horizonte, largura, altura=None):
@@ -52,6 +59,20 @@ def horizontes_do_texto(texto):
     return {n: int(h) for n, h in (par.split('=') for par in texto.split() if '=' in par)}
 
 
+def profundidade_do_compressed(msg, c):
+    """compressedDepth (16UC1 em mm) -> metros corrigidos, 0 sem leitura. Formato do image_transport: cabeçalho de
+    12 bytes (ConfigHeader: formato + 2 floats, compression_common.h) e um PNG de 16 bits. Correção por robô
+    1/d_real = 1/d_medida + c (scripts/robos.sh): a profundidade crua erra ~0,12·d² no robot3 (17/12)."""
+    dados = bytes(msg.data)
+    mm = cv2.imdecode(np.frombuffer(dados[dados.find(b'\x89PNG'):], np.uint8), cv2.IMREAD_UNCHANGED)
+    if mm is None:
+        return None
+    d = mm.astype(np.float32) / 1000.0
+    valido = d > 0
+    d[valido] = 1.0 / (1.0 / d[valido] + c)
+    return d
+
+
 def caixas_do_yolo(resultado):
     """[(classe, confiança, (u0, v0, u1, v1))] de um resultado do ultralytics."""
     nomes = resultado.names
@@ -65,6 +86,8 @@ def main():
     no = rclpy.create_node('visao_pc')
     robos = no.declare_parameter('robos', 'robot1 robot2 robot3').value.split()
     horizontes = horizontes_do_texto(no.declare_parameter('horizontes', '').value)
+    profundidades = {n: float(c) for n, c in (par.split('=') for par in
+                                              no.declare_parameter('profundidades', '').value.split() if '=' in par)}
     modelo = YOLO(no.declare_parameter('modelo', str(MODELO)).value)
     hz = no.declare_parameter('hz', 5.0).value
     imgsz = no.declare_parameter('imgsz', 640).value      # a resolução do treino; a prévia de 250 px é ampliada
@@ -89,11 +112,15 @@ def main():
         ligar_tf(no, tf, robo)
         e = estado[robo] = {'tf': tf, 'ultimo': None, 'quadros': 0, 'desde': time.monotonic(), 'K': None,
                             'saida': no.create_publisher(String, f'/{robo}/visao/deteccoes', 10),
-                            'visao': None, 'tamanho': None, 'gravado': 0.0}
+                            'visao': None, 'tamanho': None, 'gravado': 0.0, 'profundidade': None}
         no.create_subscription(CompressedImage, f'/{robo}/oakd/rgb/preview/image_raw/compressed',
                                lambda m, e=e: e.update(ultimo=m, quadros=e['quadros'] + 1, desde=time.monotonic()),
                                qos_profile_sensor_data)
-        log.info(f'{robo}: assinando a prévia comprimida (horizonte {horizontes.get(robo, HORIZONTE)})')
+        if robo in profundidades:
+            no.create_subscription(CompressedImage, f'/{robo}/oakd/stereo/image_raw/compressedDepth',
+                                   lambda m, e=e: e.update(profundidade=m), qos_profile_sensor_data)
+        log.info(f'{robo}: assinando a prévia comprimida (horizonte {horizontes.get(robo, HORIZONTE)}; profundidade '
+                 + (f'com c = {profundidades[robo]})' if robo in profundidades else 'não: sem constante em robos.sh)'))
 
     def processar(robo):
         e = estado[robo]
@@ -137,7 +164,13 @@ def main():
         except TransformException as erro:
             no_mapa = None
             log.warn(f'{robo}: sem posição no mapa: {erro}', throttle_duration_sec=5.0)
-        lista, publicar = e['visao'].quadro(caixas, hsv, largura, altura, pose, no_mapa, pedido['cores'])
+        prof, msg_prof = None, e['profundidade']
+        if msg_prof is not None:
+            defasagem = abs(Time.from_msg(msg_prof.header.stamp).nanoseconds
+                            - Time.from_msg(quadro.header.stamp).nanoseconds)
+            if defasagem <= DEFASAGEM_MAXIMA_S * 1e9:
+                prof = profundidade_do_compressed(msg_prof, profundidades[robo])
+        lista, publicar = e['visao'].quadro(caixas, hsv, largura, altura, pose, no_mapa, pedido['cores'], prof)
         e['saida'].publish(String(data=json.dumps(lista, ensure_ascii=False)))
         for _, _, mensagem in publicar:
             observacao.publish(String(data=json.dumps(mensagem)))

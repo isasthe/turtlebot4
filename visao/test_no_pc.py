@@ -103,3 +103,32 @@ def test_quadro_sem_tf_nao_conta():
     for _ in range(QUADROS_SEGUIDOS + 1):
         _, publicar = v.quadro(caixa, hsv, 250, 250, CAMERA, None, {})
         assert publicar == []
+
+
+def test_caixa_da_previa_quadrada_vai_ao_recorte_central_da_profundidade():
+    # 18/12: a prévia quadrada é o recorte central da altura do quadro 16:9; a profundidade é o quadro inteiro.
+    from missao.percepcao_camera import caixa_na_profundidade
+    for lado in (250, 640):
+        assert caixa_na_profundidade((0, 0, lado, lado), lado, lado, (360, 640)) == pytest.approx((140, 0, 500, 360))
+    assert caixa_na_profundidade((125, 125, 125, 125), 250, 250, (720, 1280)) == pytest.approx((640, 360, 640, 360))
+
+
+def compressed_depth(mm):
+    cv2 = pytest.importorskip('cv2')
+    _, png = cv2.imencode('.png', mm.astype(np.uint16))
+    return SimpleNamespace(data=bytes(12) + png.tobytes())   # 12 bytes do ConfigHeader do image_transport
+
+
+def test_profundidade_comprimida_vira_metros_corrigidos_e_zero_fica_sem_leitura():
+    d = no_pc.profundidade_do_compressed(compressed_depth(np.array([[2000, 0]])), 0.051)
+    assert d[0, 0] == pytest.approx(1 / (1 / 2.0 + 0.051)) and d[0, 1] == 0
+
+
+def test_posicao_vem_da_profundidade_e_sem_leitura_volta_ao_chao():
+    v = Visao('robot1', no_pc.k_na_escala(313, 250), lambda t: None)
+    hsv = np.zeros((250, 250, 3), np.uint8)
+    urso = [('teddy bear', 0.9, (115.0, 150.0, 135.0, 170.0))]
+    lista, _ = v.quadro(urso, hsv, 250, 250, CAMERA, NA_ORIGEM, {}, np.full((360, 640), 1.5, np.float32))
+    assert lista[0]['fonte'] == 'profundidade' and lista[0]['x'] == pytest.approx(1.5, abs=0.02)
+    lista, _ = v.quadro(urso, hsv, 250, 250, CAMERA, NA_ORIGEM, {}, np.zeros((360, 640), np.float32))
+    assert lista[0]['fonte'] == 'chão' and lista[0]['x'] != pytest.approx(1.5, abs=0.02)
