@@ -18,6 +18,7 @@ import json
 import os
 import sys
 import time
+from collections import deque
 from pathlib import Path
 
 import cv2
@@ -37,9 +38,11 @@ from visao.comum import BORDA_PADRAO, LARGURA_CUBO, Visao  # noqa: E402
 
 MODELO = RAIZ / 'treino_visao/pesos/fase1_ep30.pt'   # o mesmo ep30 que vai para a OAK-D (carregar_modelo.sh)
 SEM_QUADRO_S = 5.0   # aviso no log quando um robô fica este tempo sem quadro (câmera desligada na doca, Wi-Fi)
-# Profundidade a 5 Hz e prévia a 10 Hz: só vale a profundidade a até isto do quadro,
-# para não ler o fundo com o robô girando.
-DEFASAGEM_MAXIMA_S = 0.15
+# Profundidade a 5 Hz e prévia a 10 Hz: cada profundidade nova vai com a prévia de carimbo mais próximo, guardada
+# do último ~1 s. 18/12: a profundidade chega ~240 ms atrás da prévia (robot1 parado; 52% acima de 0,15 s), e a
+# 1ª versão, que comparava com a última prévia, descartou a profundidade em quase toda a rodada.
+DEFASAGEM_MAXIMA_S = 0.06
+PREVIAS_GUARDADAS = 12
 
 
 def k_na_escala(horizonte, largura, altura=None):
@@ -112,9 +115,11 @@ def main():
         ligar_tf(no, tf, robo)
         e = estado[robo] = {'tf': tf, 'ultimo': None, 'quadros': 0, 'desde': time.monotonic(), 'K': None,
                             'saida': no.create_publisher(String, f'/{robo}/visao/deteccoes', 10),
-                            'visao': None, 'tamanho': None, 'gravado': 0.0, 'profundidade': None}
+                            'visao': None, 'tamanho': None, 'gravado': 0.0, 'profundidade': None,
+                            'previas': deque(maxlen=PREVIAS_GUARDADAS), 'prof_usada': None}
         no.create_subscription(CompressedImage, f'/{robo}/oakd/rgb/preview/image_raw/compressed',
-                               lambda m, e=e: e.update(ultimo=m, quadros=e['quadros'] + 1, desde=time.monotonic()),
+                               lambda m, e=e: (e.update(ultimo=m, quadros=e['quadros'] + 1, desde=time.monotonic()),
+                                              e['previas'].append(m)),
                                qos_profile_sensor_data)
         if robo in profundidades:
             no.create_subscription(CompressedImage, f'/{robo}/oakd/stereo/image_raw/compressedDepth',
@@ -125,6 +130,17 @@ def main():
     def processar(robo):
         e = estado[robo]
         quadro, e['ultimo'] = e['ultimo'], None
+        prof, msg_prof = None, e['profundidade']
+        if quadro is not None and msg_prof is not None and msg_prof.header.stamp != e['prof_usada']:
+            t_prof = Time.from_msg(msg_prof.header.stamp).nanoseconds
+            par = min(e['previas'], key=lambda m: abs(Time.from_msg(m.header.stamp).nanoseconds - t_prof))
+            defasagem = abs(Time.from_msg(par.header.stamp).nanoseconds - t_prof) / 1e9
+            if defasagem <= DEFASAGEM_MAXIMA_S:
+                quadro, e['prof_usada'] = par, msg_prof.header.stamp
+                prof = profundidade_do_compressed(msg_prof, profundidades[robo])
+            else:
+                log.warn(f'{robo}: profundidade sem prévia a menos de {DEFASAGEM_MAXIMA_S * 1000:.0f} ms '
+                         f'({defasagem * 1000:.0f} ms): posição pelo chão', throttle_duration_sec=10.0)
         if quadro is None:
             parado = time.monotonic() - e['desde']
             if parado > SEM_QUADRO_S:
@@ -164,12 +180,6 @@ def main():
         except TransformException as erro:
             no_mapa = None
             log.warn(f'{robo}: sem posição no mapa: {erro}', throttle_duration_sec=5.0)
-        prof, msg_prof = None, e['profundidade']
-        if msg_prof is not None:
-            defasagem = abs(Time.from_msg(msg_prof.header.stamp).nanoseconds
-                            - Time.from_msg(quadro.header.stamp).nanoseconds)
-            if defasagem <= DEFASAGEM_MAXIMA_S * 1e9:
-                prof = profundidade_do_compressed(msg_prof, profundidades[robo])
         lista, publicar = e['visao'].quadro(caixas, hsv, largura, altura, pose, no_mapa, pedido['cores'], prof)
         e['saida'].publish(String(data=json.dumps(lista, ensure_ascii=False)))
         for _, _, mensagem in publicar:
