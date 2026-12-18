@@ -1,8 +1,27 @@
-# Entrega 4: registro das rodadas completas de 18/12/2026
+# Entrega 4: registro das rodadas de 18/12/2026
 
-As duas rodadas fizeram a missão inteira com o mapa todo (`missao/config/lab.yaml`): saída das docas, busca, detecção, confirmação por outro robô e retorno às docas, dentro dos 10 min. A visão roda no PC (`--visao pc`), e a estratégia é a da LLM, que decide e revisa o plano.
+## Todas as rodadas do dia
 
-**Código:** commit `7048d13`. A rodada de 2 robôs rodou com a árvore de trabalho; o diff salvo antes da subida (`logs/codigo-da-rodada-20261218-162744.patch`, base `ca20e69`) é igual ao do `7048d13`. A de 3 robôs rodou antes do commit, mas nenhum dos arquivos do commit mudou depois das 16:27: a última modificação deles vai de 15:44 a 16:27.
+Horário do pedido (hora de Brasília). "Válida" é o critério do enunciado: os robôs da rodada acoplados dentro dos 10 min.
+
+| Pedido | Robôs | Alvos interpretados | Concluídos | Duração | Válida | Registro |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13:59 | robot1, robot3 | cubo, garrafa, urso | cubo, garrafa | 520 s | sim | não incluído: código anterior às correções da tarde |
+| 15:31 | robot1, robot2 | cubo, garrafa, urso | garrafa, **falsa** (base de cadeira) | 534 s | sim, mas com objeto falso | [`outras-rodadas/15h31-garrafa-falsa/`](outras-rodadas/15h31-garrafa-falsa/) |
+| 15:54 | robot1, robot3 | garrafa, cubo, urso | — | — | interrompida | não incluído |
+| 16:36 | robot1, robot3 | garrafa, garrafa_2, cubo (+ urso) | os 4 | 355 s | sim | [`rodada-2-robos-duas-garrafas/`](rodada-2-robos-duas-garrafas/), `video_final_1` |
+| 16:57 | os 3 | garrafa (+ cubo) | os 2 | 210 s | sim | [`outras-rodadas/16h57-3-robos-video/`](outras-rodadas/16h57-3-robos-video/), `video_final_2` |
+| 17:05 | os 3 | garrafa, garrafa_2 (+ cubo, + urso) | garrafa_2, cubo, urso | 530 s | sim | [`outras-rodadas/17h05-3-robos/`](outras-rodadas/17h05-3-robos/) |
+| 17:17 | os 3 | garrafa, garrafa_2 | — | 5 s | interrompida pelo operador | não incluído |
+| 17:24 | os 3 | cubo, garrafa, urso | os 3 | 336 s | sim | [`rodada-3-robos/`](rodada-3-robos/) |
+
+"(+ x)" é um objeto acrescentado pelo operador durante a rodada. As tentativas de 12:54, 13:58 e 16:52 terminaram antes do pedido.
+
+## As rodadas principais
+
+As rodadas das 17:24 e das 16:36 fizeram a missão inteira com o mapa todo (`missao/config/lab.yaml`): saída das docas, busca, detecção, confirmação por outro robô e retorno às docas, dentro dos 10 min. A visão roda no PC (`--visao pc`), e a estratégia é a da LLM, que decide e revisa o plano.
+
+**Código:** commit `7048d13`. A rodada de 2 robôs rodou com a árvore de trabalho; o diff salvo antes da subida (`logs/codigo-da-rodada-20261218-162744.patch`, base `ca20e69`) é igual ao do `7048d13`. As de 16:57, 17:05 e 17:24 rodaram antes do commit, mas nenhum dos arquivos do commit mudou depois das 16:27: a última modificação deles vai de 15:44 a 16:27. A das 15:31 rodou com código anterior, sem o limite de largura da garrafa.
 
 **O que cada evento do `.jsonl` significa:** [eventos.md](eventos.md).
 
@@ -34,7 +53,7 @@ Pedido: "busque um cubo magico e uma garrafa e um urso de pelucia". Os alvos vir
 
 Arquivos em [`rodada-3-robos/`](rodada-3-robos/): [`missao.jsonl`](rodada-3-robos/missao.jsonl) (registro da missão), [`rodada.log`](rodada-3-robos/rodada.log) (saída da rodada) e [`subida.jsonl`](rodada-3-robos/subida.jsonl) (passos da subida).
 
-## Rodada com 2 robôs e duas garrafas (16:33)
+## Rodada com 2 robôs e duas garrafas (16:36)
 
 O robot2 ficou fora por B6: o `odom`, o `dock_status` e o TF dele não chegavam ao PC. A primeira tentativa não começou porque o robot3 estava fora da doca. Depois que ele foi acoplado, a subida foi repetida, e só o que estava com ❌ foi refeito.
 
@@ -63,7 +82,27 @@ Pedido: "quero que vc encontre duas garrafas, uma delas é de plastico e a outra
 
 Arquivos em [`rodada-2-robos-duas-garrafas/`](rodada-2-robos-duas-garrafas/): [`missao.jsonl`](rodada-2-robos-duas-garrafas/missao.jsonl) e [`rodada.log`](rodada-2-robos-duas-garrafas/rodada.log).
 
-## Falhas e limitações vistas nas duas rodadas
+## Outras rodadas da tarde
+
+Mesmo código e mesma subida pelo painel. Os alvos interpretados e os tempos estão na tabela do início.
+
+- **16:57, os 3 robôs, `video_final_2`.** Pedido: "Opa. Quero que vc busque 4 garrafas para mim. Quero saber a cor de cada uma delas. Ache também um urso de pelúcia e um cubo mágico." A interpretação ficou só com `garrafa`. O cubo entrou aos 58 s, quando o operador pediu "dois cubos mágicos" e o robot1 já o tinha avistado; o urso ficou de fora.
+  - garrafa (laranja): localizada pelo robot3 aos 42 s, confirmada pelo robot1 aos 116 s (0,47 m; tolerância 0,90 m);
+  - cubo: avistado pelo robot1, confirmado pelo robot3 aos 92 s (0,26 m; 0,87 m);
+  - acoplados aos 166 s (robot1), 194 s (robot2) e 210 s (robot3); 7 decisões da LLM; 47,4 % de cobertura.
+  - Os três pedidos de "outra garrafa" foram respondidos com "garrafa já está na missão", e o 1º pedido dos cubos esgotou os 10 s da LLM.
+- **17:05, os 3 robôs.** Pedido: "quero que busque uma garrafa preta, uma garrafa amarela e outras duas garrafas, sendo entao 4 garrafas para encontrar. Busque também um cubo mágico." Alvos: `garrafa` e `garrafa_2`; o operador acrescentou o cubo (34 s) e o urso (49 s).
+  - garrafa_2 (laranja): robot2 aos 48 s, confirmada pelo robot3 aos 69 s (0,13 m; 0,91 m);
+  - cubo: robot3 aos 104 s, confirmado pelo robot1 aos 148 s (0,16 m; 0,90 m);
+  - urso: robot1 aos 181 s, confirmado pelo robot2 aos 206 s (0,19 m; 0,89 m);
+  - a garrafa preta foi localizada pelo robot3 aos 46 s e de novo pelo robot2 aos 318 s, mas não foi confirmada;
+  - acoplados aos 435 s (robot2), 467 s (robot3) e 530 s (robot1); 20 decisões da LLM; 89,5 % de cobertura.
+  - 17 frases do operador. As ordens relativas a outro robô ("mande o robo 2 para onde esta o robo 1", "mande o robo 1 até o robo 2") não foram entendidas: "Não há lugar chamado…". "busque um computador" foi recusada (fora do catálogo).
+- **15:31, robot1 e robot2: a garrafa falsa.** A base de uma cadeira saiu como `skateboard` (0,86 e 0,68), com 0,71 a 0,73 m de largura, aos 11 s. Sem cor pedida, `skateboard` vale como garrafa. O robot2 a "confirmou" aos 59 s, e a rodada fechou válida com só essa garrafa. Daí veio o limite de largura de 0,30 m (`LARGURA_GARRAFA`, em `visao/comum.py`), que nas rodadas seguintes barrou as caixas largas. O [`visao.log`](outras-rodadas/15h31-garrafa-falsa/visao.log) traz cada detecção com o motivo.
+
+Cada pasta tem o `missao.jsonl` e o `rodada.log`; a das 15:31 tem também o `visao.log`.
+
+## Falhas e limitações vistas nas rodadas
 
 - **B6 no robot2:** fora de uma subida e dentro da outra. Os contadores do kernel mostram muitos descartes UDP por buffer cheio.
   - O buffer de recepção é o padrão de 212 KB nos três robôs.
@@ -74,3 +113,6 @@ Arquivos em [`rodada-2-robos-duas-garrafas/`](rodada-2-robos-duas-garrafas/): [`
 - **Cor:** o urso rosa e branco saiu com "cor vista: preto". A pergunta "qual a cor da garrafa?" é respondida com o estado geral.
 - **LLM:** uma frase esgotou os 10 s e foi preciso repeti-la. As decisões levam de 6 a 23 s com 3 robôs.
 - **Profundidade:** perto de metade das posições ainda vem da leitura do chão.
+- **Pedido acima do enunciado** (mais de 4 objetos, ou mais de 2 do mesmo tipo), às 16:57 e às 17:05: a interpretação ficou com 1 ou 2 garrafas e deixou o cubo e o urso de fora, e o operador teve de acrescentá-los.
+- **Ordens relativas a outro robô** ("para onde está o robô 1") não são entendidas; só lugares do mapa ou `x=… y=…`.
+- **Garrafa falsa** às 15:31, antes do limite de largura.

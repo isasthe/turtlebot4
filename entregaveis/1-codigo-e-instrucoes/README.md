@@ -1,6 +1,6 @@
 # Entrega 1: código, configurações e instruções de execução
 
-Este guia roda a missão com os TurtleBots 4 do laboratório. Os robôs saem das docas, buscam os objetos pedidos em linguagem natural, confirmam cada achado com outro robô e voltam a acoplar em até 10 min. Foi assim que rodaram as duas rodadas completas de 18/12/2026 ([registro](../4-registro/README.md)).
+Este guia roda a missão com os TurtleBots 4 do laboratório. Os robôs saem das docas, buscam os objetos pedidos em linguagem natural, confirmam cada achado com outro robô e voltam a acoplar em até 10 min. Foi assim que rodaram as rodadas de 18/12/2026 ([registro](../4-registro/README.md)).
 
 - **O que é cada pasta e arquivo do código:** [mapa do código](mapa-do-codigo.md).
 - **Configuração da missão:** [`missao/config/lab.yaml`](../../missao/config/lab.yaml) (mapa, docas, setores, porta, catálogo de objetos, tolerância, alcance e prazo).

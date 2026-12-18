@@ -37,7 +37,7 @@ Na simulação, o RViz (`sim/frota.rviz` e `sim/frota-visao.rviz`) mostra os mes
 - `logs/visao-pc-*.log`, cada detecção com a fonte da distância (`profundidade` ou `chão`) e o motivo de descarte;
 - `logs/ambiente-*.jsonl`, os passos da subida.
 
-As duas rodadas de 18/12 estão nesta pasta: [`rodada-3-robos/`](rodada-3-robos/) e [`rodada-2-robos-duas-garrafas/`](rodada-2-robos-duas-garrafas/).
+As rodadas de 18/12 estão nesta pasta: [`rodada-3-robos/`](rodada-3-robos/), [`outras-rodadas/`](outras-rodadas/) e [`rodada-2-robos-duas-garrafas/`](rodada-2-robos-duas-garrafas/).
 
 ### Catálogo de eventos
 
