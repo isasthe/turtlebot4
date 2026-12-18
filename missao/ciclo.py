@@ -27,7 +27,7 @@ VARREDURA = ((4.0, 35.0), (8.0, -35.0), (12.0, 0.0))
 # Pista (C6, 16/12): objeto visto num quadro só. Quem busca vira para ela, olha parado e retoma o ponto.
 OLHAR_PARADO = 2.0            # s de frente para a pista depois do giro: ~10 quadros a 5 Hz
 OLHAR_MAXIMO = 8.0            # s desde a pista, mesmo sem o resultado do giro
-PISTA_REPETIDA = 0.7          # m: pista perto de uma já olhada não para o robô de novo
+PISTA_REPETIDA = 0.7          # m: pista perto de uma que o MESMO robô já olhou não o para de novo
 PAUSA_ACOPLAR = 5.0           # s antes de nova tentativa, para a Create 3 encerrar o comportamento
 PAUSA_ACOPLAR_RECUSADO = 15.0 # s quando a Create 3 recusou o Dock por já haver um em andamento
 APROXIMACAO_MAXIMA = 0.75     # m: o Dock só começa a até isso da aproximação (o amcl_pose atrasa ~0,25 m)
@@ -119,7 +119,7 @@ class Ciclo:
         self.esperando = {}                 # robo -> instante em que ficou sem tarefa
         self.varredura = {}                 # robo -> passos da varredura já feitos no ponto de verificação
         self.olhando = {}                   # robo -> pista que ele olha: objeto, tarefa suspensa, inicio, virou
-        self.pistas_olhadas = []            # (x, y) das pistas já olhadas
+        self.pistas_olhadas = {}            # robo -> [(x, y)] das pistas que ele já olhou
         self.desde = {}                     # robo -> instante em que entrou na fase atual
         self.incoerente = {}                # robo -> séries de chegadas falsas esgotadas seguidas
         self.falhas_do_robo = {}            # robo -> falhas de navegação seguidas que apontam para ele (E20)
@@ -197,15 +197,17 @@ class Ciclo:
 
     def pista(self, robo, objeto, x, y):
         """Objeto visto num quadro só (a observação pede 3 seguidos): quem busca vira para ele e olha.
-        16/12: o cubo apareceu a 1,6 m, com 0,15, e o robot1 seguiu para o próximo ponto (C6)."""
+        16/12: o cubo apareceu a 1,6 m, com 0,15, e o robot1 seguiu para o próximo ponto (C6).
+        A repetição vale por robô (18/12): em 17/12 o robot1 olhou o cubo atrás de uma cadeira e não viu; a vista
+        nítida do robot3, a 0,67 m dali, foi descartada porque a lista era da frota."""
         if self.m.inicio is None or self.encerrado or robo not in self.m.robos:
             return
         r, alvo = self.m.robos[robo], self.m.objetos.get(objeto)
         if (alvo is None or alvo.estado != L.NAO_ENCONTRADO or r.fase != L.BUSCANDO or r.tarefa is None
                 or robo in self.olhando or robo in self.porta_fila
-                or any(hypot(x - px, y - py) < PISTA_REPETIDA for px, py in self.pistas_olhadas)):
+                or any(hypot(x - px, y - py) < PISTA_REPETIDA for px, py in self.pistas_olhadas.get(robo, ()))):
             return
-        self.pistas_olhadas.append((x, y))
+        self.pistas_olhadas.setdefault(robo, []).append((x, y))
         self.olhando[robo] = {'objeto': objeto, 'tarefa': r.tarefa, 'inicio': self.agora(), 'virou': None}
         self.exec[robo].navegar(r.pose[0], r.pose[1], degrees(atan2(y - r.pose[1], x - r.pose[0])))
         self.evento('olhar_pista', robo=robo, objeto=objeto, x=round(x, 2), y=round(y, 2))

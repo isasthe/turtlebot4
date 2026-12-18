@@ -585,6 +585,19 @@ def test_pista_ignorada_fora_da_busca_repetida_ou_de_objeto_ja_achado():
     assert len(metas) == 2
 
 
+def test_pista_olhada_por_um_robo_ainda_para_outro_robo():
+    # 17/12: o robot1 olhou o cubo atrás de uma cadeira e não viu; a vista do robot3, a 0,67 m, era descartada.
+    from missao.test_ordem import buscando
+    m, c, ex, relogio, r, metas = montar_pista()
+    c.pista('robot1', 'garrafa', 0.0, 1.5)
+    r2 = buscando(m, c, 'robot2')
+    r2.pose = (0.0, 3.0, 0.0)
+    metas2 = []
+    ex['robot2'].navegar = lambda x, y, yaw: metas2.append((x, y, round(yaw)))
+    c.pista('robot2', 'garrafa', 0.6, 1.5)               # a 0,6 m da pista do robot1, vista por outro robô
+    assert metas2 == [(0.0, 3.0, -68)] and 'robot2' in c.olhando
+
+
 def test_ordem_durante_a_olhada_cancela_a_olhada_sem_retomar_o_ponto():
     m, c, ex, relogio, r, metas = montar_pista()
     c.pista('robot1', 'garrafa', 0.0, 1.5)
