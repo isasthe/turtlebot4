@@ -58,9 +58,10 @@ def test_robo_sem_doca_pega_doca_extra_ou_recusa(monkeypatch):
 
 def test_areas_busca_limita_as_areas_e_recusa_nome_desconhecido():
     from dataclasses import replace
-    docas = carregar_config(CONFIG / 'lab-docas.yaml')
+    lab = carregar_config(CONFIG / 'lab.yaml')
+    docas = replace(lab, areas_busca=['sala_leste'])
     assert list(docas.areas()) == ['sala_leste'] and list(docas.descricoes()) == ['sala_leste']
-    assert len(docas.areas()["sala_leste"]) == 4 and docas.robos == carregar_config(CONFIG / 'lab.yaml').robos
+    assert docas.areas()['sala_leste'] == lab.areas()['sala_leste'] and docas.robos == lab.robos
     with pytest.raises(ValueError, match='cozinha'):
         replace(docas, areas_busca=['cozinha']).areas()
 

@@ -40,7 +40,7 @@ acoplamento:
 tempo:
   limite: 600
   margem: 60             # maior que no simulador até medir o retorno real
-  velocidade: 0.2        # m/s: medir no roteiro de rede (docs/laboratorio/rede-e-docas-da-frota.md)
+  velocidade: 0.2        # m/s
   por_ponto: 10          # s por ponto de observação dentro de uma área; mediana no Gazebo em 30/11
   fator_caminho: 1.1     # folga sobre a distância pelo mapa
   acoplar: 40            # s: medir no roteiro de rede
@@ -59,7 +59,7 @@ percepcao:
   # Tópicos da OAK-D no namespace de cada robô, para missao/percepcao_camera.py.
   # Os três robôs, 07/12/2026: OAK-D-PRO, depthai_ros_driver 2.11.2. rgb e camera_info confirmados;
   # profundidade NÃO é publicada com a configuração de fábrica (pipeline RGB; precisa de RGBD).
-  # Ver docs/laboratorio/rede-e-docas-da-frota.md.
+  # Desde 18/12 a subida liga a profundidade do driver de fábrica (docs/referencias/driver-oakd-de-fabrica.md).
   topicos:
     rgb: oakd/rgb/preview/image_raw
     profundidade: oakd/stereo/image_raw

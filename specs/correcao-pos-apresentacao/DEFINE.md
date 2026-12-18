@@ -1,8 +1,8 @@
 # Define: requisitos da correção pós-apresentação
 
-**Status:** Aprovado em 2026-12-14, com os ajustes do portão (ADR-001 no painel; ADR-002 com experimento) · **Data:** 2026-12-14 · **Brainstorm:** [BRAINSTORM.md](BRAINSTORM.md) · **Design:** [DESIGN.md](DESIGN.md)
+**Status:** Aprovado em 2026-12-14, com os ajustes do portão (ADR-001 no painel; ADR-002 com experimento) · **Data:** 2026-12-14 · **Brainstorm:** BRAINSTORM.md · **Design:** [DESIGN.md](DESIGN.md)
 
-Os números com † são propostas, a confirmar no portão ou pelas medidas M1 a M5 do [Brainstorm](BRAINSTORM.md#medidas-antes-de-decidir-os-números). Os critérios de visão (VP5) e de modelo (LL8) são critérios de decisão: dizem qual opção vira padrão.
+Os números com † são propostas, a confirmar no portão ou pelas medidas M1 a M5 do Brainstorm. Os critérios de visão (VP5) e de modelo (LL8) são critérios de decisão: dizem qual opção vira padrão.
 
 ## Escopo
 

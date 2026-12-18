@@ -115,9 +115,9 @@ A referência oficial não instala nada no robô além do `turtlebot4-setup`, e 
 # Passos
 
 - [x] S3 (17/12): `scripts/lab.sh` com `ROS_SUPER_CLIENT=False` no container e `True` só no terminal do `lab.sh`; `ros2 topic echo` dos scripts com o tipo explícito.
-- [x] S2 (17/12): o `ambiente_lab.sh` já não refazia o Nav2 de quem passou; "sem `ros2` CLI avulso" está no [procedimento do dia](../../docs/laboratorio/procedimento-do-dia.md).
+- [x] S2 (17/12): o `ambiente_lab.sh` já não refazia o Nav2 de quem passou; "sem `ros2` CLI avulso" está no [procedimento do dia](../../entregaveis/1-codigo-e-instrucoes/README.md).
 - [x] S1, parte (17/12): Nav2 um robô por vez no `ambiente_lab.sh`; o modo pelo PC foi abandonado (achado acima), sem a medida de 25 min.
 - [ ] S1, verificação: subida dos 3 sem `ISAC_DESCOBERTA=pc` e 25 min sem B6.
-- [x] S4 (17/12): [procedimento do dia](../../docs/laboratorio/procedimento-do-dia.md).
+- [x] S4 (17/12): [procedimento do dia](../../entregaveis/1-codigo-e-instrucoes/README.md).
 - [ ] S0 e S6: só se a medida da S1 apontar.
 - [ ] Ver se a decisão de S1 merece um ADR (troca do modo de descoberta é difícil de reverter no dia).

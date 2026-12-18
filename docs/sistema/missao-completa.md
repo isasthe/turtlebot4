@@ -46,7 +46,7 @@ pedido em português ─► LLM (catálogo → alvos) ─┐
 
 ## Rodar na simulação
 
-O passo a passo (preparação, desempenho, `subir.sh`, `rodada.sh` e suas opções, pedido e catálogo, fim da rodada e conferência) está em [Como rodar na simulação](../guias/como-rodar-simulacao.md) e [no mundo real](../guias/como-rodar-real.md). Esta seção guarda só o que explica as decisões do sistema.
+O passo a passo (preparação, desempenho, `subir.sh`, `rodada.sh` e suas opções, pedido e catálogo, fim da rodada e conferência) está em [Como rodar na simulação](../guias/como-rodar-simulacao.md) e [no mundo real](../../entregaveis/1-codigo-e-instrucoes/README.md). Esta seção guarda só o que explica as decisões do sistema.
 
 ### Docas coladas no laboratório (0,5 m)
 
@@ -132,7 +132,7 @@ O `falar.sh` aceita, depois de a missão começar, ordens de movimento, pergunta
 - **Lugares.** Ficam em `missao/config/maze-lugares.yaml` e, no laboratório, em `lab-lugares.yaml`, um por setor e com o nome dele (chave `lugares:` do YAML da missão). O coordenador recusa iniciar se uma pose estiver fora do mapa, em obstáculo, sem a folga do robô ou inalcançável das docas. Coordenadas ditas na frase passam pela mesma validação: por exemplo, `x=3 y=5` é recusado no `maze` por estar perto demais de um obstáculo.
 - **Pedido novo.** O objeto entra na missão sem reiniciá-la. Se algum robô já o tinha **avistado** (o coordenador guarda a observação de qualquer item do catálogo, mesmo fora do pedido), ele entra como `localizado` e outro robô vai confirmar. Senão, um robô, o de menor custo, é redirecionado à área mais próxima com pontos sem visita (ou dois ou mais, se o operador disser; ou à área mais perto do lugar indicado), e depois retoma a rota antiga. Os outros robôs não mudam de tarefa. O limite é de 4 objetos: com a missão cheia, o objeto novo só entra se o operador disser qual objeto **ainda não encontrado** sai.
 - **Registro.** `logs/missao-*.jsonl` ganha `ordem_recebida`, `ordem_aceita`, `ordem_recusada`, `ordem_concluida`, `ordem_cancelada`, `ordem_falhou`, `ordem_expirada`, `ordem_abandonada`, `confirmacao_devolvida`, `avistado`, `pedido_acrescentado`, `pedido_recusado`, `objeto_substituido` e `busca_redirecionada`.
-- **Verificação.** Coberto por testes com executores falsos (`missao/test_ordem.py`). A ordem "vá até" foi exercitada no Gazebo em 01/12 (rodada 4 do [BUILD_REPORT](../registros/2026-12-01-spec-visao-e-ordem/BUILD_REPORT.md)); pedido novo e avistamentos, ainda não. Para a simulação, `bola` e `caneca` agora existem em `maze.yaml` (`simulacao.alvos`) e servem aos pedidos novos. Especificação em [`specs/visao-ordem/`](../registros/2026-12-01-spec-visao-e-ordem/ORDEM.md).
+- **Verificação.** Coberto por testes com executores falsos (`missao/test_ordem.py`). A ordem "vá até" foi exercitada no Gazebo em 01/12 (rodada 4 do BUILD_REPORT); pedido novo e avistamentos, ainda não. Para a simulação, `bola` e `caneca` agora existem em `maze.yaml` (`simulacao.alvos`) e servem aos pedidos novos. Especificação em `specs/visao-ordem/`.
 
 ## Comparar estratégias e parâmetros sem Gazebo
 
@@ -148,87 +148,6 @@ Troque `--velocidade`, `--acoplar`, `--limite` ou `--alvos`, ou mude `alcance` e
 ## Comparar modelos de LLM
 
 Com `scripts/llm.sh` no ar, rode `python3 missao/testar_llm.py missao/config/maze.yaml --saida logs/llm-<modelo>.json` no container. Para trocar o modelo, encerre o servidor e suba de novo com `ISAC_LLM_MODELO=<repositório>:<quantização> ./scripts/llm.sh`. O primeiro uso baixa os pesos para o volume `isac-llama-cache`.
-
-## Resultados registrados em 30/11/2026
-
-Commit-base `459b3cd` e imagem `sha256:a24d4495754b`, no notebook (16 threads, 12 GB, Radeon 680M). Com três robôs, a simulação rodou a 0,17–0,25× o tempo real.
-
-| Ensaio | Resultado |
-| --- | --- |
-| Undock e dock no Gazebo | Os três desacoplaram e acoplaram ao mesmo tempo, todos com `SUCCEEDED` e `is_docked` confirmado. O undock recua 0,36 m e gira 180°. Log `logs/docas-launch.log` |
-| Rodada curta, `--limite 240 --sem-llm` | Cone localizado por `robot3` e confirmado por `robot2` a 0,1 m. Garrafa localizada aos 119 s, sem tempo para confirmar. Os três acoplados com 67 s de sobra. `FIM valido=True`. Log `logs/missao-teste1.log` |
-| Rodada completa, 600 s, com LLM, alocação em linha reta | **4 de 4 objetos concluídos**, cada um confirmado por outro robô a 0,05–0,21 m do relato. Todos concluídos aos 216 s, os três acoplados aos 277 s. Cobertura de 44%. Log `logs/missao-completa1.log` e `logs/missao-20261130-113032.jsonl` |
-| Calibração | Retorno a 0,16–0,26 m/s pelo caminho do mapa e acoplamento em 12–18 s. O YAML passou a `velocidade: 0.22`, `fator_caminho: 1.1` e `acoplar: 20` |
-| Avaliador, 30 cenários, distâncias pelo mapa | Tabela abaixo. `logs/avaliacao-estrategias.txt` e `.json` |
-
-| Estratégia | Válidas | Objetos (média) | Todos os 4 | 1º achado | Duração | Sobra mínima | Cobertura |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `proxima` | 30/30 | 3,87 | 26 | 48 s | 444 s | 55 s | 79% |
-| `gulosa` | 30/30 | 3,87 | 26 | 45 s | 439 s | 56 s | 81% |
-| `particao` | 30/30 | 3,77 | 23 | 55 s | 451 s | 58 s | 81% |
-
-As três estratégias devolveram todos os robôs no prazo. `gulosa` e `proxima` empatam em objetos, e `gulosa` cobre um pouco mais. A partição fixa ficou atrás. Nos 4 cenários sem os quatro objetos, faltou tempo para cobrir o mapa. Esses números saem do avaliador, não do Gazebo.
-
-| Modelo de LLM | Pedidos corretos | Latência mediana | Ordenação de áreas |
-| --- | --- | --- | --- |
-| Qwen2.5-1.5B-Instruct Q4_K_M (atual) | 8/10 | 1,3 s | 3/3 válidas, mas sempre a ordem inversa A6→A1 com justificativas inventadas |
-| Qwen3.5-4B Q4_K_M (unsloth), raciocínio desligado — **padrão desde 30/11** | **10/10** | 2,7 s | 3/3 válidas, ordem variada com justificativa coerente |
-| Qwen3.5-4B com raciocínio ligado (1º teste) | Sem resposta: gastou os 200 tokens raciocinando antes do JSON | 25 s | Expirou |
-
-**Ainda não verificado no Gazebo:** depois da rodada completa, o ciclo foi separado em `ciclo.py` e passou a usar distâncias pelo mapa e estratégias selecionáveis. Essa versão passou nos 13 testes e no avaliador, mas ainda não rodou no Gazebo. A próxima rodada no simulador é a prova dela.
-
-Com `enable_thinking: false` no pedido, o Qwen3.5-4B acertou os dois casos que o modelo anterior errava ("objeto vermelho de papelão e o laranja de sinalização" e "tudo que for azul ou verde"). Sem o projetor de imagem e com duas sessões, o servidor ocupa cerca de 1,6 GB e cabe junto com o Gazebo. O modelo também lê imagens (`ISAC_LLM_VISAO=1`), o que pode servir para conferir recortes da câmera na percepção. `logs/llm-qwen2.5-1.5b.json` e `logs/llm-qwen3.5-4b.json`.
-
-## Ensaio da versão reorganizada em 30/11/2026, à tarde
-
-Estratégia `gulosa` com distâncias pelo mapa e Qwen3.5-4B. Concluiu 3 de 4 objetos aos 116,5 s. A verificação da caixa estava em andamento quando o Wi-Fi do notebook caiu e o Gazebo perdeu as pontes com o ROS, aos 256 s (E1). Rodada interrompida. Registro em `logs/marco-rodada-terminal.log`.
-
-## Rodada válida em 30/11/2026, à noite
-
-Commit-base `2844ea7` mais as correções desta seção, imagem `sha256:a3cf7276f413`, `./scripts/subir.sh --lidar-hz 10 --create3-hz 10` e `./scripts/rodada.sh '…'`. Registro em `logs/rapida2-terminal.log` e `logs/missao-20261130-211233.jsonl`.
-
-| Momento (s simulados) | O que aconteceu |
-| --- | --- |
-| 0–9 | Qwen3.5-4B escolheu os 4 alvos. Os três desacoplaram |
-| 25 → 52 | Cone: localizado por `robot2`, confirmado por `robot3` a 0,10 m |
-| 66 → 96 | Mochila: localizada por `robot1`, confirmada por `robot3` a 0,02 m |
-| 317 → 337 | Garrafa: localizada por `robot1`, confirmada por `robot3` a 0,12 m |
-| 396 → 398 | Caixa: localizada por `robot3`, confirmada por `robot2` a 0,24 m. Os três voltam |
-| 430–476 | Fila de docas: `robot3` acopla, `robot1` espera 8 s e acopla, depois `robot2` |
-| **475,6** | **`FIM valido=True`: 4 de 4 objetos, três acoplados, 124 s de sobra.** Cobertura de 78% |
-
-A rodada levou cerca de 8 min de parede. A simulação andou a 85–96% do tempo real, contra 11–26% antes das mudanças nos sensores.
-
-Teste de docas na mesma configuração (`missao/testar_docas.sh`, 3 ciclos nos três robôs ao mesmo tempo): **9/9 acoplados**, com undock em 15 s, aproximação em 11 s e dock em 11–15 s. Registro em `logs/docas-20261130-210620.log`.
-
-| Configuração (três robôs parados, notebook na tomada, perfil performance) | Tempo real |
-| --- | --- |
-| Oficial (sensores a 62 Hz), com janela | 26% |
-| Sem janela do Gazebo | 21% |
-| Sem janela, passo de física 0,006 | 26% |
-| Lidar a 10 Hz | 33% |
-| **Lidar e sensores da Create 3 a 10 Hz** | **96%** |
-
-## Erros e pontos a melhorar
-
-| # | Problema | Situação |
-| --- | --- | --- |
-| E1 | A simulação dependia do Wi-Fi: o Gazebo (Ignition) faz descoberta por multicast na interface de rede, e uma queda derrubou as pontes | **Corrigido:** a simulação e a LLM rodam na rede Docker `isac`, isolada do Wi-Fi. O modo laboratório continua na rede do notebook. Não foi repetida uma queda real de Wi-Fi para confirmar |
-| E2 | Simulação a 11–26% do tempo real. Uma rodada levava 40–60 min | **Corrigido:** o gargalo eram os 33 sensores renderizados das três Create 3, a 62 Hz cada. Com eles e o lidar a 10 Hz, a simulação chega a 85–96%. Nem a janela do Gazebo nem o passo da física mudaram a velocidade |
-| E3 | O coordenador consumia ~54% de um núcleo | **Parcial:** 37%. O cliente de ação do rclpy assinava o feedback de navegação (~100 Hz por robô) sem usá-lo. O coordenador agora usa só os serviços do protocolo de ação (`missao/coordenador.py`, `AcaoLeve`). Isso também evita ~300 mensagens por segundo no Wi-Fi do laboratório. O restante vem do `/clock` a 262 Hz, que só existe na simulação |
-| E4 | A ida do verificador demorou mais que o estimado (mais de 95 s contra 67 s) | Não se repetiu nas rodadas rápidas. Acompanhar `chegou_para_confirmar` no registro |
-| E5 | O `robot1` não acoplou numa rodada: o primeiro `Dock` terminou cancelado enquanto outros dois robôs acoplavam ao lado. As tentativas seguintes, 0,3 s depois, foram recusadas ("A docking behavior is already running"), e a Create 3 simulada ficou travada | **Corrigido no coordenador:** fila de acoplamento para docas a menos de 2 m, nova tentativa só depois de 5 s, e falhas de busca separadas das tentativas de acoplar. Na rodada válida, a fila funcionou e os três acoplaram. A trava da Create 3 simulada só sai reiniciando a simulação |
-| E6 | O launch derrubava a simulação inteira quando um robô travava na subida (`Aborting bringup` na localização) | **Corrigido:** o launch e o `subir.sh` ativam os nós que faltaram e seguem |
-| E7 | O serviço de pose inicial podia não responder logo após a subida | **Corrigido:** `preparar.sh` tenta três vezes |
-| E8 | A fonte do RViz não desenha acentos | **Corrigido:** marcadores sem acento |
-| E9 | A captura do Gazebo por X11 sai com a cena 3D preta | Limitação da captura. Use a gravação de tela do Ubuntu |
-| E10 | A meta de busca às vezes aborta logo depois de uma confirmação (status 6) | Agora o ponto é descartado na 2ª falha e não afeta as docas. Causa provável: ponto colado a obstáculo ou ao outro robô |
-
-### Para retomar daqui
-
-1. Gravar uma rodada com `./scripts/subir.sh --lidar-hz 10 --create3-hz 10` e `./scripts/rodada.sh '…'`, com Gazebo e RViz lado a lado, para fechar o marco da semana 1.
-2. Repetir a rodada algumas vezes (os alvos estão sempre nas mesmas posições no `maze.yaml`; mude as posições na seção `simulacao`) para medir a taxa de rodadas válidas.
-3. No laboratório: [rede e docas da frota](../laboratorio/rede-e-docas-da-frota.md), com `missao/testar_docas.sh` para medir as docas de cada robô.
 
 ## Orquestração pela LLM (atualizado em 01/12/2026)
 
@@ -252,7 +171,7 @@ Teste de docas na mesma configuração (`missao/testar_docas.sh`, 3 ciclos nos t
 | `confirmar(robô, objeto)` | Outro robô vai conferir um objeto localizado |
 | `voltar(robô/todos)`, `parar(robô/todos)` | Retorno e parada decididos pela LLM (prazo apertado, objetos concluídos, comando em frase livre). Doca e parar ditos de forma direta já são cumpridos pelo código |
 
-**Menos erros (02/12, à noite).** Cada objeto localizado traz `pode_confirmar` (robôs aptos, do mais perto ao mais longe), e cada robô traz `areas_que_cabem` quando alguma área deixou de caber no prazo. Ação que envelheceu durante a consulta (objeto já concluído, área esgotada) é registrada como `acao_obsoleta`, separada de `acao_recusada`. No avaliador, os erros reais caíram de 4,4 para 1,5 por cenário (3,75 objetos nos dois casos). Análise em [arquitetura](arquitetura.md#a-llm-coordena-de-fato).
+**Menos erros (02/12, à noite).** Cada objeto localizado traz `pode_confirmar` (robôs aptos, do mais perto ao mais longe), e cada robô traz `areas_que_cabem` quando alguma área deixou de caber no prazo. Ação que envelheceu durante a consulta (objeto já concluído, área esgotada) é registrada como `acao_obsoleta`, separada de `acao_recusada`. No avaliador, os erros reais caíram de 4,4 para 1,5 por cenário (3,75 objetos nos dois casos). Análise em [arquitetura](../../entregaveis/2-diagrama/README.md#a-llm-coordena-de-fato).
 
 **Contexto enxuto (02/12).** A mensagem tem duas partes: `MISSAO` (pedido, objetos, áreas; muda raramente) e `ESTADO` (o resto, com os motivos no fim), em JSON compacto e sem campos nulos. Como o prompt de sistema e a parte `MISSAO` se repetem, o `llama-server` reaproveita esse prefixo do cache e só processa o estado. Sem comando do operador, o campo `resposta` vem vazio (ninguém o lê). Medido no mesmo estado de missão, Qwen3.5-4B Q4_K_M:
 
@@ -289,60 +208,3 @@ Resultado: 8,0 → 5,0 s por decisão (mediana) e 1ª decisão a frio 8,4 → 3,
 | **LLM com `seguir_plano` e esquema restrito por contexto**, 8 cenários | Sem pista: 3,50 objetos, cobertura 87%. Com pista: **3,62 objetos (igual ao plano), cobertura 92% (plano 88%)** | Com a gramática restrita, a LLM de 4B orquestra tão bem quanto a própria ferramenta e cobre mais com pista. No `maze`, sem semântica, ela não supera o planejador; o ganho esperado está nas áreas nomeadas do laboratório e nos comandos do operador. Ainda há ~3,9 ações recusadas por cenário |
 
 Para repetir: `ISAC_LLM_GPU=1 ./scripts/llm.sh` e, num container na rede `isac`, `python3 missao/avaliar.py missao/config/maze.yaml --cenarios 8 --estrategias plano llm [--pista]`. Com a LLM, cada cenário leva cerca de 2 min.
-
-### Rodada orquestrada no Gazebo em 01/12/2026
-
-Versão atual (commit `18df27d`), `./scripts/subir.sh --lidar-hz 10 --create3-hz 10`, LLM na GPU. Registro em `logs/orq2-terminal.log`.
-
-| Momento | O que aconteceu |
-| --- | --- |
-| 0–5 s | A LLM aprovou o plano conjunto (`seguir_plano`): 92 pontos em 522 s, todas as áreas |
-| 19 → 46 s | Cone: localizado por `robot3`, confirmado por `robot1` (atribuído pela LLM) a 0,10 m |
-| 27 s | Pergunta pelo `falar.sh`: a LLM tentou `parar(robot2)`, e o código descartou (`acoes_ignoradas`). O plano não mudou (O1 corrigido). O `falar.sh` mostrou a resposta certa (O2 corrigido). A resposta deu a área de cada robô, mas não as coordenadas, e inventou que o `robot2` estava "parado para atender" (O3 parcial, limite do modelo) |
-| 71–103 s | Mochila e garrafa localizadas e confirmadas por outro robô (0,13 m e 0,38 m) |
-| 413 s | A LLM mandou todos voltarem, com 187 s restantes. A ação estava disponível porque o limite de "prazo apertado" (volta + 3× a margem) era largo. A regra do código os chamaria perto de 490 s. **Ajustado** para volta + 1,5× a margem, ainda não exercitado no Gazebo |
-| **480 s** | **`FIM valido=True`: 3 de 4 objetos, os três acoplados, 120 s de sobra.** A fila de docas funcionou. A caixa não foi achada (cobertura 76%) |
-
-### Rodada orquestrada no Gazebo em 02/12/2026, com ordens do operador
-
-Commit `abe7543`, imagem reconstruída (`eb10a11aaad1`), `./scripts/subir.sh --lidar-hz 10 --create3-hz 10`, LLM na GPU do notebook. Logs: `logs/rodada-02-12-a.txt`, `logs/missao-20261202-131100.jsonl`.
-
-| t (s) | Evento |
-| --- | --- |
-| 278,8 | `falar.sh 'robot2, onde você está?'` → resposta do código na hora: "robot2: buscando em (−7,4; −7,6), rota sudoeste, ~68 s até a doca" |
-| 279,9 | `falar.sh 'mande robô 2 para a doca'` → o `robot2` larga a busca e volta na hora |
-| 280,9 | `falar.sh 'quanto tempo falta?'` → estado dos três, 319 s restantes e os objetos |
-| 285,4 | A LLM recebe "já executado por ordem do operador" e replaneja `robot1` e `robot3` |
-| 333,7 | `robot2` acoplado. Depois disso, a validação recusou 3 vezes a LLM tentando mandá-lo buscar de novo |
-| 528,7–537,4 | Fila de docas: `robot1` espera o `robot3` acoplar (8,7 s) e acopla em seguida |
-| **555,6** | **`FIM valido=True`: 3 de 4 objetos, os três acoplados, 44 s de sobra.** A caixa (área leste) não foi achada; cobertura de 81% |
-
-Latência da LLM com o Gazebo aberto: 16 decisões, de 11 a 38 s (mediana ~13 s), **nenhum tempo esgotado**. Fora do Gazebo, na mesma GPU, são 4,9 s: o Gazebo divide a GPU e a CPU. Ações recusadas: 6, a maioria da LLM tentando dar tarefa ao robô mandado à doca ou pedindo a quem localizou que confirme o próprio achado. É limite do modelo de 4B, e a validação as barrou.
-
-### Problemas da 1ª rodada orquestrada e situação
-
-| # | Problema | Causa e situação |
-| --- | --- | --- |
-| O1 | Pergunta do operador virou ação | **Corrigido** (instruções e código descartam ações de pergunta). Coberto por teste |
-| O2 | `falar.sh` mostrava a resposta de outra decisão | **Corrigido** (resposta indica o comando respondido) |
-| O3 | Resposta à pergunta sem a posição | Parcial no Gazebo (01/12): veio a área, sem coordenadas, e com um detalhe inventado. Limite do modelo de 4B; uma saída é o código responder perguntas de estado (posição, fase, área) direto, sem LLM |
-| O4 | Confirmação reatribuída ao mesmo robô várias vezes | **Causa:** a navegação até o ponto de verificação falhou (perto das docas), sem registro, e a reserva escolhia de novo o mesmo robô, o mais próximo. **Corrigido:** quem falha é excluído para aquele objeto, e a `reavaliacao` passa a ser gravada |
-| O5 | Consulta expirada | **Causa:** sem limite, o cache de prompts do `llama-server` levou o servidor a 6,8 GB, até ele ser morto por falta de memória (visto no avaliador). **Corrigido:** `--cache-ram 512` no `scripts/llm.sh`; a memória ficou estável em ~950 MB |
-| O6 / E10 | Meta de busca abortada logo depois de uma confirmação | **Causa:** cancelar a meta antiga e enviar a nova em seguida; o cancelamento chegava depois e abortava a nova. **Corrigido:** a meta nova substitui a anterior (preempção do Nav2) e o cancelamento só sai se nada a substituir |
-
-### Para retomar
-
-1. Repetir a rodada orquestrada no Gazebo com o limite de prazo ajustado, e gravá-la para fechar a semana 1: `./scripts/subir.sh --lidar-hz 10 --create3-hz 10`, LLM na GPU (`ISAC_LLM_GPU=1 ./scripts/llm.sh`), `./scripts/rodada.sh '…'`.
-2. Testar um modelo maior para a orquestração (por exemplo Qwen3-8B) no avaliador, com os mesmos 8 cenários. O modelo de 4B é o gargalo de qualidade: ~3,9 ações recusadas por cenário, leituras erradas de tempo e respostas com detalhes inventados. No notebook com o Gazebo aberto pode faltar memória; no avaliador, sem Gazebo, cabe.
-3. ~~Responder perguntas de estado direto pelo código~~: feito em 02/12, com doca e parar (ver [comandos do operador](#comandos-do-operador-durante-a-missão)).
-4. Com o mapa do laboratório (sala e corredor): gerar pontos, **nomear as áreas com os lugares reais** e repetir o avaliador nesse mapa. Os nomes reais são o que permite à LLM raciocinar sobre onde cada objeto costuma estar.
-5. O que falta para os robôs físicos e a visão está em [Da simulação para o mundo real](arquitetura.md#da-simulação-para-o-mundo-real).
-
-## Passar para o laboratório
-
-O coordenador fala apenas com interfaces oficiais do TurtleBot 4: `amcl_pose`, `navigate_to_pose`, `undock`, `dock` e `dock_status`, no namespace de cada robô. Essas interfaces são as mesmas no robô físico. Para a rodada real, faltam quatro coisas, nesta ordem:
-
-1. **Rede.** Os três robôs vistos do mesmo PC, pelo [roteiro de rede da frota](../laboratorio/rede-e-docas-da-frota.md).
-2. **Configuração do laboratório.** Copie `missao/config/maze.yaml` para `missao/config/lab.yaml`. Aponte `mapa` para `../../mapas/lab_final_editado.yaml`, troque `pontos` para `lab-pontos.yaml` e meça as docas no RViz com cada robô acoplado. Ajuste `velocidade` e `acoplar` com os tempos medidos no roteiro de rede. Remova a seção `simulacao`. Rode `python3 missao/gerar_pontos.py missao/config/lab.yaml` e confira a imagem gerada. O mapa do laboratório tem área não mapeada. Descarte pontos que caiam fora da sala.
-3. **Percepção real.** Um nó que publique em `/missao/observacao` o mesmo JSON da percepção simulada, a partir da câmera de cada robô. O coordenador não muda.
-4. **Rodada supervisionada.** `bash missao/preparar.sh missao/config/lab.yaml` com os três acoplados, depois o coordenador sem `use_sim_time`. Comece com `--limite 180` e um objeto, com uma pessoa por robô.

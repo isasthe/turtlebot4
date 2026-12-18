@@ -1,6 +1,6 @@
 """Mostra um mapa do Nav2 (YAML + PGM) com as cores certas e grava cliques no referencial map.
 
-Uso, no container:  python3 scripts/marcar_mapa.py mapas/lab_final.yaml [--escala 2]
+Uso, no container:  python3 scripts/marcar_mapa.py mapas/lab_20261217_editado.yaml [--escala 2]
 Clique esquerdo: grava "x y" (metros, frame map) em logs/cliques-mapa.txt e desenha o ponto.
 Tecla z: desfaz o último clique.  q ou Esc: sai.
 Pontos já gravados no arquivo aparecem ao abrir.

@@ -31,7 +31,7 @@ class Config:
     acoplamento: dict = field(default_factory=dict)  # docas_vizinhas (m)
     corredor: dict = field(default_factory=dict)     # estratégia corredor: porta, y_max, robos
     areas_busca: list = field(default_factory=list)  # só estas áreas do arquivo de pontos; vazia = todas
-    # Só nos YAMLs de um ensaio (ex.: ensaio-1-5.yaml); vazio no desafio. Chaves:
+    # Só em YAMLs de ensaio (ensaios de um robô, fora do desafio); vazio no desafio. Chaves:
     #   pontos_fora: {area: [n, ...]}  tira os pontos n (ordem do arquivo de pontos) da busca
     #   sem_confirmacao: true          robô sozinho: o objeto visto já conta como concluído
     #   repetir_pontos: false          desliga a nova volta (padrão: ligada; visitou todos e falta objeto, os pontos voltam)

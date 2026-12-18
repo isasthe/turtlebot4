@@ -1,6 +1,6 @@
 # A vida de uma rodada, do pedido ao último acoplamento
 
-Este documento segue **uma rodada no tempo** e, em cada etapa, diz quem age, por qual tópico ou ação, e em que arquivo está. Serve para ligar as caixas do [diagrama](arquitetura.md) ao código. As etapas seguem o enunciado: saída dos docks → busca distribuída → detecção e aviso → confirmação por outro robô → retorno.
+Este documento segue **uma rodada no tempo** e, em cada etapa, diz quem age, por qual tópico ou ação, e em que arquivo está. Serve para ligar as caixas do [diagrama](../../entregaveis/2-diagrama/README.md) ao código. As etapas seguem o enunciado: saída dos docks → busca distribuída → detecção e aviso → confirmação por outro robô → retorno.
 
 Valores como 5 Hz, 25 s e 0,5 m estão nas constantes de `missao/ciclo.py` e em `missao/config/*.yaml`; se mudarem lá, este texto fica velho.
 
@@ -9,10 +9,11 @@ Valores como 5 Hz, 25 s e 0,5 m estão nas constantes de `missao/ciclo.py` e em 
 | Processo | O que é | Conversa com |
 | --- | --- | --- |
 | `coordenador.py` | Nó ROS 2 único. Dentro dele vive o `Ciclo` (`ciclo.py`) com a memória (`Missao`, `logica.py`) e um **agente lógico por robô** | Ações `undock`, `navigate_to_pose`, `dock` de cada robô; `amcl_pose`; `/missao/*` |
-| `percepcao_camera.py` (ou `percepcao_simulada.py`) | Um nó para os três robôs | Câmera e TF de cada robô → `/missao/observacao` |
+| `visao/no_pc.py` (laboratório) ou `percepcao_camera.py`/`percepcao_simulada.py` (simulação) | Um nó para os três robôs | Câmera, profundidade e TF de cada robô → `/missao/observacao` |
 | `llama-server` (container `isac-llm`) | A LLM, por HTTP | O coordenador (`llm.py`, `orquestrador.py`) |
 | `vigia.py` × 3 | Um por robô, independente | Ouve `/missao/estado`; age só se o coordenador calar |
 | `falar.py` | Cliente do operador | `/missao/comando` → `/missao/resposta` |
+| painel (`painel/`) | A tela do operador no laboratório: mapa, conversa e decisões | `/missao/comando`, `/missao/estado` e o `.jsonl` da rodada |
 
 O coordenador decide a **5 Hz** (`ciclo.passo()`); o ROS acorda o laço mais vezes (o `/clock` simulado chega centenas de vezes por segundo), mas o passo só roda a cada 0,2 s. A consulta à LLM roda numa **thread separada**: enquanto ela não responde, os robôs seguem a última rota e a regra determinística vale.
 
@@ -39,9 +40,13 @@ Os **pontos de observação** vêm do mapa: `gerar_pontos.py` gera os pontos alc
 
 ## 3. Percepção: da imagem ao ponto no mapa
 
-Requisito 2. Cada robô tem uma câmera OAK-D (RGB + profundidade). Em `percepcao_camera.py`, para cada quadro de cada robô (`taxa_hz`, 3 quadros/s):
+Requisito 2. Cada robô tem uma câmera OAK-D (RGB + profundidade).
 
-1. O detector devolve caixas por objeto do catálogo (ver [Visão](visao.md)); cada uma com `confianca`.
+**No laboratório** (`visao/no_pc.py`): o PC recebe a prévia 640×640 (10 Hz) e a profundidade 640×360 (5 Hz) de cada robô e roda o YOLO11n ajustado com o cubo. Cada caixa vira um ponto no `map` pela profundidade, emparelhada com a prévia de carimbo mais próximo, ou pelo chão (linha do horizonte) quando a profundidade não serve. Depois vêm os descartes: limiar por classe, alcance de **2,5 m**, largura (garrafa até 0,30 m), cor pedida e 3 quadros seguidos. O que passa vai para `/missao/observacao` com `{robo, objeto, x, y, confianca, distancia, cor}`, e todas as detecções, com o motivo, vão para `/robotN/visao/deteccoes`.
+
+**Na simulação** (`percepcao_camera.py`), para cada quadro de cada robô (`taxa_hz`, 3 quadros/s):
+
+1. O detector devolve caixas por objeto do catálogo (ver [Visão](../../visao/README.md)); cada uma com `confianca`.
 2. A **profundidade** na caixa (ou na máscara) dá a distância em metros; `ponto_na_camera` transforma pixel + profundidade em (x, y, z) no frame óptico, usando a matriz intrínseca do `camera_info`.
 3. O **TF** do robô leva esse ponto do frame da câmera para `map`.
 4. Descartes, todos registrados com motivo em `logs/percepcao-*.jsonl`: confiança abaixo de `confianca_minima`; profundidade além do `alcance` (2 m); leitura de profundidade inválida.
@@ -93,4 +98,4 @@ Requisito 6. O robô volta quando todos os objetos foram concluídos ou quando o
 | Consulta à LLM | início, objeto localizado/concluído, robô sem rota, ordem do operador, a cada 60 s | Uma por vez; motivos que falharam voltam para a fila |
 | Vigia | contínuo | Só age se `/missao/estado` calar em duas checagens de 15 s (30 s) ou o prazo encostar |
 
-Para o formato do registro e dos tópicos, veja [Registro e supervisão](registro-e-supervisao.md). Para os termos, o [glossário](glossario.md).
+Para o formato do registro e dos tópicos, veja [Registro e supervisão](../../entregaveis/4-registro/eventos.md). Para os termos, o [glossário](glossario.md).

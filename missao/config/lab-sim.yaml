@@ -1,6 +1,6 @@
-# Laboratório na simulação: o mundo do Gazebo é o mapa final extrudado (sim/mapa_para_mundo.py,
-# mundo "lab"). Herda lab.yaml e troca só as docas (medidas em 08/12, mapas/pontos_doca.md, ainda
-# com incerteza de 0,3–0,4 m), o tempo e os objetos simulados.
+# Laboratório na simulação: o mundo do Gazebo é o mapa de 07/12 extrudado (sim/mapa_para_mundo.py,
+# mundo "lab"). Herda lab.yaml e troca as docas (medidas em 08/12 nesse mapa, com incerteza de 0,3–0,4 m),
+# o tempo e os objetos simulados.
 # Subir: ./scripts/subir.sh --config missao/config/lab-sim.yaml --sem-visao --sem-llm
 base: lab.yaml
 mapa: ../../mapas/lab_final_editado.yaml     # repetido do lab.yaml: o subir.sh lê esta linha

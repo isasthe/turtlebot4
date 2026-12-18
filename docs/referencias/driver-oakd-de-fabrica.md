@@ -23,11 +23,11 @@ Conferência: **estática** na pesquisa; **com robô** nos testes de 18/12 (regi
 - **Profundidade sem os ~80 s:** `ros2 param set /robotN/oakd camera.i_pipeline_type RGBD` e depois `stop_camera` e `start_camera` ligariam a profundidade no driver de fábrica, sem container nosso. Reiniciar o robô volta ao `oakd_pro.yaml`, sem gravar nada (a mesma propriedade do `carregar_modelo.sh`).
 - **Doca:** como o `power_saver` só chama `stop`/`start`, os parâmetros mudados devem sobreviver ao acoplar e desacoplar. O nosso container, ao contrário, caía.
 - **Prévia 640×360 de 17/12:** a fonte não explica como `i_preview_size` e `i_keep_preview_aspect_ratio` viram largura × altura. 640×360 é 16:9, o formato do sensor. A causa provável é algum parâmetro diferente do `oakd_pro.yaml` no nó que rodava. Conferir com `ros2 param dump /robotN/oakd`.
-- O `over-current` de 07/12 e 09/12 foi com a **rede na câmera e a profundidade juntas**. A profundidade sozinha não cortou (robot1 em 09/12; robot3 por 5 min em 17/12, [rede e docas](../laboratorio/rede-e-docas-da-frota.md)).
+- O `over-current` de 07/12 e 09/12 foi com a **rede na câmera e a profundidade juntas**. A profundidade sozinha não cortou (robot1 em 09/12; robot3 por 5 min em 17/12, rede e docas).
 
 ## Testes obrigatórios (com robô, antes de decidir)
 
-Passo a passo, com comandos e critérios: [roteiro de 18/12](../laboratorio/roteiro-2026-12-18-driver-camera.md).
+Passo a passo, com comandos e critérios: roteiro de 18/12.
 
 Um robô fora da doca e nada nosso carregado na câmera (robô recém-ligado). Anotar commit, versão do driver (`dpkg -l | grep ros-humble-depthai`) e resultado.
 
@@ -36,4 +36,4 @@ Um robô fora da doca e nada nosso carregado na câmera (robô recém-ligado). A
 3. **Doca:** acoplar e desacoplar pelo Nav2 ou pelo painel. A profundidade volta sozinha depois do `start_camera` do `power_saver`?
 4. **Reinício:** depois de reiniciar o robô, a câmera volta ao `oakd_pro.yaml` (nada fica gravado)?
 
-Se 2 e 3 passarem, o `carregar_modelo.sh` deixa de ser necessário para a profundidade. Antes de usá-la, a decisão de 17/12 (horizonte calibrado, sem profundidade) precisa ser revista, e a banda com 3 robôs medida. Pendência: [D, profundidade](../entregas/entrega-final-pendencias.md#d-visão-com-os-objetos-reais).
+Se 2 e 3 passarem, o `carregar_modelo.sh` deixa de ser necessário para a profundidade. Antes de usá-la, a decisão de 17/12 (horizonte calibrado, sem profundidade) precisa ser revista, e a banda com 3 robôs medida. Pendência: D, profundidade.

@@ -113,7 +113,7 @@ f=$(ls -t logs/missao-*.jsonl | head -1)
 grep -E '"evento": "(interpretacao|localizado|verificacao|concluido|reavaliacao|fim)"' "$f"
 ```
 
-Cada linha do `.jsonl` é um evento com o tempo desde o início. O conjunto é o registro de observações, decisões e tempos pedido na entrega. O catálogo de eventos está em [Registro e supervisão](../sistema/registro-e-supervisao.md).
+Cada linha do `.jsonl` é um evento com o tempo desde o início. O conjunto é o registro de observações, decisões e tempos pedido na entrega. O catálogo de eventos está em [eventos do registro](../../entregaveis/4-registro/eventos.md).
 
 - **Imagem do RViz:** `docker exec isac-sim python3 /work/scripts/capturar_janela.py RViz /work/logs/rviz.png`. A captura do Gazebo sai com a cena 3D preta, porque o X11 não copia a área OpenGL. Para vídeo, use a gravação de tela do Ubuntu (tecla Print Screen).
 - **Só as docas, sem a missão:** `docker exec -it isac-sim /ros_entrypoint.sh bash missao/testar_docas.sh missao/config/maze.yaml 3`. São ciclos de undock → aproximação → dock nos três, com tempos.
@@ -140,4 +140,4 @@ Para comparar estratégias sem Gazebo (`avaliar.py`) e comparar modelos de LLM (
 | Simulação abaixo de ~60% do tempo real | Bateria, `power-saver` ou memória cheia | Seção 2 |
 | Rodada não termina | Robô em falha ou preso (o prazo manda os outros voltarem) | `./scripts/falar.sh 'voltem para as docas'`; veja o log do robô |
 
-No laboratório, com robôs físicos, siga [Como rodar no mundo real](como-rodar-real.md): os mesmos `rodada.sh` e `falar.sh`, com o `lab.yaml`, e os ensaios. Por enquanto os vigias rodam no PC, como na simulação; rodar cada um no seu robô é a pendência E8.
+No laboratório, com robôs físicos, siga as [instruções de execução](../../entregaveis/1-codigo-e-instrucoes/README.md): o mesmo coordenador, com o `lab.yaml`.

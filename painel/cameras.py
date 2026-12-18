@@ -49,7 +49,7 @@ class Cameras:
             saida[r] = {
                 'idade': None if quando is None else round(agora - quando, 1),
                 'fps': round(len(janela) / 5, 1),
-                # Como no ver_deteccoes.py: caixas com mais de 1 s não valem para o quadro atual.
+                # Caixas com mais de 1 s não valem para o quadro atual.
                 'caixas': lista if t_caixas is not None and agora - t_caixas < 1.0 else [],
             }
         return saida

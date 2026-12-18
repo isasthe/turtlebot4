@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Localização (AMCL) e Nav2 no PC para cada robô físico, com os launches oficiais do TurtleBot 4,
-# os mesmos dos guias de um robô (docs/laboratorio/um-robo-no-laboratorio.md), um log por launch.
+# um log por launch.
 # Uso, no container do laboratório (./scripts/lab.sh robot1 robot2 robot3):
 #   bash missao/subir_lab.sh robot1 robot2 robot3
 # Fica em primeiro plano: Ctrl+C derruba todos. A pose inicial de cada AMCL quem dá é o

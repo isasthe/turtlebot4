@@ -352,7 +352,7 @@ function desenharCameras(resumo) {
     cam.svg.replaceChildren();
     for (const d of c.caixas) {
       const [u0, v0, u1, v1] = d.caixa;
-      // Verde: entra na missão (cor conferida e posição no mapa); laranja: só detectado. Igual ao ver_deteccoes.py.
+      // Verde: entra na missão (cor conferida e posição no mapa); laranja: só detectado.
       const vale = (d.confere ?? true) && d.x_mapa !== null && d.x_mapa !== undefined;
       const cor = vale ? '#22c55e' : '#f59e0b';
       cam.svg.append(el('rect', { x: u0, y: v0, width: u1 - u0, height: v1 - v0, stroke: cor }));

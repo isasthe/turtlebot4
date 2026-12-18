@@ -2,7 +2,7 @@
 
 **Resumo:** a decisão da LLM caiu de **8,0 s para 5,0 s** (mediana) e de **13,2 s para 8,5 s** (p90), com a mesma qualidade: pedidos 10/10, 4,00 objetos por cenário, cobertura de 90%. A 1ª decisão da missão, com o cache frio, caiu de **8,4 s para 3,6 s**. Com um robô só, as ações recusadas caíram de **6,7 para 0** por cenário, e a decisão mais lenta, de 13,2 s para 6,1 s. O modelo continua o mesmo: Qwen3.5-4B Q4_K_M.
 
-A descoberta que mudou o plano: **no PC do laboratório o que custa é gerar, não ler.** O [documento de sugestões de 05/12](../../roberto_sugestoes.md) partia de medições no notebook, onde a leitura do prompt era o gargalo. Aqui a leitura é rápida (259 tokens/s) e a geração é lenta (~10,5 tokens/s, igual na GPU e na CPU, limitada pela memória). Por isso o maior ganho veio de a LLM escrever menos, e duas sugestões do documento não serviram.
+A descoberta que mudou o plano: **no PC do laboratório o que custa é gerar, não ler.** O documento de sugestões de 05/12 partia de medições no notebook, onde a leitura do prompt era o gargalo. Aqui a leitura é rápida (259 tokens/s) e a geração é lenta (~10,5 tokens/s, igual na GPU e na CPU, limitada pela memória). Por isso o maior ganho veio de a LLM escrever menos, e duas sugestões do documento não serviram.
 
 ## Por que
 

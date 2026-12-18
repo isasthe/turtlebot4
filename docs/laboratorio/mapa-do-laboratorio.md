@@ -75,7 +75,7 @@ Na aba teleop: Ctrl+C, leve o robô a ~1 m de frente para a doca e rode `ros2 ac
 
 ## 4. Editar: limites, áreas espúrias e docas
 
-O `lab_final` original nunca é editado. As edições ficam em [`missao/config/lab-edicoes.yaml`](../../missao/config/lab-edicoes.yaml), com nome e coordenadas, e [`missao/editar_mapa.py`](../../missao/editar_mapa.py) gera o `lab_final_editado`:
+O `lab_final` original nunca é editado. As edições ficam em `missao/config/lab-edicoes.yaml` (de 07/12, no histórico do Git; as do mapa atual estão em [`lab-edicoes-20261217.yaml`](../../missao/config/lab-edicoes-20261217.yaml)), com nome e coordenadas, e [`missao/editar_mapa.py`](../../missao/editar_mapa.py) gera o `lab_final_editado`:
 
 | Edição | Efeito | Exemplo de 07/12 |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ python3 missao/editar_mapa.py missao/config/lab-edicoes.yaml
 ```
 Confira `mapas/lab_final_editado-conferir.png` (paredes virtuais em vermelho) antes de usar. O RViz não serve para isso: sem a GPU, ele mostra o mapa sem diferença entre livre e desconhecido.
 
-As docas entram no mesmo arquivo depois de medidas: [Docas no mapa](docas-no-mapa.md).
+As docas entram no mesmo arquivo depois de medidas: Docas no mapa.
 
 ## Problemas conhecidos
 

@@ -1,24 +1,26 @@
 # visao/: visão no mundo real
 
-Tudo aqui é para os **TurtleBot 4 físicos**: o YOLO11n próprio dentro da câmera OAK-D, a conferência de cor e a posição dos objetos no chão.
+A visão roda **no PC** desde 18/12 ([ADR-001](../docs/decisoes/ADR-001-visao-no-pc.md)). Os robôs só publicam a câmera com o driver de fábrica; nada é implantado neles.
 
 | Arquivo | O que é |
 | --- | --- |
-| [`visao.md`](visao.md) | Como converter e rodar o modelo, medições, limites e decisões |
-| [`proximos-passos.md`](proximos-passos.md) | O que falta, na ordem |
-| [`../scripts/implantar_visao.sh`](../scripts/implantar_visao.sh) | No PC: copia o modelo e o nó para a Raspberry do robô e carrega o modelo na câmera (ou volta ao de fábrica) |
-| [`carregar_modelo.sh`](carregar_modelo.sh) | Na Raspberry: recarrega o driver da câmera com o modelo, ou volta ao de fábrica |
-| [`medir.py`](medir.py) | Na Raspberry: mede por classe o que a câmera detecta numa cena parada (confiança, cor, distância no chão); grava `.json` e `.png`. `HORIZONTE=` ajusta o horizonte do robô |
-| [`ver_deteccoes.py`](ver_deteccoes.py) | No PC (`isac-lab`): desenha as caixas de `/robotN/visao/deteccoes` sobre a imagem da câmera, em `/missao/robotN/deteccoes_imagem`, para o RViz (`sim/localizacao-camera-lab.rviz`) |
-| [`no_camera.py`](no_camera.py) | Na Raspberry: nome, limiar, cor e posição de cada detecção, em `/robotN/visao/deteccoes`; avisa o coordenador em `/missao/observacao` |
-| [`resumir_log.py`](resumir_log.py) | No PC: resume o `no_camera.log` por trecho (objeto, confiança, distância e destino de cada detecção), para a medição parada |
+| [`no_pc.py`](no_pc.py) | **A visão da missão.** Um processo para todos os robôs. Assina a prévia 640×640 e a profundidade 640×360 de cada robô e roda o YOLO11n ajustado (`treino_visao/pesos/fase1_ep30.pt`). Emparelha a profundidade com a prévia de carimbo mais próximo e põe cada detecção no mapa pela profundidade, ou pelo chão (horizonte) como reserva. Publica em `/robotN/visao/deteccoes` e avisa o coordenador em `/missao/observacao` |
+| [`comum.py`](comum.py) | O que o `no_pc.py` e o `no_camera.py` dividem: nomes e limiares por classe, cor, largura da garrafa, alcance, quadros seguidos e motivo de cada descarte |
+| [`visao.md`](visao.md) | Medições e decisões no robô real: limiares, posição no chão, alcance |
+| [`test_no_pc.py`](test_no_pc.py) | Testes sem ROS do `no_pc.py` e do `comum.py` |
 
-## O que está em outro lugar
+A calibração de cada robô (linha do horizonte e correção da profundidade) fica em [`scripts/robos.sh`](../scripts/robos.sh).
 
-| Assunto | Onde |
+**Legado (`--visao robo`):** o modelo carregado no chip da OAK-D e um nó em cada Raspberry. Foi o caminho até 16/12 e continua disponível como opção.
+
+| Arquivo | O que é |
 | --- | --- |
-| **Visão na simulação** (YOLOE, HSV, Gazebo) | [`docs/sistema/visao.md`](../docs/sistema/visao.md) |
-| Testes de objetos no Gazebo | [`docs/registros/`](../docs/registros/) |
-| Treino do YOLO11n | [`treino_visao/`](../treino_visao/como-rodar.md) |
-| Detectores, cor e cálculo de posição (código usado nos dois mundos) | [`missao/detectores.py`](../missao/detectores.py), [`missao/percepcao_camera.py`](../missao/percepcao_camera.py) |
-| Câmera, energia da USB e rede dos robôs | [`docs/laboratorio/rede-e-docas-da-frota.md`](../docs/laboratorio/rede-e-docas-da-frota.md) |
+| [`no_camera.py`](no_camera.py) | Na Raspberry: o nó que lê as detecções da câmera e publica como o `no_pc.py` |
+| [`carregar_modelo.sh`](carregar_modelo.sh) | Na Raspberry: recarrega o driver da câmera com o modelo, ou volta ao de fábrica |
+| [`../scripts/implantar_visao.sh`](../scripts/implantar_visao.sh) | No PC: copia o modelo e o nó para o robô |
+| [`test_no_camera.py`](test_no_camera.py) | Testes do `no_camera.py` |
+
+**Em outro lugar:**
+- o driver de fábrica da câmera: [referência](../docs/referencias/driver-oakd-de-fabrica.md);
+- o treino do YOLO11n: [`treino_visao/`](../treino_visao/huggingface/README.md);
+- a visão da simulação (YOLOE e HSV): `missao/percepcao_camera.py` e `missao/detectores.py`.

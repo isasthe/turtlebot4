@@ -56,7 +56,7 @@ sudo date -s "$(ssh robotica@NUC14RVK-B.local 'date -u +%FT%TZ')"     # acertar 
 
 - Conectado ao `Robotica_Deco` (rede em malha, um nome para 2,4 e 5 GHz). Em 07/12 o PC estava no **canal 48 (5 GHz)**, 270 Mbit/s, sinal 59/100. Outro ponto `Robotica_Deco` aparece no canal 4 (2,4 GHz).
 - Em que banda cada robô está **não foi medido**. O `robot1` não se mantinha numa rede de 5 GHz (task 1).
-- Medido em 07/12: câmera crua de um robô ~4 MB/s; comprimida ~0,7 MB/s; SLAM, RViz e teleop de um robô ~0,2 MB/s recebidos. Em 26/11 o Nav2 no PC fez o envio subir a 1–3,6 MB/s e derrubou a navegação. Causa achada em 10/12: o `/parameter_events` global; com o remap do `missao/nav2_lab.launch.py`, 0% de perda e o Nav2 fica no PC ([rede, seção 6](rede-e-docas-da-frota.md#6-nav2-no-pc-com-o-robot2-ensaio-de-10122026)).
+- Medido em 07/12: câmera crua de um robô ~4 MB/s; comprimida ~0,7 MB/s; SLAM, RViz e teleop de um robô ~0,2 MB/s recebidos. Em 26/11 o Nav2 no PC fez o envio subir a 1–3,6 MB/s e derrubou a navegação. Causa achada em 10/12: o `/parameter_events` global; com o remap do `missao/nav2_lab.launch.py`, 0% de perda e o Nav2 fica no PC (rede, seção 6).
 - A Ethernet de 2,5 GbE existe, mas os robôs só têm Wi-Fi na operação.
 
 ## Cuidados conhecidos

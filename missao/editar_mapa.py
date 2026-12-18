@@ -1,6 +1,6 @@
-"""Aplica missao/config/lab-edicoes.yaml a uma cópia do mapa: apaga polígonos e desenha paredes.
+"""Aplica um YAML de edições (ex.: missao/config/lab-edicoes-20261217.yaml) a uma cópia do mapa: apaga polígonos e desenha paredes.
 
-Uso, no container:  python3 missao/editar_mapa.py missao/config/lab-edicoes.yaml
+Uso, no container:  python3 missao/editar_mapa.py missao/config/lab-edicoes-20261217.yaml
 Grava <saida>.pgm, <saida>.yaml e <saida>-conferir.png (edições destacadas) e não altera o mapa de origem.
 """
 

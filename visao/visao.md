@@ -2,7 +2,7 @@
 
 ## Modelo próprio dentro da OAK-D do robô real (07/12)
 
-O YOLO11n treinado em [treino_visao](../treino_visao/como-rodar.md) roda no chip da câmera. A Raspberry publica em `/robotN/visao/deteccoes` (JSON) a classe, a confiança, a caixa em pixels, a posição no chão pela [projeção](#posição-pela-projeção-no-chão-0712-robot1) e, na garrafa, a fração da cor pedida na caixa (`confere` a partir de 0,30). **Sem profundidade**, pelo [limite de energia da USB](../docs/laboratorio/rede-e-docas-da-frota.md#rede-neural-dentro-da-câmera-limite-de-energia-da-usb). A ligação com o coordenador (abaixo) **ainda não rodou em robô**.
+O YOLO11n treinado em [treino_visao](../treino_visao/como-rodar.md) roda no chip da câmera. A Raspberry publica em `/robotN/visao/deteccoes` (JSON) a classe, a confiança, a caixa em pixels, a posição no chão pela [projeção](#posição-pela-projeção-no-chão-0712-robot1) e, na garrafa, a fração da cor pedida na caixa (`confere` a partir de 0,30). **Sem profundidade**, pelo limite de energia da USB. A ligação com o coordenador (abaixo) **ainda não rodou em robô**.
 
 **Ligação com a missão (08/12).** Com a localização do robô ativa, o nó converte a posição para o mapa pelo TF e publica em `/missao/observacao` o que o coordenador lê: robô, id do catálogo (`garrafa`, `bola`, `cubo`, `urso`), posição, confiança e a distância do robô ao objeto (`distancia`, que o coordenador usa para estimar o erro do relato, E7). Só vai o objeto visto em **3 quadros seguidos**, a até `alcance` m (parâmetro, 2,5, medido em 09/12) e, na garrafa, na cor pedida. A cor sai do pedido da rodada e chega pelo `/missao/estado`; sem coordenador, vale o parâmetro `cor`. Sem localização, o nó segue publicando só a posição relativa.
 
@@ -85,11 +85,11 @@ Pixels na imagem 640×640 da rede. Origem: o chão abaixo da lente; `frente` vai
 
 **Rever a escolha se** a garrafa ou outro objeto da prova não for detectado pelo modelo na câmera (a B permite trocar de modelo, como o YOLOE), ou se o erro da projeção somado ao da localização passar da tolerância de 0,5 m. Garrafa vermelha no chão a 1 e 2 m já não é detectada; **bola de vôlei e urso de pelúcia ainda não foram testados**.
 
-**Próximos passos:** [proximos-passos.md](proximos-passos.md).
+**Próximos passos:** proximos-passos.md.
 
 ## Alcance e garrafa (D3 e D4, 09/12)
 
-Medido com `visao/medir.py` nos 3 robôs; os dados ficam em `treino_visao/dados/medicoes/2026-12-09/`, fora do Git. Fatos e comandos em [entrega-final-pendencias.md](../docs/entregas/entrega-final-pendencias.md) (D3 e D4).
+Medido com `visao/medir.py` nos 3 robôs; os dados ficam em `treino_visao/dados/medicoes/2026-12-09/`, fora do Git.
 
 - **Garrafa, 4 garrafas** (vermelha térmica, bege, de plástico transparente e preta): a transparente vira `bottle` com 0,85 a 0,89 nos três robôs; a vermelha, `bottle` 0,68 de frente e `skateboard` 0,23 cortada na borda; a bege, `bottle` 0,56 ou `skateboard` 0,78; a preta, `skateboard` 0,33 a 0,56 e nunca `bottle`. A classe vizinha é **`skateboard`**, não `parking meter` (que só apareceu em 07/12).
 - **Falsos positivos:** sem garrafas na cena, `skateboard` com 0,30 ou mais apareceu em 4 de 157 quadros (robot1), 17 de 143 (robot2) e 4 de 146 (robot3); com 0,50 ou mais, só em 2 quadros do robot2.

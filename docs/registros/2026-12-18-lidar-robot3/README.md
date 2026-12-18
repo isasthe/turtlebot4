@@ -46,7 +46,7 @@ O Raspberry Pi registra, desde o boot, problemas de energia: `vcgencmd get_throt
 
 - **Conclui:** o motor do lidar gira à mesma velocidade dos outros, sem oscilação maior, parado e com ~45% de bateria; partir o motor cinco vezes e ligar a câmera não causam subtensão.
 - **Não conclui que o motor está saudável.** O desgaste pode aparecer só com o lidar frio, depois de horas ligado, ou com o robô andando.
-- **Hipóteses para a subtensão de antes do reinício:** (1) pico no boot, quando lidar, Pi e OAK-D partem juntos (o log mostra a OAK-D reiniciando por `USB disconnect` às 14:22:46); (2) corrente dos motores de tração com o robô andando (não testado); (3) bateria nas pontas da carga. Já havia `over-current` da porta USB com a câmera em `RGBD` ([pendências](../../entregas/entrega-final-pendencias.md), D3/D4), então a energia do robot3 é um limite conhecido.
+- **Hipóteses para a subtensão de antes do reinício:** (1) pico no boot, quando lidar, Pi e OAK-D partem juntos (o log mostra a OAK-D reiniciando por `USB disconnect` às 14:22:46); (2) corrente dos motores de tração com o robô andando (não testado); (3) bateria nas pontas da carga. Já havia `over-current` da porta USB com a câmera em `RGBD` (pendências, D3/D4), então a energia do robot3 é um limite conhecido.
 
 ## Comandos
 

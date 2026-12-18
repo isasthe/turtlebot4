@@ -1,6 +1,6 @@
 # 18/12/2026: driver de fábrica da câmera (com robô) e quadros de 17/12 (sem robô)
 
-Conferência: **com robô** (robot1 e robot2, 13:30 a 13:55 no relógio dos robôs; o do PC marca 3 h a menos) para o driver; **sem robô** para os quadros. Driver `ros-humble-depthai-ros-driver 2.11.2-1jammy.20250722.031207` nos dois. Commit do repositório na hora dos testes: `780c5ea`. Nada nosso estava no ar nos robôs (`docker ps` vazio no PC, nenhum nó nosso). Roteiro: [roteiro de 18/12](../../laboratorio/roteiro-2026-12-18-driver-camera.md), encurtado a pedido do operador.
+Conferência: **com robô** (robot1 e robot2, 13:30 a 13:55 no relógio dos robôs; o do PC marca 3 h a menos) para o driver; **sem robô** para os quadros. Driver `ros-humble-depthai-ros-driver 2.11.2-1jammy.20250722.031207` nos dois. Commit do repositório na hora dos testes: `780c5ea`. Nada nosso estava no ar nos robôs (`docker ps` vazio no PC, nenhum nó nosso). Roteiro: roteiro de 18/12, encurtado a pedido do operador.
 
 ## Resposta curta
 

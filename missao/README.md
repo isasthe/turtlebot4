@@ -1,6 +1,6 @@
 # missao/
 
-A missão do desafio: docas → busca → confirmação por outro robô → docas. O mesmo código roda na simulação e no laboratório; muda só o YAML de `config/`. Como rodar e como decide: [missão completa](../docs/sistema/missao-completa.md). Visão geral: [arquitetura](../docs/sistema/arquitetura.md).
+A missão do desafio: docas → busca → confirmação por outro robô → docas. O mesmo código roda na simulação e no laboratório; muda só o YAML de `config/`. Como rodar e como decide: [missão completa](../docs/sistema/missao-completa.md). Visão geral: [arquitetura](../entregaveis/2-diagrama/README.md).
 
 Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) são testados com `pytest`. Os arquivos com ROS são finos e só ligam tópicos e ações a eles.
 
@@ -10,7 +10,7 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | --- | --- |
 | [`coordenador.py`](coordenador.py) | Nó central. Liga o ciclo de decisão ao ROS: ações `undock`, `navigate_to_pose` e `dock` de cada robô, `amcl_pose`, `/missao/observacao`, `/missao/comando`. Publica `/missao/resposta`, `/missao/estado` (1 Hz) e os marcadores do RViz |
 | [`vigia.py`](vigia.py) | Um processo por robô, independente do coordenador. Se `/missao/estado` calar em duas checagens de 15 s (30 s) ou o prazo encostar, leva o robô à doca |
-| [`percepcao_camera.py`](percepcao_camera.py) | Percepção pela câmera dos três robôs: detector, profundidade e TF → posição no mapa, em `/missao/observacao`. Descarta além de `percepcao.alcance` |
+| [`percepcao_camera.py`](percepcao_camera.py) | Percepção pela câmera **na simulação** (YOLOE ou HSV): detector, profundidade e TF → posição no mapa, em `/missao/observacao`. No laboratório, a visão é o `visao/no_pc.py` |
 | [`percepcao_simulada.py`](percepcao_simulada.py) | Substitui a câmera na simulação: publica um alvo quando ele está ao alcance e à vista. Cria os alvos (sorteados ou fixos) e os distratores no Gazebo |
 | [`falar.py`](falar.py) | Envia um comando em português a `/missao/comando` e mostra a resposta. Use por `scripts/falar.sh` |
 
@@ -34,11 +34,11 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | --- | --- |
 | [`rodada.sh`](rodada.sh) | Uma rodada, dentro do container da simulação ou do laboratório: prepara a frota, liga a percepção (no lab, confere a visão de cada robô ou, com `--sem-visao`, sorteia objetos virtuais), sobe os vigias e roda o coordenador. Use por `scripts/rodada.sh` |
 | [`preparar.sh`](preparar.sh) | Confere os robôs acoplados, informa a pose da doca ao AMCL e ativa o Nav2 |
-| [`subir_lab.sh`](subir_lab.sh) | No laboratório: localização (AMCL) e Nav2 de cada robô físico no PC, com os launches oficiais ([rodada no laboratório](../docs/laboratorio/rodada-no-laboratorio.md)) |
+| [`subir_lab.sh`](subir_lab.sh) | No laboratório: localização (AMCL) e Nav2 de cada robô físico no PC, com os launches oficiais ([instruções](../entregaveis/1-codigo-e-instrucoes/README.md)) |
 | [`avaliar.py`](avaliar.py) | Avaliador rápido sem Gazebo: o mesmo ciclo em dezenas de cenários sorteados, para comparar estratégias, parâmetros e a LLM |
 | [`desenhar_setores.py`](desenhar_setores.py) | Mapa ampliado com setores, pontos numerados e docas, para conferência humana (`mapas/<mapa>-setores.png`); com `--log`, desenha também uma rodada em `logs/` |
 | [`gerar_pontos.py`](gerar_pontos.py) | Gera os pontos de observação e as áreas de busca a partir do mapa (`config/*-pontos.yaml` e a imagem de conferência). Áreas: os `geracao.setores` do YAML (retângulos com nome e descrição), ou k-means sem eles. `folga_pontos` afasta os pontos dos obstáculos e `longe_das_docas`, das docas |
-| [`editar_mapa.py`](editar_mapa.py) | Aplica `config/lab-edicoes.yaml` a uma cópia do mapa: apaga polígonos e desenha paredes virtuais. Grava o mapa editado e uma imagem de conferência |
+| [`editar_mapa.py`](editar_mapa.py) | Aplica um YAML de edições (`config/lab-edicoes-20261217.yaml`) a uma cópia do mapa: apaga polígonos e desenha paredes virtuais. Grava o mapa editado e uma imagem de conferência |
 | [`testar_docas.sh`](testar_docas.sh) | Ciclos de undock → aproximação → dock, com tempos. Serve na simulação e no laboratório, um robô por vez |
 | [`testar_llm.py`](testar_llm.py) | Banco de perguntas para comparar modelos de LLM na interpretação de pedidos |
 | [`medir_comandos.py`](medir_comandos.py) | Comandos do operador fim a fim: cada frase no `Ciclo` real, com o mapa do lab, e o efeito conferido no estado ([registro de 15/12](../docs/registros/2026-12-15-comandos-fim-a-fim/README.md)) |
@@ -69,8 +69,7 @@ Os arquivos sem ROS (lógica, ciclo, orquestrador, ordens, mapa, detectores) sã
 | [`maze-pontos.yaml`](config/maze-pontos.yaml) / [`.png`](config/maze-pontos.png) | Pontos de observação e áreas do `maze`, gerados por `gerar_pontos.py` |
 | [`maze-lugares.yaml`](config/maze-lugares.yaml) | Lugares com nome, para as ordens "vá até…" |
 | [`lab-lugares.yaml`](config/lab-lugares.yaml) | Os mesmos lugares no laboratório: um por setor do `lab.yaml`, com o mesmo nome ("robot2, vá até a junção") |
-| [`lab.yaml`](config/lab.yaml) | Missão no laboratório. As docas ainda são provisórias: o coordenador recusa rodar até medi-las ([docas no mapa](../docs/laboratorio/docas-no-mapa.md)) |
-| [`lab-edicoes.yaml`](config/lab-edicoes.yaml) | Edições do mapa do laboratório (limite do corredor, áreas espúrias, docas), aplicadas por `editar_mapa.py` |
+| [`lab.yaml`](config/lab.yaml) | **Missão no laboratório** (rodadas de 18/12): mapa `lab_20261217_editado`, docas medidas, setores, porta, catálogo, tolerância, alcance e prazo |
+| [`lab-edicoes-20261217.yaml`](config/lab-edicoes-20261217.yaml) | Edições do mapa de 17/12 (paredes virtuais, áreas espúrias), aplicadas por `editar_mapa.py` |
 | [`lab-pontos.yaml`](config/lab-pontos.yaml) / [`.png`](config/lab-pontos.png) | Pontos de observação do laboratório: 37, a 1,8 m, em 6 setores com nome, a ≥ 0,45 m de obstáculos e 1,2 m das docas (09/12, com as docas medidas no `lab.yaml`) |
 | [`lab-sim.yaml`](config/lab-sim.yaml) | O laboratório no Gazebo (mundo `lab`, gerado do mapa por `sim/mapa_para_mundo.py`): herda o `lab.yaml`, com as docas medidas em 08/12, a estratégia `corredor` (3 robôs no corredor, porta de um robô por vez) e objetos simulados |
-| [`lab-sim-2corr.yaml`](config/lab-sim-2corr.yaml) | Variante do `lab-sim.yaml`: 2 robôs no corredor e 1 na sala |

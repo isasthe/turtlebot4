@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from estado import CONCLUIDO, EM_CONFIRMACAO, LOCALIZADO, NAO_ENCONTRADO, Estado  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
-ENSAIO_1_5 = RAIZ / 'docs/registros/2026-12-10-ensaio-1-5/missao-20261210-190500.jsonl'
+ENSAIO_1_5 = RAIZ / 'painel/dados_teste/ensaio-1-5.jsonl'
 REGISTROS = sorted(RAIZ.glob('logs/missao-*.jsonl')) + [ENSAIO_1_5]
 
 

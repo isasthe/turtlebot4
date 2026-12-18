@@ -1,6 +1,6 @@
 # Apresentação da task 2 ao Victor, 11/12/2026: o que deu errado
 
-Registro escrito em 14/12, a partir do relato do trio e dos logs do PC do laboratório. O dia de testes que veio antes está em [teste definitivo](../2026-12-11-teste-definitivo/README.md). A correção está na [spec pós-apresentação](../../../specs/correcao-pos-apresentacao/BRAINSTORM.md).
+Registro escrito em 14/12, a partir do relato do trio e dos logs do PC do laboratório. O dia de testes que veio antes está em teste definitivo. A correção está na spec pós-apresentação.
 
 **Resultado:** duas rodadas com robôs físicos, **nenhum objeto confirmado** em nenhuma das duas. Na 2ª, só dois robôs.
 

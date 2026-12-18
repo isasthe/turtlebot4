@@ -7,7 +7,7 @@ buscados, as poses registradas e os objetos localizados.
 
 Uso, no container:
   python3 missao/desenhar_setores.py missao/config/lab.yaml           -> mapas/<mapa>-setores.png
-  python3 missao/desenhar_setores.py missao/config/lab-docas.yaml --log logs/missao-<data>.jsonl
+  python3 missao/desenhar_setores.py missao/config/lab.yaml --log logs/missao-<data>.jsonl
                                                                       -> logs/missao-<data>.png
 """
 
