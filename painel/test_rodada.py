@@ -11,7 +11,7 @@ from rodada import Rodada  # noqa: E402
 def test_visao_sai_das_opcoes_fixas_e_tem_padrao():
     r = Rodada('missao/config/lab.yaml', ['robot1'], ['--sem-llm', '--visao', 'pc'])
     assert r.visao == 'pc' and '--visao' not in r.comando and '--sem-llm' in r.comando
-    assert Rodada('c', ['robot1'], []).visao == 'robo'          # o padrão do missao/rodada.sh
+    assert Rodada('c', ['robot1'], []).visao == 'pc'            # o padrão do missao/rodada.sh
     assert Rodada('c', ['robot1'], ['--sem-visao']).visao is None
 
 

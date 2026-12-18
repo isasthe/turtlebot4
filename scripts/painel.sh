@@ -10,8 +10,8 @@
 #   --descer [robotN ...]           desce tudo: painel e rodada (robôs param onde estão), nó de visão dos robôs
 #                                   listados (padrão: todos de robos.sh), container isac-lab (Nav2) e LLM
 #   --visao-pronta                  não recarrega o modelo na câmera (já carregado nesta ligação do robô)
-#   --visao pc|robo                 pc: YOLO no PC sobre a câmera de fábrica, nada implantado nos robôs (ADR-001);
-#                                   robo (padrão até a medida M1): modelo na OAK-D e no_camera.py em cada robô
+#   --visao pc|robo                 pc (padrão desde 18/12): YOLO no PC sobre a câmera de fábrica, nada implantado
+#                                   nos robôs (ADR-001); robo (legado): modelo na OAK-D e no_camera.py em cada robô
 #   --cameras 'robot1 robot2'       câmeras na página (padrão desde 14/12: nenhuma; só mapa, poses e conversa)
 # Ordem: container, painel já no ar (abre o navegador), depois ./scripts/ambiente_lab.sh (LLM, Nav2, visão e
 # conferência), que anexa cada passo a logs/ambiente-<marca>.jsonl ({passo, robo, ok, detalhe, segundos}); o painel
@@ -22,7 +22,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source scripts/robos.sh   # ips, horizontes
 
-robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; descer=0; cameras=''; onde=${ISAC_VISAO:-robo}
+robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; descer=0; cameras=''; onde=${ISAC_VISAO:-pc}
 while (($#)); do
   case $1 in
     --config) config=${2:?Informe o YAML}; shift ;;

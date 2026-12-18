@@ -15,11 +15,11 @@
 #   Os alvos são sorteados a cada rodada (semente no log); --semente N repete um sorteio e
 #   --alvos-fixos usa as posições de simulacao.alvos.
 #
-# Laboratório (docs/laboratorio/rodada-no-laboratorio.md), com os robôs acoplados, AMCL e Nav2 no ar:
+# Laboratório (entregaveis/1-codigo-e-instrucoes/README.md), com os robôs acoplados, AMCL e Nav2 no ar:
 #   bash missao/rodada.sh 'Encontre a garrafa vermelha, a bola de vôlei, o cubo mágico e o urso'
-#   --visao robo (padrão): a visão roda nos robôs (visao/no_camera.py em cada um); aqui só se confere que todos publicam.
-#   --visao pc: o PC roda o YOLO sobre a prévia da câmera de fábrica (visao/no_pc.py, ADR-001); nada roda nos robôs.
-#     O padrão muda para pc só depois da medida M1 (specs/correcao-pos-apresentacao, VP5). ISAC_VISAO=pc também vale.
+#   --visao pc (padrão desde 18/12): o PC roda o YOLO sobre a prévia da câmera de fábrica (visao/no_pc.py, ADR-001);
+#     nada roda nos robôs. Rodadas completas com 2 e 3 robôs em 18/12 (entregaveis/4-registro).
+#   --visao robo (legado): a visão roda nos robôs (visao/no_camera.py em cada um); aqui só se confere que todos publicam.
 #   --sem-visao: ensaio sem câmera, com os objetos de simulacao.alvos sorteados no mapa e "vistos"
 #   pela posição do AMCL; serve para testar navegação, porta, docas e tempos.
 #   --robos 'robot2': rodada com parte da frota (sem um 2º robô, nenhum objeto é confirmado).
@@ -30,7 +30,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 lab=${ISAC_LAB:-0}
 ((lab)) || : "${IGN_PARTITION:?Execute no container da simulação (./scripts/sim.sh) ou do laboratório (./scripts/lab.sh)}"
-visao=1; onde=${ISAC_VISAO:-robo}; semente=$((RANDOM % 1000)); detector=''; config_arg=''; resto=()
+visao=1; onde=${ISAC_VISAO:-pc}; semente=$((RANDOM % 1000)); detector=''; config_arg=''; resto=()
 while (($#)); do
   case $1 in
     --visao) visao=1; [[ ${2:-} == pc || ${2:-} == robo ]] && { onde=$2; shift; } ;;   # padrão; pc|robo no laboratório

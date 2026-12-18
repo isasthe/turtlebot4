@@ -19,8 +19,8 @@ class Rodada:
     def __init__(self, config, robos, opcoes=(), ao_mudar=None):
         opcoes = list(opcoes)
         # PA8: a visão sai das opções fixas; cada iniciar() pode trocá-la (seletor do painel).
-        # Sem --visao vale o padrão do missao/rodada.sh (ISAC_VISAO, senão robo); com --sem-visao não há escolha.
-        self.visao = os.environ.get('ISAC_VISAO', 'robo')
+        # Sem --visao vale o padrão do missao/rodada.sh (ISAC_VISAO, senão pc); com --sem-visao não há escolha.
+        self.visao = os.environ.get('ISAC_VISAO', 'pc')
         if '--visao' in opcoes:
             i = opcoes.index('--visao')
             self.visao = opcoes[i + 1]

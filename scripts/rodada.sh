@@ -57,7 +57,7 @@ status=0
 acompanhar "$saida" || status=$?
 
 # No laboratório com a visão no robô, traz o log de cada no_camera.py (o que viu e por que descartou).
-if [[ $container == isac-lab && " $* " != *' --visao pc '* && ${ISAC_VISAO:-robo} != pc ]]; then
+if [[ $container == isac-lab && ( " $* " == *' --visao robo '* || ( ${ISAC_VISAO:-pc} == robo && " $* " != *' --visao pc '* ) ) ]]; then
   source scripts/robos.sh
   robos=$(printf '%s\n' "$@" | grep -A1 -x -- --robos | tail -1 || true)
   [[ -n $robos && $robos != --robos ]] || robos=${!ips[*]}

@@ -11,7 +11,7 @@ set -uo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source scripts/robos.sh   # ips, horizontes
 
-robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; onde=${ISAC_VISAO:-robo}; amb=''
+robos=(); config=missao/config/lab.yaml; modelo=ep30; llm=1; visao=1; carregar=1; onde=${ISAC_VISAO:-pc}; amb=''
 while (($#)); do
   case $1 in
     --config) config=${2:?Informe o YAML}; shift ;;
