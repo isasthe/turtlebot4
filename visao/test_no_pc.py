@@ -132,3 +132,14 @@ def test_posicao_vem_da_profundidade_e_sem_leitura_volta_ao_chao():
     assert lista[0]['fonte'] == 'profundidade' and lista[0]['x'] == pytest.approx(1.5, abs=0.02)
     lista, _ = v.quadro(urso, hsv, 250, 250, CAMERA, NA_ORIGEM, {}, np.zeros((360, 640), np.float32))
     assert lista[0]['fonte'] == 'chão' and lista[0]['x'] != pytest.approx(1.5, abs=0.02)
+
+
+def test_base_de_cadeira_larga_nao_vira_garrafa():
+    # 18/12: a base de uma cadeira saiu como `skateboard` 0,68 a 0,86 com 0,54 a 0,73 m de largura e foi confirmada.
+    hsv = np.zeros((250, 250, 3), np.uint8)
+    prof = np.full((360, 640), 1.5, np.float32)
+    for caixa, publica in (((55.0, 150.0, 195.0, 170.0), False), ((115.0, 140.0, 135.0, 170.0), True)):
+        v = Visao('robot1', no_pc.k_na_escala(313, 250), lambda t: None)
+        classe = 'skateboard' if not publica else 'bottle'
+        saidas = [v.quadro([(classe, 0.8, caixa)], hsv, 250, 250, CAMERA, NA_ORIGEM, {}, prof)[1] for _ in range(3)]
+        assert bool(saidas[-1]) == publica

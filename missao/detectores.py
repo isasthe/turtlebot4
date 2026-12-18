@@ -104,7 +104,10 @@ def cores_no_pedido(texto, catalogo):
                        for m in re.finditer(rf'\b(?:{padrao})', frase))
         for i, (inicio, objeto) in enumerate(objetos):
             fim = objetos[i + 1][0] if i + 1 < len(objetos) else len(frase)
-            resultado[objeto] = next((nome for posicao, nome in cores if inicio < posicao < fim), None)
+            cor = next((nome for posicao, nome in cores if inicio < posicao < fim), None)
+            # 18/12: "garrafa preta e garrafa amarela" (dois do mesmo tipo): com cores diferentes, nenhuma filtra.
+            antes = resultado.get(objeto)
+            resultado[objeto] = None if antes and cor and antes != cor else (cor or antes)
     return resultado
 
 

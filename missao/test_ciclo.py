@@ -604,3 +604,42 @@ def test_ordem_durante_a_olhada_cancela_a_olhada_sem_retomar_o_ponto():
     c.comando('robot1, pare tudo e vá até o ponto_leste')
     c.passo()
     assert r.fase == L.EM_ORDEM and 'robot1' not in c.olhando and metas[-1][:2] == (10.0, 0.0)
+
+
+def test_primeiro_ponto_espera_o_primeiro_quadro_da_camera():
+    # 18/12: a câmera só entrega o 1º quadro ~14 s depois do undock; o robot3 passou pelo urso sem imagem.
+    from missao.ciclo import ESPERA_CAMERA
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    pronta = {'v': False}
+    ex['robot1'].camera_pronta = lambda: pronta['v']
+    m.robos['robot1'].fase, m.robos['robot1'].tarefa = L.LIVRE, None
+    ex['robot1'].ordens.clear()
+    c.passo()
+    assert 'navegar' not in ex['robot1'].ordens and m.robos['robot1'].fase == L.LIVRE
+    relogio['t'] = 5.0
+    pronta['v'] = True
+    c.passo()
+    assert ex['robot1'].ordens[-1] == 'navegar'
+    assert [e['evento'] for e in m.eventos if 'camera' in e['evento']] == ['esperando_camera', 'camera_pronta']
+    # Sem quadro nenhum: vai depois de ESPERA_CAMERA, com o evento.
+    m, c, ex, relogio = montar([(0.0, 0.0, 0.0)])
+    ex['robot1'].camera_pronta = lambda: False
+    m.robos['robot1'].fase, m.robos['robot1'].tarefa = L.LIVRE, None
+    c.passo()
+    relogio['t'] = ESPERA_CAMERA + 1
+    c.passo()
+    assert ex['robot1'].ordens[-1] == 'navegar'
+    assert any(e['evento'] == 'camera_sem_quadro' for e in m.eventos)
+
+
+def test_pedido_de_duas_garrafas():
+    from missao import llm
+    from missao.detectores import cores_no_pedido
+    cat = {'garrafa': 'garrafa de água, garrafinha, garraf, bottle', 'cubo': 'cubo mágico, cube, cub, rubik',
+           'urso': 'urso de pelúcia, ursinho, teddy'}
+    assert llm.com_repetidos(['garrafa', 'cubo'], 'Encontre duas garrafas e o cubo', cat) == ['garrafa', 'garrafa_2', 'cubo']
+    assert llm.com_repetidos(['garrafa'], 'a garrafa preta e a garrafa amarela', cat) == ['garrafa', 'garrafa_2']
+    assert llm.com_repetidos(['garrafa', 'cubo', 'urso'], 'Encontre o cubo, a garrafa e o urso de pelúcia', cat) \
+        == ['garrafa', 'cubo', 'urso']
+    assert cores_no_pedido('a garrafa preta e a garrafa amarela', cat)['garrafa'] is None   # cores diferentes
+    assert cores_no_pedido('a garrafa preta e o cubo', cat)['garrafa'] == 'pret'

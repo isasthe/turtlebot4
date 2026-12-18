@@ -96,7 +96,7 @@ class AcaoLeve:
 class Executor:
     """Uma ação ativa por robô. Resultados antigos são descartados pelo número da ordem."""
 
-    def __init__(self, node, nome):
+    def __init__(self, node, nome, esperar_camera=False):
         self.nome = nome
         self.nav = AcaoLeve(node, NavigateToPose, f'/{nome}/navigate_to_pose')
         self.undock = AcaoLeve(node, Undock, f'/{nome}/undock')
@@ -112,10 +112,20 @@ class Executor:
         self.odom_em = None
         node.create_subscription(Odometry, f'/{nome}/odom',
                                  lambda m: setattr(self, 'odom_em', monotonic()), qos_profile_sensor_data)
+        # 18/12: a câmera fica parada na doca e só entrega o 1º quadro ~14 s depois do undock; o robot3 passou pelo
+        # 1º ponto, junto do urso, sem imagem. Com câmera, o 1º ponto de busca espera o 1º quadro (ciclo.ESPERA_CAMERA).
+        self.quadro_em = None if esperar_camera else 0.0
+        if esperar_camera:
+            node.create_subscription(String, f'/{nome}/visao/deteccoes',
+                                     lambda m: setattr(self, 'quadro_em', monotonic()), 10)
         self.ordem = 0
         self.ativa = None         # (cliente, goal_id) da ação em andamento
         self.cancelar_pendente = None
         self.resultado = None     # (ordem, tipo, sucesso, status)
+
+    def camera_pronta(self):
+        """True depois do 1º quadro processado pela visão (ou sem --esperar-camera)."""
+        return self.quadro_em is not None
 
     def sem_dados_ha(self):
         """Segundos desde o último odom; None antes do primeiro (robô que nunca mandou não é julgado aqui)."""
@@ -287,6 +297,8 @@ def main():
     parser.add_argument('--pedido', help='Pedido inicial em português. Sem ele, espera o primeiro '
                                           'comando em /missao/comando (./scripts/falar.sh).')
     parser.add_argument('--sem-llm', action='store_true', help='Usa só as regras determinísticas')
+    parser.add_argument('--esperar-camera', action='store_true',
+                        help='Câmera real: o 1º ponto de cada robô espera o 1º quadro em /robotN/visao/deteccoes')
     parser.add_argument('--limite', type=float, help='Substitui o limite de tempo da configuração')
     parser.add_argument('--estrategia', choices=L.ESTRATEGIAS,
                         help='Substitui a estratégia de busca da configuração')
@@ -304,6 +316,7 @@ def main():
             alvos, origem = llm.alvos_por_palavras(args.pedido, cfg.catalogo), 'regra: --sem-llm'
         else:
             alvos, origem = llm.interpretar_pedido(args.pedido, cfg.catalogo)
+        alvos = llm.com_repetidos(alvos, args.pedido, cfg.catalogo)
         print(f'Alvos ({origem}): {", ".join(alvos) or "nenhum"}', flush=True)
         if not alvos:
             raise SystemExit('Nenhum objeto do catálogo reconhecido no pedido.')
@@ -322,7 +335,7 @@ def main():
     # Executor próprio: rclpy.spin_once(node) adiciona e remove o nó a cada chamada.
     executor = SingleThreadedExecutor()
     executor.add_node(node)
-    executores = {r: Executor(node, r) for r in missao.robos}
+    executores = {r: Executor(node, r, args.esperar_camera) for r in missao.robos}
     orquestrar = {'llm': O.consultar, 'plano': O.decidir_sem_llm}.get(estrategia)
     # Comando que as regras não entendem: a LLM classifica e o código executa (ADR-002, ligado em 15/12).
     # Latência aceita até 4,5 s (16/12, E18; o LL11 pedia 3 s): rever depois da 1ª rodada real.

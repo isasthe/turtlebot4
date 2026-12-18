@@ -39,6 +39,9 @@ REGISTRO_S = 2.0
 # Largura física máxima (m) de cada objeto, estimada pela caixa e pela distância no chão. Mede-se: cubo 0,05 a 0,06 m (robot1 e
 # robot2, 11/12); o piso tátil amarelo e vermelho que o modelo chamou de cubo 0,75 deu 0,12 a 0,14 m. `largura_cubo` 0 desliga.
 LARGURA_CUBO = 0.10
+# 18/12: a base de cinco pontas de uma cadeira saiu como `skateboard` 0,68 a 0,86 (garrafa, D13) com 0,54 a 0,73 m de
+# largura, nos dois robôs, e foi confirmada. A garrafa real mediu 0,08 a 0,10 m em pé; 0,30 deixa passar a deitada.
+LARGURA_GARRAFA = 0.30
 QUADROS_SEGUIDOS = 3  # antes de avisar o coordenador. Sugestão ainda não testada no robô
 
 
@@ -131,6 +134,8 @@ class Visao:
                 motivo = f'além do alcance de {self.alcance} m'
             elif objeto == 'cubo' and self.largura_cubo and item['largura'] > self.largura_cubo:
                 motivo = f"largura {item['largura']} m maior que a de um cubo ({self.largura_cubo} m)"
+            elif objeto == 'garrafa' and item['largura'] > LARGURA_GARRAFA:
+                motivo = f"largura {item['largura']} m maior que a de uma garrafa ({LARGURA_GARRAFA} m)"
             elif not item.get('confere', True):
                 motivo = f"cor não confere ({item.get('cor')}, fração {item.get('fracao_cor')})"
             elif self.borda and item['na_borda']:

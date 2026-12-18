@@ -45,6 +45,7 @@ FALHAS_DO_ROBO_FORA = 2
 # 17/12: o robot1 congelou no fim do corredor (TF "too old", pose parada por 800 s), ficou em RETORNANDO
 # com a vez da doca, e robot2 e robot3 esperaram 177 s e 151 s até o PRAZO_ACOPLAR liberar a fila.
 SEM_DADOS_S = 15.0
+ESPERA_CAMERA = 30.0          # s, fora da doca, esperando o 1º quadro antes do 1º ponto (18/12: chegou em ~14 s)
 PARADO_SEGUNDOS = 10.0
 PARADO_METROS = 0.3
 # Resultado das ações Undock e Dock da Create 3: em 10/12 a resposta se perdeu 4 vezes (o robô já tinha
@@ -131,6 +132,7 @@ class Ciclo:
         self.partida = {}                   # robo -> (tarefa, pose, hora) em que a tarefa atual começou (E20)
         self.avisou_sem_ponto = set()       # já avisados de "sem pontos"; de novo só depois de receber um ponto
         self.sem_ponto = set()              # parados por falta de ponto: voltam à busca quando houver (nova volta)
+        self.esperando_camera = {}          # robô -> instante em que, livre, começou a esperar o 1º quadro
         self.quase = set()                  # áreas já anunciadas como quase concluídas
         self.voltar_ordenado = set()
         self.m.voltando = self.voltar_ordenado   # o otimizador não sugere busca a esses robôs
@@ -181,6 +183,7 @@ class Ciclo:
     def observacao(self, robo, objeto, x, y, distancia=None, cor=None):
         if self.m.inicio is None or self.encerrado or robo not in self.m.robos:
             return
+        objeto = self.m.instancia(objeto, x, y)
         if cor:
             self.m.cores_vistas[objeto] = cor
         evento = self.m.observar(robo, objeto, x, y, self.agora(), distancia)
@@ -207,6 +210,7 @@ class Ciclo:
         nítida do robot3, a 0,67 m dali, foi descartada porque a lista era da frota."""
         if self.m.inicio is None or self.encerrado or robo not in self.m.robos:
             return
+        objeto = self.m.instancia(objeto, x, y)
         r, alvo = self.m.robos[robo], self.m.objetos.get(objeto)
         if (alvo is None or alvo.estado != L.NAO_ENCONTRADO or r.fase != L.BUSCANDO or r.tarefa is None
                 or robo in self.olhando or robo in self.porta_fila
@@ -341,11 +345,12 @@ class Ciclo:
                                                list(pedido.objetos), resposta)
         if self.m.inicio is None:
             alvos, origem = llm.interpretar_pedido(texto, self.catalogo) if self.catalogo else ([], '')
+            alvos = llm.com_repetidos(alvos, texto, self.catalogo)
             if not alvos:
                 exemplo = next(iter(self.catalogo or {'mochila': ''}))
                 return self._responder_comando(texto, 'fora_do_escopo' if fora else 'falha', [], recusa or
                                                f'Não reconheci objetos do catálogo no pedido. Diga, por exemplo: encontre a {exemplo}.')
-            self.m.objetos = {a: L.Objeto(a, self.catalogo[a]) for a in alvos}
+            self.m.objetos = {a: L.Objeto(a, self.catalogo[L.base(a)]) for a in alvos}
             self.pedido = texto
             self.evento('interpretacao', origem=origem, alvos=alvos)
             self._responder_comando(texto, 'adicionar', alvos,
@@ -1532,6 +1537,8 @@ class Ciclo:
         for nome, r in self.m.robos.items():
             if r.fase != L.LIVRE and nome not in self.sem_ponto:
                 continue
+            if not self._camera_ok(nome, agora):
+                continue
             tarefa = self.m.proxima_busca(nome, agora)
             if tarefa is None:
                 self._sem_pontos(nome)
@@ -1547,10 +1554,28 @@ class Ciclo:
         if all(r.fase in (L.ACOPLADO, L.FALHA) for r in self.m.robos.values()):
             self.encerrado = True
 
+    def _camera_ok(self, nome, agora):
+        """Antes do 1º ponto de busca, espera o 1º quadro da câmera (até ESPERA_CAMERA), nos dois despachos."""
+        pronta = getattr(self.exec[nome], 'camera_pronta', None)   # None: executor sem câmera (testes, Gazebo)
+        if not pronta or self.esperando_camera.get(nome) == 'feito':
+            return True
+        if nome not in self.esperando_camera:
+            self.esperando_camera[nome] = agora
+            if not pronta():
+                self.evento('esperando_camera', robo=nome)
+        desde = self.esperando_camera[nome]
+        if not pronta() and agora - desde < ESPERA_CAMERA:
+            return False
+        self.evento('camera_pronta' if pronta() else 'camera_sem_quadro', robo=nome, segundos=round(agora - desde, 1))
+        self.esperando_camera[nome] = 'feito'
+        return True
+
     def _passo_agentes(self, agora):
         """Agentes dos robôs seguem a área designada; o orquestrador decide o resto."""
         for nome, r in self.m.robos.items():
             if r.fase != L.LIVRE and nome not in self.sem_ponto:
+                continue
+            if not self._camera_ok(nome, agora):
                 continue
             # Áreas da rota já esgotadas saem da frente.
             while r.area and not self.m.restantes(r.area) and r.fila:

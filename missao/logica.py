@@ -17,6 +17,15 @@ CONCLUIDO = 'concluido'
 
 # Um avistamento só vira evento novo se o objeto andou mais que isto (m).
 MUDOU_DE_LUGAR = 0.5
+# 18/12: dois do mesmo tipo ("duas garrafas") viram `garrafa` e `garrafa_2`. A visão diz só "garrafa"; a observação
+# vai à já relatada a até MESMO_OBJETO m (a mesma garrafa vista de novo, de outro ângulo) ou, senão, à que falta achar.
+MESMO_OBJETO = 1.5
+
+
+def base(ident):
+    """`garrafa_2` -> `garrafa`; o id do catálogo fica igual."""
+    nome, _, n = ident.rpartition('_')
+    return nome if nome and n.isdigit() else ident
 
 # Fases de um robô.
 NA_DOCA = 'na_doca'
@@ -174,7 +183,7 @@ class Missao:
             robos[r.nome] = EstadoRobo(r.nome, r.doca, (ax, ay, yaw), pose=r.doca)
         pontos = [Ponto(i, area, *p) for i, (area, p) in
                   enumerate((a, p) for a, lista in areas.items() for p in lista)]
-        objetos = {a: Objeto(a, cfg.catalogo[a]) for a in alvos}
+        objetos = {a: Objeto(a, cfg.catalogo[base(a)]) for a in alvos}
         return cls(robos, pontos, objetos, dict(cfg.tempo),
                    float(cfg.confirmacao['tolerancia']), float(cfg.percepcao['alcance']),
                    erro_base=float(cfg.confirmacao.get('erro_base', 0.10)),
@@ -418,6 +427,18 @@ class Missao:
         soma = self.erro_estimado(distancia_a) + self.erro_estimado(distancia_b) + 2 * self.folga_amcl
         return min(soma, self.tolerancia)
 
+    def instancia(self, objeto, x, y):
+        """Qual dos objetos do tipo `objeto` (id do catálogo, como a visão manda) foi visto em (x, y)."""
+        mesmos = [o for o in self.objetos.values() if base(o.id) == objeto]
+        if len(mesmos) < 2:
+            return objeto
+        relatados = [(hypot(x - o.relato['x'], y - o.relato['y']), o.id) for o in mesmos if o.relato]
+        perto = [r for r in relatados if r[0] <= MESMO_OBJETO]
+        if perto:
+            return min(perto)[1]
+        livre = next((o.id for o in mesmos if o.estado == NAO_ENCONTRADO), None)
+        return livre or min(relatados)[1]
+
     def observar(self, robo, objeto, x, y, agora, distancia=None):
         """Processa uma observação; `distancia` (m, robô até o objeto) dá o erro do relato.
         Devolve o evento gerado, ou None se ignorada."""
@@ -469,7 +490,7 @@ class Missao:
     def acrescentar(self, objeto, agora):
         """Põe um objeto do catálogo na missão. Com avistamento guardado, ele entra `localizado`
         (origem: avistamento) e a confirmação segue a regra de sempre, por outro robô."""
-        novo = Objeto(objeto, self.catalogo[objeto])
+        novo = Objeto(objeto, self.catalogo[base(objeto)])
         self.objetos[objeto] = novo
         visto = self.avistamentos.pop(objeto, None)
         if visto:

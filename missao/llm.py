@@ -75,6 +75,20 @@ def alvos_por_palavras(texto, catalogo):
     return escolhidos[:4]
 
 
+def com_repetidos(alvos, texto, catalogo):
+    """Põe `<id>_2` depois do objeto pedido duas vezes: "duas garrafas", "2 cubos" ou citado duas vezes
+    ("a garrafa preta e a garrafa amarela"). No máximo 4 objetos, como no pedido."""
+    frase = _normalizar(texto)
+    saida = []
+    for a in alvos:
+        saida.append(a)
+        nomes = '|'.join(re.escape(n) for n in (_normalizar(a), *nucleos(catalogo[a])))
+        dois = re.search(rf'\b(dois|duas|2)\s+(\w+\s+)?({nomes})s?\b', frase)
+        if dois or len(re.findall(rf'\b({nomes})s?\b', frase)) >= 2:
+            saida.append(f'{a}_2')
+    return saida[:4]
+
+
 def interpretar_pedido(texto, catalogo, url=URL):
     """Devolve (ids dos alvos, origem). Origem é 'llm' ou 'regra: <motivo>'."""
     ids = list(catalogo)

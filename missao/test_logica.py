@@ -306,3 +306,18 @@ def test_confirmacao_fica_no_setor_do_objeto_mesmo_sem_visada():
     m.setores = []                                     # sem setores: o comportamento antigo (recuo de 1 m)
     x, y, _ = m.pose_para_ver(1.0, 0.9, 'robot3')
     assert (x, y) == pytest.approx((1.0, 1.9))
+
+
+def test_duas_garrafas_cada_observacao_vai_a_sua():
+    # 18/12: "duas garrafas" viram garrafa e garrafa_2; a visão só diz "garrafa".
+    m = missao()
+    m.objetos = {'garrafa': L.Objeto('garrafa', 'g'), 'garrafa_2': L.Objeto('garrafa_2', 'g')}
+    assert L.base('garrafa_2') == 'garrafa' and L.base('garrafa') == 'garrafa'
+    m.observar('robot1', m.instancia('garrafa', 1.0, 1.0), 1.0, 1.0, 10)
+    assert m.instancia('garrafa', 1.6, 1.0) == 'garrafa'          # a mesma, vista de outro ângulo
+    assert m.instancia('garrafa', 5.0, 5.0) == 'garrafa_2'        # longe: a que falta achar
+    m.observar('robot2', m.instancia('garrafa', 5.0, 5.0), 5.0, 5.0, 11)
+    assert m.objetos['garrafa'].estado == L.LOCALIZADO and m.objetos['garrafa_2'].estado == L.LOCALIZADO
+    assert m.instancia('garrafa', 5.3, 5.0) == 'garrafa_2'        # confirma a segunda, não a primeira
+    m2 = missao()
+    assert m2.instancia('garrafa', 9.0, 9.0) == 'garrafa'          # um só: nada muda

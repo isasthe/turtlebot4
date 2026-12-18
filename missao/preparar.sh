@@ -74,9 +74,17 @@ for pid in "${pids[@]}"; do wait "$pid" || falhas=$((falhas + 1)); done
 ((falhas == 0)) || { echo "$falhas robô(s) sem pose inicial: a rodada não começa." >&2; exit 1; }
 
 
+# 18/12: o planner_server de um robô não respondeu e a rodada inteira caía (o painel a relançava em laço).
+# Agora o robô sem Nav2 ativo fica fora (acoplado) e a rodada segue com os outros.
+ok=()
 for linha in "${robos[@]}"; do
   read -r robo _ <<< "$linha"
-  python3 sim/retomar_nav2.py "$robo" navegacao > /dev/null
-  echo "$robo com Nav2 ativo."
+  if timeout 90 python3 sim/retomar_nav2.py "$robo" navegacao > /dev/null 2>&1; then
+    echo "$robo com Nav2 ativo."; ok+=("$robo")
+  else
+    echo "AVISO: $robo sem Nav2 ativo: fica fora da rodada (segue acoplado)." >&2
+  fi
 done
-echo "Frota pronta para a missão."
+((${#ok[@]})) || { echo 'Nenhum robô com Nav2 ativo: a rodada não começa.' >&2; exit 1; }
+[[ -n ${ISAC_ROBOS_ATIVOS:-} ]] && echo "${ok[*]}" > "$ISAC_ROBOS_ATIVOS"
+echo "Frota pronta para a missão: ${ok[*]}."

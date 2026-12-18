@@ -66,7 +66,12 @@ if ! curl -fsS -m 3 "${ISAC_LLM_URL:-http://127.0.0.1:8080}/health" >/dev/null 2
 fi
 robos=$(python3 -c "import sys; sys.path.insert(0, '.'); from missao.config import carregar_config; print(' '.join(r.nome for r in carregar_config('$config', aceitar_provisorio=True).robos))")
 
-bash missao/preparar.sh "$config"
+ativos=$(mktemp); ISAC_ROBOS_ATIVOS=$ativos bash missao/preparar.sh "$config"
+novos=$(<"$ativos"); rm -f "$ativos"
+if [[ -n $novos && $novos != "$robos" ]]; then   # robô sem Nav2 ficou fora (preparar.sh, 18/12)
+  echo "AVISO: a rodada segue só com: $novos" >&2
+  export ISAC_ROBOS=$novos; robos=$novos
+fi
 percepcao=''
 if ((visao && lab)) && [[ $onde == pc ]]; then
   # Visão no PC: um processo para todos os robôs. Se um no_camera.py ainda roda num robô, as observações sairiam
@@ -140,7 +145,8 @@ sleep 3
 [[ -n $percepcao && -f logs/missao-percepcao-$marca.log ]] && { grep -E 'Gazebo:|Registro:|sorteados' "logs/missao-percepcao-$marca.log" || true; }
 
 set -o pipefail
-if python3 missao/coordenador.py "$config" "${inicial[@]}" "$@" "${relogio[@]}" \
+camera=(); ((visao && lab)) && camera=(--esperar-camera)   # câmera real: 1º ponto só depois do 1º quadro (18/12)
+if python3 missao/coordenador.py "$config" "${inicial[@]}" "${camera[@]}" "$@" "${relogio[@]}" \
   2>&1 | tee "logs/missao-rodada-$marca.log"; then
   exit 0
 fi
