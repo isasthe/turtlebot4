@@ -251,7 +251,7 @@ def test_frase_sem_regra_e_executada_pelo_codigo_com_a_intencao_da_llm():
 def test_destino_que_a_regra_nao_acha_vai_a_llm_e_lugar_vazio_e_recusado():
     m, c, ex, _, respostas = missao_com('garrafa')
     c.classificar = lambda texto: classificado(intencao='ir', robos=['robot1'])
-    c.comando('robot1, vá para o auditório')
+    c.comando('robot1, vá para o lado leste do auditório')     # "leste" apoia um lugar: vai à LLM, que não acha
     assert 'Não reconheci o destino' in respostas[-1] and m.robos['robot1'].fase != L.EM_ORDEM
     c.classificar = lambda texto: classificado(intencao='ir', robos=['robot1'], lugar='ponto_leste')
     c.comando('robot1, vá para o lado leste')
@@ -266,11 +266,12 @@ def test_outro_ou_falha_da_llm_seguem_para_o_orquestrador():
     c.comando('a garrafa deve estar perto da janela')
     relogio['t'] += 1
     c.passo()                                  # uma consulta por vez: a primeira é aplicada antes da segunda
-    c.classificar = lambda texto: (_ for _ in ()).throw(TimeoutError('sem resposta'))
+    c.classificar = lambda texto: (_ for _ in ()).throw(ValueError('saída inválida'))
     c.comando('cubram melhor a sala')
     assert [mo[0] for mo in chamadas] == ['comando do operador: a garrafa deve estar perto da janela',
                                           'comando do operador: cubram melhor a sala']
-    assert eventos(m, 'comando_classificado')[-1]['erro'] == 'sem resposta'
+    assert eventos(m, 'comando_classificado')[-1]['erro'] == 'saída inválida'
+    # Tempo estourado não vai ao orquestrador (18/12): ele também usa a LLM. Teste em test_frases_simples.py.
 
 
 def test_classificacao_em_thread_so_executa_no_passo():

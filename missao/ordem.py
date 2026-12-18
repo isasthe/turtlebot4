@@ -75,6 +75,10 @@ ARTIGOS = {'o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'tambem', 'agora', 
 
 VERBOS_IR = {'va', 'vai', 'ir', 'mande', 'mandar', 'leve', 'levar', 'siga', 'seguir', 'dirija',
              'dirigir', 'enviem', 'envie', 'vao', 'vamos'}
+# Destino dito depois do verbo ("robot1, vá para o teatro" → "teatro"; "mande dois robôs até a sala do fundo" →
+# "sala do fundo"). Só serve para nomear, na resposta, um lugar que não existe.
+CITADO = re.compile(r'\b(?:' + '|'.join(sorted(VERBOS_IR)) + r')\b(?:\s+[a-z0-9]+){0,3}?\s+(?:ate|para|pra|pro|ao)\s+'
+                    r'(?:(?:o|a|os|as)\s+)?([a-z0-9]+(?:\s+(?:de|do|da|dos|das)\s+[a-z0-9]+)?)')
 QUANTIDADES = {'um': 1, 'uma': 1, 'dois': 2, 'duas': 2, 'tres': 3, 'todos': TODOS, 'todas': TODOS}
 CANCELAR = ('cancele a ordem', 'cancelar a ordem', 'cancela a ordem', 'cancele as ordens',
             'abandone a ordem', 'volte a operacao', 'volte para a operacao', 'retome a operacao',
@@ -129,6 +133,21 @@ def _destino(norma, lugares, catalogo=None):
     maior = max(tamanho for tamanho, _ in achados)
     candidatos = {nome for tamanho, nome in achados if tamanho == maior}
     return ('lugar', candidatos.pop()) if len(candidatos) == 1 else None
+
+
+def lugar_inexistente(texto, lugares, catalogo=None):
+    """Nome do destino de uma ordem de ir que não é lugar cadastrado, objeto nem coordenada, ou None.
+    17/12: "vá para o teatro" foi à LLM, estourou 10 s, e a resposta "Não mudei nada" veio 31 s depois.
+    Se alguma palavra da frase apoia um lugar (o mesmo teste que o código aplica à saída da LLM), devolve None
+    e a LLM resolve ("vá para o lab" → laboratório)."""
+    from missao.llm import lugar_apoiado
+    norma = normalizar(texto)
+    achado = CITADO.search(norma)
+    if not achado or _destino(norma, lugares, catalogo) is not None:
+        return None
+    if any(lugar_apoiado(texto, nome, dados) for nome, dados in lugares.items()):
+        return None
+    return achado.group(1)
 
 
 def interpretar(texto, robos, lugares, catalogo=None):

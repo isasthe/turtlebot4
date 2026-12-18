@@ -87,6 +87,11 @@ def resposta_das_acoes(feitas, recusadas, plano=False):
     return '. '.join(partes) + '.'
 
 
+def _estourou(erro):
+    """Tempo da LLM estourado: no meio da resposta (TimeoutError) ou na conexão (URLError com reason)."""
+    return isinstance(erro, TimeoutError) or isinstance(getattr(erro, 'reason', None), TimeoutError)
+
+
 class Ciclo:
     def __init__(self, missao, executores, relogio, registro=None, pedido='', consultor=None,
                  areas=None, imprimir=True, orquestrar=None, descricoes=None, sincrono=False,
@@ -308,6 +313,12 @@ class Ciclo:
         ordem = OD.interpretar(texto, robos, self.m.lugares, catalogo)
         if ordem and ordem.tipo == 'ir' and ordem.destino is None and self.classificar and self.m.inicio is not None:
             ordem = None        # "robot1, vá para o lab": a regra viu "ir", não o destino; a LLM resolve (15/12)
+        if (ordem is None or ordem.tipo == 'ir') and self.m.inicio is not None:
+            inexistente = OD.lugar_inexistente(texto, self.m.lugares, catalogo)
+            if inexistente:     # 18/12: o código responde, sem esperar a LLM
+                conhecidos = ', '.join(self.m.lugares) or 'nenhum cadastrado'
+                return self._responder_comando(texto, 'ir', [], f'Não há lugar chamado "{inexistente}". '
+                                               f'Lugares conhecidos: {conhecidos}; ou diga x=<m> y=<m>.')
         pergunta = OD.interpretar_pergunta(texto, robos)
         if ordem:
             # Sem LLM: a ordem não espera o modelo. A pergunta junto ("onde está? vá para a doca")
@@ -377,7 +388,13 @@ class Ciclo:
 
     def _executar_classificado(self, texto, cmd, segundos):
         """Executa a intenção com o código de sempre (remover, pedido, ordem, estado). Erro da LLM ou `outro`
-        (pista, pedido de estratégia): o orquestrador decide, como antes."""
+        (pista, pedido de estratégia): o orquestrador decide, como antes. LLM que estourou o tempo: responde na hora,
+        porque o orquestrador também usa a LLM (17/12: "Não mudei nada" 31 s depois da frase)."""
+        if _estourou(cmd):
+            self.evento('comando_classificado', texto=texto, segundos=round(segundos, 2), intencao=None,
+                        erro=str(cmd)[:120])
+            return self._responder_comando(texto, 'nao_entendi', [], f'A LLM não respondeu em {segundos:.0f} s e nada '
+                                           'mudou. Repita a frase, ou use uma ordem direta, como "robot1, vá até a junção".')
         if isinstance(cmd, Exception) or cmd.get('intencao') not in OD.INTENCOES or cmd['intencao'] == 'outro':
             self.evento('comando_classificado', texto=texto, segundos=round(segundos, 2),
                         intencao='outro' if isinstance(cmd, dict) else None,
