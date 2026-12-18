@@ -291,3 +291,18 @@ def test_verificador_que_falhou_tres_vezes_sai_da_confirmacao():
         m.confirmacao_falhou('garrafa', 20.0, 'sem observação no ponto', excluir=robo)
     assert m.candidatos_confirmacao('garrafa') == []
     assert m.escolher_verificador('garrafa', 30.0) is None
+
+
+def test_confirmacao_fica_no_setor_do_objeto_mesmo_sem_visada():
+    # 18/12: garrafa no corredor, encostada na parede da sala; a visada falhava para todos os pontos e o recuo de
+    # 1 m mandou o robot3 para dentro da sala, do outro lado da parede.
+    m = missao(pontos=[(1.0, 1.4, 0.0), (1.0, 0.0, 0.0)])
+    m.setores = [{'nome': 'sala', 'y': [1.0, None]}, {'nome': 'corredor', 'y': [None, 1.0]}]
+    m.pontos[0].area, m.pontos[1].area = 'sala', 'corredor'
+    m.visibilidade = lambda a, b: False
+    m.robos['robot3'].pose = (1.0, 3.0, 0.0)          # na sala, mais perto do ponto da sala
+    x, y, _ = m.pose_para_ver(1.0, 0.9, 'robot3')
+    assert (x, y) == (1.0, 0.0)
+    m.setores = []                                     # sem setores: o comportamento antigo (recuo de 1 m)
+    x, y, _ = m.pose_para_ver(1.0, 0.9, 'robot3')
+    assert (x, y) == pytest.approx((1.0, 1.9))

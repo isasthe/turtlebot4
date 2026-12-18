@@ -27,7 +27,7 @@ def test_os_dois_modos_do_maze_carregam_com_as_mesmas_docas():
 
 
 def test_setor_de_primeiro_retangulo_que_contem():
-    from missao.gerar_pontos import setor_de
+    from missao.logica import setor_de
     setores = [{'nome': 'sala', 'y': [-7.8, None]}, {'nome': 'juncao', 'x': [-29.0, None]}, {'nome': 'corredor'}]
     assert setor_de(-25.0, -3.0, setores) == 'sala'
     assert setor_de(-26.0, -9.0, setores) == 'juncao'

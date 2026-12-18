@@ -62,6 +62,15 @@ LUGAR_DO_AVISTAMENTO = 2.0    # m: um avistamento leva o nome do lugar cadastrad
 MAX_FALHAS_CONFIRMAR = 3
 
 
+def setor_de(x, y, setores):
+    """Primeiro setor (retângulo `x: [mín, máx]`, `y: [mín, máx]`; null = sem limite) que contém o ponto."""
+    dentro = lambda v, faixa: (faixa[0] is None or v >= faixa[0]) and (faixa[1] is None or v < faixa[1])
+    for s in setores:
+        if dentro(x, s.get('x', [None, None])) and dentro(y, s.get('y', [None, None])):
+            return s['nome']
+    return None
+
+
 @dataclass
 class Ponto:
     indice: int
@@ -150,6 +159,7 @@ class Missao:
     docas_coladas: float = 1.0    # m: docas mais próximas que isso também desacoplam uma de cada vez
     corredor: dict = field(default_factory=dict)     # porta: [x, y], y_max (corredor abaixo), robos
     sem_confirmacao: bool = False  # só em ensaio de um robô (ensaio.sem_confirmacao): achado já conclui
+    setores: list = field(default_factory=list)      # geracao.setores: a confirmação fica no setor do objeto
     repetir_pontos: bool = False   # com a config: ligado, salvo ensaio.repetir_pontos: false; sem achar tudo, nova volta nos pontos
 
     # ---------- construção ----------
@@ -176,7 +186,8 @@ class Missao:
                    docas_coladas=float((getattr(cfg, 'acoplamento', None) or {}).get('docas_coladas', 1.0)),
                    corredor=dict(getattr(cfg, 'corredor', None) or {}),
                    sem_confirmacao=bool((getattr(cfg, 'ensaio', None) or {}).get('sem_confirmacao')),
-                   repetir_pontos=bool((getattr(cfg, 'ensaio', None) or {}).get('repetir_pontos', True)))
+                   repetir_pontos=bool((getattr(cfg, 'ensaio', None) or {}).get('repetir_pontos', True)),
+                   setores=list((getattr(cfg, 'geracao', None) or {}).get('setores') or []))
 
     def registrar(self, agora, tipo, **dados):
         inicio = agora if self.inicio is None else self.inicio
@@ -484,14 +495,19 @@ class Missao:
 
     def pose_para_ver(self, ox, oy, robo):
         """Ponto de observação ao alcance e com visada para (ox, oy), mais perto de `robo`, de frente
-        para ele. Serve à confirmação e à ordem "vá até a mochila" (o objeto é obstáculo)."""
+        para ele. Serve à confirmação e à ordem "vá até a mochila" (o objeto é obstáculo).
+
+        Só pontos do setor do objeto (geracao.setores), se ele cair num. 18/12: a garrafa no corredor, encostada
+        na parede da sala, caía numa célula ocupada; a visada falhava para todos os pontos e o recuo de 1 m pôs o
+        robot3 dentro da sala, do outro lado da parede, 3 vezes. Objeto na parede: no setor, mesmo sem visada."""
         r = self.robos[robo]
-        candidatos = []
-        for p in self.pontos:
-            d = hypot(p.x - ox, p.y - oy)
-            if 0.5 <= d <= 0.8 * self.alcance and (self.visibilidade is None or
-                                                   self.visibilidade((p.x, p.y), (ox, oy))):
-                candidatos.append((self.estimar(r.pose, (p.x, p.y)), p))
+        setor = setor_de(ox, oy, self.setores)
+        perto = [p for p in self.pontos if (setor is None or p.area == setor)
+                 and 0.5 <= hypot(p.x - ox, p.y - oy) <= 0.8 * self.alcance]
+        candidatos = [(self.estimar(r.pose, (p.x, p.y)), p) for p in perto
+                      if self.visibilidade is None or self.visibilidade((p.x, p.y), (ox, oy))]
+        if not candidatos and setor is not None:
+            candidatos = [(self.estimar(r.pose, (p.x, p.y)), p) for p in perto]
         if candidatos:
             p = min(candidatos, key=lambda c: c[0])[1]
             x, y = p.x, p.y

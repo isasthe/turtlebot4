@@ -17,6 +17,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao.config import carregar_config  # noqa: E402
+from missao.logica import setor_de  # noqa: E402
 from missao.mapa import carregar, pontos_de_observacao, salvar_png  # noqa: E402
 
 CORES = [(31, 119, 180), (255, 127, 14), (44, 160, 44), (148, 103, 189),
@@ -53,15 +54,6 @@ def nomear(centros, pontos):
         usados[nome] = usados.get(nome, 0) + 1
         nomes[k] = nome if usados[nome] == 1 else f'{nome}-{usados[nome]}'
     return nomes
-
-
-def setor_de(x, y, setores):
-    """Primeiro setor (retângulo `x: [mín, máx]`, `y: [mín, máx]`; null = sem limite) que contém o ponto."""
-    dentro = lambda v, faixa: (faixa[0] is None or v >= faixa[0]) and (faixa[1] is None or v < faixa[1])
-    for s in setores:
-        if dentro(x, s.get('x', [None, None])) and dentro(y, s.get('y', [None, None])):
-            return s['nome']
-    return None
 
 
 def main():
