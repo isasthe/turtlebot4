@@ -27,6 +27,8 @@ Conferência: **estática** (só documentação). Pesquisa feita por um subagent
 
 ## Testes obrigatórios (com robô, antes de decidir)
 
+Passo a passo, com comandos e critérios: [roteiro de 18/12](../laboratorio/roteiro-2026-12-18-driver-camera.md).
+
 Um robô fora da doca e nada nosso carregado na câmera (robô recém-ligado). Anotar commit, versão do driver (`dpkg -l | grep ros-humble-depthai`) e resultado.
 
 1. **Parâmetros de fábrica:** `ros2 param dump /robotN/oakd`. A prévia que chega ao PC é 250×250 ou 640×360? Isso explica o 640×360 de 17/12.
